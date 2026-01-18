@@ -16,14 +16,14 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'first_name' => 'Admin',
+                'name' => 'Admin',
                 'email' => 'admin@admin.com',
                 'email_verified_at' => now(),
                 'password' => '12345678',
                 'role' => 'Admin',
             ],
             [
-                'first_name' => 'User',
+                'name' => 'User',
                 'email' => 'user@gmail.com',
                 'email_verified_at' => now(),
                 'password' => '12345678',
@@ -33,7 +33,7 @@ class UserSeeder extends Seeder
 
         foreach ($users as $user) {
             User::create([
-                'first_name' => $user['first_name'],
+                'name' => $user['name'],
                 'email' => $user['email'],
                 'email_verified_at' => $user['email_verified_at'],
                 'password' => Hash::make($user['password']),

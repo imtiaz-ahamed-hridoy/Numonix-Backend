@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers\API\Auth;
 
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{Auth, Hash, Validator};
 use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\UserDetails;
+use App\Models\{User, UserDetails};
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 
 class ProfileUpdateController extends Controller
 {
@@ -100,7 +97,7 @@ class ProfileUpdateController extends Controller
                 $details = $user->userDetails;
 
                 if (!$details) {
-                    $details = new UserDetails();
+                    $details = new User();
                     $details->users_id = $user->id;
                 }
 

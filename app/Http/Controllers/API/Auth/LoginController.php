@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\API\Auth;
 
+use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\API\Auth\ChangePasswordRequest;
-use App\Http\Requests\API\Auth\LoginRequest;
-use App\Http\Requests\API\Auth\UpdateProfileRequest;
+use App\Http\Requests\API\Auth\{ChangePasswordRequest, LoginRequest, UpdateProfileRequest};
 use App\Services\Auth\AuthFacade;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
 
 class LoginController extends Controller
 {
@@ -36,18 +34,8 @@ class LoginController extends Controller
         return $this->authFacade->logoutAll($request);
     }
 
-    public function profileUpdate(UpdateProfileRequest $request)
-    {
-        return $this->authFacade->updateProfile($request);
-    }
-
     public function changePassword(ChangePasswordRequest $request)
     {
         return $this->authFacade->changePassword($request);
-    }
-
-    public function profile()
-    {
-        return $this->authFacade->getProfile();
     }
 }

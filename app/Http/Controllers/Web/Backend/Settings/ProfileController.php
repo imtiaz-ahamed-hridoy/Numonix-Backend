@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers\Web\Backend\Settings;
 
+use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Support\Facades\{Auth, Hash, Validator};
+use Illuminate\View\View;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Exception;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\View\View;
 
 class ProfileController extends Controller {
     /**
@@ -32,8 +29,7 @@ class ProfileController extends Controller {
      */
     public function UpdateProfile(Request $request) {
         $validator = Validator::make($request->all(), [
-            'first_name'  => 'nullable|max:100|min:2',
-            'last_name'  => 'nullable|max:100|min:2',
+            'name'  => 'nullable|max:100|min:2',
             'email' => 'nullable|email|unique:users,email,' . auth()->user()->id,
         ]);
 
@@ -42,8 +38,7 @@ class ProfileController extends Controller {
         }
         try {
             $user        = User::find(auth()->user()->id);
-            $user->first_name  = $request->first_name;
-            $user->last_name  = $request->last_name;
+            $user->name  = $request->name;
             $user->email = $request->email;
 
             $user->save();

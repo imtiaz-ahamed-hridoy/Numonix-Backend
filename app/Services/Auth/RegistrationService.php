@@ -5,7 +5,7 @@ namespace App\Services\Auth;
 use App\Events\UserRegistered;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Traits\ApiResponse;
-use DB;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class RegistrationService
@@ -45,7 +45,6 @@ class RegistrationService
                 'user' => $user,
                 'token' => $token,
             ];
-
         } catch (Throwable $e) {
             DB::rollBack();
             throw $e;

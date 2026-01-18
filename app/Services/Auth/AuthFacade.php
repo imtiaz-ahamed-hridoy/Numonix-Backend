@@ -2,12 +2,10 @@
 
 namespace App\Services\Auth;
 
-use App\Http\Requests\API\Auth\ChangePasswordRequest;
-use App\Http\Requests\API\Auth\UpdateProfileRequest;
+use Illuminate\Http\{JsonResponse, Request};
+use App\Http\Requests\API\Auth\{ChangePasswordRequest, UpdateProfileRequest};
 use App\Models\User;
 use Exception;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Throwable;
 
 /**
@@ -24,20 +22,16 @@ class AuthFacade
 
     protected AuthenticationService $authenticationService;
 
-    protected ProfileService $profileService;
-
     public function __construct(
         RegistrationService $registrationService,
         EmailVerificationService $emailVerificationService,
         PasswordService $passwordService,
         AuthenticationService $authenticationService,
-        ProfileService $profileService
     ) {
         $this->registrationService = $registrationService;
         $this->emailVerificationService = $emailVerificationService;
         $this->passwordService = $passwordService;
         $this->authenticationService = $authenticationService;
-        $this->profileService = $profileService;
     }
 
     /**
@@ -119,26 +113,10 @@ class AuthFacade
     }
 
     /**
-     * Update user profile
-     */
-    public function updateProfile(UpdateProfileRequest $request): JsonResponse
-    {
-        return $this->profileService->updateProfile($request);
-    }
-
-    /**
      * Change user password
      */
     public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
         return $this->passwordService->changePassword($request);
-    }
-
-    /**
-     * Get user profile
-     */
-    public function getProfile(): JsonResponse
-    {
-        return $this->authenticationService->getProfile();
     }
 }

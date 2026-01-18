@@ -2,94 +2,56 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Laravel\Sanctum\HasApiTokens;
-use Spatie\Activitylog\LogOptions;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Activitylog\Traits\LogsActivity;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens ;
+    use HasFactory, Notifiable, HasApiTokens;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
-        'first_name',
-        'last_name',
+        'name',
         'email',
         'phone',
-        'avatar',
-        'address',
         'dob',
+        'avatar',
         'password',
         'role',
+        'status',
         'is_online',
-        'is_agree'
+        'is_agree',
+        'reset_code',
+        'reset_code_expires_at',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'is_online' => 'boolean',
-            'dob' => 'date',
-            'is_agree'=> 'boolean',
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
-    }
-
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
-        'email_verified_at',
+        'reset_code',
+        'reset_code_expires_at',
         'created_at',
         'updated_at',
-        "reset_code",
-        "reset_code_expires_at",
     ];
 
-    protected $appends = [
-        'name',
-        'avatar'
+    protected $casts = [
+        'is_online' => 'boolean',
+        'is_agree'  => 'boolean',
+        'dob'       => 'date',
+        'email_verified_at' => 'datetime',
+        'reset_code_expires_at' => 'datetime',
+        'password'  => 'hashed',
     ];
 
-    public function emaillog(){
-        return $this->hasMany(EmailLog::class);
-    }
+    // If you want a computed avatar URL, keep this:
+    // protected $appends = ['avatar_url'];
 
-     public function review(){
-        return $this->hasMany(Review::class, 'users_id');
-    }
-
-    public function getNameAttribute(): string
+    public function getAvatarUrlAttribute(): ?string
     {
-        return trim("{$this->first_name} {$this->last_name}");
+        if (!$this->avatar) return null;
+
+        // assumes you store path like "user/avatar/xxx.jpg" on public disk
+        return asset('storage/' . ltrim($this->avatar, '/'));
     }
-
-    public function getAvatarAttribute($value)
-    {
-        return $value;
-    }
-
-
-
-
 }
