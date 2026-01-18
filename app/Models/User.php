@@ -47,11 +47,14 @@ class User extends Authenticatable
     // If you want a computed avatar URL, keep this:
     // protected $appends = ['avatar_url'];
 
-    public function getAvatarUrlAttribute(): ?string
+    public function getAvatarUrlAttribute(): string
     {
-        if (!$this->avatar) return null;
+        // DB contains FULL URL
+        if (!empty($this->avatar)) {
+            return $this->avatar;
+        }
 
-        // assumes you store path like "user/avatar/xxx.jpg" on public disk
-        return asset('storage/' . ltrim($this->avatar, '/'));
+        // Default avatar FULL URL
+        return url('frontend/default-avatar-profile.jpg');
     }
 }

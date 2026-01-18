@@ -65,7 +65,7 @@
 {{--                    </ul>--}}
 {{--                 </li>--}}
 
-                {{-- <li class="slide">
+                <li class="slide">
                     <a class="side-menu__item has-link" data-bs-toggle="slide" href="{{ route('review.index') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" class="side-menu__icon"
                             viewBox="0 0 640 640">
@@ -74,7 +74,7 @@
                         </svg>
                         <span class="side-menu__label"> Reviews</span>
                     </a>
-                </li> --}}
+                </li>
 
                 <li class="slide">
                     <a class="side-menu__item has-link" data-bs-toggle="slide" href="{{ route('faq.index') }}">

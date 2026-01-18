@@ -14,6 +14,10 @@ Route::get('/system-setting', [SystemSettingController::class, 'systemSetting'])
 // Dynamic Pages routes
 Route::get('/terms-and-conditions', [DynamicPageController::class, 'terms']);
 Route::get('/privacy-policy', [DynamicPageController::class, 'privacy']);
+Route::get('/welcome-guide', [DynamicPageController::class, 'welcome']);
+Route::get('/tier-2-composition', [DynamicPageController::class, 'tier2Composition']);
+Route::get('/glossary', [DynamicPageController::class, 'glossary']);
+Route::get('/about-fht', [DynamicPageController::class, 'aboutFHT']);
 
 // Guest Routes
 Route::group(['middleware' => 'guest:sanctum'], function () {
@@ -34,19 +38,19 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/profile', [LoginController::class, 'profile']);
 
     // profile update routes
-    Route::post('/change-password', [ProfileUpdateController::class, 'changePassword']);
-    Route::post('/account-delete', [ProfileUpdateController::class, 'accountDelete']);
-    Route::post('/profile-avatar-upload', [ProfileUpdateController::class, 'profileAvatarUpload']);
-    Route::post('/profile-avatar-remove', [ProfileUpdateController::class, 'profileAvatarRemove']);
+    Route::get('/profile/manage-account', [ProfileUpdateController::class, 'manageAccount']);
+    Route::patch('/profile/details', [ProfileUpdateController::class, 'updateDetails']);
+    Route::post('/profile/change-password', [ProfileUpdateController::class, 'changePassword']);
+    Route::post('/profile/delete-account', [ProfileUpdateController::class, 'accountDelete']);
 
     //faq related controller
     Route::get('/faq', [FaqController::class, 'index']);
 
     //review related controller
     Route::get('/reviews', [ReviewController::class, 'index']);
-    Route::post('/reviews', [ReviewController::class, 'store']); //logged in user can add store
-    Route::post('/reviews/{reviews}', [ReviewController::class, 'update']); //only creator can update
-    Route::delete('/reviews/{reviews}', [ReviewController::class, 'destroy']); //only creator can delete
+    Route::post('/reviews-store', [ReviewController::class, 'store']); //logged in user can add store
+    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']); //only creator can update
+    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']); //only creator can delete
 
 
 });

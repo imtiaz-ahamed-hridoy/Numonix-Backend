@@ -2,10 +2,9 @@
 
 namespace App\Services\Auth;
 
-use App\Traits\ApiResponse;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\Auth;
+use App\Traits\ApiResponse;
 
 class AuthenticationService
 {
@@ -65,13 +64,5 @@ class AuthenticationService
         } catch (\Exception $exception) {
             return $this->error('Something went wrong.', 500);
         }
-    }
-
-    /**
-     * Get user profile
-     */
-    public function getProfile(): JsonResponse
-    {
-        return $this->ok('Profile fetched successfully.', Auth::user());
     }
 }

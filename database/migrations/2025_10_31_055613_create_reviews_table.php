@@ -13,9 +13,13 @@ return new class extends Migration
     {
         Schema::create('reviews', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->tinyInteger('ratings')->default(0);
-            $table->text('comment')->nullable();
+
+            // MUST be user_id (matches your users table)
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+
+            // 1..5 stars
+            $table->tinyInteger('ratings');
+
             $table->enum('status', ['Active', 'Inactive'])->default('Active');
             $table->timestamps();
         });
