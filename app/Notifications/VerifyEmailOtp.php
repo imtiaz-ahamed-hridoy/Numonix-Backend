@@ -38,9 +38,9 @@ class VerifyEmailOtp extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('Verify Your Email Address')
-            ->greeting('Hello '.$notifiable->name.'!')
+            ->greeting('Hello ' . $notifiable->name . '!')
             ->line('Thank you for registering with us. Please verify your email address by entering the OTP below.')
-            ->line('Your OTP is: '.$this->otp)
+            ->line('Your OTP is: ' . $this->otp)
             ->line('This OTP is valid for 10 minutes.')
             ->line('If you did not create an account, no further action is required.');
     }

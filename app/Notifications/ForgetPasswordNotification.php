@@ -47,9 +47,9 @@ class ForgetPasswordNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('Password Reset OTP')
-            ->greeting('Hello, '.$notifiable->name.'!')
+            ->greeting('Hello, ' . $notifiable->name . '!')
             ->line('You are receiving this email because we received a password reset request for your account.')
-            ->line('Your password reset OTP is: '.$this->otp)
+            ->line('Your password reset OTP is: ' . $this->otp)
             ->line("This OTP will expire in {$this->expiresIn} minutes.")
             ->line('If you did not request a password reset, no further action is required.');
     }

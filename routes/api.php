@@ -8,6 +8,7 @@ use App\Http\Controllers\API\Faq\FaqController;
 use App\Http\Controllers\API\Review\ReviewController;
 use App\Http\Controllers\API\SystemSetting\SystemSettingController;
 use App\Http\Controllers\API\Support\SupportController;
+use App\Http\Controllers\Api\Notification\NotificationSettingsController;
 
 // Route for System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
@@ -48,6 +49,10 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/profile', [LoginController::class, 'profileUpdate']);
     Route::post('/password/change', [LoginController::class, 'changePassword']);
     Route::get('/profile', [LoginController::class, 'profile']);
+
+    //notification settings
+    Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
+    Route::put('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
     // profile update routes
     Route::get('/profile/manage-account', [ProfileUpdateController::class, 'manageAccount']);

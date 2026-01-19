@@ -75,7 +75,7 @@ class EmailVerificationService
      *
      * @throws Exception
      */
-    protected function sendOtp(User $user, string $notificationType, int $digits = 6, int $expiry = 10): void
+    protected function sendOtp(User $user, string $notificationType, int $digits = 4, int $expiry = 10): void
     {
         // Generate OTP
         $otp = $this->otp->generate($user->email, 'numeric', $digits, $expiry);
