@@ -7,6 +7,7 @@ use App\Http\Controllers\API\DynamicPage\DynamicPageController;
 use App\Http\Controllers\API\Faq\FaqController;
 use App\Http\Controllers\API\Review\ReviewController;
 use App\Http\Controllers\API\SystemSetting\SystemSettingController;
+use App\Http\Controllers\API\Support\SupportController;
 
 // Route for System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
@@ -18,6 +19,11 @@ Route::get('/welcome-guide', [DynamicPageController::class, 'welcome']);
 Route::get('/tier-2-composition', [DynamicPageController::class, 'tier2Composition']);
 Route::get('/glossary', [DynamicPageController::class, 'glossary']);
 Route::get('/about-fht', [DynamicPageController::class, 'aboutFHT']);
+
+//support routes
+Route::post('/support/contact', [SupportController::class, 'contact']);
+Route::post('/support/bug-report', [SupportController::class, 'reportBug']);
+Route::post('/support/feature-suggestion', [SupportController::class, 'suggestFeature']);
 
 // Guest Routes
 Route::group(['middleware' => 'guest:sanctum'], function () {

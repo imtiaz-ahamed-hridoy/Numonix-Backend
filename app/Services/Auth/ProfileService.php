@@ -5,8 +5,9 @@ namespace App\Services\Auth;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{DB, Hash, Storage};
 use Illuminate\Support\Str;
-use App\Models\User;
+use App\Models\{DynamicPage, User};
 use App\Traits\ApiResponse;
+use Stripe\Subscription;
 
 class ProfileService
 {
@@ -15,6 +16,7 @@ class ProfileService
     public function manageAccountPayload(User $user): array
     {
         $user = $user->fresh();
+        $dynamicPage = DynamicPage::where('status', 'Active')->where('page_slug', 'privacy-policy')->first();
 
         return [
             'personal_information' => [
@@ -29,6 +31,21 @@ class ProfileService
 
                 // Always FULL URL
                 'avatar_url' => $user->avatar_url,
+
+
+            ],
+
+
+            // Placeholder until you connect billing/subscription tables
+            'subscription_status' => [
+                'current_plan'      => $user->plan_name ?? 'Tier 1',
+                'next_billing_date' => $user->next_billing_date ?? null,
+                'is_active'         => (bool) ($user->is_subscribed ?? true),
+            ],
+
+            'data_privacy' => [
+                'download_my_data_url' => '/download-my-data',
+                'privacy_policy_url'   => $dynamicPage ? $dynamicPage : '/privacy-policy',
             ],
         ];
     }
