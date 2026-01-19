@@ -47,7 +47,7 @@ class SupportController extends Controller
             'title'       => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:3000'],
             'email'       => ['nullable', 'email', 'max:255'],
-            'screenshot'  => ['nullable', 'image', 'max:2048'],
+            'screenshot'  => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif'],
         ]);
 
         $screenshotUrl = null;
@@ -55,10 +55,7 @@ class SupportController extends Controller
         if ($request->hasFile('screenshot')) {
             // Store file in public disk: storage/app/public/bug-reports
             $path = $request->file('screenshot')->store('bug-reports', 'public');
-
-            // Storage::url => /storage/bug-reports/xxx.png
-            // config('app.url') => https://domain.com
-            $screenshotUrl = rtrim(config('app.url'), '/') . Storage::disk('public')->url($path);
+            $screenshotUrl = Storage::disk('public')->url($path);
         }
 
         $bug = BugReport::create([
