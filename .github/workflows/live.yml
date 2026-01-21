@@ -1,0 +1,19 @@
+name: Deploy project to our server
+on:
+  push:
+    branches:
+      - main
+jobs:
+  web-deploy:
+    name: 🎉 Deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚚 Get latest code
+        uses: actions/checkout@v4
+
+      - name: 📂 Sync files
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: 24.144.84.204
+          username: b1academy_deploy
+          password: "U603ydg68FTjZxt3FwgM"
