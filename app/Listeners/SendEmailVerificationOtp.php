@@ -2,13 +2,12 @@
 
 namespace App\Listeners;
 
-use App\Events\UserRegistered;
-use App\Services\Auth\AuthenticationService;
-use App\Services\Auth\AuthFacade;
-use Exception;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
-class SendEmailVerificationOtp implements ShouldQueue
+use App\Events\UserRegistered;
+use App\Services\Auth\{AuthFacade, AuthenticationService};
+use Exception;
+
+class SendEmailVerificationOtp 
 {
     protected AuthFacade $authFacade;
 

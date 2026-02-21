@@ -1,17 +1,32 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\Auth\{LoginController, ProfileUpdateController, RegisterController};
 use App\Http\Controllers\API\DynamicPage\DynamicPageController;
 use App\Http\Controllers\API\Faq\FaqController;
+use App\Http\Controllers\API\Notification\NotificationSettingsController;
+use App\Http\Controllers\API\Quiz\QuizApiController;
 use App\Http\Controllers\API\Review\ReviewController;
-use App\Http\Controllers\API\SystemSetting\SystemSettingController;
 use App\Http\Controllers\API\Support\SupportController;
-use App\Http\Controllers\Api\Notification\NotificationSettingsController;
+use App\Http\Controllers\API\SystemSetting\SystemSettingController;
+
+use App\Http\Controllers\API\Lesson\LessonController;
+use App\Http\Controllers\API\SocialLogin\SocialLoginController;
+use App\Http\Controllers\API\DeviceToken\DeviceTokenController;
+use App\Http\Controllers\API\PushNotification\FirebaseTokenController;
+use App\Services\FCMService;
+use App\Models\FirebaseToken;
+use App\Http\Controllers\API\UserProgress\UserProgressController;
 
 // Route for System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
+
+// Social Login
+Route::post('/social/login', [SocialLoginController::class, 'socialLogin'])
+    ->middleware('throttle:10,1'); // prevent brute-force abuse
+
+Route::post('/social/apple/callback', [SocialLoginController::class, 'redirectCallbackApple'])
+    ->middleware('throttle:10,1'); // prevent brute-force abuse
 
 // Dynamic Pages routes
 Route::get('/terms-of-use', [DynamicPageController::class, 'terms']);
@@ -27,7 +42,7 @@ Route::get('/app-usage-learning', [DynamicPageController::class, 'appUsageLearni
 Route::get('/technical-issues', [DynamicPageController::class, 'technicalIssues']);
 Route::get('/app-management', [DynamicPageController::class, 'appManagement']);
 
-//support routes
+// support routes
 Route::post('/support/contact', [SupportController::class, 'contact']);
 Route::post('/support/bug-report', [SupportController::class, 'reportBug']);
 Route::post('/support/feature-suggestion', [SupportController::class, 'suggestFeature']);
@@ -50,24 +65,60 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/password/change', [LoginController::class, 'changePassword']);
     Route::get('/profile', [LoginController::class, 'profile']);
 
-    //notification settings
+    // notification settings
     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
     Route::put('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
+    // notifications history
+    Route::get('/notifications', [\App\Http\Controllers\API\Notification\NotificationController::class, 'index']);
+    Route::post('/notifications/read/{id}', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/read-all', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAllAsRead']);
+
     // profile update routes
     Route::get('/profile/manage-account', [ProfileUpdateController::class, 'manageAccount']);
-    Route::patch('/profile/details', [ProfileUpdateController::class, 'updateDetails']);
+    Route::post('/profile/details', [ProfileUpdateController::class, 'updateDetails']);
     Route::post('/profile/change-password', [ProfileUpdateController::class, 'changePassword']);
     Route::post('/profile/delete-account', [ProfileUpdateController::class, 'accountDelete']);
 
-    //faq related controller
+
+
+
+    // Lesson related controller
+    Route::get('/lessons', [LessonController::class, 'index']);
+    Route::get('/lessons/show/{lesson_id}', [LessonController::class, 'show']);
+
+    // Progress + Complete lessons
+    Route::post('/lessons/completed', [LessonController::class, 'complete']);
+    Route::post('/lessons/next', [LessonController::class, 'nextLesson']);
+
+    // faq related controller
     Route::get('/faq', [FaqController::class, 'index']);
 
-    //review related controller
+    // review related controller
     Route::get('/reviews', [ReviewController::class, 'index']);
-    Route::post('/reviews-store', [ReviewController::class, 'store']); //logged in user can add store
-    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']); //only creator can update
-    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']); //only creator can delete
+    Route::post('/reviews-store', [ReviewController::class, 'store']); // logged in user can add store
+    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']); // only creator can update
+    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']); // only creator can delete
 
+    // quiz related controller (Simplified 3-table schema)
+    // Quiz Routes
 
+    Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
+    Route::get('/quiz/by-lesson/{lesson_id}', [QuizApiController::class, 'byLesson']);
+    Route::post('/quiz/submit/{quiz_id}', [QuizApiController::class, 'submit']);
+    Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
+    Route::post('/quiz/complete', [QuizApiController::class, 'complete']);
+
+    // User Progress
+    Route::get('/user/progress', UserProgressController::class);
+
+    // push notification
+    // push notification
+    Route::controller(FirebaseTokenController::class)->group(function () {
+        Route::post('/firebase-token/add', 'updateFirebaseToken');
+        Route::post('/firebase-token/delete', 'deleteFirebaseToken');
+    });
+
+    // Send custom notification
+    Route::post('/notifications/send', [\App\Http\Controllers\API\Notification\NotificationController::class, 'sendCustom']);
 });

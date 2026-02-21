@@ -1,13 +1,13 @@
 @php
     $systemSetting = App\Models\SystemSetting::first();
-    $favicon = $systemSetting && $systemSetting->favicon
-        ? url(\Illuminate\Support\Facades\Storage::url($systemSetting->favicon))
-        : null;
+    $favicon =
+        $systemSetting && $systemSetting->favicon
+            ? url(\Illuminate\Support\Facades\Storage::url($systemSetting->favicon))
+            : null;
 @endphp
 
 {{-- FAVICON --}}
-<link rel="shortcut icon" type="image/x-icon"
-    href="{{ $favicon ?? asset('frontend/favicon.png') }}" />
+<link rel="shortcut icon" type="image/x-icon" href="{{ $favicon ?? asset('frontend/favicon.png') }}" />
 
 {{-- BOOTSTRAP CSS --}}
 <link id="style" href="{{ asset('backend/plugins/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet" />
@@ -35,7 +35,7 @@
 
 {{-- toastr start --}}
 <style>
-    @import url('/public/backend/custom_downloaded_file/css2.css');
+    @import url("{{ asset('backend/custom_downloaded_file/css2.css') }}");
 
     #btnSuccess {
         background-color: #1bc5bd;

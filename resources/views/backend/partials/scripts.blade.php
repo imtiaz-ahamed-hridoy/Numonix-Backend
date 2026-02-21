@@ -49,7 +49,7 @@
 <script src="{{ asset('backend/plugins/select2/select2.full.min.js') }}"></script>
 
 {{-- FORM ELEMENTS JS --}}
-<script src="{{ asset('backend/js/formelementadvnced.js') }}"></script>
+{{-- Moved to @stack('scripts') on specific pages to avoid errors --}}
 
 {{-- CHART-CIRCLE JS --}}
 <script src="{{ asset('backend/plugins/circle-progress/circle-progress.min.js') }}"></script>
@@ -81,82 +81,82 @@
 
         @if (Session::has('t-success'))
             toastr.options = {
-            'closeButton': true,
-            'debug': false,
-            'newestOnTop': true,
-            'progressBar': true,
-            'positionClass': 'toast-top-right',
-            'preventDuplicates': false,
-            'showDuration': '1000',
-            'hideDuration': '1000',
-            'timeOut': '5000',
-            'extendedTimeOut': '1000',
-            'showEasing': 'swing',
-            'hideEasing': 'linear',
-            'showMethod': 'fadeIn',
-            'hideMethod': 'fadeOut',
-        };
-        toastr.success("{{ session('t-success') }}");
+                'closeButton': true,
+                'debug': false,
+                'newestOnTop': true,
+                'progressBar': true,
+                'positionClass': 'toast-top-right',
+                'preventDuplicates': false,
+                'showDuration': '1000',
+                'hideDuration': '1000',
+                'timeOut': '5000',
+                'extendedTimeOut': '1000',
+                'showEasing': 'swing',
+                'hideEasing': 'linear',
+                'showMethod': 'fadeIn',
+                'hideMethod': 'fadeOut',
+            };
+            toastr.success("{{ session('t-success') }}");
         @endif
 
-            @if (Session::has('t-error'))
+        @if (Session::has('t-error'))
             toastr.options = {
-            'closeButton': true,
-            'debug': false,
-            'newestOnTop': true,
-            'progressBar': true,
-            'positionClass': 'toast-top-right',
-            'preventDuplicates': false,
-            'showDuration': '1000',
-            'hideDuration': '1000',
-            'timeOut': '5000',
-            'extendedTimeOut': '1000',
-            'showEasing': 'swing',
-            'hideEasing': 'linear',
-            'showMethod': 'fadeIn',
-            'hideMethod': 'fadeOut',
-        };
-        toastr.error("{{ session('t-error') }}");
+                'closeButton': true,
+                'debug': false,
+                'newestOnTop': true,
+                'progressBar': true,
+                'positionClass': 'toast-top-right',
+                'preventDuplicates': false,
+                'showDuration': '1000',
+                'hideDuration': '1000',
+                'timeOut': '5000',
+                'extendedTimeOut': '1000',
+                'showEasing': 'swing',
+                'hideEasing': 'linear',
+                'showMethod': 'fadeIn',
+                'hideMethod': 'fadeOut',
+            };
+            toastr.error("{{ session('t-error') }}");
         @endif
 
-            @if (Session::has('t-info'))
+        @if (Session::has('t-info'))
             toastr.options = {
-            'closeButton': true,
-            'debug': false,
-            'newestOnTop': true,
-            'progressBar': true,
-            'positionClass': 'toast-top-right',
-            'preventDuplicates': false,
-            'showDuration': '1000',
-            'hideDuration': '1000',
-            'timeOut': '5000',
-            'extendedTimeOut': '1000',
-            'showEasing': 'swing',
-            'hideEasing': 'linear',
-            'showMethod': 'fadeIn',
-            'hideMethod': 'fadeOut',
-        };
-        toastr.info("{{ session('t-info') }}");
+                'closeButton': true,
+                'debug': false,
+                'newestOnTop': true,
+                'progressBar': true,
+                'positionClass': 'toast-top-right',
+                'preventDuplicates': false,
+                'showDuration': '1000',
+                'hideDuration': '1000',
+                'timeOut': '5000',
+                'extendedTimeOut': '1000',
+                'showEasing': 'swing',
+                'hideEasing': 'linear',
+                'showMethod': 'fadeIn',
+                'hideMethod': 'fadeOut',
+            };
+            toastr.info("{{ session('t-info') }}");
         @endif
 
-            @if (Session::has('t-warning'))
+        @if (Session::has('t-warning'))
             toastr.options = {
-            'closeButton': true,
-            'debug': false,
-            'newestOnTop': true,
-            'progressBar': true,
-            'positionClass': 'toast-top-right',
-            'preventDuplicates': false,
-            'showDuration': '1000',
-            'hideDuration': '1000',
-            'timeOut': '5000',
-            'extendedTimeOut': '1000',
-            'showEasing': 'swing',
-            'hideEasing': 'linear',
-            'showMethod': 'fadeIn',
-            'hideMethod': 'fadeOut',
-        };
-        toastr.warning("{{ session('t-warning') }}");
+                'closeButton': true,
+                'debug': false,
+                'newestOnTop': true,
+                'progressBar': true,
+                'positionClass': 'toast-top-right',
+                'preventDuplicates': false,
+                'showDuration': '1000',
+                'hideDuration': '1000',
+                'timeOut': '5000',
+                'extendedTimeOut': '1000',
+                'showEasing': 'swing',
+                'hideEasing': 'linear',
+                'showMethod': 'fadeIn',
+                'hideMethod': 'fadeOut',
+            };
+            toastr.warning("{{ session('t-warning') }}");
         @endif
     });
 </script>

@@ -28,22 +28,21 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    'slack' => [
-        'notifications' => [
-            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
-        ],
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
-    'google'=> [
-        'client_id'=> env('GOOGLE_CLIENT_ID'),
-        'client_secret'=> env('GOOGLE_CLIENT_SECRET'),
-        'redirect'=> env('GOOGLE_REDIRECT_URI'),
+    'facebook' => [
+        'client_id' => env('FACEBOOK_CLIENT_ID'),
+        'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
+        'redirect' => env('FACEBOOK_REDIRECT_URI'),
     ],
 
     'apple' => [
         'client_id' => env('APPLE_CLIENT_ID'),
-        'client_secret' => null, // Will be generated dynamically
+        'client_secret' => null,
         'team_id' => env('APPLE_TEAM_ID'),
         'key_id' => env('APPLE_KEY_ID'),
         'private_key' => env('APPLE_PRIVATE_KEY'),
@@ -56,17 +55,8 @@ return [
         'webhook'        => env('STRIPE_WEBHOOK_SECRET'),
     ],
 
-    'bokun' => [
-        'access_key' => env('BOKUN_ACCESS_KEY'),
-        'secret_key' => env('BOKUN_SECRET_KEY'),
-        'base_url' => env('BOKUN_API_URL', 'https://api.bokun.io'),
-    ],
 
-    'globaltix' => [
-        'base_url' => env('GLOBALTIX_BASE_URL', 'https://stg-api.globaltix.com'),
-        'username' => env('GLOBALTIX_USERNAME'),
-        'password' => env('GLOBALTIX_PASSWORD'),
-        'image_url' => env('GLOBALTIX_IMAGE_URL'),
+    'firebase' => [
+        'credentials_file' => storage_path('app/public/firebase/numonix-bcf6e-firebase-adminsdk-fbsvc-a0149c77e8.json'),
     ],
-
 ];

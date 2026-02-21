@@ -9,6 +9,7 @@ use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Traits\ApiResponse;
 use Exception;
 use Ichtrojan\Otp\Otp;
+use Illuminate\Support\Facades\Mail;
 
 class EmailVerificationService
 {
@@ -57,12 +58,13 @@ class EmailVerificationService
             ];
         }
 
-        $this->sendOtp($user, VerifyEmailOtp::class);
+        $otp = $this->sendOtp($user);
 
         return [
             'status' => true,
             'message' => 'OTP sent to your email',
             'code' => 200,
+            'otp' => $otp,
         ];
     }
 
@@ -75,14 +77,19 @@ class EmailVerificationService
      *
      * @throws Exception
      */
-    protected function sendOtp(User $user, string $notificationType, int $digits = 4, int $expiry = 10): void
+    protected function sendOtp(User $user, int $digits = 4, int $expiry = 10): string
     {
         // Generate OTP
         $otp = $this->otp->generate($user->email, 'numeric', $digits, $expiry);
 
-        // Send notification
-        $user->notify(new $notificationType($otp->token));
+        // Send mail directly
+        Mail::to($user->email)->send(new \App\Mail\OTP($otp->token, $user, 'Verify Your Email Address', 'verify'));
+
+        return $otp->token;
     }
+
+
+
 
     /**
      * Verify user email with OTP
@@ -128,10 +135,18 @@ class EmailVerificationService
             event(new EmailVerified($user));
         }
 
+        // Generate token after successful verification
+        $token = $user->createToken('auth_token')->plainTextToken;
+
+        // Refresh user data
+        $user->refresh();
+
         return [
             'status' => true,
             'message' => 'Email verified successfully',
             'code' => 200,
+            'token' => $token,
+            'user' => $user,
         ];
     }
 }

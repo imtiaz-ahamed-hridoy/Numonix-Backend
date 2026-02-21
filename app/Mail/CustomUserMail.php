@@ -11,7 +11,7 @@ use Illuminate\Queue\SerializesModels;
 
 class CustomUserMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use SerializesModels;
 
     public $subjectText;
     public $htmlBody;

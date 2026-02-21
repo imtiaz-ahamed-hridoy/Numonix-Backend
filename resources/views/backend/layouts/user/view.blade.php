@@ -27,9 +27,9 @@
                 <div class="card-body">
                     <table class="table table-bordered border-bottom">
                         <tbody>
-                              <tr>
+                            <tr>
                                 <th>User Name</th>
-                                <td>{{ $data->first_name ?? ' '}} {{$data->last_name ?? ' ' }}</td>
+                                <td>{{ $data->name ?? ' ' }}</td>
                             </tr>
 
                             <tr>
@@ -38,7 +38,7 @@
                             </tr>
                             <tr>
                                 <th>Phone</th>
-                                <td>{{ $data->number ?? 'NULL' }}</td>
+                                <td>{{ $data->phone ?? 'NULL' }}</td>
                             </tr>
                             <tr>
                                 <th>Address</th>
@@ -48,7 +48,7 @@
                                 <th>Date Of Birth</th>
                                 <td>{{ $data->dob ?? 'NULL' }}</td>
                             </tr>
-                           
+
                             {{-- <tr>
                                 <th>Email</th>
                                 <td>{{ $data->email ?? '' }}</td>
@@ -77,7 +77,7 @@
                               <tr>
                                 <th>Allow Reservation?</th>
                                 <td>
-                                    @if ($data->reservation == True)
+                                    @if ($data->reservation == true)
                                         True
                                     @else
                                         False
@@ -91,9 +91,9 @@
                                         $socials = is_string($data->social) ? json_decode($data->social, true) : $data->social;
                                     @endphp
 
-                                    @if(!empty($socials))
+                                    @if (!empty($socials))
                                         @foreach ($socials as $platform => $url)
-                                            @if(!empty($url))
+                                            @if (!empty($url))
                                                 <a href="{{ $url }}" target="_blank" class="me-2 text-decoration-underline">
                                                     {{ ucfirst($platform) }}
                                                 </a>
@@ -105,16 +105,17 @@
                                 </td>
                             </tr> --}}
 
-                            
+
                             <tr>
                                 <th>Role</th>
                                 <td>
-                                    @if ($data->status== 'Admin')
+                                    @if ($data->role == 'Admin')
                                         <span class="badge bg-success">Admin</span>
                                     @else
                                         <span class="badge bg-info">User</span>
                                     @endif
                                 </td>
+                            </tr>
 
                             <tr>
                                 <th>Created At</th>
@@ -138,9 +139,9 @@
                             </tr>
                         </tbody>
                     </table>
-                     <div class="form-group">
-                            <a href="{{ route('store.index') }}" class="btn btn-danger me-2">Back</a>
-                        </div>
+                    <div class="form-group">
+                        <a href="{{ route('store.index') }}" class="btn btn-danger me-2">Back</a>
+                    </div>
                 </div>
             </div>
         </div>

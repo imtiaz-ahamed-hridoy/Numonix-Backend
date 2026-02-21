@@ -18,7 +18,7 @@ class ReviewController extends Controller
     public function index()
     {
         $reviews = Review::query()
-            ->with('users:id,name')
+            ->with('user:id,name')
             ->where('status', 'Active')
             ->latest()
             ->take(5)
@@ -48,9 +48,17 @@ class ReviewController extends Controller
             'status'  => 'Active',
         ]);
 
+        // Send notification
+        $review->user->notify(new \App\Notifications\AppNotification(
+            'Review Submitted!',
+            "Thank you for your {$review->ratings}-star review!",
+            ['review_id' => $review->id, 'ratings' => $review->ratings],
+            'review_created'
+        ));
+
         return $this->success(
             'Review created successfully',
-            $review->load('users:id,name')
+            $review->load('user:id,name')
         );
     }
 
@@ -77,6 +85,7 @@ class ReviewController extends Controller
             return $this->error('User mismatch for this review', 403);
         }
 
+        /** @var Review $review */
         $review->update([
             'ratings' => $validated['ratings'],
             'status'  => $validated['status'] ?? $review->status,
@@ -84,7 +93,7 @@ class ReviewController extends Controller
 
         return $this->success(
             'Review updated successfully',
-            $review->load('users:id,name')
+            $review->load('user:id,name')
         );
     }
 
@@ -99,6 +108,7 @@ class ReviewController extends Controller
             return $this->error('Review not found', 404);
         }
 
+        /** @var Review $review */
         $review->delete();
 
         return $this->success('Review deleted successfully', $review);

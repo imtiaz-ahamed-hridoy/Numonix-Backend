@@ -10,6 +10,8 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateController extends Controller
 {
+    use \App\Traits\ApiResponse;
+
     public function __construct(private readonly ProfileService $service) {}
 
     public function manageAccount()
@@ -27,18 +29,11 @@ class ProfileUpdateController extends Controller
 
         $validated = $request->validate([
             'name'  => ['sometimes', 'nullable', 'string', 'max:255'],
-            'email' => [
-                'sometimes',
-                'nullable',
-                'email',
-                'max:255',
-                Rule::unique('users', 'email')->ignore($user->id),
-            ],
             'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
             'dob'   => ['sometimes', 'nullable', 'date'],
 
             // Avatar in same endpoint
-            'avatar' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'avatar' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp'],
         ]);
 
         return $this->service->updateProfile(
@@ -62,12 +57,8 @@ class ProfileUpdateController extends Controller
         );
     }
 
-    public function accountDelete(Request $request)
+    public function accountDelete()
     {
-        $validated = $request->validate([
-            'password' => ['required', 'string'],
-        ]);
-
-        return $this->service->deleteAccount(Auth::user(), $validated['password']);
+        return $this->service->deleteAccount(Auth::user());
     }
 }

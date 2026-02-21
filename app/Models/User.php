@@ -19,6 +19,12 @@ class User extends Authenticatable
         'dob',
         'avatar',
         'password',
+        'socialite_id',
+        'socialite_provider',
+        'socialite_token',
+        'socialite_refresh_token',
+        'socialite_expires_at',
+        'is_age_verified',
         'role',
         'status',
         'is_online',
@@ -46,7 +52,7 @@ class User extends Authenticatable
     ];
 
     // If you want a computed avatar URL, keep this:
-    // protected $appends = ['avatar_url'];
+    protected $appends = ['avatar_url'];
 
     public function getAvatarUrlAttribute(): string
     {
@@ -64,8 +70,13 @@ class User extends Authenticatable
         return $this->hasOne(UserNotificationSetting::class);
     }
 
-    public function deviceTokens()
+    public function notificationSettings()
     {
-        return $this->hasMany(\App\Models\DeviceToken::class);
+        return $this->hasOne(UserNotificationSetting::class);
+    }
+
+    public function firebaseTokens()
+    {
+        return $this->hasMany(FirebaseToken::class);
     }
 }

@@ -7,9 +7,9 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class EmailVerificationSuccessNotification extends Notification implements ShouldQueue
+class EmailVerificationSuccessNotification extends Notification
 {
-    use Queueable;
+    
 
     /**
      * Create a new notification instance.

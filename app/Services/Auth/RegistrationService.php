@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Events\UserRegistered;
 use App\Repositories\Interfaces\UserRepositoryInterface;
+use App\Services\Auth\EmailVerificationService;
 use App\Traits\ApiResponse;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -14,9 +15,14 @@ class RegistrationService
 
     protected UserRepositoryInterface $userRepository;
 
-    public function __construct(UserRepositoryInterface $userRepository)
-    {
+    protected EmailVerificationService $emailVerificationService;
+
+    public function __construct(
+        UserRepositoryInterface $userRepository,
+        EmailVerificationService $emailVerificationService
+    ) {
         $this->userRepository = $userRepository;
+        $this->emailVerificationService = $emailVerificationService;
     }
 
     /**
@@ -32,18 +38,15 @@ class RegistrationService
             // Create user
             $user = $this->userRepository->create($userData);
 
-            // Dispatch event
-            event(new UserRegistered($user));
-
-            // Generate token
-            $token = $user->createToken('AuthToken')->plainTextToken;
+            // Generate OTP and send email
+            $otpResult = $this->emailVerificationService->sendVerificationOtp($user->email);
 
             // Commit transaction
             DB::commit();
 
             return [
                 'user' => $user,
-                'token' => $token,
+                'otp'   => $otpResult['otp'] ?? null,
             ];
         } catch (Throwable $e) {
             DB::rollBack();

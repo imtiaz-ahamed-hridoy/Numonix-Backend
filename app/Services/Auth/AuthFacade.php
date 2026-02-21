@@ -67,7 +67,7 @@ class AuthFacade
      *
      * @throws Exception
      */
-    public function processForgotPassword(string $email): bool
+    public function processForgotPassword(string $email): string
     {
         return $this->passwordService->processForgotPassword($email);
     }

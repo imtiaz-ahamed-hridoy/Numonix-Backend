@@ -2,14 +2,13 @@
 
 namespace App\Models;
 
-use Spatie\Activitylog\LogOptions;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class EmailLog extends Model
 {
-    use HasFactory, LogsActivity;
+    use HasFactory;
+
 
     protected $fillable = [
         'template_id',
@@ -29,13 +28,5 @@ class EmailLog extends Model
     public function template()
     {
         return $this->belongsTo(EmailTemplate::class);
-    }
-
-    public function getActivitylogOptions(): LogOptions
-    {
-        return LogOptions::defaults()
-            ->logOnly(['user_id', 'status'])
-            ->logOnlyDirty()
-            ->useLogName('email');
     }
 }

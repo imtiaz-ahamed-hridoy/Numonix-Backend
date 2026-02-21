@@ -1,8 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\ProfileController;
 
 Route::get('/', function () {
@@ -37,6 +39,16 @@ Route::get('/run-seed', function () {
     return 'Database seeding completed successfully!';
 });
 
+// Run Migrate + Seed in one route
+Route::get('/run-migrate-seed', function () {
+    Artisan::call('migrate', [
+        '--seed'  => true,
+        '--force' => true,
+    ]);
+
+    return 'Database migrated and seeded successfully!';
+});
+
 // Clear Config Cache Route
 Route::get('/clear-config', function () {
     // Clear the config cache
@@ -59,10 +71,24 @@ Route::middleware('auth')->get('/storage-link', function () {
     return 'Storage link created successfully!';
 });
 
+Route::get('/fix-server-issues', function () {
+    $results = [];
+
+    // 3. Clear Caches & Packages
+    Artisan::call('optimize:clear');
+    $results[] = "Laravel optimize:clear executed (cleared config, routes, and package discovery).";
+
+    return response()->json([
+        'status' => 'success',
+        'message' => 'Server maintenance tasks completed.',
+        'details' => $results
+    ]);
+});
+
 Route::get('/show/{table}', function ($table) {
     $data = DB::table($table)->get();
     return $data;
 });
 
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

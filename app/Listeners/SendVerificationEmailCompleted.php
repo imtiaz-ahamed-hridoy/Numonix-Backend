@@ -4,12 +4,10 @@ namespace App\Listeners;
 
 use App\Events\EmailVerified;
 use App\Notifications\EmailVerificationSuccessNotification;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 
-class SendVerificationEmailCompleted implements ShouldQueue
+
+class SendVerificationEmailCompleted
 {
-    use Queueable;
 
     /**
      * Create the event listener.

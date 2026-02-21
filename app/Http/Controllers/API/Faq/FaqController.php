@@ -13,7 +13,7 @@ class FaqController extends Controller
     public function index(){
         $faq = Faq::where('status', 'Active')->get();
         if($faq->count() > 0){
-            return $this->ok("Data found", $faq);
+            return $this->ok("Data found", $faq, 200);
         }else{
            return $this->success('No Data found', [], 200);
         }

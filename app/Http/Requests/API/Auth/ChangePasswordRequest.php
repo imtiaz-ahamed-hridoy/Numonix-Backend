@@ -4,9 +4,7 @@ namespace App\Http\Requests\API\Auth;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\{Auth, Hash, RateLimiter};
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -17,7 +15,7 @@ class ChangePasswordRequest extends FormRequest
      */
     protected function throttleKey(): string
     {
-        return 'password-change:'.Auth::id();
+        return 'password-change:' . Auth::id();
     }
 
     /**

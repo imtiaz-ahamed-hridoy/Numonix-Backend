@@ -62,8 +62,7 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'first_name' => 'required|string|max:255',
-            'last_name' => 'nullable|string|max:255',
+            'name' => 'required|string|max:255',
             'email' => 'required|string|email|unique:users,email',
             'phone' => 'nullable|max:20',
             'dob' => 'nullable|date',
@@ -90,8 +89,7 @@ class UserController extends Controller
 
             // Create user
             $data = new User();
-            $data->first_name = $request->first_name;
-            $data->last_name = $request->last_name ?? NULL;
+            $data->name = $request->name;
             $data->email = $request->email;
             $data->email_verified_at = now();
             $data->password = Hash::make($request->password);
@@ -113,7 +111,6 @@ class UserController extends Controller
     public function edit(int $id): View
     {
         $data = User::findOrFail($id);
-        //dd($data);
         return view('backend.layouts.user.edit', compact('data'));
     }
 
@@ -125,21 +122,20 @@ class UserController extends Controller
 
             // Validate request
             $validator = Validator::make($request->all(), [
-                'first_name' => 'nullable|string|max:100',
-                'last_name' => 'nullable|string|max:100',
+                'name' => 'nullable|string|max:100',
                 'email' => 'nullable|string|email|unique:users,email,' . $id,
                 'phone'   => 'required|max:20',
                 'password' => 'nullable|string',
                 'dob' => 'nullable|string|max:100',
                 'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-                'role'   => 'required|in:User,Company,Admin,Support',
+                'role'   => 'required|in:User,Admin',
             ]);
 
             if ($validator->fails()) {
                 return redirect()->back()->withErrors($validator)->withInput();
             }
 
-            $avatarPath = $user->details?->photo ?? null;
+            $avatarPath = $user->avatar;
 
             if ($request->hasFile('avatar')) {
                 // Delete old avatar if exists
@@ -152,8 +148,7 @@ class UserController extends Controller
                 $avatarPath = $avatar->storeAs('uploads/avatar', $avatarName, 'public');
             }
 
-            $user->first_name = $request->first_name;
-            $user->last_name = $request->last_name;
+            $user->name = $request->name;
             $user->email = $request->email;
             $user->phone = $request->phone;
             if ($request->filled('password')) {
@@ -162,7 +157,7 @@ class UserController extends Controller
             $user->dob = $request->dob ?? $user->dob;
             $user->role   = $request->role;
             if ($request->hasFile('avatar')) {
-                $user->photo = $avatarPath;
+                $user->avatar = $avatarPath;
             }
             $user->update();
 

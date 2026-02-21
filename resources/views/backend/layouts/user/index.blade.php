@@ -21,7 +21,7 @@
         <div class="col-lg-12">
             <div class="card">
                 <div class="card-header border-bottom"
-                     style="margin-bottom: 0; display: flex; justify-content: space-between;">
+                    style="margin-bottom: 0; display: flex; justify-content: space-between;">
                     <h3 class="card-title">Create New User</h3>
                     <a href="{{ route('user.create') }}" class="btn btn-primary">Create New User</a>
                 </div>
@@ -52,7 +52,7 @@
 
 @push('scripts')
     <script>
-          $(document).ready(function() {
+        $(document).ready(function() {
 
             $.ajaxSetup({
                 headers: {
@@ -95,8 +95,8 @@
                             searchable: false
                         },
                         {
-                            data: 'first_name',
-                            name: 'first_name',
+                            data: 'name',
+                            name: 'name',
                             orderable: true,
                             searchable: true
                         },
@@ -136,7 +136,7 @@
         });
 
 
-   // delete Confirm
+        // delete Confirm
         function showDeleteConfirm(id) {
             event.preventDefault();
             Swal.fire({

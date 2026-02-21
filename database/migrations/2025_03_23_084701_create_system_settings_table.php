@@ -22,6 +22,13 @@ return new class extends Migration
             $table->string('logo')->nullable();
             $table->string('favicon')->nullable();
             $table->longText('description')->nullable();
+            $table->string('facebook_url')->nullable();
+            $table->string('twitter_url')->nullable();
+            $table->string('instagram_url')->nullable();
+            $table->string('linkedin_url')->nullable();
+            $table->string('youtube_url')->nullable();
+            $table->string('whatsapp_url')->nullable();
+            $table->string('telegram_url')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

@@ -24,7 +24,7 @@ class VerifyOTPRequest extends FormRequest
     {
         return [
             'email' => 'required|email|exists:users,email',
-            'otp' => 'required|string|size:6',
+            'otp' => 'required|string|size:4',
         ];
     }
 

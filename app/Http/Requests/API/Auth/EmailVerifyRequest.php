@@ -24,7 +24,7 @@ class EmailVerifyRequest extends FormRequest
     {
         return [
             'email' => 'required|string|email',
-            'otp' => 'required|string|digits:6',
+            'otp' => 'required|string|digits:4',
         ];
     }
 }

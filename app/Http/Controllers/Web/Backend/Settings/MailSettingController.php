@@ -9,7 +9,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
-class MailSettingController extends Controller {
+class MailSettingController extends Controller
+{
     /**
      * Display mail settings page.
      *

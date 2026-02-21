@@ -68,7 +68,7 @@ class ProfileService
                 $filename = time() . '_' . Str::random(16) . '.' . $ext;
 
                 // storeAs returns relative path like: uploads/avatar/xxx.png
-                $relativePath = $avatar->storeAs('uploads/avatar', $filename, 'public');
+                $relativePath = $avatar->storeAs('uploads/avatar', $filename, ['disk' => 'public', 'visibility' => 'public']);
 
                 // 3) save FULL URL in DB
                 $user->avatar = url('storage/' . ltrim($relativePath, '/'));
@@ -77,7 +77,7 @@ class ProfileService
 
             DB::commit();
 
-            return $this->ok('Profile updated successfully', $this->manageAccountPayload($user), 200);
+            return $this->ok('Profile updated successfully', $this->manageAccountPayload($user));
         } catch (\Throwable $e) {
             DB::rollBack();
             return $this->error($e->getMessage(), 500);
@@ -97,14 +97,12 @@ class ProfileService
         $user->password = Hash::make($newPassword);
         $user->save();
 
-        return $this->ok('Password changed successfully', $this->manageAccountPayload($user), 200);
+        return $this->ok('Password changed successfully', $this->manageAccountPayload($user));
     }
 
-    public function deleteAccount(User $user, string $password)
+    public function deleteAccount(User $user)
     {
-        if (!Hash::check($password, $user->password)) {
-            return $this->error('Incorrect password', 422);
-        }
+
 
         DB::beginTransaction();
 
@@ -121,7 +119,7 @@ class ProfileService
 
             DB::commit();
 
-            return $this->ok('Account deleted successfully', [], 200);
+            return $this->ok('Account deleted successfully', []);
         } catch (\Throwable $e) {
             DB::rollBack();
             return $this->error($e->getMessage(), 500);

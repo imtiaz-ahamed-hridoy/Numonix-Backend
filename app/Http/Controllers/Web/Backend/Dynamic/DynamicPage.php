@@ -22,9 +22,6 @@ class DynamicPage extends Controller
                                     <a href="' . route('page.edit', ['id' => $data->id]) . '" type="button" class="btn btn-primary fs-14 text-white edit-icn" title="Edit">
                                         <i class="fe fe-edit"></i>
                                     </a>
-                                    <a href="#" type="button" onclick="showDeleteConfirm(' . $data->id . ')" class="btn btn-danger fs-14 text-white delete-icn" title="Delete">
-                                        <i class="fe fe-trash"></i>
-                                    </a>
                                 </div>';
                 })
                 ->rawColumns(['action'])
@@ -33,29 +30,6 @@ class DynamicPage extends Controller
         return view('backend.layouts.dynamic.index');
     }
 
-
-    public function create()
-    {
-        return view('backend.layouts.dynamic.create');
-    }
-
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'page_title' => 'required|string',
-            'page_content' => 'required|string',
-            'page_slug' => 'required|string',
-            'status' => 'required|in:Active,Inactive',
-
-        ]);
-
-        try {
-            ModelsDynamicPage::create($validated);
-            return redirect()->route('page.index')->with('t-success', 'Page created successfully');
-        } catch (\Exception $exception) {
-            return redirect()->route('page.index')->with('t-error', 'Page creation failed: ' . $exception->getMessage());
-        }
-    }
 
     public function edit($id)
     {
@@ -78,11 +52,5 @@ class DynamicPage extends Controller
         } catch (\Exception $exception) {
             return redirect()->route('page.index')->with('t-error', 'Failed to Page Update');
         }
-    }
-
-    public function destroy($id)
-    {
-        ModelsDynamicPage::findOrFail($id)->delete();
-        return redirect()->route('page.index')->with('t-succes', 'Page Deleted Successfully!');
     }
 }

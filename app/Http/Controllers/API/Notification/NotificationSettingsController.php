@@ -1,13 +1,15 @@
 <?php
 
-namespace App\Http\Controllers\Api\Notification;
+namespace App\Http\Controllers\API\Notification;
 
 use Illuminate\Http\{JsonResponse, Request};
 use App\Http\Controllers\Controller;
 use App\Models\UserNotificationSetting;
+use App\Traits\ApiResponse;
 
 class NotificationSettingsController extends Controller
 {
+    use ApiResponse;
     public function show(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -20,14 +22,10 @@ class NotificationSettingsController extends Controller
             ]
         );
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Notification settings retrieved successfully.',
-            'data' => [
-                'email_notifications' => (bool) $settings->email_notifications,
-                'push_notifications'  => (bool) $settings->push_notifications,
-            ],
-        ], 200);
+        return $this->success('Notification settings retrieved successfully.', [
+            'email_notifications' => (bool) $settings->email_notifications,
+            'push_notifications'  => (bool) $settings->push_notifications,
+        ]);
     }
 
     public function update(Request $request): JsonResponse
@@ -49,13 +47,9 @@ class NotificationSettingsController extends Controller
 
         $settings->update($validated);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Notification settings updated successfully.',
-            'data' => [
-                'email_notifications' => (bool) $settings->email_notifications,
-                'push_notifications'  => (bool) $settings->push_notifications,
-            ],
-        ], 200);
+        return $this->success('Notification settings updated successfully.', [
+            'email_notifications' => (bool) $settings->email_notifications,
+            'push_notifications'  => (bool) $settings->push_notifications,
+        ]);
     }
 }

@@ -2,58 +2,40 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class VerifyEmailOtp extends Notification implements ShouldQueue
+class VerifyEmailOtp extends Notification
 {
-    use Queueable;
+    public function __construct(
+        protected string $otp,
+        protected int $expiresInMinutes = 10
+    ) {}
 
-    protected string $otp;
-
-    /**
-     * Create a new notification instance.
-     */
-    public function __construct(string $otp)
-    {
-        $this->otp = $otp;
-    }
-
-    /**
-     * Get the notification's delivery channels.
-     *
-     * @return array<int, string>
-     */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail']; // direct mail channel
     }
 
-    /**
-     * Get the mail representation of the notification.
-     */
     public function toMail(object $notifiable): MailMessage
     {
+        $name = $notifiable->name ?? 'there';
+
         return (new MailMessage)
             ->subject('Verify Your Email Address')
-            ->greeting('Hello ' . $notifiable->name . '!')
-            ->line('Thank you for registering with us. Please verify your email address by entering the OTP below.')
-            ->line('Your OTP is: ' . $this->otp)
-            ->line('This OTP is valid for 10 minutes.')
+            ->greeting("Hello {$name}!")
+            ->line('Thank you for registering with us.')
+            ->line('Use the OTP below to verify your email address:')
+            ->line("OTP: {$this->otp}")
+            ->line("This OTP is valid for {$this->expiresInMinutes} minutes.")
             ->line('If you did not create an account, no further action is required.');
     }
 
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(object $notifiable): array
     {
         return [
             'otp' => $this->otp,
+            'expires_in_minutes' => $this->expiresInMinutes,
         ];
     }
 }

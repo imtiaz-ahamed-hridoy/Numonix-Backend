@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use Illuminate\Http\{JsonResponse, Request};
 use Illuminate\Support\Facades\Auth;
 use App\Traits\ApiResponse;
+use App\Models\User;
 
 class AuthenticationService
 {
@@ -21,12 +22,18 @@ class AuthenticationService
             ]);
         }
 
-        $user = Auth::user();
+        $user = User::where('email', $email)->first();
 
-        if ($user->status === 'inactive') {
+        if ($user->status !== 'active') {
             Auth::logout();
 
-            return $this->error('Your account has been deactivated by the administrator. Please contact the administrator for assistance.', 401);
+            return $this->error('Your account has been deactivated. Please contact the administrator for assistance.', 401);
+        }
+
+        if (!$user->email_verified_at) {
+            Auth::logout();
+
+            return $this->error('Your account has not been verified. Please verify your email address.', 401);
         }
 
         return response()->json([

@@ -6,14 +6,11 @@ use App\Http\Controllers\Web\Backend\Faq\FaqController;
 use App\Http\Controllers\Web\Backend\Mail\MailController;
 use App\Http\Controllers\Web\Backend\Review\ReviewController;
 use App\Http\Controllers\Web\Backend\Stripe\StripeKeyController;
-use App\Http\Controllers\Web\Backend\Activity\ActivityController;
 use App\Http\Controllers\Web\Backend\Dynamic\DynamicPage;
 use App\Http\Controllers\Web\Backend\EmailLog\EmailLogController;
-use App\Http\Controllers\Web\Backend\Cities\CitiesController;
-use App\Http\Controllers\Web\Backend\Categories\CategoryController;
-use App\Http\Controllers\Web\Backend\Product\TempProductController;
-use App\Http\Controllers\Web\Backend\Product\ProductController;
-use App\Http\Controllers\Web\Backend\AvailabilityCheck\AvailabilityCheckController;
+use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
+
+use App\Http\Controllers\Web\Backend\Lesson\LessonController;
 
 // Route for Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -65,59 +62,34 @@ Route::get('/review', [ReviewController::class, 'index'])->name('review.index');
 Route::get('/review/edit/{id}', [ReviewController::class, 'edit'])->name('review.edit');
 Route::put('/review/update/{id}', [ReviewController::class, 'update'])->name('review.update');
 Route::delete('/review/delete/{id}', [ReviewController::class, 'destroy'])->name('review.destroy');
-Route::get('/activity-logs', [ActivityController::class, 'index'])->name('activity.index');
-Route::delete('/activity/delete/{id}', [ActivityController::class, 'destroy'])->name('activity.destroy');
+
+//stripe
 Route::get('/stripe/edit', [StripeKeyController::class, 'edit'])->name('stripe.edit');
 Route::put('/stripe/update', [StripeKeyController::class, 'update'])->name('stripe.update');
 
-// Route for cities Resource Controller
-Route::get('/cities', [CitiesController::class, 'index'])->name('cities.index');
-Route::get('/cities/create', [CitiesController::class, 'create'])->name('cities.create');
-Route::post('/cities/store', [CitiesController::class, 'store'])->name('cities.store');
-Route::get('/cities/edit/{id}', [CitiesController::class, 'edit'])->name('cities.edit');
-Route::put('/cities/update/{id}', [CitiesController::class, 'update'])->name('cities.update');
-Route::delete('/cities/destroy/{id}', [CitiesController::class, 'destroy'])->name('cities.destroy');
 
-//Route for category Resource Controller
 
-Route::get('/category', [CategoryController::class, 'index'])->name('category.index');
-Route::get('/category/create', [CategoryController::class, 'create'])->name('category.create');
-Route::post('/category/store', [CategoryController::class, 'store'])->name('category.store');
-Route::get('/category/edit/{id}', [CategoryController::class, 'edit'])->name('category.edit');
-Route::put('/category/update/{id}', [CategoryController::class, 'update'])->name('category.update');
-Route::delete('/category/destroy/{id}', [CategoryController::class, 'destroy'])->name('category.destroy');
+//Lesson
+Route::get('/lesson', [LessonController::class, 'index'])->name('lesson.index');
+Route::get('/lesson/create', [LessonController::class, 'create'])->name('lesson.create');
+Route::post('/lesson/store', [LessonController::class, 'store'])->name('lesson.store');
+Route::get('/lesson/{id}', [LessonController::class, 'show'])->name('lesson.show');
+Route::get('/lesson/edit/{id}', [LessonController::class, 'edit'])->name('lesson.edit');
+Route::put('/lesson/update/{id}', [LessonController::class, 'update'])->name('lesson.update');
+Route::delete('/lesson/delete/{id}', [LessonController::class, 'destroy'])->name('lesson.destroy');
 
-//temp product bokun
+//Quiz
+Route::get('/quiz', [QuizController::class, 'index'])->name('quiz.index');
+Route::get('/quiz/create', [QuizController::class, 'create'])->name('quiz.create');
+Route::post('/quiz/store', [QuizController::class, 'store'])->name('quiz.store');
+Route::get('/quiz/edit/{id}', [QuizController::class, 'edit'])->name('quiz.edit');
+Route::put('/quiz/update/{id}', [QuizController::class, 'update'])->name('quiz.update');
+Route::delete('/quiz/delete/{id}', [QuizController::class, 'destroy'])->name('quiz.destroy');
 
-Route::get('/temp-product', [TempProductController::class, 'index'])->name('tempProduct.index');
-Route::get('/temp-products/{id}', [TempProductController::class, 'show'])->name('tempProduct.show');
-Route::post('/temp-product/search', [TempProductController::class, 'search'])->name('tempProduct.search');
-Route::post('/temp-products/bulk-import', [TempProductController::class, 'bulkImport'])->name('tempProduct.bulkImport');
-Route::get('/temp-product/{id}', [TempProductController::class, 'getActivity'])->name('tempProduct.get');
-Route::get('/temp-product/{id}/availability', [TempProductController::class, 'getAvailability'])->name('tempProduct.availability');
-Route::get('/temp-product-list', [TempProductController::class, 'getAllProduct'])->name('tempProduct.list');
-Route::delete('/temp-product/destroy/{id}', [TempProductController::class, 'destroy'])->name('tempProduct.destroy');
-Route::delete('/temp-products/bulk-delete', [TempProductController::class, 'bulkDelete'])->name('tempProduct.bulkDelete');
-
-//product
-
-Route::get('/product', [ProductController::class, 'index'])->name('product.index');
-Route::get('/product/create', [ProductController::class, 'create'])->name('product.create');
-Route::post('/product/store', [ProductController::class, 'store'])->name('product.store');
-Route::get('/product/edit/{id}', [ProductController::class, 'edit'])->name('product.edit');
-Route::put('/product/update/{id}', [ProductController::class, 'update'])->name('product.update');
-Route::delete('/product/destroy/{id}', [ProductController::class, 'destroy'])->name('product.destroy');
-
-//availability check
-
-Route::get('/availability', [AvailabilityCheckController::class, 'index'])->name('availability.index');
-
-Route::get('/availability/create', [AvailabilityCheckController::class, 'create'])->name('availability.create');
-
-Route::post('/availability/store', [AvailabilityCheckController::class, 'store'])->name('availability.store');
-
-Route::get('/availability/edit/{id}', [AvailabilityCheckController::class, 'edit'])->name('availability.edit');
-
-Route::put('/availability/update/{id}', [AvailabilityCheckController::class, 'update'])->name('availability.update');
-
-Route::delete('/availability/delete/{id}', [AvailabilityCheckController::class, 'destroy'])->name('availability.destroy');
+//Question
+Route::get('/quiz/{quizId}/questions', [QuestionController::class, 'index'])->name('quiz.questions.index');
+Route::get('/quiz/{quizId}/questions/create', [QuestionController::class, 'create'])->name('quiz.questions.create');
+Route::post('/quiz/{quizId}/questions/store', [QuestionController::class, 'store'])->name('quiz.questions.store');
+Route::get('/quiz/{quizId}/questions/edit/{id}', [QuestionController::class, 'edit'])->name('quiz.questions.edit');
+Route::put('/quiz/{quizId}/questions/update/{id}', [QuestionController::class, 'update'])->name('quiz.questions.update');
+Route::delete('/quiz/{quizId}/questions/delete/{id}', [QuestionController::class, 'destroy'])->name('quiz.questions.destroy');

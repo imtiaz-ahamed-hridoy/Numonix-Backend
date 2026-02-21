@@ -21,6 +21,13 @@ class SystemSetting extends Model
         'logo',
         'favicon',
         'description',
+        'facebook_url',
+        'twitter_url',
+        'instagram_url',
+        'linkedin_url',
+        'youtube_url',
+        'whatsapp_url',
+        'telegram_url',
     ];
 
     protected $hidden = [
@@ -29,7 +36,8 @@ class SystemSetting extends Model
         'deleted_at',
     ];
 
-    public function getLogoAttribute($value){
+    public function getLogoAttribute($value)
+    {
         if (filter_var($value, FILTER_VALIDATE_URL)) {
             return url(Storage::url($value));
         }
@@ -39,7 +47,8 @@ class SystemSetting extends Model
         return $value;
     }
 
-    public function getFaviconAttribute($value){
+    public function getFaviconAttribute($value)
+    {
         if (filter_var($value, FILTER_VALIDATE_URL)) {
             return url(Storage::url($value));
         }
@@ -66,7 +75,5 @@ class SystemSetting extends Model
                 }
             }
         });
-
     }
-
 }

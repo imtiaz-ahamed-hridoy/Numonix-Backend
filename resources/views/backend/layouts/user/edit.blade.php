@@ -3,7 +3,7 @@
 @section('title', 'User Edit')
 
 @section('content')
- <style>
+    <style>
         /* custom form style */
         .form-control {
             border-radius: 6px;
@@ -40,19 +40,10 @@
                         @method('PATCH')
 
                         <div class="form-group">
-                            <label for="first_name" class="form-label">First Name:</label>
-                            <input type="text" class="form-control @error('first_name') is-invalid @enderror"
-                                name="first_name" id="first_name" value="{{ old('first_name', $data->first_name) }}">
-                            @error('first_name')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="last_name" class="form-label">Last Name:</label>
-                            <input type="text" class="form-control @error('last_name') is-invalid @enderror"
-                                name="last_name" id="last_name" value="{{ old('last_name', $data->last_name) }}">
-                            @error('last_name')
+                            <label for="name" class="form-label">Name:</label>
+                            <input type="text" class="form-control @error('name') is-invalid @enderror" name="name"
+                                id="name" value="{{ old('name', $data->name) }}">
+                            @error('name')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
                         </div>
@@ -97,7 +88,7 @@
                             <label for="avatar" class="form-label">Avatar:</label>
                             <input type="file" class="dropify @error('avatar') is-invalid @enderror" name="avatar"
                                 id="avatar"
-                                data-default-file="{{ $data->userDetails?->photo ? asset('storage/' . $data->userDetails->photo) : '' }}">
+                                data-default-file="{{ $data->avatar ? asset('storage/' . $data->avatar) : '' }}">
                             @error('avatar')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
@@ -108,11 +99,8 @@
                             <select name="role" class="form-control">
                                 <option value="User" {{ old('role', $data->role) === 'User' ? 'selected' : '' }}>User
                                 </option>
-                                <option value="Company" {{ old('role', $data->role) === 'Company' ? 'selected' : '' }}>
-                                    Company</option>
                                 <option value="Admin" {{ old('role', $data->role) === 'Admin' ? 'selected' : '' }}>Admin
                                 </option>
-                                 <option value="Support"  {{ old('role', $data->role) === 'Support' ? 'selected' : '' }}>Customer Support</option>
                             </select>
 
                             @error('role')

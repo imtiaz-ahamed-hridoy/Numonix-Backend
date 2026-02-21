@@ -19,6 +19,12 @@ return new class extends Migration
             $table->date('dob')->nullable();
             $table->text('avatar')->nullable();
             $table->string('password');
+            $table->string('socialite_id')->nullable();
+            $table->string('socialite_provider')->nullable();
+            $table->string('socialite_token')->nullable();
+            $table->string('socialite_refresh_token')->nullable();
+            $table->string('socialite_expires_at')->nullable();
+            $table->boolean('is_age_verified')->default(false);
             $table->boolean('is_agree')->default(true);
             $table->enum('role', ['Admin', 'User'])->default('User');
             $table->enum('status', ['active', 'inactive'])->default('active');

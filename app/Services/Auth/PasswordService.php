@@ -8,6 +8,7 @@ use App\Notifications\ForgetPasswordNotification;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Traits\ApiResponse;
 use Auth;
+use Illuminate\Support\Facades\Mail;
 use Carbon\Carbon;
 use Exception;
 use Ichtrojan\Otp\Otp;
@@ -36,9 +37,9 @@ class PasswordService
      *
      * @throws Exception
      */
-    public function sendForgetPasswordOTP(User $user): void
+    public function sendForgetPasswordOTP(User $user): string
     {
-        $this->sendOtp($user, ForgetPasswordNotification::class);
+        return $this->sendOtp($user);
     }
 
     /**
@@ -50,13 +51,15 @@ class PasswordService
      *
      * @throws Exception
      */
-    protected function sendOtp(User $user, string $notificationType, int $digits = 6, int $expiry = 10): void
+    protected function sendOtp(User $user, int $digits = 4, int $expiry = 10): string
     {
         // Generate OTP
         $otp = $this->otp->generate($user->email, 'numeric', $digits, $expiry);
 
-        // Send notification
-        $user->notify(new $notificationType($otp->token));
+        // Send mail directly
+        Mail::to($user->email)->send(new \App\Mail\OTP($otp->token, $user, 'Reset Your Password', 'forget-password'));
+
+        return $otp->token;
     }
 
     /**
@@ -64,7 +67,7 @@ class PasswordService
      *
      * @throws Exception
      */
-    public function processForgotPassword(string $email): bool
+    public function processForgotPassword(string $email): string
     {
         // Find user by email
         $user = $this->userRepository->findByEmail($email);
@@ -74,9 +77,7 @@ class PasswordService
         }
 
         // Send forget password OTP
-        $this->sendForgetPasswordOTP($user);
-
-        return true;
+        return $this->sendForgetPasswordOTP($user);
     }
 
     /**
@@ -185,7 +186,7 @@ class PasswordService
      */
     public function changePassword(ChangePasswordRequest $request): \Illuminate\Http\JsonResponse
     {
-        $user = Auth::user();
+        $user = \Illuminate\Support\Facades\Auth::user();
 
         $user->password = bcrypt($request->password);
         $user->save();

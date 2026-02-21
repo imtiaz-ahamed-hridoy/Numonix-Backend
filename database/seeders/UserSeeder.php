@@ -20,6 +20,7 @@ class UserSeeder extends Seeder
                 'email' => 'admin@admin.com',
                 'email_verified_at' => now(),
                 'password' => '12345678',
+                'is_age_verified' => true,
                 'role' => 'Admin',
             ],
             [
@@ -27,6 +28,7 @@ class UserSeeder extends Seeder
                 'email' => 'user@gmail.com',
                 'email_verified_at' => now(),
                 'password' => '12345678',
+                'is_age_verified' => true,
                 'role' => 'User',
             ],
         ];

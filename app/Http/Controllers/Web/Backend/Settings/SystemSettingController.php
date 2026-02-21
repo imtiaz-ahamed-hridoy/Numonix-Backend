@@ -2,22 +2,22 @@
 
 namespace App\Http\Controllers\Web\Backend\Settings;
 
+use Illuminate\Http\{RedirectResponse, Request};
+use Illuminate\Support\Facades\{Storage, Validator};
+use Illuminate\View\View;
 use App\Http\Controllers\Controller;
 use App\Models\SystemSetting;
 use Exception;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\View\View;
 
-class SystemSettingController extends Controller {
+class SystemSettingController extends Controller
+{
     /**
      * Display the system settings page.
      *
      * @return View
      */
-    public function index(): View {
+    public function index(): View
+    {
         $setting = SystemSetting::latest('id')->first();
         return view('backend.layouts.settings.system_settings', compact('setting'));
     }
@@ -28,81 +28,80 @@ class SystemSettingController extends Controller {
      * @param Request $request
      * @return RedirectResponse
      */
-    public function update(Request $request): RedirectResponse {
+    public function update(Request $request): RedirectResponse
+    {
         $validator = Validator::make($request->all(), [
-            'title'          => 'nullable',
-            'email'          => 'nullable',
-            'system_name'    => 'nullable',
-            'copyright_text' => 'nullable',
-            'logo'           => 'nullable',
-            'favicon'        => 'nullable',
-            'description'    => 'nullable',
-            'facebook'    => 'nullable',
-            'twitter'    => 'nullable',
-            'linkedin'    => 'nullable',
+            'title'                => 'nullable|string|max:255',
+            'email'                => 'nullable|email|max:255',
+            'number'               => 'nullable|string|max:255',
+            'system_name'          => 'nullable|string|max:255',
+            'address'              => 'nullable|string|max:255',
+            'copyright_text'       => 'nullable|string|max:255',
+            'logo'                 => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'favicon'              => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:1024',
+            'description'          => 'nullable|string',
+            'facebook_url'         => 'nullable|url|max:255',
+            'twitter_url'          => 'nullable|url|max:255',
+            'instagram_url'        => 'nullable|url|max:255',
+            'linkedin_url'         => 'nullable|url|max:255',
+            'youtube_url'          => 'nullable|url|max:255',
+            'whatsapp_url'         => 'nullable|url|max:255',
+            'telegram_url'         => 'nullable|url|max:255',
+            
         ]);
 
         if ($validator->fails()) {
             return redirect()->back()->withErrors($validator)->withInput();
         }
+
         try {
-            $setting                 = SystemSetting::firstOrNew();
+            // Use latest()->first() to ensure we are updating the existing record if it exists
+            $setting = SystemSetting::latest('id')->first() ?? new SystemSetting();
+
             $setting->title          = $request->title;
             $setting->email          = $request->email;
+            $setting->number         = $request->number;
             $setting->system_name    = $request->system_name;
+            $setting->address        = $request->address;
             $setting->copyright_text = $request->copyright_text;
-            $setting->logo           = $request->logo;
-            $setting->favicon        = $request->favicon;
             $setting->description    = $request->description;
-            $setting->facebook       = $request->facebook;
-            $setting->twitter        = $request->twitter;
-            $setting->linkedin       = $request->linkedin;
 
+            $setting->facebook_url   = $request->facebook_url;
+            $setting->twitter_url    = $request->twitter_url;
+            $setting->instagram_url  = $request->instagram_url;
+            $setting->linkedin_url   = $request->linkedin_url;
+            $setting->youtube_url    = $request->youtube_url;
+            $setting->whatsapp_url   = $request->whatsapp_url;
+            $setting->telegram_url   = $request->telegram_url;
+
+            // Handle Logo Upload
             if ($request->hasFile('logo')) {
-                // Handle logo upload
-                $logoPath = null;
-                if ($request->hasFile('logo')) {
-                    // Delete old logo if it exists
-                    if ($setting->logo && Storage::disk('public')->exists($setting->logo)) {
-                        Storage::disk('public')->delete($setting->logo);
-                    }
-
-                    $logo = $request->file('logo');
-                    $logoName = time() . '_' . $logo->getClientOriginalName();
-                    $logoPath = $logo->storeAs('uploads/logo', $logoName, 'public');
-                    $setting->logo = $logoPath;
+                // Delete old logo if exists (handled by Observer typically, but safe to do here if not)
+                if ($setting->logo && Storage::disk('public')->exists($setting->getRawOriginal('logo'))) {
+                    Storage::disk('public')->delete($setting->getRawOriginal('logo'));
                 }
 
-            } else {
-                // Retain the existing logo if no new file is uploaded
-                $setting->logo = $setting->logo ?? $setting->getOriginal('logo');
+                $logo = $request->file('logo');
+                $logoName = time() . '_' . uniqid() . '.' . $logo->getClientOriginalExtension();
+                $setting->logo = $logo->storeAs('uploads/logo', $logoName, 'public');
             }
 
+            // Handle Favicon Upload
             if ($request->hasFile('favicon')) {
-
-                // Handle favicon upload
-                $faviconPath = null;
-                if ($request->hasFile('favicon')) {
-                    // Delete old favicon if it exists
-                    if ($setting->favicon && Storage::disk('public')->exists($setting->favicon)) {
-                        Storage::disk('public')->delete($setting->favicon);
-                    }
-
-                    $favicon = $request->file('favicon');
-                    $faviconName = time() . '_' . $favicon->getClientOriginalName();
-                    $faviconPath = $favicon->storeAs('uploads/favicon', $faviconName, 'public');
-                    $setting->favicon = $faviconPath;
+                if ($setting->favicon && Storage::disk('public')->exists($setting->getRawOriginal('favicon'))) {
+                    Storage::disk('public')->delete($setting->getRawOriginal('favicon'));
                 }
 
-            } else {
-                // Retain the existing favicon if no new file is uploaded
-                $setting->favicon = $setting->favicon ?? $setting->getOriginal('favicon');
+                $favicon = $request->file('favicon');
+                $faviconName = time() . '_' . uniqid() . '.' . $favicon->getClientOriginalExtension();
+                $setting->favicon = $favicon->storeAs('uploads/favicon', $faviconName, 'public');
             }
 
             $setting->save();
+
             return back()->with('t-success', 'Updated successfully');
-        } catch (Exception) {
-            return back()->with('t-error', 'Failed to update');
+        } catch (Exception $e) {
+            return back()->with('t-error', 'Failed to update: ' . $e->getMessage());
         }
     }
 }
