@@ -12,8 +12,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: 📂 Sync files
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: leemcwest/FTP-Deploy-Action@v4.3.5
         with:
-          server: 24.144.84.204
-          username: b1academy_deploy
-          password: "U603ydg68FTjZxt3FwgM"
+          server: ftp.thewarriors.team
+          username: leemcwest@leemcwest.thewarriors.team
+          password: "LMTDm7[SQ3ThHFJm"
