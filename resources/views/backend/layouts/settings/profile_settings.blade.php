@@ -28,7 +28,7 @@
                             <div class="d-flex flex-wrap align-items-center">
                                 <div class="profile-img-main rounded"
                                     style="width: 125px; height: 125px; overflow: hidden;">
-                                    <img src="{{ Auth::user()->avatar ? /*url(\Illuminate\Support\Facades\Storage::url(*/Auth::user()->avatar/*))*/ : asset('frontend/default-avatar-profile.jpg') }}"
+                                    <img src="{{ Auth::user()->avatar ? asset('storage/' . Auth::user()->avatar) : asset('frontend/default-avatar-profile.jpg') }}"
                                         alt="Profile Picture" class="m-0 p-1"
                                         style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
                                 </div>
@@ -70,21 +70,10 @@
                                 @method('PATCH')
                                 <div class="row mb-4">
                                     <div class="form-group">
-                                        <label for="username" class="form-label">First Name:</label>
-                                        <input type="text" class="form-control @error('first_name') is-invalid @enderror"
-                                            name="first_name" placeholder="Name" id="first_name"
-                                            value="{{ Auth::user()->first_name }}">
-                                        @error('first_name')
-                                            <span class="text-danger">{{ $message }}</span>
-                                        @enderror
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label for="last_name" class="form-label">Last Name:</label>
-                                        <input type="text" class="form-control @error('last_name') is-invalid @enderror"
-                                            name="last_name" placeholder="Name" id="username"
-                                            value="{{ Auth::user()->last_name }}">
-                                        @error('last_name')
+                                        <label for="name" class="form-label">Name:</label>
+                                        <input type="text" class="form-control @error('name') is-invalid @enderror"
+                                            name="name" placeholder="Name" id="name" value="{{ Auth::user()->name }}">
+                                        @error('name')
                                             <span class="text-danger">{{ $message }}</span>
                                         @enderror
                                     </div>
@@ -159,15 +148,15 @@
 
 @push('scripts')
     <script>
-        $(document).ready(function() {
+        $(document).ready(function () {
             // Handle Image button click to trigger file input
-            $('#uploadImageBtn').click(function(e) {
+            $('#uploadImageBtn').click(function (e) {
                 e.preventDefault();
                 $('#profile_picture_input').click();
             });
 
             // Handle file input change to upload the selected image
-            $('#profile_picture_input').change(function() {
+            $('#profile_picture_input').change(function () {
                 var formData = new FormData();
                 formData.append('profile_picture', $(this)[0].files[0]);
                 formData.append('_token', '{{ csrf_token() }}');
@@ -178,7 +167,7 @@
                     data: formData,
                     processData: false,
                     contentType: false,
-                    success: function(response) {
+                    success: function (response) {
                         if (response.success) {
                             // Update the profile picture src in the profile settings page
                             $('.profile-img-main img').attr('src', response.image_url);
@@ -191,16 +180,16 @@
                             toastr.error(response.message);
                         }
                     },
-                    error: function() {
+                    error: function () {
                         toastr.error('An error occurred while updating the profile picture.');
                     }
                 });
             });
 
             // Preview image before upload
-            $('#profile_picture_input').change(function() {
+            $('#profile_picture_input').change(function () {
                 var reader = new FileReader();
-                reader.onload = function(e) {
+                reader.onload = function (e) {
                     $('.profile-img-main img').attr('src', e.target.result);
                 };
                 reader.readAsDataURL(this.files[0]);

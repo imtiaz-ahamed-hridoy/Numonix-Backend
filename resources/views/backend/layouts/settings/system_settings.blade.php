@@ -118,7 +118,8 @@
                                     <label for="logo" class="form-label">Logo:</label>
                                     <input type="hidden" name="remove_logo" value="0">
                                     <input type="file" class="dropify @error('logo') is-invalid @enderror" name="logo"
-                                        id="logo" data-default-file="@isset($setting){{ url($setting->logo) }}@endisset">
+                                        id="logo"
+                                        data-default-file="@isset($setting->logo){{ asset('storage/' . $setting->logo) }}@endisset">
                                     @error('logo')
                                         <span class="text-danger">{{ $message }}</span>
                                     @enderror
@@ -131,7 +132,7 @@
                                     <input type="hidden" name="remove_favicon" value="0">
                                     <input type="file" class="dropify @error('favicon') is-invalid @enderror" name="favicon"
                                         id="favicon"
-                                        data-default-file="@isset($setting){{ url($setting->favicon) }}@endisset">
+                                        data-default-file="@isset($setting->favicon){{ asset('storage/' . $setting->favicon) }}@endisset">
                                     @error('favicon')
                                         <span class="text-danger">{{ $message }}</span>
                                     @enderror

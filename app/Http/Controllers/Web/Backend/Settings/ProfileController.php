@@ -9,14 +9,16 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Exception;
 
-class ProfileController extends Controller {
+class ProfileController extends Controller
+{
     /**
      * Display the user's profile settings page.
      *
      * @param Request $request
      * @return View
      */
-    public function index(Request $request) {
+    public function index(Request $request)
+    {
         $user = User::find($request->id);
         return view('backend.layouts.settings.profile_settings', compact('user'));
     }
@@ -27,7 +29,8 @@ class ProfileController extends Controller {
      * @param Request $request
      * @return RedirectResponse
      */
-    public function UpdateProfile(Request $request) {
+    public function UpdateProfile(Request $request)
+    {
         $validator = Validator::make($request->all(), [
             'name'  => 'nullable|max:100|min:2',
             'email' => 'nullable|email|unique:users,email,' . auth()->user()->id,
@@ -54,7 +57,8 @@ class ProfileController extends Controller {
      * @param Request $request
      * @return RedirectResponse
      */
-    public function UpdatePassword(Request $request) {
+    public function UpdatePassword(Request $request)
+    {
         $validator = Validator::make($request->all(), [
             'old_password' => 'required',
             'password'     => 'required|confirmed|min:8',
@@ -82,7 +86,7 @@ class ProfileController extends Controller {
      * Update the user's profile picture.
      *
      * @param Request $request
-     * @return RedirectResponse
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
      */
     public function UpdateProfilePicture(Request $request)
     {
@@ -100,13 +104,12 @@ class ProfileController extends Controller {
                 $avatarPath = $avatar->storeAs('uploads/avatar', $avatarName, 'public');
 
                 // Update user's avatar path
-                $user->userDetails()->updateOrCreate([], [
-                    'photo' => $avatarPath,
-                ]);
+                $user->avatar = $avatarPath;
+                $user->save();
 
                 return response()->json([
                     'success'   => true,
-                    'image_url' => asset('storage/' . $avatarPath),
+                    'image_url' => \Illuminate\Support\Facades\Storage::disk('public')->url($avatarPath),
                 ]);
             } else {
                 throw new \Exception('No image was uploaded.');
@@ -118,5 +121,4 @@ class ProfileController extends Controller {
             ]);
         }
     }
-
 }

@@ -20,9 +20,10 @@ return new class extends Migration
             $table->string('thumnail_image_url')->nullable();
             $table->boolean('is_published')->default(false);
             $table->enum('status', ['active', 'coming_soon', 'inactive'])->default('active');
+            $table->enum('subscription_type', ['free', 'paid'])->default('free');
             $table->timestamps();
 
-            $table->index(['status', 'is_published']);
+            $table->index(['status', 'is_published', 'subscription_type']);
         });
 
         Schema::create('lesson_contents', function (Blueprint $table) {
