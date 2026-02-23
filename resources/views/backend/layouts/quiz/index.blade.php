@@ -32,7 +32,6 @@
                             <thead>
                                 <tr>
                                     <th class="wd-5p border-bottom-0">#</th>
-                                    <th class="wd-20p border-bottom-0">Title</th>
                                     <th class="wd-20p border-bottom-0">Lesson</th>
                                     <th class="wd-15p border-bottom-0">Status</th>
                                     <th class="wd-15p border-bottom-0">Actions</th>
@@ -51,7 +50,7 @@
 
 @push('scripts')
     <script>
-        $(document).ready(function() {
+        $(document).ready(function () {
             $.ajaxSetup({
                 headers: {
                     "X-CSRF-TOKEN": $('meta[name="csrf-token"]').attr("content"),
@@ -67,29 +66,25 @@
                     serverSide: true,
                     ajax: "{{ route('quiz.index') }}",
                     columns: [{
-                            data: 'DT_RowIndex',
-                            name: 'DT_RowIndex',
-                            orderable: false,
-                            searchable: false
-                        },
-                        {
-                            data: 'title',
-                            name: 'title'
-                        },
-                        {
-                            data: 'lesson',
-                            name: 'lesson'
-                        },
-                        {
-                            data: 'status',
-                            name: 'status'
-                        },
-                        {
-                            data: 'action',
-                            name: 'action',
-                            orderable: false,
-                            searchable: false
-                        },
+                        data: 'DT_RowIndex',
+                        name: 'DT_RowIndex',
+                        orderable: false,
+                        searchable: false
+                    },
+                    {
+                        data: 'lesson',
+                        name: 'lesson'
+                    },
+                    {
+                        data: 'status',
+                        name: 'status'
+                    },
+                    {
+                        data: 'action',
+                        name: 'action',
+                        orderable: false,
+                        searchable: false
+                    },
                     ],
                 });
             }
@@ -109,11 +104,11 @@
                     $.ajax({
                         url: "{{ url('admin/quiz') }}/" + id + "/destroy",
                         type: "DELETE",
-                        success: function(response) {
+                        success: function (response) {
                             $('#datatable').DataTable().ajax.reload();
                             toastr.success(response.message);
                         },
-                        error: function(err) {
+                        error: function (err) {
                             toastr.error('Something went wrong.');
                         }
                     });

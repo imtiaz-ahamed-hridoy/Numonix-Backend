@@ -56,8 +56,6 @@ class QuizController extends Controller
     {
         $request->validate([
             'lesson_id' => 'required|exists:lessons,id',
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
             'status' => 'required|in:published,draft',
         ]);
 
@@ -79,8 +77,6 @@ class QuizController extends Controller
 
         $request->validate([
             'lesson_id' => 'required|exists:lessons,id',
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
             'status' => 'required|in:published,draft',
         ]);
 

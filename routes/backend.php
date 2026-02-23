@@ -53,19 +53,19 @@ Route::get('/faq/create', [FaqController::class, 'create'])->name('faq.create');
 Route::post('/faq/create', [FaqController::class, 'store'])->name('faq.store');
 Route::get('/faq/{id}', [FaqController::class, 'show'])->name('faq.show');
 Route::get('/faq/edit/{id}', [FaqController::class, 'edit'])->name('faq.edit');
-Route::put('/faq/update/{id}', [FaqController::class, 'update'])->name('faq.update');
+Route::post('/faq/update/{id}', [FaqController::class, 'update'])->name('faq.update');
 Route::delete('/faq/delete/{id}', [FaqController::class, 'destroy'])->name('faq.destroy');
 
 
 //review
 Route::get('/review', [ReviewController::class, 'index'])->name('review.index');
 Route::get('/review/edit/{id}', [ReviewController::class, 'edit'])->name('review.edit');
-Route::put('/review/update/{id}', [ReviewController::class, 'update'])->name('review.update');
+Route::post('/review/update/{id}', [ReviewController::class, 'update'])->name('review.update');
 Route::delete('/review/delete/{id}', [ReviewController::class, 'destroy'])->name('review.destroy');
 
 //stripe
 Route::get('/stripe/edit', [StripeKeyController::class, 'edit'])->name('stripe.edit');
-Route::put('/stripe/update', [StripeKeyController::class, 'update'])->name('stripe.update');
+Route::post('/stripe/update', [StripeKeyController::class, 'update'])->name('stripe.update');
 
 
 
@@ -75,7 +75,7 @@ Route::get('/lesson/create', [LessonController::class, 'create'])->name('lesson.
 Route::post('/lesson/store', [LessonController::class, 'store'])->name('lesson.store');
 Route::get('/lesson/{id}', [LessonController::class, 'show'])->name('lesson.show');
 Route::get('/lesson/edit/{id}', [LessonController::class, 'edit'])->name('lesson.edit');
-Route::put('/lesson/update/{id}', [LessonController::class, 'update'])->name('lesson.update');
+Route::post('/lesson/update/{id}', [LessonController::class, 'update'])->name('lesson.update');
 Route::delete('/lesson/delete/{id}', [LessonController::class, 'destroy'])->name('lesson.destroy');
 
 //Quiz
@@ -83,7 +83,7 @@ Route::get('/quiz', [QuizController::class, 'index'])->name('quiz.index');
 Route::get('/quiz/create', [QuizController::class, 'create'])->name('quiz.create');
 Route::post('/quiz/store', [QuizController::class, 'store'])->name('quiz.store');
 Route::get('/quiz/edit/{id}', [QuizController::class, 'edit'])->name('quiz.edit');
-Route::put('/quiz/update/{id}', [QuizController::class, 'update'])->name('quiz.update');
+Route::post('/quiz/update/{id}', [QuizController::class, 'update'])->name('quiz.update');
 Route::delete('/quiz/delete/{id}', [QuizController::class, 'destroy'])->name('quiz.destroy');
 
 //Question
@@ -91,5 +91,5 @@ Route::get('/quiz/{quizId}/questions', [QuestionController::class, 'index'])->na
 Route::get('/quiz/{quizId}/questions/create', [QuestionController::class, 'create'])->name('quiz.questions.create');
 Route::post('/quiz/{quizId}/questions/store', [QuestionController::class, 'store'])->name('quiz.questions.store');
 Route::get('/quiz/{quizId}/questions/edit/{id}', [QuestionController::class, 'edit'])->name('quiz.questions.edit');
-Route::put('/quiz/{quizId}/questions/update/{id}', [QuestionController::class, 'update'])->name('quiz.questions.update');
+Route::post('/quiz/{quizId}/questions/update/{id}', [QuestionController::class, 'update'])->name('quiz.questions.update');
 Route::delete('/quiz/{quizId}/questions/delete/{id}', [QuestionController::class, 'destroy'])->name('quiz.questions.destroy');

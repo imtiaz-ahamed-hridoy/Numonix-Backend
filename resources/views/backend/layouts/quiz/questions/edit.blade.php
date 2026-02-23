@@ -50,18 +50,7 @@
                         </div>
 
                         <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="image">Question Image (Optional)</label>
-                                    <input type="file" name="image" id="image" class="form-control"
-                                        accept="image/*">
-                                    @if ($question->image_url)
-                                        <img src="{{ $question->image_url }}" alt="Img" class="mt-2"
-                                            style="max-height: 100px;">
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="col-md-6">
+                            <div class="col-md-12">
                                 <div class="form-group">
                                     <label for="sort_order">Sort Order</label>
                                     <input type="number" name="sort_order" id="sort_order" class="form-control"

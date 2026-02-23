@@ -22,7 +22,7 @@ class QuizApiController extends Controller
     {
         $quizzes = Quiz::with(['questions' => function ($q) {
             $q->orderBy('sort_order');
-        }, 'lesson:id,summary,description'])
+        }, 'lesson:id'])
             ->where('status', 'published')
             ->get();
 
@@ -41,7 +41,7 @@ class QuizApiController extends Controller
     {
         $quizzes = Quiz::with(['questions' => function ($q) {
             $q->orderBy('sort_order');
-        }, 'lesson:id,summary,description'])
+        }, 'lesson:id'])
             ->where('lesson_id', $lessonId)
             ->where('status', 'published')
             ->get();
@@ -108,97 +108,249 @@ class QuizApiController extends Controller
     /**
      * Get Quiz Attempt Details
      */
-    public function attemptDetails($id)
-    {
-        $attempt = QuizAttempt::with('quiz.questions')
-            ->where('user_id', Auth::id())
-            ->findOrFail($id);
+ public function attemptDetails($id)
+{
+    $attempt = QuizAttempt::with('quiz.questions')
+        ->where('user_id', Auth::id())
+        ->where('attempt_id', $id)
+        ->firstOrFail();
 
-        return $this->success('Quiz attempt details fetched successfully.', $attempt);
-    }
+    return $this->success('Quiz attempt details fetched successfully.', $attempt);
+}
 
     /**
      * Submit Quiz Attempt
      */
-    public function submit(Request $request, $quizId)
-    {
-        $request->validate([
-            'answers' => 'required|array',
-        ]);
+    // public function submit(Request $request, $lessonId)
+    // {
+    //     $request->validate([
+    //         'answers' => 'required|array',
+    //     ]);
 
-        $quiz = Quiz::with('questions')->findOrFail($quizId);
-        $questions = $quiz->questions;
-        $userAnswers = $request->answers;
+    //     $quiz = Quiz::with('questions')->findOrFail($lessonId);
+    //     $questions = $quiz->questions;
+    //     $userAnswers = $request->answers;
 
-        $totalQuestions = $questions->count();
-        $correctAnswersCount = 0;
-        $results = [];
+    //     $totalQuestions = $questions->count();
+    //     $correctAnswersCount = 0;
+    //     $attemptedQuestionsCount = 0;
+    //     $results = [];
 
-        foreach ($questions as $question) {
-            $userAnswer = $userAnswers[$question->id] ?? null;
-            $isCorrect = false;
+    //     foreach ($questions as $question) {
+    //         $userAnswer = $userAnswers[$question->id] ?? null;
+    //         $isCorrect = false;
 
-            // Normalize correct_answer from DB (in case it's a string that failed JSON casting)
-            $dbCorrectAnswer = $question->correct_answer;
-            if (is_string($dbCorrectAnswer)) {
-                $decoded = json_decode($dbCorrectAnswer, true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $dbCorrectAnswer = $decoded;
-                }
-            }
+    //         // Normalize correct_answer from DB (in case it's a string that failed JSON casting)
+    //         $dbCorrectAnswer = $question->correct_answer;
+    //         if (is_string($dbCorrectAnswer)) {
+    //             $decoded = json_decode($dbCorrectAnswer, true);
+    //             if (json_last_error() === JSON_ERROR_NONE) {
+    //                 $dbCorrectAnswer = $decoded;
+    //             }
+    //         }
 
-            if ($userAnswer !== null) {
-                if ($question->type === 'mcq') {
-                    // Normalize both to strings for loose comparison
-                    $isCorrect = (string)$userAnswer === (string)$dbCorrectAnswer;
-                } elseif ($question->type === 'drag_drop') {
-                    // For drag_drop, user might send an object or array. 
-                    // Normalize both to JSON strings for a strict comparison of the whole state
-                    $isCorrect = json_encode($userAnswer) === json_encode($dbCorrectAnswer);
-                } elseif ($question->type === 'tap_order') {
-                    // For tap_order, user sends array of indices.
-                    $isCorrect = json_encode($userAnswer) === json_encode($dbCorrectAnswer);
-                }
-            }
+    //         if ($userAnswer !== null) {
+    //             // If it's a string, ensure it's not basically empty before counting as an attempt
+    //             // If it's an array/object, consider it an attempt
+    //             $isRealAttempt = is_string($userAnswer) ? trim((string)$userAnswer) !== '' : !empty($userAnswer);
 
-            if ($isCorrect) {
-                $correctAnswersCount++;
-            }
+    //             if ($isRealAttempt) {
+    //                 $attemptedQuestionsCount++;
+    //             }
 
-            $results[] = [
-                'question_id' => $question->id,
-                'user_answer' => $userAnswer,
-                'is_correct' => $isCorrect,
-                'correct_answer' => $dbCorrectAnswer, // Always return it for feedback in UI
-                'type' => $question->type
-            ];
+    //             if ($question->type === 'mcq') {
+    //                 // Normalize both to strings for loose comparison
+    //                 $isCorrect = (string)$userAnswer === (string)$dbCorrectAnswer;
+    //             } elseif ($question->type === 'drag_drop') {
+    //                 // For drag_drop, user might send an object or array. 
+    //                 // Normalize both to JSON strings for a strict comparison of the whole state
+    //                 $isCorrect = json_encode($userAnswer) === json_encode($dbCorrectAnswer);
+    //             } elseif ($question->type === 'tap_order') {
+    //                 // For tap_order, user sends array of indices.
+    //                 $isCorrect = json_encode($userAnswer) === json_encode($dbCorrectAnswer);
+    //             }
+    //         }
+
+    //         if ($isCorrect) {
+    //             $correctAnswersCount++;
+    //         }
+
+    //         $results[] = [
+    //             'question_id' => $question->id,
+    //             'user_answer' => $userAnswer,
+    //             'is_correct' => $isCorrect,
+    //             'correct_answer' => $dbCorrectAnswer, // Always return it for feedback in UI
+    //             'type' => $question->type
+    //         ];
+    //     }
+
+    //     $score = $totalQuestions > 0 ? floor(($correctAnswersCount / $totalQuestions) * 100) : 0;
+
+    //     $attempt = QuizAttempt::create([
+    //         'quiz_id' => $quiz->id,
+    //         'user_id' => Auth::id(),
+    //         'total_questions' => $totalQuestions,
+    //         'attempted_questions' => $attemptedQuestionsCount,
+    //         'correct_answers' => $correctAnswersCount,
+    //         'score' => $score,
+    //         'answers_data' => $results,
+    //     ]);
+
+    //     // Send notification
+    //     $attempt->user->notify(new \App\Notifications\AppNotification(
+    //         'Quiz Completed!',
+    //         "You scored {$attempt->score}% on your quiz!",
+    //         ['attempt_id' => $attempt->id, 'quiz_id' => $quiz->id],
+    //         'quiz_completed'
+    //     ));
+
+    //     return $this->success('Quiz submitted successfully.', [
+    //         'attempt_id' => $attempt->id,
+    //         'score' => (int) $score,
+    //         'correct_answers' => $correctAnswersCount,
+    //         'attempted_questions' => $attemptedQuestionsCount,
+    //         'total_questions' => $totalQuestions,
+    //         'results' => $results
+    //     ]);
+    // }
+
+
+   public function submit(Request $request, $lessonId) 
+{
+    $request->validate([
+        'answers' => ['required', 'array'],
+        'answers.*.question_id' => ['required', 'integer'],
+        'answers.*.answer' => ['nullable']
+    ]);
+
+    // Fetch quiz by lesson_id (Fix #1)
+    $quiz = Quiz::with('questions')
+        ->where('lesson_id', $lessonId)
+        ->firstOrFail();
+
+    $questions = $quiz->questions->keyBy('id');
+
+    $totalQuestions = $questions->count();
+    $correctAnswersCount = 0;
+    $attemptedQuestionsCount = 0;
+    $results = [];
+
+    foreach ($request->answers as $submitted) {
+
+        $questionId = $submitted['question_id'];
+        $userAnswerRaw = $submitted['answer'] ?? null;
+
+        if (!isset($questions[$questionId])) {
+            continue;
         }
 
-        $score = $totalQuestions > 0 ? floor(($correctAnswersCount / $totalQuestions) * 100) : 0;
+        $question = $questions[$questionId];
 
-        $attempt = QuizAttempt::create([
-            'quiz_id' => $quiz->id,
-            'user_id' => Auth::id(),
-            'total_questions' => $totalQuestions,
-            'correct_answers' => $correctAnswersCount,
-            'score' => $score,
-            'answers_data' => $results,
-        ]);
+        /*
+        |--------------------------------------------------
+        | Normalize Correct Answer
+        |--------------------------------------------------
+        */
+        $correctAnswer = $question->correct_answer;
 
-        // Send notification
-        $attempt->user->notify(new \App\Notifications\AppNotification(
-            'Quiz Completed!',
-            "You scored {$attempt->score}% on your quiz!",
-            ['attempt_id' => $attempt->id, 'quiz_id' => $quiz->id],
-            'quiz_completed'
-        ));
+        if (is_string($correctAnswer)) {
+            $decoded = json_decode($correctAnswer, true);
 
-        return $this->success('Quiz submitted successfully.', [
+            if (json_last_error() === JSON_ERROR_NONE) {
+                $correctAnswer = $decoded;
+            }
+        }
+
+        if (is_array($correctAnswer)) {
+            $correctAnswer = array_values(array_map('strval', $correctAnswer));
+        } else {
+            $correctAnswer = (string) $correctAnswer;
+        }
+
+        /*
+        |--------------------------------------------------
+        | Normalize User Answer
+        |--------------------------------------------------
+        */
+        $userAnswer = null;
+
+        if (!is_null($userAnswerRaw)) {
+
+            if (is_array($userAnswerRaw)) {
+                $userAnswer = array_values(array_map('strval', $userAnswerRaw));
+            } else {
+                $userAnswer = (string) $userAnswerRaw;
+            }
+
+            $attemptedQuestionsCount++;
+        }
+
+        /*
+        |--------------------------------------------------
+        | Compare Answer Based on Question Type
+        |--------------------------------------------------
+        */
+        $isCorrect = false;
+
+        if (!is_null($userAnswer)) {
+
+            switch ($question->type) {
+
+                case 'mcq':
+                    $isCorrect = (string) $userAnswer === (string) $correctAnswer;
+                    break;
+
+                case 'drag_drop':
+                case 'tap_order':
+                    if (is_array($userAnswer) && is_array($correctAnswer)) {
+                        $isCorrect = $userAnswer === $correctAnswer;
+                    }
+                    break;
+            }
+        }
+
+        if ($isCorrect) {
+            $correctAnswersCount++;
+        }
+
+        $results[] = [
+            'question_id' => $questionId,
+            'type' => $question->type,
+            'user_answer' => $userAnswer,
+            'correct_answer' => $correctAnswer,
+            'is_correct' => $isCorrect,
+        ];
+    }
+
+    /*
+    |--------------------------------------------------
+    | Score Calculation
+    |--------------------------------------------------
+    */
+    $score = $totalQuestions > 0
+        ? (int) round(($correctAnswersCount / $totalQuestions) * 100)
+        : 0;
+
+    $attempt = QuizAttempt::create([
+        'quiz_id' => $quiz->id,
+        'user_id' => Auth::id(),
+        'total_questions' => $totalQuestions,
+        'attempted_questions' => $attemptedQuestionsCount,
+        'correct_answers' => $correctAnswersCount,
+        'score' => $score,
+        'answers_data' => $results,
+    ]);
+
+    return response()->json([
+        'message' => 'Quiz submitted successfully.',
+        'data' => [
             'attempt_id' => $attempt->id,
-            'score' => (int) $score,
+            'score' => $score,
             'correct_answers' => $correctAnswersCount,
+            'attempted_questions' => $attemptedQuestionsCount,
             'total_questions' => $totalQuestions,
             'results' => $results
-        ]);
-    }
+        ]
+    ]);
+}
 }

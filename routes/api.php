@@ -105,9 +105,9 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
 
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
     Route::get('/quiz/by-lesson/{lesson_id}', [QuizApiController::class, 'byLesson']);
-    Route::post('/quiz/submit/{quiz_id}', [QuizApiController::class, 'submit']);
+    Route::post('/quiz/submit/{lesson_id}', [QuizApiController::class, 'submit']);
     Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
-    Route::post('/quiz/complete', [QuizApiController::class, 'complete']);
+    Route::post('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
 
     // User Progress
     Route::get('/user/progress', UserProgressController::class);

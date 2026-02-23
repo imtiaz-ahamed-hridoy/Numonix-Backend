@@ -27,29 +27,14 @@
                                 class="form-control @error('lesson_id') is-invalid @enderror">
                                 <option value="">Select Lesson</option>
                                 @foreach ($lessons as $lesson)
-                                    <option value="{{ $lesson->id }}"
-                                        {{ $quiz->lesson_id == $lesson->id ? 'selected' : '' }}>{{ $lesson->title }}
+                                    <option value="{{ $lesson->id }}" {{ $quiz->lesson_id == $lesson->id ? 'selected' : '' }}>
+                                        {{ $lesson->title }}
                                     </option>
                                 @endforeach
                             </select>
                             @error('lesson_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="title">Quiz Title</label>
-                            <input type="text" name="title" id="title"
-                                class="form-control @error('title') is-invalid @enderror"
-                                value="{{ old('title', $quiz->title) }}">
-                            @error('title')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="description">Description (Optional)</label>
-                            <textarea name="description" id="description" class="form-control" rows="3">{{ old('description', $quiz->description) }}</textarea>
                         </div>
 
                         <div class="form-group">
@@ -152,10 +137,10 @@
                         headers: {
                             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                         },
-                        success: function(response) {
+                        success: function (response) {
                             location.reload();
                         },
-                        error: function(err) {
+                        error: function (err) {
                             toastr.error('Error deleting question.');
                         }
                     });

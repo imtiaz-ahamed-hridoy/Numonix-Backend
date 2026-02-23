@@ -10,19 +10,28 @@ class Quiz extends Model
 {
     protected $fillable = [
         'lesson_id',
-        'title',
-        'description',
         'status',
     ];
 
-    public function questions(): HasMany
-    {
-        return $this->hasMany(QuizQuestion::class, 'quiz_id')->orderBy('sort_order');
-    }
+    protected $casts = [
+        'lesson_id' => 'integer',
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
 
     public function lesson(): BelongsTo
     {
         return $this->belongsTo(Lesson::class);
+    }
+
+    public function questions(): HasMany
+    {
+        return $this->hasMany(QuizQuestion::class)
+                    ->orderBy('sort_order');
     }
 
     public function attempts(): HasMany

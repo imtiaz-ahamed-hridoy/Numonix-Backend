@@ -12,10 +12,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('quiz_attempts', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->id('attempt_id');
             $table->foreignId('quiz_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->unsignedInteger('total_questions')->default(0);
+            $table->unsignedInteger('attempted_questions')->default(0);
             $table->unsignedInteger('correct_answers')->default(0);
             $table->decimal('score', 5, 2)->default(0);
             $table->json('answers_data')->nullable(); // Store user's specific answers
