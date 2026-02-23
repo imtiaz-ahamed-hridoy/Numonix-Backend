@@ -2,7 +2,7 @@
     $systemSetting = App\Models\SystemSetting::first();
     $logo =
         $systemSetting && $systemSetting->logo
-        ? url(\Illuminate\Support\Facades\Storage::url($systemSetting->logo))
+        ? url($systemSetting->logo)
         : null;
 @endphp
 

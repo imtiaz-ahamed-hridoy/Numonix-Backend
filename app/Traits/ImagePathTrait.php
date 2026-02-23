@@ -21,14 +21,14 @@ trait ImagePathTrait
             return $path;
         }
 
-        // 1. Public uploaded file: starts with "uploads/"
+        // 1. Files uploaded directly without standard prefixes
         if (str_starts_with($path, 'uploads/') || str_starts_with($path, '/uploads/')) {
-            return url($path); // public path
+            return asset($path);
         }
 
-        // 2. Storage uploaded file: example "uploads/image.jpg"
-        if (Storage::exists($path)) {
-            return url(Storage::url($path));
+        // 2. Storage uploaded file: example "lessons/..."
+        if (Storage::disk('public')->exists($path)) {
+            return Storage::disk('public')->url($path);
         }
 
         // If nothing matches, just return the original value

@@ -128,7 +128,7 @@ class LessonController extends Controller
 
         if ($request->hasFile('thumbnail')) {
             $path = $request->file('thumbnail')->store('lessons/thumbnails', 'public');
-            $data['thumnail_image_url'] = '/storage/' . $path;
+            $data['thumnail_image_url'] = Storage::url($path);
         }
 
         $lesson = Lesson::create($data);
@@ -143,12 +143,12 @@ class LessonController extends Controller
 
                 if ($request->hasFile("contents.$index.image")) {
                     $path = $request->file("contents.$index.image")->store('lessons/contents/images', 'public');
-                    $pointData['image_url'] = '/storage/' . $path;
+                    $pointData['image_url'] = Storage::url($path);
                 }
 
                 if ($request->hasFile("contents.$index.audio")) {
                     $path = $request->file("contents.$index.audio")->store('lessons/contents/audios', 'public');
-                    $pointData['audio_url'] = '/storage/' . $path;
+                    $pointData['audio_url'] = Storage::url($path);
                 }
 
                 LessonContent::create($pointData);
@@ -207,14 +207,14 @@ class LessonController extends Controller
         if ($request->hasFile('thumbnail')) {
             // Delete old thumbnail if exists
             if ($lesson->thumnail_image_url) {
-                $oldPath = str_replace('/storage/', '', $lesson->thumnail_image_url);
+                $oldPath = str_replace(url('/storage') . '/', '', $lesson->thumnail_image_url);
                 if (Storage::disk('public')->exists($oldPath)) {
                     Storage::disk('public')->delete($oldPath);
                 }
             }
 
             $path = $request->file('thumbnail')->store('lessons/thumbnails', 'public');
-            $data['thumnail_image_url'] = '/storage/' . $path;
+            $data['thumnail_image_url'] = Storage::url($path);
         }
 
         $lesson->update($data);
@@ -240,24 +240,24 @@ class LessonController extends Controller
 
                     if ($request->hasFile("contents.$index.image")) {
                         if ($point->image_url) {
-                            $oldPath = str_replace('/storage/', '', $point->image_url);
+                            $oldPath = str_replace(url('/storage') . '/', '', $point->image_url);
                             if (Storage::disk('public')->exists($oldPath)) {
                                 Storage::disk('public')->delete($oldPath);
                             }
                         }
                         $path = $request->file("contents.$index.image")->store('lessons/contents/images', 'public');
-                        $pointData['image_url'] = '/storage/' . $path;
+                        $pointData['image_url'] = Storage::url($path);
                     }
 
                     if ($request->hasFile("contents.$index.audio")) {
                         if ($point->audio_url) {
-                            $oldPath = str_replace('/storage/', '', $point->audio_url);
+                            $oldPath = str_replace(url('/storage') . '/', '', $point->audio_url);
                             if (Storage::disk('public')->exists($oldPath)) {
                                 Storage::disk('public')->delete($oldPath);
                             }
                         }
                         $path = $request->file("contents.$index.audio")->store('lessons/contents/audios', 'public');
-                        $pointData['audio_url'] = '/storage/' . $path;
+                        $pointData['audio_url'] = Storage::url($path);
                     }
 
                     $point->update($pointData);
@@ -266,12 +266,12 @@ class LessonController extends Controller
                 // New point
                 if ($request->hasFile("contents.$index.image")) {
                     $path = $request->file("contents.$index.image")->store('lessons/contents/images', 'public');
-                    $pointData['image_url'] = '/storage/' . $path;
+                    $pointData['image_url'] = Storage::url($path);
                 }
 
                 if ($request->hasFile("contents.$index.audio")) {
                     $path = $request->file("contents.$index.audio")->store('lessons/contents/audios', 'public');
-                    $pointData['audio_url'] = '/storage/' . $path;
+                    $pointData['audio_url'] = Storage::url($path);
                 }
 
                 $newPoint = LessonContent::create($pointData);
@@ -285,13 +285,13 @@ class LessonController extends Controller
             $point = LessonContent::find($idToDelete);
             if ($point) {
                 if ($point->image_url) {
-                    $path = str_replace('/storage/', '', $point->image_url);
+                    $path = str_replace(url('/storage') . '/', '', $point->image_url);
                     if (Storage::disk('public')->exists($path)) {
                         Storage::disk('public')->delete($path);
                     }
                 }
                 if ($point->audio_url) {
-                    $path = str_replace('/storage/', '', $point->audio_url);
+                    $path = str_replace(url('/storage') . '/', '', $point->audio_url);
                     if (Storage::disk('public')->exists($path)) {
                         Storage::disk('public')->delete($path);
                     }
@@ -311,7 +311,7 @@ class LessonController extends Controller
 
         // Delete thumbnail
         if ($lesson->thumnail_image_url) {
-            $path = str_replace('/storage/', '', $lesson->thumnail_image_url);
+            $path = str_replace(url('/storage') . '/', '', $lesson->thumnail_image_url);
             if (Storage::disk('public')->exists($path)) {
                 Storage::disk('public')->delete($path);
             }
@@ -320,13 +320,13 @@ class LessonController extends Controller
         // Delete content media
         foreach ($lesson->contents as $point) {
             if ($point->image_url) {
-                $path = str_replace('/storage/', '', $point->image_url);
+                $path = str_replace(url('/storage') . '/', '', $point->image_url);
                 if (Storage::disk('public')->exists($path)) {
                     Storage::disk('public')->delete($path);
                 }
             }
             if ($point->audio_url) {
-                $path = str_replace('/storage/', '', $point->audio_url);
+                $path = str_replace(url('/storage') . '/', '', $point->audio_url);
                 if (Storage::disk('public')->exists($path)) {
                     Storage::disk('public')->delete($path);
                 }

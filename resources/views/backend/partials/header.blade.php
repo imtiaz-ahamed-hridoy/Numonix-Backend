@@ -1,7 +1,7 @@
 @php
     $systemSetting = App\Models\SystemSetting::first();
     $logo = $systemSetting && $systemSetting->logo
-        ? url(\Illuminate\Support\Facades\Storage::url($systemSetting->logo))
+        ? url($systemSetting->logo)
         : null;
 @endphp
 
@@ -10,8 +10,8 @@
         <div class="d-flex">
             <a aria-label="Hide Sidebar" class="app-sidebar__toggle" data-bs-toggle="sidebar" href="#"></a>
             <a class="logo-horizontal " href="{{ route('dashboard') }}">
-                <img src="{{ $logo ?? asset( 'frontend/logo.png') }}" class="header-brand-img desktop-logo" alt="logo">
-                <img src="{{ $logo ?? asset( 'frontend/logo.png') }}" class="header-brand-img light-logo1" alt="logo">
+                <img src="{{ $logo ?? asset('frontend/logo.png') }}" class="header-brand-img desktop-logo" alt="logo">
+                <img src="{{ $logo ?? asset('frontend/logo.png') }}" class="header-brand-img light-logo1" alt="logo">
             </a>
 
             <div class="d-flex order-lg-2 ms-auto header-right-icons">
@@ -54,10 +54,9 @@
 
                             {{-- dropdown menu --}}
                             <div class="dropdown d-md-flex profile-1">
-                                <a href="#" data-bs-toggle="dropdown"
-                                    class="nav-link pe-2 leading-none d-flex animate">
+                                <a href="#" data-bs-toggle="dropdown" class="nav-link pe-2 leading-none d-flex animate">
                                     <span>
-                                        <img src="{{ Auth::user()->avatar ? /*url(\Illuminate\Support\Facades\Storage::url(*/Auth::user()->avatar/*))*/ : asset('frontend/default-avatar-profile.jpg') }}"
+                                        <img src="{{ Auth::user()->avatar ? url(Auth::user()->avatar) : asset('frontend/default-avatar-profile.jpg') }}"
                                             alt="profile-user"
                                             class="profile-img-change avatar profile-user brround cover-image">
                                     </span>
@@ -78,8 +77,7 @@
                                         Profile
                                     </a>
 
-                                    <a class="dropdown-item" href="javascript:void(0);"
-                                        onclick="confirmLogout()">
+                                    <a class="dropdown-item" href="javascript:void(0);" onclick="confirmLogout()">
                                         <svg xmlns="http://www.w3.org/2000/svg" class="w-inner-icn"
                                             enable-background="new 0 0 24 24" viewBox="0 0 24 24">
                                             <path

@@ -85,7 +85,7 @@ class QuestionController extends Controller
 
         if ($request->hasFile('image')) {
             if ($question->image_url) {
-                $oldPath = str_replace(url('/storage'), '', $question->image_url);
+                $oldPath = str_replace(url('/storage') . '/', '', $question->image_url);
                 Storage::disk('public')->delete($oldPath);
             }
             $path = $request->file('image')->store('quizzes/questions', 'public');
@@ -119,7 +119,7 @@ class QuestionController extends Controller
     {
         $question = QuizQuestion::findOrFail($id);
         if ($question->image_url) {
-            $oldPath = str_replace(url('/storage'), '', $question->image_url);
+            $oldPath = str_replace(url('/storage') . '/', '', $question->image_url);
             Storage::disk('public')->delete($oldPath);
         }
         $question->delete();

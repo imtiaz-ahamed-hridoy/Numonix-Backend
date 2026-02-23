@@ -80,7 +80,8 @@ trait FileManager
         $paths = [];
 
         foreach ($files as $file) {
-            $paths[] = $file->store($folder, $disk);
+            $path = $file->store($folder, $disk);
+            $paths[] = Storage::disk($disk)->url($path);
         }
 
         return $paths;

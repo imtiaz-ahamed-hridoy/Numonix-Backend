@@ -104,7 +104,8 @@
 
                         <div class="form-group">
                             <label for="summernote" class="form-label">About System:</label>
-                            <textarea class="form-control @error('description') is-invalid @enderror" id="summernote" name="description"
+                            <textarea class="form-control @error('description') is-invalid @enderror" id="summernote"
+                                name="description"
                                 placeholder="About System">{{ old('description', $setting->description ?? '') }}</textarea>
                             @error('description')
                                 <span class="text-danger">{{ $message }}</span>
@@ -116,9 +117,8 @@
                                 <div class="form-group">
                                     <label for="logo" class="form-label">Logo:</label>
                                     <input type="hidden" name="remove_logo" value="0">
-                                    <input type="file" class="dropify @error('logo') is-invalid @enderror"
-                                        name="logo" id="logo"
-                                        data-default-file="@isset($setting){{ url(\Illuminate\Support\Facades\Storage::url($setting->logo)) }}@endisset">
+                                    <input type="file" class="dropify @error('logo') is-invalid @enderror" name="logo"
+                                        id="logo" data-default-file="@isset($setting){{ url($setting->logo) }}@endisset">
                                     @error('logo')
                                         <span class="text-danger">{{ $message }}</span>
                                     @enderror
@@ -129,9 +129,9 @@
                                 <div class="form-group">
                                     <label for="logo" class="form-label">Favicon:</label>
                                     <input type="hidden" name="remove_favicon" value="0">
-                                    <input type="file" class="dropify @error('favicon') is-invalid @enderror"
-                                        name="favicon" id="favicon"
-                                        data-default-file="@isset($setting){{ url(\Illuminate\Support\Facades\Storage::url($setting->favicon)) }}@endisset">
+                                    <input type="file" class="dropify @error('favicon') is-invalid @enderror" name="favicon"
+                                        id="favicon"
+                                        data-default-file="@isset($setting){{ url($setting->favicon) }}@endisset">
                                     @error('favicon')
                                         <span class="text-danger">{{ $message }}</span>
                                     @enderror
@@ -169,8 +169,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="linkedin_url" class="form-label">Linked In URL:</label>
-                                    <input type="url"
-                                        class="form-control @error('linkedin_url') is-invalid @enderror"
+                                    <input type="url" class="form-control @error('linkedin_url') is-invalid @enderror"
                                         name="linkedin_url" placeholder="linkedin url" id="linkedin_url"
                                         value="{{ old('linkedin_url', $setting->linkedin_url ?? '') }}">
                                     @error('linkedin_url')
@@ -181,8 +180,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="instagram_url" class="form-label">Instagram URL:</label>
-                                    <input type="url"
-                                        class="form-control @error('instagram_url') is-invalid @enderror"
+                                    <input type="url" class="form-control @error('instagram_url') is-invalid @enderror"
                                         name="instagram_url" placeholder="instagram url" id="instagram_url"
                                         value="{{ old('instagram_url', $setting->instagram_url ?? '') }}">
                                     @error('instagram_url')
@@ -207,8 +205,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="whatsapp_url" class="form-label">Whatsapp URL:</label>
-                                    <input type="url"
-                                        class="form-control @error('whatsapp_url') is-invalid @enderror"
+                                    <input type="url" class="form-control @error('whatsapp_url') is-invalid @enderror"
                                         name="whatsapp_url" placeholder="whatsapp url" id="whatsapp_url"
                                         value="{{ old('whatsapp_url', $setting->whatsapp_url ?? '') }}">
                                     @error('whatsapp_url')
@@ -222,8 +219,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label for="telegram_url" class="form-label">Telegram URL:</label>
-                                    <input type="url"
-                                        class="form-control @error('telegram_url') is-invalid @enderror"
+                                    <input type="url" class="form-control @error('telegram_url') is-invalid @enderror"
                                         name="telegram_url" placeholder="telegram url" id="telegram_url"
                                         value="{{ old('telegram_url', $setting->telegram_url ?? '') }}">
                                     @error('telegram_url')
@@ -242,7 +238,7 @@
                                         class="form-control @error('firebase_credentials') is-invalid @enderror"
                                         name="firebase_credentials" id="firebase_credentials" accept=".json">
                                     @error('firebase_credentials')
-                                        <span class="text-danger">{{ $message }}</span>
+                                    <span class="text-danger">{{ $message }}</span>
                                     @enderror
                                 </div>
                             </div>

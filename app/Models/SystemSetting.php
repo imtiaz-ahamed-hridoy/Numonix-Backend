@@ -39,10 +39,10 @@ class SystemSetting extends Model
     public function getLogoAttribute($value)
     {
         if (filter_var($value, FILTER_VALIDATE_URL)) {
-            return url(Storage::url($value));
+            return $value; // Now that we store full URLs or assume filter checks them
         }
         if (request()->is('api/*') && !empty($value)) {
-            return url(Storage::url($value));
+            return Storage::disk('public')->url($value);
         }
         return $value;
     }
@@ -50,10 +50,10 @@ class SystemSetting extends Model
     public function getFaviconAttribute($value)
     {
         if (filter_var($value, FILTER_VALIDATE_URL)) {
-            return url(Storage::url($value));
+            return $value;
         }
         if (request()->is('api/*') && !empty($value)) {
-            return url(Storage::url($value));
+            return Storage::disk('public')->url($value);
         }
         return $value;
     }
