@@ -41,7 +41,7 @@ class QuizApiController extends Controller
     {
         $quizzes = Quiz::with(['questions' => function ($q) {
             $q->orderBy('sort_order');
-        }, 'lesson:id'])
+        }])
             ->where('lesson_id', $lessonId)
             ->where('status', 'published')
             ->get();
@@ -50,12 +50,24 @@ class QuizApiController extends Controller
             return $this->error('No quiz found for this lesson.', 404);
         }
 
-        // Hide correct answers from the response
-        // $quizzes->each(function ($quiz) {
-        //     $quiz->questions->makeHidden('correct_answer');
-        // });
+        $formatted = $quizzes->map(function ($quiz) {
 
-        return $this->success('Quizzes fetched successfully.', $quizzes);
+            $grouped = $quiz->questions
+                ->makeHidden(['correct_answer', 'created_at', 'updated_at'])
+                ->groupBy('type')
+                ->map(fn($items) => $items->values());
+
+            return [
+                'id'         => $quiz->id,
+                'lesson_id'  => $quiz->lesson_id,
+                'status'     => $quiz->status,
+                'mcq'        => $grouped->get('mcq', collect())->values(),
+                'drag_drop'  => $grouped->get('drag_drop', collect())->values(),
+                'tap_order'  => $grouped->get('tap_order', collect())->values(),
+            ];
+        });
+
+        return $this->success('Quizzes fetched successfully.', $formatted);
     }
 
     /**
@@ -108,15 +120,15 @@ class QuizApiController extends Controller
     /**
      * Get Quiz Attempt Details
      */
- public function attemptDetails($id)
-{
-    $attempt = QuizAttempt::with('quiz.questions')
-        ->where('user_id', Auth::id())
-        ->where('attempt_id', $id)
-        ->firstOrFail();
+    public function attemptDetails($id)
+    {
+        $attempt = QuizAttempt::with('quiz.questions')
+            ->where('user_id', Auth::id())
+            ->where('attempt_id', $id)
+            ->firstOrFail();
 
-    return $this->success('Quiz attempt details fetched successfully.', $attempt);
-}
+        return $this->success('Quiz attempt details fetched successfully.', $attempt);
+    }
 
     /**
      * Submit Quiz Attempt
@@ -215,142 +227,142 @@ class QuizApiController extends Controller
     // }
 
 
-   public function submit(Request $request, $lessonId) 
-{
-    $request->validate([
-        'answers' => ['required', 'array'],
-        'answers.*.question_id' => ['required', 'integer'],
-        'answers.*.answer' => ['nullable']
-    ]);
+    public function submit(Request $request, $lessonId)
+    {
+        $request->validate([
+            'answers' => ['required', 'array'],
+            'answers.*.question_id' => ['required', 'integer'],
+            'answers.*.answer' => ['nullable']
+        ]);
 
-    // Fetch quiz by lesson_id (Fix #1)
-    $quiz = Quiz::with('questions')
-        ->where('lesson_id', $lessonId)
-        ->firstOrFail();
+        // Fetch quiz by lesson_id (Fix #1)
+        $quiz = Quiz::with('questions')
+            ->where('lesson_id', $lessonId)
+            ->firstOrFail();
 
-    $questions = $quiz->questions->keyBy('id');
+        $questions = $quiz->questions->keyBy('id');
 
-    $totalQuestions = $questions->count();
-    $correctAnswersCount = 0;
-    $attemptedQuestionsCount = 0;
-    $results = [];
+        $totalQuestions = $questions->count();
+        $correctAnswersCount = 0;
+        $attemptedQuestionsCount = 0;
+        $results = [];
 
-    foreach ($request->answers as $submitted) {
+        foreach ($request->answers as $submitted) {
 
-        $questionId = $submitted['question_id'];
-        $userAnswerRaw = $submitted['answer'] ?? null;
+            $questionId = $submitted['question_id'];
+            $userAnswerRaw = $submitted['answer'] ?? null;
 
-        if (!isset($questions[$questionId])) {
-            continue;
-        }
+            if (!isset($questions[$questionId])) {
+                continue;
+            }
 
-        $question = $questions[$questionId];
+            $question = $questions[$questionId];
 
-        /*
+            /*
         |--------------------------------------------------
         | Normalize Correct Answer
         |--------------------------------------------------
         */
-        $correctAnswer = $question->correct_answer;
+            $correctAnswer = $question->correct_answer;
 
-        if (is_string($correctAnswer)) {
-            $decoded = json_decode($correctAnswer, true);
+            if (is_string($correctAnswer)) {
+                $decoded = json_decode($correctAnswer, true);
 
-            if (json_last_error() === JSON_ERROR_NONE) {
-                $correctAnswer = $decoded;
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $correctAnswer = $decoded;
+                }
             }
-        }
 
-        if (is_array($correctAnswer)) {
-            $correctAnswer = array_values(array_map('strval', $correctAnswer));
-        } else {
-            $correctAnswer = (string) $correctAnswer;
-        }
+            if (is_array($correctAnswer)) {
+                $correctAnswer = array_values(array_map('strval', $correctAnswer));
+            } else {
+                $correctAnswer = (string) $correctAnswer;
+            }
 
-        /*
+            /*
         |--------------------------------------------------
         | Normalize User Answer
         |--------------------------------------------------
         */
-        $userAnswer = null;
+            $userAnswer = null;
 
-        if (!is_null($userAnswerRaw)) {
+            if (!is_null($userAnswerRaw)) {
 
-            if (is_array($userAnswerRaw)) {
-                $userAnswer = array_values(array_map('strval', $userAnswerRaw));
-            } else {
-                $userAnswer = (string) $userAnswerRaw;
+                if (is_array($userAnswerRaw)) {
+                    $userAnswer = array_values(array_map('strval', $userAnswerRaw));
+                } else {
+                    $userAnswer = (string) $userAnswerRaw;
+                }
+
+                $attemptedQuestionsCount++;
             }
 
-            $attemptedQuestionsCount++;
-        }
-
-        /*
+            /*
         |--------------------------------------------------
         | Compare Answer Based on Question Type
         |--------------------------------------------------
         */
-        $isCorrect = false;
+            $isCorrect = false;
 
-        if (!is_null($userAnswer)) {
+            if (!is_null($userAnswer)) {
 
-            switch ($question->type) {
+                switch ($question->type) {
 
-                case 'mcq':
-                    $isCorrect = (string) $userAnswer === (string) $correctAnswer;
-                    break;
+                    case 'mcq':
+                        $isCorrect = (string) $userAnswer === (string) $correctAnswer;
+                        break;
 
-                case 'drag_drop':
-                case 'tap_order':
-                    if (is_array($userAnswer) && is_array($correctAnswer)) {
-                        $isCorrect = $userAnswer === $correctAnswer;
-                    }
-                    break;
+                    case 'drag_drop':
+                    case 'tap_order':
+                        if (is_array($userAnswer) && is_array($correctAnswer)) {
+                            $isCorrect = $userAnswer === $correctAnswer;
+                        }
+                        break;
+                }
             }
+
+            if ($isCorrect) {
+                $correctAnswersCount++;
+            }
+
+            $results[] = [
+                'question_id' => $questionId,
+                'type' => $question->type,
+                'user_answer' => $userAnswer,
+                'correct_answer' => $correctAnswer,
+                'is_correct' => $isCorrect,
+            ];
         }
 
-        if ($isCorrect) {
-            $correctAnswersCount++;
-        }
-
-        $results[] = [
-            'question_id' => $questionId,
-            'type' => $question->type,
-            'user_answer' => $userAnswer,
-            'correct_answer' => $correctAnswer,
-            'is_correct' => $isCorrect,
-        ];
-    }
-
-    /*
+        /*
     |--------------------------------------------------
     | Score Calculation
     |--------------------------------------------------
     */
-    $score = $totalQuestions > 0
-        ? (int) round(($correctAnswersCount / $totalQuestions) * 100)
-        : 0;
+        $score = $totalQuestions > 0
+            ? (int) round(($correctAnswersCount / $totalQuestions) * 100)
+            : 0;
 
-    $attempt = QuizAttempt::create([
-        'quiz_id' => $quiz->id,
-        'user_id' => Auth::id(),
-        'total_questions' => $totalQuestions,
-        'attempted_questions' => $attemptedQuestionsCount,
-        'correct_answers' => $correctAnswersCount,
-        'score' => $score,
-        'answers_data' => $results,
-    ]);
-
-    return response()->json([
-        'message' => 'Quiz submitted successfully.',
-        'data' => [
-            'attempt_id' => $attempt->id,
-            'score' => $score,
-            'correct_answers' => $correctAnswersCount,
-            'attempted_questions' => $attemptedQuestionsCount,
+        $attempt = QuizAttempt::create([
+            'quiz_id' => $quiz->id,
+            'user_id' => Auth::id(),
             'total_questions' => $totalQuestions,
-            'results' => $results
-        ]
-    ]);
-}
+            'attempted_questions' => $attemptedQuestionsCount,
+            'correct_answers' => $correctAnswersCount,
+            'score' => $score,
+            'answers_data' => $results,
+        ]);
+
+        return response()->json([
+            'message' => 'Quiz submitted successfully.',
+            'data' => [
+                'attempt_id' => $attempt->id,
+                'score' => $score,
+                'correct_answers' => $correctAnswersCount,
+                'attempted_questions' => $attemptedQuestionsCount,
+                'total_questions' => $totalQuestions,
+                'results' => $results
+            ]
+        ]);
+    }
 }
