@@ -73,49 +73,87 @@ class QuizApiController extends Controller
     /**
      * Check individual question answer
      */
+
     public function checkAnswer(Request $request)
     {
-        $request->validate([
-            'lesson_id' => 'required|exists:lessons,id',
+        $validated = $request->validate([
+            'lesson_id'   => 'required|exists:lessons,id',
             'question_id' => 'required|exists:quiz_questions,id',
-            'answer' => 'required',
+            'answer'      => 'required',
         ]);
 
-        $lesson = Lesson::findOrFail($request->lesson_id);
-        $question = QuizQuestion::findOrFail($request->question_id);
-        $userAnswer = $request->answer;
-        $isCorrect = false;
+        $question = QuizQuestion::findOrFail($validated['question_id']);
 
-        // Normalize correct_answer from DB
-        $dbCorrectAnswer = $question->correct_answer;
-        if (is_string($dbCorrectAnswer)) {
-            $decoded = json_decode($dbCorrectAnswer, true);
+        $userAnswer = $validated['answer'];
+
+        /*
+    |--------------------------------------------------------------------------
+    | Normalize User Answer
+    |--------------------------------------------------------------------------
+    */
+
+        // If frontend sends JSON string like "[2,1,0,3]"
+        if (is_string($userAnswer)) {
+            $decoded = json_decode($userAnswer, true);
+
             if (json_last_error() === JSON_ERROR_NONE) {
-                $dbCorrectAnswer = $decoded;
+                $userAnswer = $decoded;
             }
         }
 
-        if ($question->type === 'mcq') {
-            $isCorrect = (string)$userAnswer === (string)$dbCorrectAnswer;
-        } elseif ($question->type === 'drag_drop' || $question->type === 'tap_order') {
-            // Normalize both to JSON for consistent array/object comparison
-            $isCorrect = json_encode($userAnswer) === json_encode($dbCorrectAnswer);
+        /*
+    |--------------------------------------------------------------------------
+    | Strict Order Questions (drag_drop, tap_order)
+    |--------------------------------------------------------------------------
+    */
+
+        if (in_array($question->type, ['drag_drop', 'tap_order'])) {
+
+            if (!is_array($userAnswer)) {
+                return response()->json([
+                    'message' => 'Invalid answer format. Expected array.'
+                ], 422);
+            }
+
+            // Convert both arrays to string values to avoid int/string mismatch
+            $userAnswer    = array_values(array_map('strval', $userAnswer));
+            $correctAnswer = array_values(array_map('strval', $question->correct_answer ?? []));
+
+            $isCorrect = $userAnswer === $correctAnswer; // STRICT ORDER CHECK
         }
+
+        /*
+    |--------------------------------------------------------------------------
+    | MCQ Question
+    |--------------------------------------------------------------------------
+    */ elseif ($question->type === 'mcq') {
+
+            $isCorrect = (string) $userAnswer === (string) $question->correct_answer;
+        } else {
+            return response()->json([
+                'message' => 'Unsupported question type.'
+            ], 400);
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | Response
+    |--------------------------------------------------------------------------
+    */
 
         if ($isCorrect) {
-            return $this->success('Your answer is correct.', [
+            return response()->json([
+                'message'     => 'Your answer is correct.',
                 'question_id' => $question->id,
-                'answer' => $userAnswer
-            ]);
+            ], 200);
         }
 
-        return $this->error('Your answer is incorrect.', 200, [
-            'question_id' => $question->id,
-            'correct_answer' => $dbCorrectAnswer,
-            'user_answer' => $userAnswer
-        ]);
+        return response()->json([
+            'message'        => 'Your answer is incorrect.',
+            'question_id'    => $question->id,
+            'correct_answer' => $question->correct_answer,
+        ], 200);
     }
-
 
     /**
      * Get Quiz Attempt Details
