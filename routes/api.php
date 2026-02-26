@@ -90,6 +90,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     // Progress + Complete lessons
     Route::post('/lessons/completed', [LessonController::class, 'complete']);
     Route::post('/lessons/next', [LessonController::class, 'nextLesson']);
+    Route::get('/lesson/summary/{lesson_id}', [LessonController::class, 'summary']);
 
     // faq related controller
     Route::get('/faq', [FaqController::class, 'index']);

@@ -59,6 +59,28 @@ class LessonController extends Controller
     }
 
     /**
+     * GET /api/v1/lessons/{lesson}/summary
+     * Public details: published lesson summary only
+     */
+    public function summary($id)
+    {
+        try {
+            $lesson = Lesson::findOrFail($id);
+
+            if (!$lesson->is_published || !in_array($lesson->status, ['active'], true)) {
+                return $this->error('Lesson not available.', 404);
+            }
+
+            return $this->success('Lesson summary fetched successfully.', [
+                'lesson_id' => $lesson->id,
+                'summary' => $lesson->summary,
+            ]);
+        } catch (\Exception $e) {
+            return $this->error('Lesson not found.', 404);
+        }
+    }
+
+    /**
      * POST /api/v1/lessons/{lesson}/complete
      */
     public function complete(Request $request)
