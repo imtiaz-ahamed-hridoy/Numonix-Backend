@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use App\Models\Lesson;
 use App\Models\LessonUserProgress;
 use App\Models\Quiz;
+use Illuminate\Support\Facades\Auth;
 
 class LessonController extends Controller
 {
@@ -91,7 +92,7 @@ class LessonController extends Controller
 
         try {
             /** @var \App\Models\User $user */
-            $user = auth()->user();
+            $user = Auth::user();
             $lesson = Lesson::findOrFail($validated['lesson_id']);
 
             $progress = LessonUserProgress::updateOrCreate(
