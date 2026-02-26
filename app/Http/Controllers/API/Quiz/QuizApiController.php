@@ -117,18 +117,31 @@ class QuizApiController extends Controller
 
             // Convert both arrays to string values to avoid int/string mismatch
             $userAnswer    = array_values(array_map('strval', $userAnswer));
-            $correctAnswer = array_values(array_map('strval', $question->correct_answer ?? []));
+            $correctAnswer = array_values(array_map('strval', (array) $question->correct_answer));
 
             $isCorrect = $userAnswer === $correctAnswer; // STRICT ORDER CHECK
         }
-
         /*
-    |--------------------------------------------------------------------------
-    | MCQ Question
-    |--------------------------------------------------------------------------
-    */ elseif ($question->type === 'mcq') {
+        |--------------------------------------------------
+        | MCQ Question
+        |--------------------------------------------------
+        */ elseif ($question->type === 'mcq') {
+            // Unwrap single-element arrays for MCQ comparison
+            $u = $userAnswer;
+            if (is_array($u) && count($u) === 1) {
+                $u = reset($u);
+            }
+            $c = $question->correct_answer;
+            if (is_array($c) && count($c) === 1) {
+                $c = reset($c);
+            }
 
-            $isCorrect = (string) $userAnswer === (string) $question->correct_answer;
+            // Safe comparison for MCQ
+            if (is_array($u) || is_array($c)) {
+                $isCorrect = json_encode($u) === json_encode($c);
+            } else {
+                $isCorrect = (string) $u === (string) $c;
+            }
         } else {
             return response()->json([
                 'message' => 'Unsupported question type.'
@@ -297,49 +310,44 @@ class QuizApiController extends Controller
             $question = $questions[$questionId];
 
             /*
-        |--------------------------------------------------
-        | Normalize Correct Answer
-        |--------------------------------------------------
-        */
+            |--------------------------------------------------
+            | Normalize Correct Answer
+            |--------------------------------------------------
+            */
             $correctAnswer = $question->correct_answer;
 
+            // Handle potential stringified JSON from DB if casting fails
             if (is_string($correctAnswer)) {
                 $decoded = json_decode($correctAnswer, true);
-
                 if (json_last_error() === JSON_ERROR_NONE) {
                     $correctAnswer = $decoded;
                 }
             }
 
-            if (is_array($correctAnswer)) {
-                $correctAnswer = array_values(array_map('strval', $correctAnswer));
-            } else {
-                $correctAnswer = (string) $correctAnswer;
+            /*
+            |--------------------------------------------------
+            | Normalize User Answer
+            |--------------------------------------------------
+            */
+            $userAnswer = $userAnswerRaw;
+
+            // Handle potential stringified JSON from Request
+            if (is_string($userAnswer)) {
+                $decoded = json_decode($userAnswer, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $userAnswer = $decoded;
+                }
             }
 
-            /*
-        |--------------------------------------------------
-        | Normalize User Answer
-        |--------------------------------------------------
-        */
-            $userAnswer = null;
-
-            if (!is_null($userAnswerRaw)) {
-
-                if (is_array($userAnswerRaw)) {
-                    $userAnswer = array_values(array_map('strval', $userAnswerRaw));
-                } else {
-                    $userAnswer = (string) $userAnswerRaw;
-                }
-
+            if (!is_null($userAnswer)) {
                 $attemptedQuestionsCount++;
             }
 
             /*
-        |--------------------------------------------------
-        | Compare Answer Based on Question Type
-        |--------------------------------------------------
-        */
+            |--------------------------------------------------
+            | Compare Answer Based on Question Type
+            |--------------------------------------------------
+            */
             $isCorrect = false;
 
             if (!is_null($userAnswer)) {
@@ -347,13 +355,31 @@ class QuizApiController extends Controller
                 switch ($question->type) {
 
                     case 'mcq':
-                        $isCorrect = (string) $userAnswer === (string) $correctAnswer;
+                        // Unwrap single-element arrays for MCQ comparison
+                        $u = $userAnswer;
+                        if (is_array($u) && count($u) === 1) {
+                            $u = reset($u);
+                        }
+                        $c = $correctAnswer;
+                        if (is_array($c) && count($c) === 1) {
+                            $c = reset($c);
+                        }
+
+                        // Safe comparison: don't cast arrays to strings directly
+                        if (is_array($u) || is_array($c)) {
+                            $isCorrect = json_encode($u) === json_encode($c);
+                        } else {
+                            $isCorrect = (string)$u === (string)$c;
+                        }
                         break;
 
                     case 'drag_drop':
                     case 'tap_order':
                         if (is_array($userAnswer) && is_array($correctAnswer)) {
-                            $isCorrect = $userAnswer === $correctAnswer;
+                            // Normalize both arrays to string values for strict comparison
+                            $normUser = array_values(array_map('strval', $userAnswer));
+                            $normCorrect = array_values(array_map('strval', $correctAnswer));
+                            $isCorrect = $normUser === $normCorrect;
                         }
                         break;
                 }
