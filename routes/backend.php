@@ -21,7 +21,7 @@ Route::get('/user/create', [UserController::class, 'create'])->name('user.create
 Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
 Route::post('/user/store', [UserController::class, 'store'])->name('user.store');
 Route::get('/user/edit/{id}', [UserController::class, 'edit'])->name('user.edit');
-Route::patch('/user/update/{id}', [UserController::class, 'update'])->name('user.update');
+Route::post('/user/update/{id}', [UserController::class, 'update'])->name('user.update');
 Route::delete('/user/destroy/{id}', [UserController::class, 'destroy'])->name('user.destroy');
 
 // Route for Dynamic Page
@@ -29,7 +29,7 @@ Route::get('/page', [DynamicPage::class, 'index'])->name('page.index');
 Route::get('/page/create', [DynamicPage::class, 'create'])->name('page.create');
 Route::post('/page/store', [DynamicPage::class, 'store'])->name('page.store');
 Route::get('/page/edit/{id}', [DynamicPage::class, 'edit'])->name('page.edit');
-Route::patch('/page/update/{id}', [DynamicPage::class, 'update'])->name('page.update');
+Route::post('/page/update/{id}', [DynamicPage::class, 'update'])->name('page.update');
 Route::delete('/page/destroy/{id}', [DynamicPage::class, 'destroy'])->name('page.destroy');
 
 //backend mail send

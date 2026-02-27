@@ -67,7 +67,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
 
     // notification settings
     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
-    Route::put('/notification-settings-update', [NotificationSettingsController::class, 'update']);
+    Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
     // notifications history
     Route::get('/notifications', [\App\Http\Controllers\API\Notification\NotificationController::class, 'index']);
