@@ -31,16 +31,17 @@
             <div class="card box-shadow-0">
                 <div class="card-body">
 
-                   @verbatim
-                    <div class="text-warning">
-                        <p>Here Is An Exapmle...</p>
-                        <p>Dear "{{name}}",
-                        Your plan "{{plan_name}}" will expire on "{{end_date}}". </p> 
-                    </div>
+                    @verbatim
+                        <div class="text-warning">
+                            <p>Here Is An Exapmle...</p>
+                            <p>Dear "{{name}}",
+                                Your plan "{{plan_name}}" will expire on "{{end_date}}". </p>
+                        </div>
                     @endverbatim
 
                     <form method="post" action="{{ route('mailTemp.update', $data->id) }}" enctype="multipart/form-data">
                         @csrf
+                        @method('POST')
 
                         <div class="form-group">
                             <label>Name</label>
@@ -51,7 +52,8 @@
                         </div>
                         <div class="form-group">
                             <label>Subject</label>
-                            <input name="subject" class="form-control" value="{{ old('subject', $data->subject) }}" required>
+                            <input name="subject" class="form-control" value="{{ old('subject', $data->subject) }}"
+                                required>
                             @error('subject')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror

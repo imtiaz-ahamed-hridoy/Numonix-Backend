@@ -24,7 +24,8 @@
                 <div class="card-body">
                     <form action="{{ route('stripe.update') }}" method="POST">
                         @csrf
-                        @method('PUT')
+                        @method('POST')
+
 
                         <div class="mb-3">
                             <label for="stripe_key" class="form-label">Stripe Key</label>
@@ -44,7 +45,7 @@
                             @enderror
                         </div>
 
-                         <div class="mb-3">
+                        <div class="mb-3">
                             <label for="webhook_key" class="form-label">Webhook Secret</label>
                             <input type="text" class="form-control" id="webhook_key" name="webhook_key"
                                 value="{{ old('webhook_key', $webhook_key) }}" required>

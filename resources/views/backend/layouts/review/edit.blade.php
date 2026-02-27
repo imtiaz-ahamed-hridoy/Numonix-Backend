@@ -25,13 +25,13 @@
                     <form method="post" action="{{ route('review.update', ['id' => $data->id]) }}"
                         enctype="multipart/form-data">
                         @csrf
-                        @method('PUT')
+                        @method('POST')
+
 
                         <div class="form-group">
                             <label for="name" class="form-label">User Name:</label>
-                            <input type="text" class="form-control @error('name') is-invalid @enderror"
-                                name="name" id="name"
-                                value="{{ old('name', $data->users->first_name ?? '') }}" readonly>
+                            <input type="text" class="form-control @error('name') is-invalid @enderror" name="name"
+                                id="name" value="{{ old('name', $data->users->first_name ?? '') }}" readonly>
                             @error('name')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
@@ -67,8 +67,10 @@
                         <div class="form-group">
                             <label>Status</label>
                             <select name="status" class="form-control">
-                                <option value="Active" {{ old('status', $data->status) === 'Active' ? 'selected' : '' }}>Active</option>
-                                <option value="Inactive" {{ old('status', $data->status) === 'Inactive' ? 'selected' : '' }}>Inactive</option>
+                                <option value="Active" {{ old('status', $data->status) === 'Active' ? 'selected' : '' }}>
+                                    Active</option>
+                                <option value="Inactive" {{ old('status', $data->status) === 'Inactive' ? 'selected' : '' }}>
+                                    Inactive</option>
                             </select>
 
                             @error('status')

@@ -21,6 +21,7 @@
                 <div class="card-body">
                     <form action="{{ route('quiz.update', $quiz->id) }}" method="POST">
                         @csrf
+                        @method('POST')
                         <div class="form-group">
                             <label for="lesson_id">Lesson</label>
                             <select name="lesson_id" id="lesson_id"

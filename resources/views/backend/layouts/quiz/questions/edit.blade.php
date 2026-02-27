@@ -22,6 +22,7 @@
                     <form action="{{ route('quiz.questions.update', [$quiz->id, $question->id]) }}" method="POST"
                         enctype="multipart/form-data">
                         @csrf
+                        @method('POST')
 
                         <div class="row">
                             <div class="col-md-8">

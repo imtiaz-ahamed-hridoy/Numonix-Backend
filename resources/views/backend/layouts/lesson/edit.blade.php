@@ -25,7 +25,8 @@
                     <form method="POST" action="{{ route('lesson.update', $lesson->id) }}" enctype="multipart/form-data"
                         novalidate>
                         @csrf
-                        @method('PUT')
+                        @method('POST')
+
 
 
 

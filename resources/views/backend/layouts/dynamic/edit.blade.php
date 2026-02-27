@@ -3,7 +3,7 @@
 @section('title', 'Dynamic Page Edit')
 
 @section('content')
- <style>
+    <style>
         /* custom form style */
         .form-control {
             border-radius: 6px;
@@ -37,7 +37,8 @@
                     <form method="post" action="{{ route('page.update', ['id' => $data->id]) }}"
                         enctype="multipart/form-data">
                         @csrf
-                        @method('PATCH')
+                        @method('POST')
+
 
                         <!-- Page Title -->
                         <div class="mb-3">
@@ -54,7 +55,7 @@
                             <label for="page_slug" class="form-label">Page Slug</label>
                             <input type="text" name="page_slug" id="page_slug" class="form-control"
                                 value="{{ old('page_slug', $data->page_slug ?? '') }}" required>
-                                 @error('page_slug')
+                            @error('page_slug')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
                         </div>
@@ -62,8 +63,9 @@
                         <!-- Page Content -->
                         <div class="mb-3">
                             <label for="page_content" class="form-label">Page Content</label>
-                            <textarea name="page_content" id="summernote" rows="6" class="form-control" required>{{ old('page_content', $data->page_content ?? '') }}</textarea>
-                             @error('page_content')
+                            <textarea name="page_content" id="summernote" rows="6" class="form-control"
+                                required>{{ old('page_content', $data->page_content ?? '') }}</textarea>
+                            @error('page_content')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
                         </div>
@@ -77,7 +79,7 @@
                                 <option value="Inactive" {{ old('status', $data->status ?? '') == 0 ? 'selected' : '' }}>
                                     Inactive</option>
                             </select>
-                             @error('status')
+                            @error('status')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
                         </div>

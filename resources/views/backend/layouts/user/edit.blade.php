@@ -37,7 +37,8 @@
                     <form method="post" action="{{ route('user.update', ['id' => $data->id]) }}"
                         enctype="multipart/form-data">
                         @csrf
-                        @method('PATCH')
+                        @method('POST')
+
 
                         <div class="form-group">
                             <label for="name" class="form-label">Name:</label>
@@ -68,8 +69,8 @@
 
                         <div class="form-group">
                             <label for="dob" class="form-label">Date Of Birth:</label>
-                            <input type="date" class="form-control @error('dob') is-invalid @enderror" name="dob"
-                                id="dob" value="{{ old('dob', $data->dob ?? '') }}">
+                            <input type="date" class="form-control @error('dob') is-invalid @enderror" name="dob" id="dob"
+                                value="{{ old('dob', $data->dob ?? '') }}">
                             @error('dob')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror

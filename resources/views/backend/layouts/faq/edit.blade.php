@@ -37,7 +37,8 @@
                     <form method="post" action="{{ route('faq.update', ['id' => $data->id]) }}"
                         enctype="multipart/form-data">
                         @csrf
-                        @method('PUT')
+                        @method('POST')
+
 
                         <div class="form-group">
                             <label for="question" class="form-label">Question:</label>
