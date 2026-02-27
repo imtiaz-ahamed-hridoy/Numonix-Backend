@@ -8,7 +8,6 @@ use Illuminate\Http\JsonResponse;
 use App\Models\Lesson;
 use App\Models\LessonUserProgress;
 use App\Models\QuizAttempt;
-use GPBMetadata\Google\Api\Auth;
 
 class UserProgressController extends Controller
 {
@@ -17,19 +16,19 @@ class UserProgressController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
-        $user = Auth::user();
+        $user = auth()->user();
 
-        //  Fetch all published lessons with published quizzes
+        // 1️⃣ Fetch all published lessons with published quizzes
         $lessons = Lesson::with(['quizzes' => function ($q) {
-            $q->where('status', 'published');
-        }])
+                $q->where('status', 'published');
+            }])
             ->where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 
-        //  Fetch User Progress Data
+        // 2️⃣ Fetch User Progress Data
         $completedLessonIds = LessonUserProgress::where('user_id', $user->id)
             ->where('is_completed', true)
             ->pluck('lesson_id')
@@ -40,7 +39,7 @@ class UserProgressController extends Controller
             ->pluck('quiz_id')
             ->toArray();
 
-        //  Initialize Counters
+        // 3️⃣ Initialize Counters
         $totalLessons = $lessons->count();
         $totalQuizzes = 0;
         $totalCompletedLessons = 0;
@@ -84,7 +83,7 @@ class UserProgressController extends Controller
             }
         }
 
-        //  Calculate Percentages Safely
+        // 4️⃣ Calculate Percentages Safely
         $totalItems = $totalLessons + $totalQuizzes;
         $totalCompleted = $totalCompletedLessons + $totalCompletedQuizzes;
 
@@ -100,7 +99,7 @@ class UserProgressController extends Controller
             ? round(($totalCompletedQuizzes / $totalQuizzes) * 100)
             : 0;
 
-        //  Final Response
+        // 5️⃣ Final Response
         return response()->json([
             'status' => true,
             'data' => [
