@@ -158,7 +158,7 @@ class LessonController extends Controller
                 return $this->error('Lesson not available.', 404);
             }
 
-            $nextLesson = Lesson::query()
+            $nextLessons = Lesson::query()
                 ->where('is_published', true)
                 ->whereIn('status', ['active', 'coming_soon'])
                 ->where(function ($query) use ($lesson) {
@@ -170,10 +170,12 @@ class LessonController extends Controller
                 })
                 ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'ASC')
-                ->first();
+                ->limit(2)
+                ->get();
 
-            return $this->success($nextLesson ? 'Next lesson loaded.' : 'No next lesson (end of course).', [
-                'next_lesson' => $nextLesson,
+            return $this->success('Next lessons loaded.', [
+                'next_lesson_1' => $nextLessons->get(0) ?? null,
+                'next_lesson_2' => $nextLessons->get(1) ?? null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Next lesson not found.', 404);
@@ -197,7 +199,7 @@ class LessonController extends Controller
                 return $this->error('Lesson not available.', 404);
             }
 
-            $previousLesson = Lesson::query()
+            $previousLessons = Lesson::query()
                 ->where('is_published', true)
                 ->whereIn('status', ['active', 'coming_soon'])
                 ->where(function ($query) use ($lesson) {
@@ -209,10 +211,12 @@ class LessonController extends Controller
                 })
                 ->orderBy('sort_order', 'DESC')
                 ->orderBy('id', 'DESC')
-                ->first();
+                ->limit(2)
+                ->get();
 
-            return $this->success($previousLesson ? 'Previous lesson loaded.' : 'No previous lesson (start of course).', [
-                'previous_lesson' => $previousLesson,
+            return $this->success('Previous lessons loaded.', [
+                'previous_lesson_1' => $previousLessons->get(0) ?? null,
+                'previous_lesson_2' => $previousLessons->get(1) ?? null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Previous lesson not found.', 404);

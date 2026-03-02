@@ -86,15 +86,25 @@ class EarTrainingApiController extends Controller
         $quiz = $question->quiz;
 
         $attempt = EarTrainingQuizAttempt::firstOrCreate(
-            ['user_id' => $userId, 'ear_training_quiz_id' => $quizId],
-            ['total_questions' => $quiz->questions()->count()]
+            ['user_id' => $userId, 'ear_training_quiz_id' => $quizId]
         );
+
+        // Ensure total_questions is updated to the current quiz's count
+        $attempt->total_questions = $quiz->questions()->count();
 
         $isCorrect = false;
         if ($userAnswer !== null) {
             $isCorrect = (string)$userAnswer === (string)$question->correct_answer;
-            if ($isCorrect) {
-                $attempt->increment('correct_answers');
+
+            // Check if this question was already answered to avoid double-scoring
+            $answeredIds = $attempt->answered_question_ids ?? [];
+            if (!in_array($questionId, $answeredIds)) {
+                if ($isCorrect) {
+                    $attempt->increment('correct_answers');
+                }
+
+                $answeredIds[] = (int)$questionId;
+                $attempt->answered_question_ids = $answeredIds;
             }
 
             // Re-calculate score
@@ -113,15 +123,22 @@ class EarTrainingApiController extends Controller
             $attempt->status = 'completed';
             $attempt->save();
 
+            // Find next quiz in level
+            $nextQuiz = EarTrainingQuiz::where('ear_training_level_id', $quiz->ear_training_level_id)
+                ->where('id', '>', $quizId)
+                ->orderBy('id', 'ASC')
+                ->first();
+
             return $this->success('Quiz completed.', [
                 'quiz_completed' => true,
                 'score' => $attempt->score,
                 'correct_answers' => $attempt->correct_answers,
                 'total_questions' => $attempt->total_questions,
+                'next_quiz_id' => $nextQuiz ? $nextQuiz->id : null,
             ]);
         }
 
-        // Update progress index
+        // Update progress index to reflect the next question
         $attempt->current_question_index++;
         $attempt->save();
 
@@ -130,6 +147,30 @@ class EarTrainingApiController extends Controller
             'next_question' => $nextQuestion->makeHidden('correct_answer'),
             'current_score' => $attempt->score,
             'is_answer_correct' => $userAnswer !== null ? $isCorrect : null,
+        ]);
+    }
+
+    public function previousQuestion(Request $request)
+    {
+        $validated = $request->validate([
+            'quiz_id' => 'required|exists:ear_training_quizzes,id',
+            'question_id' => 'required|exists:ear_training_questions,id',
+        ]);
+
+        $quizId = $validated['quiz_id'];
+        $questionId = $validated['question_id'];
+
+        $previousQuestion = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
+            ->where('id', '<', $questionId)
+            ->orderBy('id', 'DESC')
+            ->first();
+
+        if (!$previousQuestion) {
+            return $this->error('No previous question found in this quiz.', 404);
+        }
+
+        return $this->success('Previous question fetched.', [
+            'previous_question' => $previousQuestion->makeHidden('correct_answer'),
         ]);
     }
 

@@ -76,7 +76,7 @@
         function deleteQuestion(id) {
             if (confirm('Are you sure you want to delete this question?')) {
                 $.ajax({
-                    url: "{{ route('ear-training.questions.destroy', [$quiz->id, '']) }}/" + id,
+                    url: "{{ route('ear-training.questions.destroy', [$quiz->id, ':id']) }}".replace(':id', id),
                     type: 'DELETE',
                     data: { _token: '{{ csrf_token() }}' },
                     success: function (response) {

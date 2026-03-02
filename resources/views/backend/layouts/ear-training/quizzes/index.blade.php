@@ -76,7 +76,7 @@
         function deleteQuiz(id) {
             if (confirm('Are you sure you want to delete this quiz?')) {
                 $.ajax({
-                    url: "{{ route('ear-training.quizzes.destroy', '') }}/" + id,
+                    url: "{{ route('ear-training.quizzes.destroy', ':id') }}".replace(':id', id),
                     type: 'DELETE',
                     data: { _token: '{{ csrf_token() }}' },
                     success: function (response) {

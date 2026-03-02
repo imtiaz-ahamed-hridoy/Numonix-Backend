@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('ear_training_quiz_id')->constrained('ear_training_quizzes')->cascadeOnDelete();
+            $table->json('answered_question_ids')->nullable();
             $table->integer('total_questions')->default(0);
             $table->integer('correct_answers')->default(0);
             $table->integer('current_question_index')->default(0);

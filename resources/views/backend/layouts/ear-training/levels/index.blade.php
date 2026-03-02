@@ -73,7 +73,7 @@
         function deleteLevel(id) {
             if (confirm('Are you sure you want to delete this level? This will delete all associated quizzes and questions.')) {
                 $.ajax({
-                    url: "{{ route('ear-training.levels.destroy', '') }}/" + id,
+                    url: "{{ route('ear-training.levels.destroy', ':id') }}".replace(':id', id),
                     type: 'DELETE',
                     data: { _token: '{{ csrf_token() }}' },
                     success: function (response) {
