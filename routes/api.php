@@ -68,12 +68,11 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
     // Ear Training routes
-    Route::prefix('ear-training')->group(function () {
-        Route::get('/levels', [EarTrainingApiController::class, 'levels']);
-        Route::get('/levels/{levelId}/quizzes', [EarTrainingApiController::class, 'quizzesByLevel']);
-        Route::get('/quizzes/{quizId}/questions', [EarTrainingApiController::class, 'questionsByQuiz']);
-        Route::post('/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
-    });
+    Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
+    Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
+    Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
+    Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
+
     Route::get('/notifications', [\App\Http\Controllers\API\Notification\NotificationController::class, 'index']);
     Route::post('/notifications/read/{id}', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAsRead']);
     Route::post('/notifications/read-all', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAllAsRead']);
@@ -95,6 +94,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     // Progress + Complete lessons
     Route::post('/lessons/completed', [LessonController::class, 'complete']);
     Route::post('/lessons/next', [LessonController::class, 'nextLesson']);
+    Route::post('/lessons/previous', [LessonController::class, 'previousLesson']);
     Route::get('/lesson/summary/{lesson_id}', [LessonController::class, 'summary']);
 
     // faq related controller

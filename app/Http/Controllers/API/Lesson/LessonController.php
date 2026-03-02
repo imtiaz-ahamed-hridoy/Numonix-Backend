@@ -179,4 +179,43 @@ class LessonController extends Controller
             return $this->error('Next lesson not found.', 404);
         }
     }
+
+    /**
+     * POST /api/v1/lessons/previous
+     * Auth required: get previous lesson in same module by sort_order, id
+     */
+    public function previousLesson(Request $request)
+    {
+        $validated = $request->validate([
+            'lesson_id' => 'required|exists:lessons,id',
+        ]);
+
+        try {
+            $lesson = Lesson::findOrFail($validated['lesson_id']);
+
+            if (!$lesson->is_published || !in_array($lesson->status, ['active', 'coming_soon'], true)) {
+                return $this->error('Lesson not available.', 404);
+            }
+
+            $previousLesson = Lesson::query()
+                ->where('is_published', true)
+                ->whereIn('status', ['active', 'coming_soon'])
+                ->where(function ($query) use ($lesson) {
+                    $query->where('sort_order', '<', $lesson->sort_order)
+                        ->orWhere(function ($query) use ($lesson) {
+                            $query->where('sort_order', $lesson->sort_order)
+                                ->where('id', '<', $lesson->id);
+                        });
+                })
+                ->orderBy('sort_order', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->first();
+
+            return $this->success($previousLesson ? 'Previous lesson loaded.' : 'No previous lesson (start of course).', [
+                'previous_lesson' => $previousLesson,
+            ]);
+        } catch (\Exception $e) {
+            return $this->error('Previous lesson not found.', 404);
+        }
+    }
 }
