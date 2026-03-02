@@ -12,11 +12,9 @@ use App\Http\Controllers\API\SystemSetting\SystemSettingController;
 
 use App\Http\Controllers\API\Lesson\LessonController;
 use App\Http\Controllers\API\SocialLogin\SocialLoginController;
-use App\Http\Controllers\API\DeviceToken\DeviceTokenController;
 use App\Http\Controllers\API\PushNotification\FirebaseTokenController;
-use App\Services\FCMService;
-use App\Models\FirebaseToken;
 use App\Http\Controllers\API\UserProgress\UserProgressController;
+use App\Http\Controllers\API\EarTraining\EarTrainingApiController;
 
 // Route for System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
@@ -69,7 +67,13 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
     Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
-    // notifications history
+    // Ear Training routes
+    Route::prefix('ear-training')->group(function () {
+        Route::get('/levels', [EarTrainingApiController::class, 'levels']);
+        Route::get('/levels/{levelId}/quizzes', [EarTrainingApiController::class, 'quizzesByLevel']);
+        Route::get('/quizzes/{quizId}/questions', [EarTrainingApiController::class, 'questionsByQuiz']);
+        Route::post('/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
+    });
     Route::get('/notifications', [\App\Http\Controllers\API\Notification\NotificationController::class, 'index']);
     Route::post('/notifications/read/{id}', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAsRead']);
     Route::post('/notifications/read-all', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAllAsRead']);
