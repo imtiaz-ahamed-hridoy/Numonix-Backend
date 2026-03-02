@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('ear_training_quiz_id')->constrained()->cascadeOnDelete();
             $table->text('question_text');
             $table->string('audio_url');
-            $table->string('tonic_root_hint')->nullable();
+            $table->text('tonic_root_hint');
             $table->json('options'); // For MCQ options
             $table->json('correct_answer');
             $table->timestamps();

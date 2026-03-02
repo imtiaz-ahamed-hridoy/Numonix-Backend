@@ -27,7 +27,7 @@ class EarTrainingQuestionController extends Controller
         $request->validate([
             'question_text' => 'required|string',
             'audio' => 'required|file|mimes:mp3,wav,ogg,m4a|max:5120',
-            'tonic_root_hint' => 'nullable|string|max:255',
+            'tonic_root_hint' => 'required|string',
             'mcq_options' => 'required|array|min:2',
             'mcq_correct' => 'required|integer',
         ]);
@@ -59,7 +59,7 @@ class EarTrainingQuestionController extends Controller
         $request->validate([
             'question_text' => 'required|string',
             'audio' => 'nullable|file|mimes:mp3,wav,ogg,m4a|max:5120',
-            'tonic_root_hint' => 'nullable|string|max:255',
+            'tonic_root_hint' => 'nullable|string',
             'mcq_options' => 'required|array|min:2',
             'mcq_correct' => 'required|integer',
         ]);

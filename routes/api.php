@@ -71,7 +71,9 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
     Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
     Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
+    Route::get('/ear-training/tonic-root-hint/{questionId}', [EarTrainingApiController::class, 'tonicRootHint']);
     Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
+    Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
 
     Route::get('/notifications', [\App\Http\Controllers\API\Notification\NotificationController::class, 'index']);
     Route::post('/notifications/read/{id}', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAsRead']);

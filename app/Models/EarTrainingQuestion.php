@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class EarTrainingQuestion extends Model
 {
@@ -29,6 +28,7 @@ class EarTrainingQuestion extends Model
         }
         return $value;
     }
+
 
     public function quiz(): BelongsTo
     {

@@ -50,9 +50,9 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="tonic_root_hint">Tonic Root Hint</label>
-                                    <input type="text" name="tonic_root_hint" id="tonic_root_hint" class="form-control"
-                                        value="{{ old('tonic_root_hint', $question->tonic_root_hint) }}">
+                                    <label for="tonic_root_hint">Tonic Root Hint (Rich Text)</label>
+                                    <textarea name="tonic_root_hint" id="tonic_root_hint"
+                                        class="form-control summernote">{{ old('tonic_root_hint', $question->tonic_root_hint) }}</textarea>
                                 </div>
                             </div>
                         </div>
@@ -94,17 +94,21 @@
 @push('scripts')
     <script>
         $(document).ready(function () {
+            $('.summernote').summernote({
+                height: 150
+            });
+
             $('#add_mcq_option').click(function () {
                 let index = $('#mcq_options_container .input-group').length;
                 $('#mcq_options_container').append(`
-                                <div class="input-group mb-2">
-                                    <div class="input-group-text">
-                                        <input type="radio" name="mcq_correct" value="${index}">
-                                    </div>
-                                    <input type="text" name="mcq_options[]" class="form-control" placeholder="Option ${index + 1}" required>
-                                    <button type="button" class="btn btn-danger remove_row"><i class="fe fe-trash"></i></button>
-                                </div>
-                            `);
+                    <div class="input-group mb-2">
+                        <div class="input-group-text">
+                            <input type="radio" name="mcq_correct" value="${index}">
+                        </div>
+                        <input type="text" name="mcq_options[]" class="form-control" placeholder="Option ${index + 1}" required>
+                        <button type="button" class="btn btn-danger remove_row"><i class="fe fe-trash"></i></button>
+                    </div>
+                `);
             });
 
             $(document).on('click', '.remove_row', function () {
