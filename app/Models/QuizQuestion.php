@@ -9,7 +9,7 @@ class QuizQuestion extends Model
 {
     protected $fillable = [
         'quiz_id',
-        'type', // mcq, drag_drop, tap_order
+        'type', // mcq, tap_order
         'question_text',
         'image_url',
         'options',

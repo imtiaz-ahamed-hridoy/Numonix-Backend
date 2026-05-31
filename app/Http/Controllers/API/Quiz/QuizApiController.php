@@ -62,7 +62,6 @@ class QuizApiController extends Controller
                 'lesson_id'  => $quiz->lesson_id,
                 'status'     => $quiz->status,
                 'mcq'        => $grouped->get('mcq', collect())->values(),
-                'drag_drop'  => $grouped->get('drag_drop', collect())->values(),
                 'tap_order'  => $grouped->get('tap_order', collect())->values(),
             ];
         });
@@ -103,11 +102,11 @@ class QuizApiController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | Strict Order Questions (drag_drop, tap_order)
+    | Strict Order Questions (tap_order)
     |--------------------------------------------------------------------------
     */
 
-        if (in_array($question->type, ['drag_drop', 'tap_order'])) {
+        if (in_array($question->type, ['tap_order'])) {
 
             if (!is_array($userAnswer)) {
                 return response()->json([
@@ -224,10 +223,6 @@ class QuizApiController extends Controller
     //             if ($question->type === 'mcq') {
     //                 // Normalize both to strings for loose comparison
     //                 $isCorrect = (string)$userAnswer === (string)$dbCorrectAnswer;
-    //             } elseif ($question->type === 'drag_drop') {
-    //                 // For drag_drop, user might send an object or array. 
-    //                 // Normalize both to JSON strings for a strict comparison of the whole state
-    //                 $isCorrect = json_encode($userAnswer) === json_encode($dbCorrectAnswer);
     //             } elseif ($question->type === 'tap_order') {
     //                 // For tap_order, user sends array of indices.
     //                 $isCorrect = json_encode($userAnswer) === json_encode($dbCorrectAnswer);
@@ -373,7 +368,6 @@ class QuizApiController extends Controller
                         }
                         break;
 
-                    case 'drag_drop':
                     case 'tap_order':
                         if (is_array($userAnswer) && is_array($correctAnswer)) {
                             // Normalize both arrays to string values for strict comparison

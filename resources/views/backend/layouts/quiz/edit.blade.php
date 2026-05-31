@@ -80,8 +80,7 @@
                                         <td>
                                             @if ($question->type === 'mcq')
                                                 <span class="badge bg-primary">MCQ</span>
-                                            @elseif($question->type === 'drag_drop')
-                                                <span class="badge bg-info">Drag & Drop</span>
+
                                             @else
                                                 <span class="badge bg-secondary">Tap Order</span>
                                             @endif

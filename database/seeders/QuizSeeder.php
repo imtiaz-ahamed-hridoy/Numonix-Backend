@@ -36,18 +36,6 @@ class QuizSeeder extends Seeder
             'sort_order' => 1,
         ]);
 
-        // Drag & Drop Question
-        QuizQuestion::create([
-            'quiz_id' => $quiz->id,
-            'type' => 'drag_drop',
-            'question_text' => 'Drag the correct functions into each beat to create a balanced phrase.',
-            'options' => [
-                'tokens' => ['T', 'S', 'D', 'T#', 'Db'],
-                'slots' => ['Beat 1', 'Beat 2', 'Beat 3', 'Beat 4', 'Beat 5']
-            ],
-            'correct_answer' => ['0' => 0, '1' => 1, '2' => 2, '3' => 3, '4' => 4],
-            'sort_order' => 2,
-        ]);
 
         // Tap Order Question
         QuizQuestion::create([

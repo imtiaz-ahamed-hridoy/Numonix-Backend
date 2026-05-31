@@ -14,9 +14,9 @@ return new class extends Migration
         Schema::create('quiz_questions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('quiz_id')->constrained()->cascadeOnDelete();
-            $table->enum('type', ['mcq', 'drag_drop', 'tap_order']);
+            $table->enum('type', ['mcq', 'tap_order']);
             $table->text('question_text');
-            $table->json('options')->nullable(); // For MCQ options, Drag tokens/slots, Tap items
+            $table->json('options')->nullable(); // For MCQ options, Tap items
             $table->json('correct_answer');      // Correct option index, Mapping, or Sequence
             $table->text('explanation')->nullable();
             $table->unsignedInteger('sort_order')->nullable();

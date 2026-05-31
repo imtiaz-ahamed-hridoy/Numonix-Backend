@@ -25,7 +25,7 @@ class QuestionController extends Controller
     public function store(Request $request, $quizId)
     {
         $request->validate([
-            'type' => 'required|in:mcq,drag_drop,tap_order',
+            'type' => 'required|in:mcq,tap_order',
             'question_text' => 'required|string',
             'image' => 'nullable|image|max:2048',
             'sort_order' => 'nullable|integer',
@@ -44,13 +44,6 @@ class QuestionController extends Controller
         if ($request->type === 'mcq') {
             $data['options'] = $request->mcq_options;
             $data['correct_answer'] = $request->mcq_correct;
-        } elseif ($request->type === 'drag_drop') {
-            $data['options'] = [
-                'tokens' => $request->drag_tokens,
-                'slots' => $request->drag_slots
-            ];
-            // Mapping comes as an array where key is token index and value is slot index
-            $data['correct_answer'] = $request->token_slot_mapping;
         } elseif ($request->type === 'tap_order') {
             $data['options'] = $request->tap_items;
             // tap_order comes as an array where key is item index and value is sequence (1, 2, 3...)
@@ -74,7 +67,7 @@ class QuestionController extends Controller
     public function update(Request $request, $quizId, $id)
     {
         $request->validate([
-            'type' => 'required|in:mcq,drag_drop,tap_order',
+            'type' => 'required|in:mcq,tap_order',
             'question_text' => 'required|string',
             'image' => 'nullable|image|max:2048',
             'sort_order' => 'nullable|integer',
@@ -95,13 +88,6 @@ class QuestionController extends Controller
         if ($request->type === 'mcq') {
             $data['options'] = $request->mcq_options;
             $data['correct_answer'] = $request->mcq_correct;
-        } elseif ($request->type === 'drag_drop') {
-            $data['options'] = [
-                'tokens' => $request->drag_tokens,
-                'slots' => $request->drag_slots
-            ];
-            // Mapping comes as an array where key is token index and value is slot index
-            $data['correct_answer'] = $request->token_slot_mapping;
         } elseif ($request->type === 'tap_order') {
             $data['options'] = $request->tap_items;
             // tap_order comes as an array where key is item index and value is sequence (1, 2, 3...)

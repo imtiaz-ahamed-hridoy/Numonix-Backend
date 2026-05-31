@@ -40,7 +40,7 @@
                                     <label for="type">Question Type</label>
                                     <select name="type" id="type_selector" class="form-control">
                                         <option value="mcq">MCQ</option>
-                                        <option value="drag_drop">Drag & Drop</option>
+
                                         <option value="tap_order">Tap Order</option>
                                     </select>
                                 </div>
@@ -80,40 +80,7 @@
                             <button type="button" class="btn btn-sm btn-info" id="add_mcq_option">Add Option</button>
                         </div>
 
-                        {{-- Drag Drop Section --}}
-                        <div id="drag_drop_section" class="type_section" style="display:none;">
-                            <div class="alert alert-info py-2">
-                                <i class="fe fe-info me-2"></i> <strong>Simple Guide:</strong> Add your
-                                <strong>Tokens</strong> (the items students will drag) and <strong>Slots</strong> (where
-                                they should drop them). Use the dropdown to assign each Token to its correct Slot.
-                            </div>
 
-                            <div class="row mt-4">
-                                <div class="col-md-6">
-                                    <h5 class="mb-3 text-primary">1. Create Draggable Tokens</h5>
-                                    <div id="drag_tokens_container">
-                                        {{-- Will be populated by JS --}}
-                                    </div>
-                                    <button type="button" class="btn btn-sm btn-outline-primary" id="add_drag_token">
-                                        <i class="fe fe-plus"></i> Add Token
-                                    </button>
-                                </div>
-                                <div class="col-md-6">
-                                    <h5 class="mb-3 text-success">2. Create Drop Slots</h5>
-                                    <div id="drag_slots_container">
-                                        {{-- Initial slot --}}
-                                        <div class="input-group mb-2 slot-item">
-                                            <span class="input-group-text">Slot 1</span>
-                                            <input type="text" name="drag_slots[]" class="form-control slot-input"
-                                                placeholder="e.g. Beat 1" required>
-                                        </div>
-                                    </div>
-                                    <button type="button" class="btn btn-sm btn-outline-success" id="add_drag_slot">
-                                        <i class="fe fe-plus"></i> Add Slot
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
 
                         {{-- Tap Order Section --}}
                         <div id="tap_order_section" class="type_section" style="display:none;">
@@ -192,61 +159,7 @@
                     `);
             });
 
-            // --- Drag & Drop Logic ---
-            function updateSlotDropdowns() {
-                let slots = [];
-                $('.slot-input').each(function (index) {
-                    let val = $(this).val() || `Slot ${index + 1}`;
-                    slots.push({ id: index, name: val });
-                });
 
-                $('.token-mapping-select').each(function () {
-                    let currentVal = $(this).val();
-                    $(this).empty();
-                    slots.forEach(slot => {
-                        let selected = (currentVal == slot.id) ? 'selected' : '';
-                        $(this).append(`<option value="${slot.id}" ${selected}>Drop into: ${slot.name}</option>`);
-                    });
-                });
-            }
-
-            $(document).on('input', '.slot-input', updateSlotDropdowns);
-
-            $('#add_drag_token').click(function () {
-                let index = $('#drag_tokens_container .token-item').length;
-                let html = `
-                        <div class="card bg-light mb-2 border token-item">
-                            <div class="card-body p-3">
-                                <div class="row align-items-center">
-                                    <div class="col-7">
-                                        <input type="text" name="drag_tokens[]" class="form-control" placeholder="Item to drag" required>
-                                    </div>
-                                    <div class="col-4">
-                                        <select name="token_slot_mapping[${index}]" class="form-control token-mapping-select">
-                                        </select>
-                                    </div>
-                                    <div class="col-1">
-                                        <button type="button" class="btn btn-sm btn-danger remove_token"><i class="fe fe-trash"></i></button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                $('#drag_tokens_container').append(html);
-                updateSlotDropdowns();
-            });
-
-            $('#add_drag_slot').click(function () {
-                let index = $('#drag_slots_container .slot-item').length;
-                $('#drag_slots_container').append(`
-                        <div class="input-group mb-2 slot-item">
-                            <span class="input-group-text">Slot ${index + 1}</span>
-                            <input type="text" name="drag_slots[]" class="form-control slot-input" placeholder="Drop Box Name" required>
-                            <button type="button" class="btn btn-danger remove_slot"><i class="fe fe-trash"></i></button>
-                        </div>
-                    `);
-                updateSlotDropdowns();
-            });
 
             // --- Tap Order Logic ---
             $('#add_tap_item').click(function () {
@@ -267,18 +180,12 @@
 
             // Global Removal Helpers
             $(document).on('click', '.remove_row', function () { $(this).closest('.input-group').remove(); });
-            $(document).on('click', '.remove_token', function () { $(this).closest('.token-item').remove(); updateTokenIndices(); });
-            $(document).on('click', '.remove_slot', function () { $(this).closest('.slot-item').remove(); updateSlotDropdowns(); });
+
             $(document).on('click', '.remove_tap_row', function () { $(this).closest('.tap-item').remove(); });
 
-            function updateTokenIndices() {
-                $('#drag_tokens_container .token-item').each(function (index) {
-                    $(this).find('.token-mapping-select').attr('name', `token_slot_mapping[${index}]`);
-                });
-            }
 
-            // Init first token
-            $('#add_drag_token').click();
+
+
         });
     </script>
 @endpush
