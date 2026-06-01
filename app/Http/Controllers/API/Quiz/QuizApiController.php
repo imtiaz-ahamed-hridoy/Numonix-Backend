@@ -52,17 +52,15 @@ class QuizApiController extends Controller
 
         $formatted = $quizzes->map(function ($quiz) {
 
-            $grouped = $quiz->questions
+            $questions = $quiz->questions
                 ->makeHidden(['correct_answer', 'created_at', 'updated_at'])
-                ->groupBy('type')
-                ->map(fn($items) => $items->values());
+                ->values();
 
             return [
                 'id'         => $quiz->id,
                 'lesson_id'  => $quiz->lesson_id,
                 'status'     => $quiz->status,
-                'mcq'        => $grouped->get('mcq', collect())->values(),
-                'tap_order'  => $grouped->get('tap_order', collect())->values(),
+                'questions'  => $questions,
             ];
         });
 
