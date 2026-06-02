@@ -1,0 +1,76 @@
+openapi: 3.0.3
+info:
+  title: CMS Pages API
+  version: 1.0.0
+  description: Public API for fetching CMS pages and their structured sections (designed for Flutter frontend).
+servers:
+  - url: /api
+paths:
+  /pages:
+    get:
+      summary: List published pages
+      responses:
+        '200':
+          description: A list of pages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Page'
+  /pages/{slug}:
+    get:
+      summary: Get a published page by slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Page object
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Page'
+components:
+  schemas:
+    Page:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        slug:
+          type: string
+        subtitle:
+          type: string
+        hero_image:
+          type: string
+        settings:
+          type: object
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+    Section:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        order:
+          type: integer
+        content:
+          type: object
+        settings:
+          type: object

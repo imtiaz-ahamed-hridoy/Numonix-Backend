@@ -20,7 +20,6 @@ class DatabaseSeeder extends Seeder
         DB::table('users')->truncate();
         DB::table('system_settings')->truncate();
         DB::table('mail_settings')->truncate();
-        DB::table('dynamic_pages')->truncate();
 
 
 
@@ -32,6 +31,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             SystemSettingSeeder::class,
             MailSettingSeeder::class,
+            \Database\Seeders\CmsSeeder::class,
         ]);
     }
 }

@@ -6,7 +6,7 @@ use App\Http\Controllers\Web\Backend\Faq\FaqController;
 use App\Http\Controllers\Web\Backend\Mail\MailController;
 use App\Http\Controllers\Web\Backend\Review\ReviewController;
 use App\Http\Controllers\Web\Backend\Stripe\StripeKeyController;
-use App\Http\Controllers\Web\Backend\Dynamic\DynamicPage;
+use App\Http\Controllers\Web\Backend\Cms\PageController as CmsPageController;
 use App\Http\Controllers\Web\Backend\EmailLog\EmailLogController;
 use App\Http\Controllers\Web\Backend\Notification\CustomNotificationController;
 use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
@@ -25,13 +25,7 @@ Route::get('/user/edit/{id}', [UserController::class, 'edit'])->name('user.edit'
 Route::post('/user/update/{id}', [UserController::class, 'update'])->name('user.update');
 Route::delete('/user/destroy/{id}', [UserController::class, 'destroy'])->name('user.destroy');
 
-// Route for Dynamic Page
-Route::get('/page', [DynamicPage::class, 'index'])->name('page.index');
-Route::get('/page/create', [DynamicPage::class, 'create'])->name('page.create');
-Route::post('/page/store', [DynamicPage::class, 'store'])->name('page.store');
-Route::get('/page/edit/{id}', [DynamicPage::class, 'edit'])->name('page.edit');
-Route::post('/page/update/{id}', [DynamicPage::class, 'update'])->name('page.update');
-Route::delete('/page/destroy/{id}', [DynamicPage::class, 'destroy'])->name('page.destroy');
+
 
 // Custom Notifications
 Route::get('/custom-notifications', [CustomNotificationController::class, 'index'])->name('custom-notifications.index');
@@ -119,3 +113,16 @@ Route::post('/ear-training/quizzes/{quizId}/questions/store', [EarTrainingQuesti
 Route::get('/ear-training/quizzes/{quizId}/questions/edit/{id}', [EarTrainingQuestionController::class, 'edit'])->name('ear-training.questions.edit');
 Route::post('/ear-training/quizzes/{quizId}/questions/update/{id}', [EarTrainingQuestionController::class, 'update'])->name('ear-training.questions.update');
 Route::delete('/ear-training/quizzes/{quizId}/questions/delete/{id}', [EarTrainingQuestionController::class, 'destroy'])->name('ear-training.questions.destroy');
+
+// Simple CMS pages management
+Route::get('/cms/pages', [CmsPageController::class, 'index'])->name('cms.pages.index');
+Route::get('/cms/pages/create', [CmsPageController::class, 'create'])->name('cms.pages.create');
+Route::post('/cms/pages/store', [CmsPageController::class, 'store'])->name('cms.pages.store');
+Route::get('/cms/pages/edit/{id}', [CmsPageController::class, 'edit'])->name('cms.pages.edit');
+Route::post('/cms/pages/update/{id}', [CmsPageController::class, 'update'])->name('cms.pages.update');
+Route::delete('/cms/pages/delete/{id}', [CmsPageController::class, 'destroy'])->name('cms.pages.destroy');
+
+// sections
+Route::post('/cms/pages/{pageId}/sections/store', [CmsPageController::class, 'storeSection'])->name('cms.pages.sections.store');
+Route::post('/cms/sections/update/{id}', [CmsPageController::class, 'updateSection'])->name('cms.sections.update');
+Route::delete('/cms/sections/delete/{id}', [CmsPageController::class, 'destroySection'])->name('cms.sections.destroy');

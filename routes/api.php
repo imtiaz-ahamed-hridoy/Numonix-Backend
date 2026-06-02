@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\Auth\{LoginController, ProfileUpdateController, RegisterController};
 use App\Http\Controllers\API\DynamicPage\DynamicPageController;
+use App\Http\Controllers\API\Cms\PageApiController;
 use App\Http\Controllers\API\Cookie\CookieSettingsController;
 use App\Http\Controllers\API\Faq\FaqController;
 use App\Http\Controllers\API\Notification\NotificationSettingsController;
@@ -19,6 +20,10 @@ use App\Http\Controllers\API\EarTraining\EarTrainingApiController;
 
 // Route for System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
+
+// Public CMS pages for Flutter
+Route::get('/pages', [PageApiController::class, 'index']);
+Route::get('/pages/{slug}', [PageApiController::class, 'show']);
 
 // Social Login
 Route::post('/social/login', [SocialLoginController::class, 'socialLogin'])
