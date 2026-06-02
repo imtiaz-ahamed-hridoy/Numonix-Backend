@@ -27,19 +27,7 @@ Route::post('/social/login', [SocialLoginController::class, 'socialLogin'])
 Route::post('/social/apple/callback', [SocialLoginController::class, 'redirectCallbackApple'])
     ->middleware('throttle:10,1'); // prevent brute-force abuse
 
-// Dynamic Pages routes
-Route::get('/terms-of-use', [DynamicPageController::class, 'terms']);
-Route::get('/privacy-policy', [DynamicPageController::class, 'privacy']);
-Route::get('/welcome-guide', [DynamicPageController::class, 'welcome']);
-Route::get('/tier-2-composition', [DynamicPageController::class, 'tier2Composition']);
-Route::get('/glossary', [DynamicPageController::class, 'glossary']);
-Route::get('/complete-glossary', [DynamicPageController::class, 'completeGlossary']);
-Route::get('/about-fht', [DynamicPageController::class, 'aboutFHT']);
-Route::get('/learning-fht', [DynamicPageController::class, 'learningFHT']);
-Route::get('/membership-billing', [DynamicPageController::class, 'membershipBilling']);
-Route::get('/app-usage-learning', [DynamicPageController::class, 'appUsageLearning']);
-Route::get('/technical-issues', [DynamicPageController::class, 'technicalIssues']);
-Route::get('/app-management', [DynamicPageController::class, 'appManagement']);
+
 
 // support routes
 Route::post('/support/contact', [SupportController::class, 'contact']);
