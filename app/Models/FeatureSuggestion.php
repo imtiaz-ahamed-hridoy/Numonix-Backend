@@ -6,5 +6,5 @@ use Illuminate\Database\Eloquent\Model;
 
 class FeatureSuggestion extends Model
 {
-    protected $fillable = ['title', 'description', 'improvement', 'email'];
+    protected $fillable = ['title', 'description', 'email'];
 }

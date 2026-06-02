@@ -19,12 +19,16 @@ class NotificationSettingsController extends Controller
             [
                 'email_notifications' => true,
                 'push_notifications'  => true,
+                'lesson_updates'      => true,
+                'practice_reminders'  => false,
             ]
         );
 
         return $this->success('Notification settings retrieved successfully.', [
             'email_notifications' => (bool) $settings->email_notifications,
             'push_notifications'  => (bool) $settings->push_notifications,
+            'lesson_updates'      => (bool) $settings->lesson_updates,
+            'practice_reminders'  => (bool) $settings->practice_reminders,
         ]);
     }
 
@@ -33,6 +37,8 @@ class NotificationSettingsController extends Controller
         $validated = $request->validate([
             'email_notifications' => ['sometimes', 'boolean'],
             'push_notifications'  => ['sometimes', 'boolean'],
+            'lesson_updates'      => ['sometimes', 'boolean'],
+            'practice_reminders'  => ['sometimes', 'boolean'],
         ]);
 
         $user = $request->user();
@@ -42,6 +48,8 @@ class NotificationSettingsController extends Controller
             [
                 'email_notifications' => true,
                 'push_notifications'  => true,
+                'lesson_updates'      => true,
+                'practice_reminders'  => false,
             ]
         );
 
@@ -50,6 +58,8 @@ class NotificationSettingsController extends Controller
         return $this->success('Notification settings updated successfully.', [
             'email_notifications' => (bool) $settings->email_notifications,
             'push_notifications'  => (bool) $settings->push_notifications,
+            'lesson_updates'      => (bool) $settings->lesson_updates,
+            'practice_reminders'  => (bool) $settings->practice_reminders,
         ]);
     }
 }

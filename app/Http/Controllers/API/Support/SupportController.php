@@ -87,7 +87,6 @@ class SupportController extends Controller
         $validated = $request->validate([
             'title'       => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:3000'],
-            'improvement' => ['required', 'string', 'max:3000'],
             'email'       => ['nullable', 'email', 'max:255'],
         ]);
 
@@ -99,7 +98,6 @@ class SupportController extends Controller
                 'id'          => $feature->id,
                 'title'       => $feature->title,
                 'description' => $feature->description,
-                'improvement' => $feature->improvement,
                 'email'       => $feature->email,
                 'created_at'  => optional($feature->created_at)->toDateTimeString(),
             ],

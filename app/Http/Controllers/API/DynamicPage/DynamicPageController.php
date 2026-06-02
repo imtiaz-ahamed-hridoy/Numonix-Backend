@@ -11,133 +11,72 @@ class DynamicPageController extends Controller
 {
     use ApiResponse;
 
+    private function page(string $slug)
+    {
+        $data = DynamicPage::where('status', 'Active')->where('page_slug', $slug)->first();
+
+        if ($data) {
+            return $this->ok('Data Retrieve Successfully!', $data);
+        }
+
+        return $this->error('Data not found.', 404);
+    }
+
     public function terms()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'terms-of-use')->first();
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-        return $this->error("Data not found", 500);
+        return $this->page('terms-of-use');
     }
 
     public function privacy()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'privacy-policy')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('privacy-policy');
     }
 
     //user guide page
 
     public function welcome()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'welcome')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('welcome');
     }
 
     public function tier2Composition()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'tier-2-composition')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('tier-2-composition');
     }
 
     public function glossary()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'glossary')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('glossary');
     }
     public function completeGlossary()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'complete-glossary')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('complete-glossary');
     }
 
     public function learningFHT()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'learning-fht')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('learning-fht');
     }
 
     public function aboutFHT()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'about-fht')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('about-fht');
     }
 
     public function membershipBilling()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'membership-billing')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('membership-billing');
     }
     public function appUsageLearning()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'app-usage-learning')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('app-usage-learning');
     }
     public function technicalIssues()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'technical-issues')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('technical-issues');
     }
     public function appManagement()
     {
-        $data = DynamicPage::where('status', 'Active')->where('page_slug', 'app-management')->first();
-
-        if ($data) {
-            return $this->ok('Data Retrieve Successfully!', $data, 200);
-        }
-
-        return $this->error("Data not found", 500);
+        return $this->page('app-management');
     }
-    
-
 }

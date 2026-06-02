@@ -173,7 +173,11 @@ class QuizApiController extends Controller
         $attempt = QuizAttempt::with('quiz.questions')
             ->where('user_id', Auth::id())
             ->where('attempt_id', $id)
-            ->firstOrFail();
+            ->first();
+
+        if (!$attempt) {
+            return $this->error('Nothing found.', 404);
+        }
 
         return $this->success('Quiz attempt details fetched successfully.', $attempt);
     }

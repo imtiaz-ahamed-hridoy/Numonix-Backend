@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\Backend\Review\ReviewController;
 use App\Http\Controllers\Web\Backend\Stripe\StripeKeyController;
 use App\Http\Controllers\Web\Backend\Dynamic\DynamicPage;
 use App\Http\Controllers\Web\Backend\EmailLog\EmailLogController;
+use App\Http\Controllers\Web\Backend\Notification\CustomNotificationController;
 use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
 use App\Http\Controllers\Web\Backend\EarTraining\{EarTrainingLevelController, EarTrainingQuizController, EarTrainingQuestionController};
 use App\Http\Controllers\Web\Backend\Lesson\LessonController;
@@ -31,6 +32,10 @@ Route::post('/page/store', [DynamicPage::class, 'store'])->name('page.store');
 Route::get('/page/edit/{id}', [DynamicPage::class, 'edit'])->name('page.edit');
 Route::post('/page/update/{id}', [DynamicPage::class, 'update'])->name('page.update');
 Route::delete('/page/destroy/{id}', [DynamicPage::class, 'destroy'])->name('page.destroy');
+
+// Custom Notifications
+Route::get('/custom-notifications', [CustomNotificationController::class, 'index'])->name('custom-notifications.index');
+Route::post('/custom-notifications/send', [CustomNotificationController::class, 'send'])->name('custom-notifications.send');
 
 //backend mail send
 Route::get('/mail/tempalte', [MailController::class, 'index'])->name('mail.index');

@@ -31,11 +31,14 @@ class NotificationController extends Controller
                 'date'  => $date,
                 'label' => $label,
                 'items' => $items->map(function ($item) {
+                    $payload = $item->data ?? [];
+
                     return [
                         'id' => $item->id,
-                        'title' => $item->title,
-                        'body' => $item->body,
-                        'type' => $item->type,
+                        'title' => $payload['title'] ?? '',
+                        'body' => $payload['message'] ?? $payload['body'] ?? '',
+                        'type' => $payload['type'] ?? 'general',
+                        'data' => $payload['data'] ?? [],
                         'read_at' => $item->read_at,
                         'is_read' => !is_null($item->read_at),
                         'created_at' => $item->created_at,
@@ -97,6 +100,10 @@ class NotificationController extends Controller
      */
     public function sendCustom(Request $request)
     {
+        if ($request->user()?->role !== 'Admin') {
+            return $this->error('Only an admin can send custom notifications.', 403);
+        }
+
         $request->validate([
             'user_id' => 'required|exists:users,id',
             'title'   => 'required|string',
@@ -113,7 +120,7 @@ class NotificationController extends Controller
             'custom_notification'
         ));
 
-        $notification = $user->notifications()->first();
+        $notification = $user->notifications()->latest()->first();
 
         return $this->success('Notification sent successfully.', $notification);
     }

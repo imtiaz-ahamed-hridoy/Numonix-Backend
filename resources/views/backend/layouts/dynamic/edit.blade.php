@@ -74,9 +74,9 @@
                         <div class="mb-3">
                             <label for="status" class="form-label">Status</label>
                             <select name="status" id="status" class="form-control" required>
-                                <option value="Active" {{ old('status', $data->status ?? '') == 1 ? 'selected' : '' }}>
+                                <option value="Active" {{ old('status', $data->status ?? '') === 'Active' ? 'selected' : '' }}>
                                     Active</option>
-                                <option value="Inactive" {{ old('status', $data->status ?? '') == 0 ? 'selected' : '' }}>
+                                <option value="Inactive" {{ old('status', $data->status ?? '') === 'Inactive' ? 'selected' : '' }}>
                                     Inactive</option>
                             </select>
                             @error('status')

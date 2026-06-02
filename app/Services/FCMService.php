@@ -16,6 +16,10 @@ class FCMService
 
     public function sendMessage($token, $title, $body, $data = [])
     {
+        $data = collect($data)
+            ->mapWithKeys(fn ($value, $key) => [(string) $key => is_scalar($value) ? (string) $value : json_encode($value)])
+            ->all();
+
         $message = [
             'token' => $token,
             'notification' => [

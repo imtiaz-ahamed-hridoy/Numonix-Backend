@@ -15,7 +15,6 @@ return new class extends Migration
             $table->id();
             $table->string('title');
             $table->text('description');
-            $table->text('improvement');
             $table->string('email')->nullable();
             $table->timestamps();
         });

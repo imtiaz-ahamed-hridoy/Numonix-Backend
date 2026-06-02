@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\Auth\{LoginController, ProfileUpdateController, RegisterController};
 use App\Http\Controllers\API\DynamicPage\DynamicPageController;
+use App\Http\Controllers\API\Cookie\CookieSettingsController;
 use App\Http\Controllers\API\Faq\FaqController;
 use App\Http\Controllers\API\Notification\NotificationSettingsController;
 use App\Http\Controllers\API\Quiz\QuizApiController;
@@ -67,6 +68,10 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
     Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
+    // cookie settings
+    Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
+    Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
+
     // Ear Training routes
     Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
     Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
@@ -116,6 +121,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/quiz/by-lesson/{lesson_id}', [QuizApiController::class, 'byLesson']);
     Route::post('/quiz/submit/{lesson_id}', [QuizApiController::class, 'submit']);
     Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
+    Route::get('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
     Route::post('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
 
     // User Progress

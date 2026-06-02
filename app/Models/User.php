@@ -79,4 +79,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(FirebaseToken::class);
     }
+
+    public function cookieSetting()
+    {
+        return $this->hasOne(UserCookieSetting::class);
+    }
 }

@@ -20,7 +20,12 @@
     <div class="row row-sm">
         <div class="col-lg-12">
             <div class="card">
-                
+                <div class="card-header border-bottom"
+                    style="margin-bottom: 0; display: flex; justify-content: space-between;">
+                    <h3 class="card-title">Manage App Content Pages</h3>
+                    <a href="{{ route('page.create') }}" class="btn btn-primary">Create New Page</a>
+                </div>
+
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-bordered text-nowrap border-bottom w-100" id="datatable">

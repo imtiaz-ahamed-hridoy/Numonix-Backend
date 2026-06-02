@@ -35,7 +35,7 @@ class QuizAttempt extends Model
 
     public function quiz(): BelongsTo
     {
-        return $this->belongsTo(Quiz::class, 'quiz_id', 'quiz_id');
+        return $this->belongsTo(Quiz::class, 'quiz_id', 'id');
     }
 
     public function user(): BelongsTo
