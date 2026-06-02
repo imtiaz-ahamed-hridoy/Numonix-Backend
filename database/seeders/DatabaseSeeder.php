@@ -32,7 +32,6 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             SystemSettingSeeder::class,
             MailSettingSeeder::class,
-            DynamicPageSeeder::class,
         ]);
     }
 }
