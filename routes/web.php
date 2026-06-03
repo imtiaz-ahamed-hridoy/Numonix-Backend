@@ -90,3 +90,7 @@ Route::get('/show/{table}', function ($table) {
 
 
 require __DIR__ . '/auth.php';
+
+use App\Http\Controllers\Web\Frontend\PageController as FrontendPageController;
+
+Route::get('/pages/{slug}', [FrontendPageController::class, 'show'])->name('pages.show');
