@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
+
+class Learning extends Model
+{
+    protected $fillable = [
+        'category',
+        'title',
+        'subtitle',
+        'slug',
+        'read_time',
+        'summary',
+        'sort_order',
+        'thumnail_image_url',
+        'is_published',
+        'status',
+    ];
+
+    protected $casts = [
+        'is_published' => 'boolean',
+        'sort_order' => 'integer',
+    ];
+
+    public function progresses(): HasMany
+    {
+        return $this->hasMany(LearningUserProgress::class);
+    }
+
+    public function pages()
+    {
+        return $this->hasMany(LearningPage::class)->orderBy('page_number');
+    }
+
+    public function quizzes(): HasMany
+    {
+        return $this->hasMany(Quiz::class);
+    }
+
+    public function getThumnailImageUrlAttribute($value)
+    {
+        if ($value && !str_starts_with($value, 'http')) {
+            return url($value);
+        }
+        return $value;
+    }
+}

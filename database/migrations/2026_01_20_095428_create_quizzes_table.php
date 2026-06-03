@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('quizzes', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('lesson_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('learning_id')->constrained('learnings')->cascadeOnDelete();
             $table->enum('status', ['draft', 'published'])->default('published');
             $table->timestamps();
         });

@@ -11,7 +11,7 @@ use App\Http\Controllers\API\Review\ReviewController;
 use App\Http\Controllers\API\Support\SupportController;
 use App\Http\Controllers\API\SystemSetting\SystemSettingController;
 
-use App\Http\Controllers\API\Lesson\LessonController;
+use App\Http\Controllers\API\LearningController;
 use App\Http\Controllers\API\SocialLogin\SocialLoginController;
 use App\Http\Controllers\API\PushNotification\FirebaseTokenController;
 use App\Http\Controllers\API\UserProgress\UserProgressController;
@@ -26,8 +26,6 @@ Route::post('/social/login', [SocialLoginController::class, 'socialLogin'])
 
 Route::post('/social/apple/callback', [SocialLoginController::class, 'redirectCallbackApple'])
     ->middleware('throttle:10,1'); // prevent brute-force abuse
-
-
 
 // support routes
 Route::post('/support/contact', [SupportController::class, 'contact']);
@@ -80,34 +78,29 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/profile/delete-account', [ProfileUpdateController::class, 'accountDelete']);
 
 
+    // Learning related controller
+    Route::get('/learnings', [LearningController::class, 'index']);
+    Route::get('/learnings/show/{id}', [LearningController::class, 'show']);
+    Route::get('/learnings/summary/{id}', [LearningController::class, 'summary']);
 
-
-    // Lesson related controller
-    Route::get('/lessons', [LessonController::class, 'index']);
-    Route::get('/lessons/show/{lesson_id}', [LessonController::class, 'show']);
-    Route::get('/lessons/summary/{lesson_id}', [LessonController::class, 'summary']);
-
-    // Progress + Complete lessons
-    Route::post('/lessons/completed', [LessonController::class, 'complete']);
-    Route::post('/lessons/next', [LessonController::class, 'nextLesson']);
-    Route::post('/lessons/previous', [LessonController::class, 'previousLesson']);
-    Route::get('/lesson/summary/{lesson_id}', [LessonController::class, 'summary']);
+    // Progress + Complete learnings
+    Route::post('/learnings/completed', [LearningController::class, 'complete']);
+    Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
+    Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
 
     // faq related controller
     Route::get('/faq', [FaqController::class, 'index']);
 
     // review related controller
     Route::get('/reviews', [ReviewController::class, 'index']);
-    Route::post('/reviews-store', [ReviewController::class, 'store']); // logged in user can add store
-    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']); // only creator can update
-    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']); // only creator can delete
+    Route::post('/reviews-store', [ReviewController::class, 'store']); 
+    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']); 
+    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']); 
 
-    // quiz related controller (Simplified 3-table schema)
     // Quiz Routes
-
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
-    Route::get('/quiz/by-lesson/{lesson_id}', [QuizApiController::class, 'byLesson']);
-    Route::post('/quiz/submit/{lesson_id}', [QuizApiController::class, 'submit']);
+    Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
+    Route::post('/quiz/submit/{learning_id}', [QuizApiController::class, 'submit']);
     Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
     Route::get('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
     Route::post('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
@@ -115,7 +108,6 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     // User Progress
     Route::get('/user/progress', UserProgressController::class);
 
-    // push notification
     // push notification
     Route::controller(FirebaseTokenController::class)->group(function () {
         Route::post('/firebase-token/add', 'updateFirebaseToken');

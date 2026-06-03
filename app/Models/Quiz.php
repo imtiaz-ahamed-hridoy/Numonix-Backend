@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Quiz extends Model
 {
     protected $fillable = [
-        'lesson_id',
+        'learning_id',
         'status',
     ];
 
     protected $casts = [
-        'lesson_id' => 'integer',
+        'learning_id' => 'integer',
     ];
 
     /*
@@ -23,9 +23,9 @@ class Quiz extends Model
     |--------------------------------------------------------------------------
     */
 
-    public function lesson(): BelongsTo
+    public function learning(): BelongsTo
     {
-        return $this->belongsTo(Lesson::class);
+        return $this->belongsTo(Learning::class);
     }
 
     public function questions(): HasMany

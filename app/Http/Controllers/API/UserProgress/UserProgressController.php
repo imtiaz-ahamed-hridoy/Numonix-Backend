@@ -5,8 +5,8 @@ namespace App\Http\Controllers\API\UserProgress;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use App\Models\Lesson;
-use App\Models\LessonUserProgress;
+use App\Models\Learning;
+use App\Models\LearningUserProgress;
 use App\Models\QuizAttempt;
 
 class UserProgressController extends Controller
@@ -18,8 +18,8 @@ class UserProgressController extends Controller
     {
         $user = auth()->user();
 
-        // 1️⃣ Fetch all published lessons with published quizzes
-        $lessons = Lesson::with(['quizzes' => function ($q) {
+        // 1️⃣ Fetch all published learnings with published quizzes
+        $learnings = Learning::with(['quizzes' => function ($q) {
                 $q->where('status', 'published');
             }])
             ->where('is_published', true)
@@ -29,9 +29,9 @@ class UserProgressController extends Controller
             ->get();
 
         // 2️⃣ Fetch User Progress Data
-        $completedLessonIds = LessonUserProgress::where('user_id', $user->id)
+        $completedLearningIds = LearningUserProgress::where('user_id', $user->id)
             ->where('is_completed', true)
-            ->pluck('lesson_id')
+            ->pluck('learning_id')
             ->toArray();
 
         $attemptedQuizIds = QuizAttempt::where('user_id', $user->id)
@@ -40,30 +40,30 @@ class UserProgressController extends Controller
             ->toArray();
 
         // 3️⃣ Initialize Counters
-        $totalLessons = $lessons->count();
+        $totalLearnings = $learnings->count();
         $totalQuizzes = 0;
-        $totalCompletedLessons = 0;
+        $totalCompletedLearnings = 0;
         $totalCompletedQuizzes = 0;
 
-        $lessonCompletedList = [];
+        $learningCompletedList = [];
         $quizzesTakenList = [];
 
-        foreach ($lessons as $lesson) {
+        foreach ($learnings as $learning) {
 
-            $isLessonCompleted = in_array($lesson->id, $completedLessonIds);
+            $isLearningCompleted = in_array($learning->id, $completedLearningIds);
 
-            if ($isLessonCompleted) {
-                $totalCompletedLessons++;
+            if ($isLearningCompleted) {
+                $totalCompletedLearnings++;
 
-                $lessonCompletedList[] = [
-                    'lesson_id' => $lesson->id,
-                    'title' => $lesson->title,
+                $learningCompletedList[] = [
+                    'learning_id' => $learning->id,
+                    'title' => $learning->title,
                     'progress_percentage' => 100,
-                    'status' => 'Lesson Completed'
+                    'status' => 'Learning Completed'
                 ];
             }
 
-            $quizzes = $lesson->quizzes;
+            $quizzes = $learning->quizzes;
             $totalQuizzes += $quizzes->count();
 
             foreach ($quizzes as $quiz) {
@@ -75,7 +75,7 @@ class UserProgressController extends Controller
 
                     $quizzesTakenList[] = [
                         'quiz_id' => $quiz->id,
-                        'title' => $quiz->title,
+                        'title' => $quiz->title ?? 'Quiz',
                         'progress_percentage' => 100,
                         'status' => 'Quiz Completed'
                     ];
@@ -84,15 +84,15 @@ class UserProgressController extends Controller
         }
 
         // 4️⃣ Calculate Percentages Safely
-        $totalItems = $totalLessons + $totalQuizzes;
-        $totalCompleted = $totalCompletedLessons + $totalCompletedQuizzes;
+        $totalItems = $totalLearnings + $totalQuizzes;
+        $totalCompleted = $totalCompletedLearnings + $totalCompletedQuizzes;
 
         $overallProgress = $totalItems > 0
             ? round(($totalCompleted / $totalItems) * 100)
             : 0;
 
-        $lessonsDonePercentage = $totalLessons > 0
-            ? round(($totalCompletedLessons / $totalLessons) * 100)
+        $learningsDonePercentage = $totalLearnings > 0
+            ? round(($totalCompletedLearnings / $totalLearnings) * 100)
             : 0;
 
         $quizzesDonePercentage = $totalQuizzes > 0
@@ -106,15 +106,15 @@ class UserProgressController extends Controller
                 'total_progress' => $overallProgress,
                 'progress_fraction' => "$totalCompleted/$totalItems",
 
-                'lessons_done' => "$totalCompletedLessons/$totalLessons",
-                'lessons_done_percentage' => $lessonsDonePercentage,
+                'lessons_done' => "$totalCompletedLearnings/$totalLearnings",
+                'lessons_done_percentage' => $learningsDonePercentage,
 
                 'quizzes_done' => "$totalCompletedQuizzes/$totalQuizzes",
                 'quizzes_done_percentage' => $quizzesDonePercentage,
 
                 'lesson_completed' => [
-                    'summary' => "$totalCompletedLessons of $totalLessons Lessons completed",
-                    'items' => $lessonCompletedList
+                    'summary' => "$totalCompletedLearnings of $totalLearnings completed",
+                    'items' => $learningCompletedList
                 ],
 
                 'quizzes_taken' => [

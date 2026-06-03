@@ -11,8 +11,7 @@ use App\Http\Controllers\Web\Backend\EmailLog\EmailLogController;
 use App\Http\Controllers\Web\Backend\Notification\CustomNotificationController;
 use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
 use App\Http\Controllers\Web\Backend\EarTraining\{EarTrainingLevelController, EarTrainingQuizController, EarTrainingQuestionController};
-use App\Http\Controllers\Web\Backend\Lesson\LessonController;
-
+use App\Http\Controllers\Web\Backend\LearningController;
 // Route for Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -74,14 +73,14 @@ Route::post('/stripe/update', [StripeKeyController::class, 'update'])->name('str
 
 
 
-//Lesson
-Route::get('/lesson', [LessonController::class, 'index'])->name('lesson.index');
-Route::get('/lesson/create', [LessonController::class, 'create'])->name('lesson.create');
-Route::post('/lesson/store', [LessonController::class, 'store'])->name('lesson.store');
-Route::get('/lesson/{id}', [LessonController::class, 'show'])->name('lesson.show');
-Route::get('/lesson/edit/{id}', [LessonController::class, 'edit'])->name('lesson.edit');
-Route::post('/lesson/update/{id}', [LessonController::class, 'update'])->name('lesson.update');
-Route::delete('/lesson/delete/{id}', [LessonController::class, 'destroy'])->name('lesson.destroy');
+//Learning
+Route::get('/learning', [LearningController::class, 'index'])->name('learning.index');
+Route::get('/learning/create', [LearningController::class, 'create'])->name('learning.create');
+Route::post('/learning/store', [LearningController::class, 'store'])->name('learning.store');
+Route::get('/learning/{id}', [LearningController::class, 'show'])->name('learning.show');
+Route::get('/learning/edit/{id}', [LearningController::class, 'edit'])->name('learning.edit');
+Route::post('/learning/update/{id}', [LearningController::class, 'update'])->name('learning.update');
+Route::delete('/learning/delete/{id}', [LearningController::class, 'destroy'])->name('learning.destroy');
 
 //Quiz
 Route::get('/quiz', [QuizController::class, 'index'])->name('quiz.index');
