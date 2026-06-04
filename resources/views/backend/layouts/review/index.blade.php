@@ -20,11 +20,11 @@
     <div class="row row-sm">
         <div class="col-lg-12">
             <div class="card">
-                {{-- <div class="card-header border-bottom"
-                     style="margin-bottom: 0; display: flex; justify-content: space-between;">
-                    <h3 class="card-title">Create New User</h3>
-                    <a href="{{ route('user.create') }}" class="btn btn-primary">Create New User</a>
-                </div> --}}
+                <div class="card-header border-bottom"
+                    style="margin-bottom: 0; display: flex; justify-content: space-between;">
+                    <h3 class="card-title">All Reviews</h3>
+                    <a href="{{ route('review.create') }}" class="btn btn-primary">Create New Review</a>
+                </div>
 
                 <div class="card-body">
                     <div class="table-responsive">
@@ -32,10 +32,8 @@
                             <thead>
                                 <tr>
                                     <th class="wd-15p border-bottom-0">#</th>
-                                    <th class="wd-15p border-bottom-0">Name</th>
+                                    <th class="wd-15p border-bottom-0">User</th>
                                     <th class="wd-15p border-bottom-0">Rating</th>
-                                    <th class="wd-15p border-bottom-0">Comment</th>
-                                    <th class="wd-15p border-bottom-0">Company</th>
                                     <th class="wd-15p border-bottom-0">Status</th>
                                     <th class="wd-15p border-bottom-0">Actions</th>
                                 </tr>
@@ -96,26 +94,14 @@
                             searchable: false
                         },
                         {
-                            data: 'users',
-                            name: 'users',
+                            data: 'user_info',
+                            name: 'user_info',
                             orderable: true,
                             searchable: true
                         },
                         {
                             data: 'rating',
                             name: 'rating',
-                            orderable: true,
-                            searchable: true
-                        },
-                        {
-                            data: 'comment',
-                            name: 'comment',
-                            orderable: true,
-                            searchable: true
-                        },
-                        {
-                            data: 'company',
-                            name: 'company',
                             orderable: true,
                             searchable: true
                         },

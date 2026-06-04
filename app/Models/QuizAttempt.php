@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class QuizAttempt extends Model
 {
@@ -15,6 +17,8 @@ class QuizAttempt extends Model
 
     protected $keyType = 'int';
 
+    use LogsActivity;
+
     protected $fillable = [
         'quiz_id',
         'user_id',
@@ -24,6 +28,14 @@ class QuizAttempt extends Model
         'score',
         'answers_data',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     protected $casts = [
         'answers_data' => 'array',

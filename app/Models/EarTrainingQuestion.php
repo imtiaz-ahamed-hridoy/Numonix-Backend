@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class EarTrainingQuestion extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'ear_training_quiz_id',
         'question_text',
@@ -15,6 +19,14 @@ class EarTrainingQuestion extends Model
         'options',
         'correct_answer',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     protected $casts = [
         'options' => 'json',

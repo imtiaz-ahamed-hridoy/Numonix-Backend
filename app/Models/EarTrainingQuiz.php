@@ -5,9 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class EarTrainingQuiz extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'ear_training_level_id',
         'title',
@@ -20,6 +24,14 @@ class EarTrainingQuiz extends Model
     protected $casts = [
         'is_premium' => 'boolean',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     public function level(): BelongsTo
     {

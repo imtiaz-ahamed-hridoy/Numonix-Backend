@@ -57,6 +57,8 @@ Route::delete('/faq/delete/{id}', [FaqController::class, 'destroy'])->name('faq.
 
 //review
 Route::get('/review', [ReviewController::class, 'index'])->name('review.index');
+Route::get('/review/create', [ReviewController::class, 'create'])->name('review.create');
+Route::post('/review/store', [ReviewController::class, 'store'])->name('review.store');
 Route::get('/review/edit/{id}', [ReviewController::class, 'edit'])->name('review.edit');
 Route::post('/review/update/{id}', [ReviewController::class, 'update'])->name('review.update');
 Route::delete('/review/delete/{id}', [ReviewController::class, 'destroy'])->name('review.destroy');
@@ -115,11 +117,15 @@ Route::get('/ear-training/quizzes/{quizId}/questions/edit/{id}', [EarTrainingQue
 Route::post('/ear-training/quizzes/{quizId}/questions/update/{id}', [EarTrainingQuestionController::class, 'update'])->name('ear-training.questions.update');
 Route::delete('/ear-training/quizzes/{quizId}/questions/delete/{id}', [EarTrainingQuestionController::class, 'destroy'])->name('ear-training.questions.destroy');
 
-// Simple CMS pages management
+// CMS Pages management (with rich section builder)
 Route::get('/cms/pages', [CmsPageController::class, 'index'])->name('cms.pages.index');
 Route::get('/cms/pages/create', [CmsPageController::class, 'create'])->name('cms.pages.create');
 Route::post('/cms/pages/store', [CmsPageController::class, 'store'])->name('cms.pages.store');
 Route::get('/cms/pages/edit/{id}', [CmsPageController::class, 'edit'])->name('cms.pages.edit');
 Route::post('/cms/pages/update/{id}', [CmsPageController::class, 'update'])->name('cms.pages.update');
 Route::delete('/cms/pages/delete/{id}', [CmsPageController::class, 'destroy'])->name('cms.pages.destroy');
+
+// Activity Logs
+Route::get('/activity-logs', [\App\Http\Controllers\Web\Backend\ActivityLog\ActivityLogController::class, 'index'])->name('activity.index');
+Route::delete('/activity-logs/delete/{id}', [\App\Http\Controllers\Web\Backend\ActivityLog\ActivityLogController::class, 'destroy'])->name('activity.destroy');
 

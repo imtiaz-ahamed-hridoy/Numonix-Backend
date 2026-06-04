@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Learning extends Model
 {
+    use LogsActivity;
+
     public const CATEGORIES = ['lesson', 'core_theory', 'advanced_insight'];
     public const STATUSES = ['active', 'coming_soon', 'inactive'];
 
@@ -29,6 +33,14 @@ class Learning extends Model
         'sort_order' => 'integer',
         'is_premium' => 'boolean',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     public function progresses(): HasMany
     {

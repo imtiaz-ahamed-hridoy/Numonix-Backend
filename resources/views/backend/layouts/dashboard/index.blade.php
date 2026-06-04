@@ -196,7 +196,7 @@
         </div>
 
         <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
-            <a href="/admin/activity-logs" class="card-link">
+            <a href="{{ route('activity.index') }}" class="card-link">
                 <div class="card overflow-hidden">
                     <div class="card-body">
                         <div class="row">

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class LearningPageElement extends Model
 {
@@ -35,6 +37,8 @@ class LearningPageElement extends Model
         'navigation',
     ];
 
+    use LogsActivity;
+
     protected $fillable = [
         'learning_page_id',
         'type',
@@ -42,6 +46,14 @@ class LearningPageElement extends Model
         'file_url',
         'sort_order',
     ];
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logAll()
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
+    }
 
     protected $casts = [
         'data' => 'array',

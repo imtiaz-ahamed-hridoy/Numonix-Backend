@@ -1,115 +1,69 @@
 @extends('backend.app')
 
-@section('title', 'User Create')
+@section('title', 'Create Review')
 
 @section('content')
-    {{-- PAGE-HEADER --}}
     <div class="page-header">
         <div>
-            <h1 class="page-title">User Form</h1>
+            <h1 class="page-title">Create Review</h1>
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="javascript:void(0);">User</a></li>
-                <li class="breadcrumb-item active" aria-current="page">User</li>
+                <li class="breadcrumb-item"><a href="{{ route('review.index') }}">Reviews</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Create</li>
             </ol>
         </div>
     </div>
-    {{-- PAGE-HEADER END --}}
 
     <div class="row">
         <div class="col-lg-12 col-xl-12 col-md-12 col-sm-12">
             <div class="card box-shadow-0">
                 <div class="card-body">
-                    <form method="post" action="{{ route('user.store') }}" enctype="multipart/form-data">
+                    <form method="post" action="{{ route('review.store') }}">
                         @csrf
 
                         <div class="form-group">
-                            <label for="first_name" class="form-label">First Name:</label>
-                            <input type="text" class="form-control @error('first_name') is-invalid @enderror"
-                                name="first_name" placeholder="first name" id="first_name" value="{{ old('first_name') }}">
-                            @error('first_name')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="last_name" class="form-label">Last Name:</label>
-                            <input type="text" class="form-control @error('last_name') is-invalid @enderror"
-                                name="last_name" placeholder="last name" id="last_name" value="{{ old('last_name') }}">
-                            @error('last_name')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                         <div class="form-group">
-                            <label for="username" class="form-label">Username:</label>
-                            <input type="text" class="form-control @error('username') is-invalid @enderror"
-                                name="username" placeholder="username" id="username" value="{{ old('username') }}">
-                            @error('username')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="email" class="form-label">Email:</label>
-                            <input type="email" class="form-control @error('email') is-invalid @enderror"
-                                name="email" placeholder="email" id="email" value="{{ old('email') }}">
-                            @error('email')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="number" class="form-label">Phone:</label>
-                            <input type="text" class="form-control @error('number') is-invalid @enderror"
-                                name="number" placeholder="number" id="number" value="{{ old('number') }}">
-                            @error('number')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                         <div class="form-group">
-                            <label for="dob" class="form-label">Date Of Birth:</label>
-                            <input type="date" class="form-control @error('dob') is-invalid @enderror"
-                                name="dob" id="dob" value="{{ old('dob') }}">
-                            @error('dob')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="password" class="form-label">Password:</label>
-                            <input type="password" class="form-control @error('password') is-invalid @enderror"
-                                name="password" placeholder="password" id="password" value="{{ old('password') }}">
-                            @error('password')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        <div class="form-group">
-                            <label for="avatar" class="form-label">Avatar:</label>
-                            <input type="file" class="dropify @error('avatar') is-invalid @enderror"
-                                name="avatar" placeholder="avatar" id="avatar" value="{{ old('avatar') }}">
-                            @error('avatar')
-                                <span class="text-danger">{{ $message }}</span>
-                            @enderror
-                        </div>
-
-                        
-                        <div class="form-group">
-                            <label>Role</label>
-                            <select name="role" class="form-control">
-                                <option value="User">User</option>
-                                <option value="Company">Company</option>
-                                <option value="Admin">Admin</option>
+                            <label for="user_id" class="form-label">User <span class="text-danger">*</span></label>
+                            <select name="user_id" id="user_id" class="form-control @error('user_id') is-invalid @enderror" required>
+                                <option value="">Select User</option>
+                                @foreach($users as $user)
+                                    <option value="{{ $user->id }}" {{ old('user_id') == $user->id ? 'selected' : '' }}>
+                                        {{ $user->name }} ({{ $user->email }})
+                                    </option>
+                                @endforeach
                             </select>
-                             @error('role')
+                            @error('user_id')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
                         </div>
 
                         <div class="form-group">
+                            <label for="ratings" class="form-label">Rating <span class="text-danger">*</span></label>
+                            <select name="ratings" id="ratings" class="form-control @error('ratings') is-invalid @enderror" required>
+                                <option value="">Select Rating</option>
+                                @for($i = 1; $i <= 5; $i++)
+                                    <option value="{{ $i }}" {{ old('ratings') == $i ? 'selected' : '' }}>
+                                        {{ $i }} Star{{ $i > 1 ? 's' : '' }}
+                                    </option>
+                                @endfor
+                            </select>
+                            @error('ratings')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select name="status" class="form-control">
+                                <option value="Active" {{ old('status') === 'Active' ? 'selected' : '' }}>Active</option>
+                                <option value="Inactive" {{ old('status') === 'Inactive' ? 'selected' : '' }}>Inactive</option>
+                            </select>
+                            @error('status')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group mt-3">
                             <button class="btn btn-primary" type="submit">Submit</button>
                             <a href="{{ route('review.index') }}" class="btn btn-danger me-2">Cancel</a>
                         </div>
