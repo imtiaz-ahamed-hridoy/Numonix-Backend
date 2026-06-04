@@ -32,7 +32,7 @@
                             <thead>
                                 <tr>
                                     <th class="wd-5p border-bottom-0">#</th>
-                                    <th class="wd-20p border-bottom-0">Lesson</th>
+                                    <th class="wd-20p border-bottom-0">Learning</th>
                                     <th class="wd-15p border-bottom-0">Status</th>
                                     <th class="wd-15p border-bottom-0">Actions</th>
                                 </tr>
@@ -50,6 +50,8 @@
 
 @push('scripts')
     <script>
+        const quizDestroyUrlTemplate = @json(route('quiz.destroy', ['id' => '__ID__']));
+
         $(document).ready(function () {
             $.ajaxSetup({
                 headers: {
@@ -72,8 +74,8 @@
                         searchable: false
                     },
                     {
-                        data: 'lesson',
-                        name: 'lesson'
+                        data: 'learning',
+                        name: 'learning'
                     },
                     {
                         data: 'status',
@@ -102,7 +104,7 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: "{{ url('admin/quiz') }}/" + id + "/destroy",
+                        url: quizDestroyUrlTemplate.replace('__ID__', id),
                         type: "DELETE",
                         success: function (response) {
                             $('#datatable').DataTable().ajax.reload();

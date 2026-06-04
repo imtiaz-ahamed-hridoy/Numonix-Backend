@@ -7,6 +7,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LearningPageElement extends Model
 {
+    public const TYPES = [
+        'title',
+        'subtitle',
+        'section_label',
+        'text',
+        'rich_text',
+        'highlight_text',
+        'bullet_list',
+        'checklist',
+        'table',
+        'info_box',
+        'key_insight',
+        'image',
+        'transparent_image',
+        'audio',
+        'cycle_player',
+        'tabs',
+        'button',
+    ];
+
     protected $fillable = [
         'learning_page_id',
         'type',

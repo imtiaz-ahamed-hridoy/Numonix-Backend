@@ -4,20 +4,18 @@ namespace Database\Seeders;
 
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
-use App\Models\Lesson;
+use App\Models\Learning;
 use Illuminate\Database\Seeder;
 
 class QuizSeeder extends Seeder
 {
     public function run(): void
     {
-        $lesson = Lesson::first();
-        if (!$lesson) return;
+        $learning = Learning::first();
+        if (!$learning) return;
 
         $quiz = Quiz::create([
-            'lesson_id' => $lesson->id,
-            'title' => 'Music Theory Quiz',
-            'description' => 'Test your knowledge on musical functions.',
+            'learning_id' => $learning->id,
             'status' => 'published'
         ]);
 

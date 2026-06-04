@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-header">
         <div>
-            <h1 class="page-title">Questions for: {{ $quiz->title }}</h1>
+            <h1 class="page-title">Questions for: {{ $quiz->learning?->title ?? 'Quiz' }}</h1>
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
@@ -74,6 +74,8 @@
 
 @push('scripts')
     <script>
+        const quizQuestionDestroyUrlTemplate = @json(route('quiz.questions.destroy', ['quizId' => $quiz->id, 'id' => '__ID__']));
+
         function deleteQuestion(id) {
             Swal.fire({
                 title: 'Are you sure?',
@@ -86,7 +88,7 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: "{{ url('admin/quiz') }}/{{ $quiz->id }}/questions/" + id + "/destroy",
+                        url: quizQuestionDestroyUrlTemplate.replace('__ID__', id),
                         type: "DELETE",
                         headers: {
                             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')

@@ -23,17 +23,17 @@
                         @csrf
                         @method('POST')
                         <div class="form-group">
-                            <label for="lesson_id">Lesson</label>
-                            <select name="lesson_id" id="lesson_id"
-                                class="form-control @error('lesson_id') is-invalid @enderror">
-                                <option value="">Select Lesson</option>
-                                @foreach ($lessons as $lesson)
-                                    <option value="{{ $lesson->id }}" {{ $quiz->lesson_id == $lesson->id ? 'selected' : '' }}>
-                                        {{ $lesson->title }}
+                            <label for="learning_id">Learning</label>
+                            <select name="learning_id" id="learning_id"
+                                class="form-control @error('learning_id') is-invalid @enderror">
+                                <option value="">Select Learning</option>
+                                @foreach ($learnings as $learning)
+                                    <option value="{{ $learning->id }}" @selected(old('learning_id', $quiz->learning_id) == $learning->id)>
+                                        {{ $learning->title }} ({{ ucwords(str_replace('_', ' ', $learning->category)) }})
                                     </option>
                                 @endforeach
                             </select>
-                            @error('lesson_id')
+                            @error('learning_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
@@ -120,6 +120,8 @@
 
 @push('scripts')
     <script>
+        const quizQuestionDestroyUrlTemplate = @json(route('quiz.questions.destroy', ['quizId' => $quiz->id, 'id' => '__ID__']));
+
         function deleteQuestion(id) {
             Swal.fire({
                 title: 'Are you sure?',
@@ -132,7 +134,7 @@
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
-                        url: "{{ url('admin/quiz') }}/{{ $quiz->id }}/questions/" + id + "/destroy",
+                        url: quizQuestionDestroyUrlTemplate.replace('__ID__', id),
                         type: "DELETE",
                         headers: {
                             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')

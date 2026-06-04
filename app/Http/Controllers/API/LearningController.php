@@ -28,12 +28,17 @@ class LearningController extends Controller
                 ->orderBy('id', 'asc');
 
             if ($request->has('category')) {
+                $request->validate([
+                    'category' => 'nullable|in:lesson,core_theory,advanced_insight',
+                ]);
+
                 $query->where('category', $request->category);
             }
 
-            $learnings = $query->get();
+            $learnings = $query->get()->map(fn (Learning $learning) => $this->learningListPayload($learning));
 
             return $this->success('Learnings fetched successfully.', [
+                'categories' => $this->categoryMeta(),
                 'learnings' => $learnings,
             ]);
         } catch (\Exception $e) {
@@ -56,33 +61,15 @@ class LearningController extends Controller
 
             $quiz = $learning->quizzes->first();
 
-            // Structure response for Flutter
-            $data = [
-                'id' => $learning->id,
-                'category' => $learning->category,
-                'title' => $learning->title,
-                'subtitle' => $learning->subtitle,
-                'read_time' => $learning->read_time,
-                'summary' => $learning->summary,
-                'thumbnail_image_url' => $learning->thumnail_image_url,
-                'pages' => $learning->pages->map(function ($page) {
-                    return [
-                        'page_number' => $page->page_number,
-                        'title' => $page->title,
-                        'elements' => $page->elements->map(function ($element) {
-                            return [
-                                'type' => $element->type,
-                                'data' => $element->data,
-                                'file_url' => $element->file_url,
-                            ];
-                        })->toArray()
-                    ];
-                })->toArray(),
-            ];
+            $data = $this->learningDetailPayload($learning);
 
             return $this->success('Learning fetched successfully.', [
                 'learning' => $data,
-                'quiz'   => $quiz,
+                'quiz'   => $quiz ? [
+                    'id' => $quiz->id,
+                    'status' => $quiz->status,
+                    'questions_count' => $quiz->questions()->count(),
+                ] : null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Learning not found.', 404);
@@ -162,8 +149,12 @@ class LearningController extends Controller
 
             return $this->success('Progress updated.', [
                 'progress'    => $progress,
-                'next_learning' => $nextLearning,
-                'quiz'        => $quiz,
+                'next_learning' => $nextLearning ? $this->learningListPayload($nextLearning) : null,
+                'quiz'        => $quiz ? [
+                    'id' => $quiz->id,
+                    'learning_id' => $quiz->learning_id,
+                    'status' => $quiz->status,
+                ] : null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Progress not updated.', 400);
@@ -203,8 +194,8 @@ class LearningController extends Controller
                 ->get();
 
             return $this->success('Next learnings loaded.', [
-                'next_learning_1' => $nextLearnings->get(0) ?? null,
-                'next_learning_2' => $nextLearnings->get(1) ?? null,
+                'next_learning_1' => $nextLearnings->get(0) ? $this->learningListPayload($nextLearnings->get(0)) : null,
+                'next_learning_2' => $nextLearnings->get(1) ? $this->learningListPayload($nextLearnings->get(1)) : null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Next learning not found.', 404);
@@ -244,11 +235,74 @@ class LearningController extends Controller
                 ->get();
 
             return $this->success('Previous learnings loaded.', [
-                'previous_learning_1' => $previousLearnings->get(0) ?? null,
-                'previous_learning_2' => $previousLearnings->get(1) ?? null,
+                'previous_learning_1' => $previousLearnings->get(0) ? $this->learningListPayload($previousLearnings->get(0)) : null,
+                'previous_learning_2' => $previousLearnings->get(1) ? $this->learningListPayload($previousLearnings->get(1)) : null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Previous learning not found.', 404);
         }
+    }
+
+    private function learningListPayload(Learning $learning): array
+    {
+        return [
+            'id' => $learning->id,
+            'category' => $learning->category,
+            'category_label' => $this->categoryMeta()[$learning->category]['label'] ?? $learning->category,
+            'title' => $learning->title,
+            'subtitle' => $learning->subtitle,
+            'slug' => $learning->slug,
+            'summary' => $learning->summary,
+            'read_time' => $learning->read_time,
+            'thumbnail_image_url' => $learning->thumbnail_image_url,
+            'status' => $learning->status,
+            'is_locked' => $learning->status === 'coming_soon',
+            'sort_order' => $learning->sort_order,
+            'accent_color' => $this->categoryMeta()[$learning->category]['accent_color'] ?? '#0B4F86',
+        ];
+    }
+
+    private function learningDetailPayload(Learning $learning): array
+    {
+        return array_merge($this->learningListPayload($learning), [
+            'pages_count' => $learning->pages->count(),
+            'pages' => $learning->pages->values()->map(function ($page) {
+                return [
+                    'id' => $page->id,
+                    'page_number' => $page->page_number,
+                    'title' => $page->title,
+                    'elements' => $page->elements->values()->map(function ($element) {
+                        return [
+                            'id' => $element->id,
+                            'type' => $element->type,
+                            'data' => $element->data ?? new \stdClass(),
+                            'file_url' => $element->file_url,
+                            'sort_order' => $element->sort_order,
+                        ];
+                    })->all(),
+                ];
+            })->all(),
+        ]);
+    }
+
+    private function categoryMeta(): array
+    {
+        return [
+            'lesson' => [
+                'label' => 'Lessons',
+                'subtitle' => 'Step-by-step through Functional Numeric Harmony',
+                'accent_color' => '#2457E6',
+            ],
+            'core_theory' => [
+                'label' => 'Core Theory',
+                'subtitle' => 'The foundations of Functional Numeric Harmony',
+                'accent_color' => '#0877B8',
+            ],
+            'advanced_insight' => [
+                'label' => 'Advanced Insights',
+                'subtitle' => 'Deeper explorations of FNH beyond the lessons',
+                'accent_color' => '#C40E46',
+            ],
+        ];
     }
 }

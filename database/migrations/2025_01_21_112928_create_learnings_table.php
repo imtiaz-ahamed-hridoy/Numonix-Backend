@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('read_time')->nullable();
             $table->text('summary')->nullable();
             $table->unsignedInteger('sort_order')->nullable();
-            $table->string('thumnail_image_url')->nullable();
+            $table->string('thumbnail_image_url')->nullable();
             $table->boolean('is_published')->default(false);
             $table->enum('status', ['active', 'coming_soon', 'inactive'])->default('active');
             $table->timestamps();
@@ -40,11 +40,26 @@ return new class extends Migration
             $table->id();
             $table->foreignId('learning_page_id')->constrained('learning_pages')->cascadeOnDelete();
             $table->enum('type', [
-                'text', 'title', 'subtitle', 'bullet_list', 'table', 
-                'audio', 'image', 'info_box', 'highlight_text', 'transparent_image', 'button'
+                'title',
+                'subtitle',
+                'section_label',
+                'text',
+                'rich_text',
+                'highlight_text',
+                'bullet_list',
+                'checklist',
+                'table',
+                'info_box',
+                'key_insight',
+                'image',
+                'transparent_image',
+                'audio',
+                'cycle_player',
+                'tabs',
+                'button'
             ]);
-            $table->json('data')->nullable(); // Store text, bullet list items, table rows/cols
-            $table->string('file_url')->nullable(); // Store uploaded media URLs
+            $table->json('data')->nullable();
+            $table->string('file_url')->nullable();
             $table->unsignedInteger('sort_order')->default(0);
             $table->timestamps();
         });

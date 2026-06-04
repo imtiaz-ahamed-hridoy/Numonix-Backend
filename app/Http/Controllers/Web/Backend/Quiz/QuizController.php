@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Web\Backend\Quiz;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Quiz;
-use App\Models\Lesson;
+use App\Models\Learning;
 use Yajra\DataTables\Facades\DataTables;
 
 class QuizController extends Controller
@@ -13,12 +13,14 @@ class QuizController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $data = Quiz::with('lesson:id,title')->latest();
+            $data = Quiz::with('learning:id,title,category')->latest();
 
             return DataTables::of($data)
                 ->addIndexColumn()
-                ->addColumn('lesson', function (Quiz $quiz) {
-                    return $quiz->lesson?->title ?? '-';
+                ->addColumn('learning', function (Quiz $quiz) {
+                    return $quiz->learning
+                        ? $quiz->learning->title . ' (' . ucwords(str_replace('_', ' ', $quiz->learning->category)) . ')'
+                        : '-';
                 })
                 ->addColumn('status', function (Quiz $quiz) {
                     return $quiz->status === 'published'
@@ -48,18 +50,18 @@ class QuizController extends Controller
 
     public function create()
     {
-        $lessons = Lesson::get();
-        return view('backend.layouts.quiz.create', compact('lessons'));
+        $learnings = Learning::orderBy('category')->orderBy('sort_order')->orderBy('title')->get();
+        return view('backend.layouts.quiz.create', compact('learnings'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
-            'lesson_id' => 'required|exists:lessons,id',
+            'learning_id' => 'required|exists:learnings,id',
             'status' => 'required|in:published,draft',
         ]);
 
-        Quiz::create($request->all());
+        Quiz::create($request->only(['learning_id', 'status']));
 
         return redirect()->route('quiz.index')->with('t-success', 'Quiz created successfully.');
     }
@@ -67,8 +69,8 @@ class QuizController extends Controller
     public function edit($id)
     {
         $quiz = Quiz::findOrFail($id);
-        $lessons = Lesson::all();
-        return view('backend.layouts.quiz.edit', compact('quiz', 'lessons'));
+        $learnings = Learning::orderBy('category')->orderBy('sort_order')->orderBy('title')->get();
+        return view('backend.layouts.quiz.edit', compact('quiz', 'learnings'));
     }
 
     public function update(Request $request, $id)
@@ -76,11 +78,11 @@ class QuizController extends Controller
         $quiz = Quiz::findOrFail($id);
 
         $request->validate([
-            'lesson_id' => 'required|exists:lessons,id',
+            'learning_id' => 'required|exists:learnings,id',
             'status' => 'required|in:published,draft',
         ]);
 
-        $quiz->update($request->all());
+        $quiz->update($request->only(['learning_id', 'status']));
 
         return redirect()->route('quiz.index')->with('t-success', 'Quiz updated successfully.');
     }

@@ -12,13 +12,13 @@ class QuestionController extends Controller
 {
     public function index($quizId)
     {
-        $quiz = Quiz::with('questions')->findOrFail($quizId);
+        $quiz = Quiz::with(['learning', 'questions'])->findOrFail($quizId);
         return view('backend.layouts.quiz.questions.index', compact('quiz'));
     }
 
     public function create($quizId)
     {
-        $quiz = Quiz::findOrFail($quizId);
+        $quiz = Quiz::with('learning')->findOrFail($quizId);
         return view('backend.layouts.quiz.questions.create', compact('quiz'));
     }
 
@@ -59,7 +59,7 @@ class QuestionController extends Controller
 
     public function edit($quizId, $id)
     {
-        $quiz = Quiz::findOrFail($quizId);
+        $quiz = Quiz::with('learning')->findOrFail($quizId);
         $question = QuizQuestion::findOrFail($id);
         return view('backend.layouts.quiz.questions.edit', compact('quiz', 'question'));
     }

@@ -172,6 +172,30 @@
         </div>
 
         <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
+            <a href="{{ route('learning.index') }}" class="card-link">
+                <div class="card overflow-hidden">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col">
+                                <h3 class="mb-2 fw-semibold">{{ $learning ?? 0 }}</h3>
+                                <p class="text-muted fs-13 mb-0">Learning CMS</p>
+                                <small class="text-muted">{{ $publishedLearning ?? 0 }} published</small>
+                            </div>
+                            <div class="col col-auto top-icn dash">
+                                <div class="counter-icon bg-warning dash ms-auto box-shadow-info">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                                        <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5z"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
             <a href="/admin/activity-logs" class="card-link">
                 <div class="card overflow-hidden">
                     <div class="card-body">

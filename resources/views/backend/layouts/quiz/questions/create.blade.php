@@ -5,7 +5,7 @@
 @section('content')
     <div class="page-header">
         <div>
-            <h1 class="page-title">Add Question to: {{ $quiz->title }}</h1>
+            <h1 class="page-title">Add Question to: {{ $quiz->learning?->title ?? 'Quiz' }}</h1>
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">

@@ -1,13 +1,16 @@
 @extends('backend.app')
-@section('title', 'Learning Module List')
+@section('title', 'Learning CMS')
 
 @section('content')
 <div class="row">
     <div class="col-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h4 class="card-title">Learning Modules</h4>
-                <a href="{{ route('learning.create') }}" class="btn btn-primary">Add New Module</a>
+                <div>
+                    <h4 class="card-title mb-1">Learning CMS</h4>
+                    <p class="text-muted mb-0">Manage Lessons, Core Theory, and Advanced Insights.</p>
+                </div>
+                <a href="{{ route('learning.create') }}" class="btn btn-primary">Add Learning Content</a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -34,6 +37,8 @@
 
 @push('scripts')
 <script>
+    const learningDestroyUrlTemplate = @json(route('learning.destroy', ['id' => '__ID__']));
+
     $(document).ready(function() {
         $('#learningTable').DataTable({
             processing: true,
@@ -64,7 +69,7 @@
             if (result.isConfirmed) {
                 $.ajax({
                     type: "DELETE",
-                    url: "{{ route('learning.destroy', '') }}/" + id,
+                    url: learningDestroyUrlTemplate.replace('__ID__', id),
                     data: {
                         _token: '{{ csrf_token() }}'
                     },

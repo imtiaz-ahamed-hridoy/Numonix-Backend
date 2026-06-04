@@ -25,7 +25,7 @@ class LearningController extends Controller
                     'slug',
                     'status',
                     'is_published',
-                    'thumnail_image_url',
+                    'thumbnail_image_url',
                     'sort_order',
                     'created_at'
                 ])
@@ -72,7 +72,10 @@ class LearningController extends Controller
 
     public function create()
     {
-        return view('backend.layouts.learning.create');
+        $learning = null;
+        $elementTypes = LearningPageElement::TYPES;
+
+        return view('backend.layouts.learning.create', compact('learning', 'elementTypes'));
     }
 
     public function store(Request $request)
@@ -87,7 +90,8 @@ class LearningController extends Controller
             'sort_order'   => 'nullable|integer|min:0',
             'status'       => 'required|in:active,coming_soon,inactive',
             'is_published' => 'required|boolean',
-            'thumbnail'    => 'required|file|mimes:jpg,jpeg,png,webp,svg',
+            'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
+            'pages'        => 'nullable|array',
         ]);
 
         DB::beginTransaction();
@@ -118,8 +122,7 @@ class LearningController extends Controller
             $data['slug'] = $slug;
 
             if ($request->hasFile('thumbnail')) {
-                $path = $request->file('thumbnail')->store('learnings/thumbnails', 'public');
-                $data['thumnail_image_url'] = Storage::url($path);
+                $data['thumbnail_image_url'] = $this->storePublicFile($request->file('thumbnail'), 'learnings/thumbnails');
             }
 
             $learning = Learning::create($data);
@@ -139,7 +142,14 @@ class LearningController extends Controller
     public function edit($id)
     {
         $learning = Learning::with(['pages.elements'])->findOrFail($id);
-        return view('backend.layouts.learning.edit', compact('learning'));
+        $elementTypes = LearningPageElement::TYPES;
+
+        return view('backend.layouts.learning.edit', compact('learning', 'elementTypes'));
+    }
+
+    public function show($id)
+    {
+        return redirect()->route('learning.edit', $id);
     }
 
     public function update(Request $request, $id)
@@ -156,7 +166,8 @@ class LearningController extends Controller
             'sort_order'   => 'nullable|integer|min:0',
             'status'       => 'required|in:active,coming_soon,inactive',
             'is_published' => 'required|boolean',
-            'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg',
+            'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
+            'pages'        => 'nullable|array',
         ]);
 
         DB::beginTransaction();
@@ -187,32 +198,24 @@ class LearningController extends Controller
             $data['slug'] = $slug;
 
             if ($request->hasFile('thumbnail')) {
-                if ($learning->thumnail_image_url) {
-                    $oldPath = str_replace(url('/storage') . '/', '', $learning->thumnail_image_url);
-                    if (Storage::disk('public')->exists($oldPath)) {
-                        Storage::disk('public')->delete($oldPath);
-                    }
-                }
-                $path = $request->file('thumbnail')->store('learnings/thumbnails', 'public');
-                $data['thumnail_image_url'] = Storage::url($path);
+                $this->deletePublicFile($learning->getRawOriginal('thumbnail_image_url'));
+                $data['thumbnail_image_url'] = $this->storePublicFile($request->file('thumbnail'), 'learnings/thumbnails');
             }
 
             $learning->update($data);
 
             if ($request->has('pages') && is_array($request->pages)) {
-                // Delete existing pages and elements, recreate for simplicity (or update smartly)
-                // For a dynamic builder, it's easier to recreate if there's no tracking of IDs
-                // But if they provide IDs, we can update them. We will just delete and recreate to ensure clean sync.
+                $retainedFileUrls = $this->collectRetainedFileUrls($request->pages, $request);
+
                 foreach ($learning->pages as $page) {
                     foreach ($page->elements as $element) {
-                        if ($element->file_url) {
-                            $path = str_replace(url('/storage') . '/', '', $element->file_url);
-                            if (Storage::disk('public')->exists($path)) {
-                                Storage::disk('public')->delete($path);
-                            }
+                        $oldFileUrl = $element->getRawOriginal('file_url');
+
+                        if ($oldFileUrl && !in_array($oldFileUrl, $retainedFileUrls, true)) {
+                            $this->deletePublicFile($oldFileUrl);
                         }
                     }
-                    $page->delete(); // Cascades elements if DB allows, but we did it safely above
+                    $page->delete();
                 }
 
                 $this->savePagesAndElements($learning, $request->pages, $request);
@@ -220,12 +223,7 @@ class LearningController extends Controller
                 // Remove all if empty
                 foreach ($learning->pages as $page) {
                     foreach ($page->elements as $element) {
-                        if ($element->file_url) {
-                            $path = str_replace(url('/storage') . '/', '', $element->file_url);
-                            if (Storage::disk('public')->exists($path)) {
-                                Storage::disk('public')->delete($path);
-                            }
-                        }
+                        $this->deletePublicFile($element->getRawOriginal('file_url'));
                     }
                     $page->delete();
                 }
@@ -243,21 +241,11 @@ class LearningController extends Controller
     {
         $learning = Learning::with('pages.elements')->findOrFail($id);
 
-        if ($learning->thumnail_image_url) {
-            $path = str_replace(url('/storage') . '/', '', $learning->thumnail_image_url);
-            if (Storage::disk('public')->exists($path)) {
-                Storage::disk('public')->delete($path);
-            }
-        }
+        $this->deletePublicFile($learning->getRawOriginal('thumbnail_image_url'));
 
         foreach ($learning->pages as $page) {
             foreach ($page->elements as $element) {
-                if ($element->file_url) {
-                    $path = str_replace(url('/storage') . '/', '', $element->file_url);
-                    if (Storage::disk('public')->exists($path)) {
-                        Storage::disk('public')->delete($path);
-                    }
-                }
+                $this->deletePublicFile($element->getRawOriginal('file_url'));
             }
         }
 
@@ -273,39 +261,152 @@ class LearningController extends Controller
         return redirect()->route('learning.index')->with('success', 'Learning deleted successfully.');
     }
 
-    private function savePagesAndElements($learning, $pages, $request)
+    private function savePagesAndElements(Learning $learning, array $pages, Request $request): void
     {
+        $pageOrder = 1;
+
         foreach ($pages as $pIndex => $pageData) {
+            if (empty($pageData['elements']) && empty($pageData['title'])) {
+                continue;
+            }
+
             $page = LearningPage::create([
                 'learning_id' => $learning->id,
-                'page_number' => $pageData['page_number'] ?? ($pIndex + 1),
+                'page_number' => $pageOrder++,
                 'title'       => $pageData['title'] ?? null,
             ]);
 
             if (isset($pageData['elements']) && is_array($pageData['elements'])) {
+                $elementOrder = 1;
+
                 foreach ($pageData['elements'] as $eIndex => $elementData) {
+                    if (empty($elementData['type']) || !in_array($elementData['type'], LearningPageElement::TYPES, true)) {
+                        continue;
+                    }
+
+                    $fileUrl = $elementData['existing_file_url'] ?? null;
+
+                    if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
+                        $file = $request->file("pages.{$pIndex}.elements.{$eIndex}.file");
+                        $folder = in_array($elementData['type'], ['audio', 'cycle_player'], true) ? 'audio' : 'images';
+                        $fileUrl = $this->storePublicFile($file, "learnings/elements/{$folder}");
+                    }
+
                     $element = [
                         'learning_page_id' => $page->id,
                         'type'             => $elementData['type'],
-                        'data'             => isset($elementData['data']) ? json_decode($elementData['data'], true) : null,
-                        'sort_order'       => $eIndex,
-                        'file_url'         => null,
+                        'data'             => $this->normalizeElementData($elementData['type'], $elementData['data'] ?? []),
+                        'sort_order'       => $elementOrder++,
+                        'file_url'         => $fileUrl,
                     ];
-
-                    // Handle file uploads (image/audio)
-                    if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
-                        $file = $request->file("pages.{$pIndex}.elements.{$eIndex}.file");
-                        $folder = in_array($element['type'], ['image', 'transparent_image']) ? 'images' : 'audio';
-                        $path = $file->store("learnings/elements/{$folder}", 'public');
-                        $element['file_url'] = Storage::url($path);
-                    } elseif (isset($elementData['existing_file_url'])) {
-                        // Preserve existing file when editing
-                        $element['file_url'] = $elementData['existing_file_url'];
-                    }
 
                     LearningPageElement::create($element);
                 }
             }
+        }
+    }
+
+    private function normalizeElementData(string $type, array|string|null $data): array
+    {
+        $data = is_array($data) ? $data : ['text' => $data];
+        $clean = [];
+
+        foreach ($data as $key => $value) {
+            if (is_string($value)) {
+                $value = trim($value);
+            }
+
+            if ($value !== null && $value !== '') {
+                $clean[$key] = $value;
+            }
+        }
+
+        if (isset($clean['items_text'])) {
+            $clean['items'] = $this->linesToArray($clean['items_text']);
+            unset($clean['items_text']);
+        }
+
+        if (isset($clean['headers_text'])) {
+            $clean['headers'] = $this->splitRow($clean['headers_text']);
+            unset($clean['headers_text']);
+        }
+
+        if (isset($clean['rows_text'])) {
+            $clean['rows'] = collect(preg_split('/\r\n|\r|\n/', $clean['rows_text']))
+                ->map(fn ($row) => $this->splitRow($row))
+                ->filter(fn ($row) => count(array_filter($row, fn ($cell) => $cell !== '')) > 0)
+                ->values()
+                ->all();
+            unset($clean['rows_text']);
+        }
+
+        if ($type === 'checklist' && isset($clean['items'])) {
+            $clean['items'] = collect($clean['items'])
+                ->map(fn ($item) => ['text' => $item, 'checked' => false])
+                ->values()
+                ->all();
+        }
+
+        return $clean;
+    }
+
+    private function linesToArray(string $value): array
+    {
+        return collect(preg_split('/\r\n|\r|\n/', $value))
+            ->map(fn ($item) => trim($item))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function splitRow(string $value): array
+    {
+        return collect(explode('|', $value))
+            ->map(fn ($item) => trim($item))
+            ->values()
+            ->all();
+    }
+
+    private function storePublicFile($file, string $directory): string
+    {
+        return Storage::url($file->store($directory, 'public'));
+    }
+
+    private function collectRetainedFileUrls(array $pages, Request $request): array
+    {
+        $urls = [];
+
+        foreach ($pages as $pIndex => $pageData) {
+            foreach (($pageData['elements'] ?? []) as $eIndex => $elementData) {
+                if (empty($elementData['existing_file_url'])) {
+                    continue;
+                }
+
+                if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
+                    continue;
+                }
+
+                $urls[] = $elementData['existing_file_url'];
+            }
+        }
+
+        return array_values(array_unique($urls));
+    }
+
+    private function deletePublicFile(?string $url): void
+    {
+        if (!$url) {
+            return;
+        }
+
+        $path = Str::after($url, '/storage/');
+
+        if ($path === $url) {
+            $path = ltrim(Str::after($url, 'storage/'), '/');
+        }
+
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
         }
     }
 }

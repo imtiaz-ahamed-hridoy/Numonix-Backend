@@ -22,15 +22,17 @@
                     <form action="{{ route('quiz.store') }}" method="POST">
                         @csrf
                         <div class="form-group">
-                            <label for="lesson_id">Lesson</label>
-                            <select name="lesson_id" id="lesson_id"
-                                class="form-control @error('lesson_id') is-invalid @enderror">
-                                <option value="">Select Lesson</option>
-                                @foreach ($lessons as $lesson)
-                                    <option value="{{ $lesson->id }}">{{ $lesson->title }}</option>
+                            <label for="learning_id">Learning</label>
+                            <select name="learning_id" id="learning_id"
+                                class="form-control @error('learning_id') is-invalid @enderror">
+                                <option value="">Select Learning</option>
+                                @foreach ($learnings as $learning)
+                                    <option value="{{ $learning->id }}" @selected(old('learning_id') == $learning->id)>
+                                        {{ $learning->title }} ({{ ucwords(str_replace('_', ' ', $learning->category)) }})
+                                    </option>
                                 @endforeach
                             </select>
-                            @error('lesson_id')
+                            @error('learning_id')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>

@@ -75,7 +75,7 @@ class UserProgressController extends Controller
 
                     $quizzesTakenList[] = [
                         'quiz_id' => $quiz->id,
-                        'title' => $quiz->title ?? 'Quiz',
+                        'title' => $learning->title . ' Quiz',
                         'progress_percentage' => 100,
                         'status' => 'Quiz Completed'
                     ];

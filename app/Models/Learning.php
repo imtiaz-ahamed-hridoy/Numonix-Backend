@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\{BelongsTo, HasMany};
 
 class Learning extends Model
 {
+    public const CATEGORIES = ['lesson', 'core_theory', 'advanced_insight'];
+    public const STATUSES = ['active', 'coming_soon', 'inactive'];
+
     protected $fillable = [
         'category',
         'title',
@@ -15,7 +18,7 @@ class Learning extends Model
         'read_time',
         'summary',
         'sort_order',
-        'thumnail_image_url',
+        'thumbnail_image_url',
         'is_published',
         'status',
     ];
@@ -40,11 +43,16 @@ class Learning extends Model
         return $this->hasMany(Quiz::class);
     }
 
-    public function getThumnailImageUrlAttribute($value)
+    public function getThumbnailImageUrlAttribute($value)
     {
         if ($value && !str_starts_with($value, 'http')) {
             return url($value);
         }
         return $value;
+    }
+
+    public function getThumnailImageUrlAttribute()
+    {
+        return $this->thumbnail_image_url;
     }
 }
