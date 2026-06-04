@@ -30,6 +30,7 @@ class LearningController extends Controller
                     'slug',
                     'status',
                     'is_published',
+                    'is_premium',
                     'thumbnail_image_url',
                     'sort_order',
                     'created_at'
@@ -46,6 +47,11 @@ class LearningController extends Controller
                     return $learning->is_published
                         ? "<span class='badge bg-success'>Yes</span>"
                         : "<span class='badge bg-secondary'>No</span>";
+                })
+                ->editColumn('is_premium', function (Learning $learning) {
+                    return $learning->is_premium
+                        ? "<span class='badge bg-danger'><i class='fa fa-lock'></i> Premium</span>"
+                        : "<span class='badge bg-success'><i class='fa fa-unlock'></i> Free</span>";
                 })
                 ->editColumn('status', function (Learning $learning) {
                     return match ($learning->status) {
@@ -68,7 +74,7 @@ class LearningController extends Controller
 
                     return $buttons;
                 })
-                ->rawColumns(['status', 'action', 'is_published'])
+                ->rawColumns(['status', 'action', 'is_published', 'is_premium'])
                 ->make(true);
         }
 

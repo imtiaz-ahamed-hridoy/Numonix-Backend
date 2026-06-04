@@ -22,6 +22,7 @@
                                 <th>Title</th>
                                 <th>Sort Order</th>
                                 <th>Status</th>
+                                <th>Premium</th>
                                 <th>Published</th>
                                 <th>Action</th>
                             </tr>
@@ -50,6 +51,7 @@
                 { data: 'title', name: 'title' },
                 { data: 'sort_order', name: 'sort_order' },
                 { data: 'status', name: 'status' },
+                { data: 'is_premium', name: 'is_premium' },
                 { data: 'is_published', name: 'is_published' },
                 { data: 'action', name: 'action', orderable: false, searchable: false }
             ]
