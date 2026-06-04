@@ -1,79 +1,131 @@
 @extends('layouts.app')
 
-@section('content')
-<div class="max-w-md mx-auto p-4">
-    <a href="javascript:history.back()" class="text-gray-500">←</a>
-    <h1 class="text-center text-xl font-semibold mt-2">{{ $page->title }}</h1>
+@php
+    $sections = $page->sections()->orderBy('order', 'asc')->get();
+    $hasTabs = $sections->contains(fn($s) => $s->type === 'tab_group');
+    $tabs = [];
+    $currentTab = null;
+    $ungrouped = [];
 
-    <div class="mt-4">
-        @foreach($page->sections as $section)
-            @if($section->type === 'intro')
-                <div class="mb-6">
-                    @if(!empty($page->subtitle))<h2 class="text-sm font-semibold text-gray-700">{{ $page->subtitle }}</h2>@endif
-                    @foreach($section->content['paragraphs'] ?? [] as $p)
-                        <p class="text-gray-600 mt-3">{{ $p }}</p>
-                    @endforeach
-                    @if(!empty($section->content['bullets']))
-                        <div class="mt-4 bg-blue-50 border border-blue-100 p-4 rounded-lg">
-                            <ul class="list-disc list-inside text-gray-700">
-                                @foreach($section->content['bullets'] as $b)
-                                    <li class="mb-2">{{ $b }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-                </div>
-            @elseif($section->type === 'glossary_list')
-                <div class="mb-6">
-                    <div class="mb-3">
-                        <input id="glossary-search" placeholder="Search terms" class="w-full p-3 border rounded-lg bg-gray-50" />
-                    </div>
-                    <div id="glossary-list" class="space-y-3">
-                        @foreach($section->content as $item)
-                            <div class="p-4 rounded-lg bg-white shadow-sm border">
-                                <div class="font-semibold text-sm">{{ $item['term'] }}</div>
-                                <div class="text-gray-600 text-sm mt-2">{{ $item['definition'] }}</div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            @elseif($section->type === 'steps')
-                <div class="mb-6">
-                    @foreach($section->content['steps'] ?? [] as $step)
-                        <div class="p-4 mb-3 rounded-lg bg-white shadow-sm border">
-                            <div class="font-semibold">{{ $step['title'] }}</div>
-                            <div class="text-gray-600 mt-2">{{ $step['body'] }}</div>
-                        </div>
-                    @endforeach
-                </div>
-            @elseif($section->type === 'complete_glossary')
-                <div class="mb-6">
-                    @foreach($section->content['items'] ?? [] as $it)
-                        <div class="p-4 mb-3 rounded-lg bg-white shadow-sm border">
-                            <div class="text-xs text-gray-500 uppercase">{{ $it['title'] }}</div>
-                            <div class="text-gray-700 mt-2">{{ $it['body'] }}</div>
-                        </div>
+    if ($hasTabs) {
+        foreach ($sections as $section) {
+            $content = is_string($section->content) ? json_decode($section->content, true) : ($section->content ?? []);
+            if ($section->type === 'tab_group') {
+                $tabName = $content['tab_name'] ?? 'Tab';
+                $currentTab = [
+                    'tab_slug' => Str::slug($tabName),
+                    'tab_name' => $tabName,
+                    'heading'  => $content['heading'] ?? null,
+                    'sections' => [],
+                ];
+                $tabs[] = $currentTab;
+            } else {
+                if ($currentTab !== null) {
+                    // Append section to the last tab in the array
+                    $tabs[count($tabs) - 1]['sections'][] = $section;
+                } else {
+                    $ungrouped[] = $section;
+                }
+            }
+        }
+    }
+@endphp
+
+@section('content')
+<div class="max-w-md mx-auto p-5 bg-gray-50 min-h-screen shadow-lg border-x border-gray-200">
+    <div class="flex items-center justify-between mb-4">
+        <a href="javascript:history.back()" class="w-8 h-8 flex items-center justify-center rounded-full bg-white shadow-sm border border-gray-100 text-gray-500 hover:bg-gray-100 transition-colors">←</a>
+        <h1 class="text-lg font-bold text-gray-900 text-center flex-1 pr-8">{{ $page->title }}</h1>
+    </div>
+
+    @if(!empty($page->subtitle))
+        <p class="text-sm text-center text-gray-500 mb-6 -mt-3 leading-relaxed">{{ $page->subtitle }}</p>
+    @endif
+
+    {{-- ── TAB NAVIGATION ─────────────────────────────────────────────── --}}
+    @if($hasTabs)
+        <div class="border-b border-gray-200 mb-5 overflow-x-auto">
+            <nav class="flex space-x-2 pb-1" aria-label="Tabs">
+                @if(!empty($ungrouped))
+                    <button onclick="switchTab('main')" id="tab-btn-main" 
+                        class="tab-btn whitespace-nowrap px-3.5 py-2 font-semibold text-sm border-b-2 transition-all border-blue-500 text-blue-600">
+                        Main
+                    </button>
+                @endif
+                @foreach($tabs as $index => $tab)
+                    @php
+                        $isActive = empty($ungrouped) && $index === 0;
+                    @endphp
+                    <button onclick="switchTab('{{ $tab['tab_slug'] }}')" id="tab-btn-{{ $tab['tab_slug'] }}" 
+                        class="tab-btn whitespace-nowrap px-3.5 py-2 font-semibold text-sm border-b-2 transition-all {{ $isActive ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300' }}">
+                        {{ $tab['tab_name'] }}
+                    </button>
+                @endforeach
+            </nav>
+        </div>
+    @endif
+
+    {{-- ── SECTIONS WRAPPER ───────────────────────────────────────────── --}}
+    <div class="mt-2">
+        @if(!$hasTabs)
+            {{-- Flat list layout --}}
+            @foreach($sections as $section)
+                @include('pages.partials.section', ['section' => $section])
+            @endforeach
+        @else
+            {{-- Tabbed layout --}}
+            @if(!empty($ungrouped))
+                <div id="tab-content-main" class="tab-content block space-y-4">
+                    @foreach($ungrouped as $section)
+                        @include('pages.partials.section', ['section' => $section])
                     @endforeach
                 </div>
             @endif
-        @endforeach
+
+            @foreach($tabs as $index => $tab)
+                @php
+                    $isTabActive = empty($ungrouped) && $index === 0;
+                @endphp
+                <div id="tab-content-{{ $tab['tab_slug'] }}" class="tab-content {{ $isTabActive ? 'block' : 'hidden' }} space-y-4">
+                    @if(!empty($tab['heading']))
+                        <h3 class="text-base font-bold text-gray-900 mb-1 pl-1 border-l-3 border-blue-500">{{ $tab['heading'] }}</h3>
+                    @endif
+                    @foreach($tab['sections'] as $section)
+                        @include('pages.partials.section', ['section' => $section])
+                    @endforeach
+                </div>
+            @endforeach
+        @endif
     </div>
 </div>
 
+@if($hasTabs)
 <script>
-    // basic client-side glossary search
-    (function(){
-        const input = document.getElementById('glossary-search');
-        if(!input) return;
-        input.addEventListener('input', ()=>{
-            const q = input.value.toLowerCase();
-            document.querySelectorAll('#glossary-list > div').forEach(div=>{
-                const term = div.querySelector('.font-semibold')?.innerText?.toLowerCase() || '';
-                const def = div.querySelector('.text-gray-600')?.innerText?.toLowerCase() || '';
-                div.style.display = (term.includes(q) || def.includes(q)) ? '' : 'none';
-            });
+    function switchTab(tabSlug) {
+        // Hide all tab content
+        document.querySelectorAll('.tab-content').forEach(el => {
+            el.classList.replace('block', 'hidden');
         });
-    })();
-</script>
+        
+        // Show selected tab content
+        const activeContent = document.getElementById('tab-content-' + tabSlug);
+        if (activeContent) {
+            activeContent.classList.replace('hidden', 'block');
+        }
 
+        // Reset all tab button styles
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-blue-500', 'text-blue-600');
+            btn.classList.add('border-transparent', 'text-gray-500');
+        });
+
+        // Set active tab button style
+        const activeBtn = document.getElementById('tab-btn-' + tabSlug);
+        if (activeBtn) {
+            activeBtn.classList.remove('border-transparent', 'text-gray-500');
+            activeBtn.classList.add('border-blue-500', 'text-blue-600');
+        }
+    }
+</script>
+@endif
 @endsection

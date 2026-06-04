@@ -2,10 +2,63 @@
 
 @section('title', 'Edit CMS Page')
 
+@php
+    $elementLabels = [
+        // ── Structure / Layout ───────────────────────────────────────────
+        'tab_group'        => '📑 Tab Group (Tab Divider)',
+        'section_label'    => '🏷️ Section Label',
+        'divider'          => '➖ Section Divider',
+        // ── Text & Typography ────────────────────────────────────────────
+        'title'            => 'H1 Title',
+        'subtitle'         => 'H2 Subtitle',
+        'text'             => 'Paragraph',
+        'rich_text'        => 'Rich Text',
+        'highlight_text'   => 'Highlight / Accent Text',
+        'quote'            => 'Quote',
+        // ── Lists & Cards ────────────────────────────────────────────────
+        'bullet_list'      => 'Bullet List',
+        'checklist'        => 'Checklist',
+        'card_list'        => 'Card List (Title + Body)',
+        'glossary_list'    => 'Glossary / Definition Cards',
+        'steps'            => 'Steps List',
+        // ── Callouts ────────────────────────────────────────────────────
+        'info_box'         => 'Info Box',
+        'key_insight'      => 'Key Insight Box',
+        // ── Data ────────────────────────────────────────────────────────
+        'table'            => 'Table / Key Map',
+        'sentence_visual'  => 'Sentence Visual (Beat Grid)',
+        // ── Media ────────────────────────────────────────────────────────
+        'image'            => 'Image',
+        'transparent_image'=> 'Transparent Image',
+        'audio'            => 'Audio',
+        'cycle_player'     => 'Cycle Player',
+        // ── Interactive ──────────────────────────────────────────────────
+        'button'           => 'Button / CTA',
+        'navigation'       => 'Prev / Next Navigation',
+        'tabs'             => 'Inline Tabs',
+        'exercise'         => 'Exercise Block',
+        'progress_check'   => 'Understanding Check',
+    ];
+
+    $initialSections = $page->sections->map(function ($section) {
+        $content  = is_string($section->content)  ? json_decode($section->content,  true) : ($section->content  ?? []);
+        $settings = is_string($section->settings) ? json_decode($section->settings, true) : ($section->settings ?? []);
+        // Legacy: if settings had tab_name, convert to tab_group-compatible content
+        return [
+            'id'             => $section->id,
+            'type'           => $section->type,
+            'content'        => $content,
+            'settings'       => $settings,
+            'file_url'       => $content['file_url'] ?? null,
+            'public_file_url'=> !empty($content['file_url']) ? url($content['file_url']) : null,
+        ];
+    })->values();
+@endphp
+
 @section('content')
     <div class="page-header">
         <div>
-            <h1 class="page-title">Edit Page - {{ $page->title }}</h1>
+            <h1 class="page-title">Edit Page &mdash; {{ $page->title }}</h1>
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
@@ -17,186 +70,443 @@
 
     <div class="row">
         <div class="col-lg-12">
-            <div class="card box-shadow-0">
-                <div class="card-body">
-                    <form method="POST" action="{{ route('cms.pages.update', $page->id) }}">
-                        @csrf
-                        <div class="form-group">
-                            <label>Title</label>
-                            <input name="title" value="{{ old('title', $page->title) }}" class="form-control" placeholder="Page title" required />
-                            @error('title') <span class="text-danger">{{ $message }}</span> @enderror
+            <form method="POST" action="{{ route('cms.pages.update', $page->id) }}" enctype="multipart/form-data" id="pageForm">
+                @csrf
+
+                {{-- Page Meta --}}
+                <div class="card box-shadow-0 mb-4">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">📄 Page Details</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label class="fw-semibold">Title <span class="text-danger">*</span></label>
+                                <input name="title" value="{{ old('title', $page->title) }}" class="form-control" placeholder="Page title" required />
+                                @error('title') <span class="text-danger small">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="fw-semibold">Slug <span class="text-danger">*</span></label>
+                                <input name="slug" value="{{ old('slug', $page->slug) }}" class="form-control" placeholder="URL slug (e.g. about)" required />
+                                @error('slug') <span class="text-danger small">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="col-md-12 form-group">
+                                <label class="fw-semibold">Subtitle</label>
+                                <input name="subtitle" value="{{ old('subtitle', $page->subtitle) }}" class="form-control" placeholder="Short subtitle shown on the page" />
+                            </div>
+                            <div class="col-md-12 form-group form-check mb-0 ms-3">
+                                <input type="checkbox" name="published" class="form-check-input" id="publishedCheck" {{ old('published', $page->published) ? 'checked' : '' }} />
+                                <label class="form-check-label" for="publishedCheck">Published (visible via API)</label>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>Slug</label>
-                            <input name="slug" value="{{ old('slug', $page->slug) }}" class="form-control" placeholder="URL slug" required />
-                            @error('slug') <span class="text-danger">{{ $message }}</span> @enderror
-                        </div>
-                        <div class="form-group">
-                            <label>Subtitle</label>
-                            <input name="subtitle" value="{{ old('subtitle', $page->subtitle) }}" class="form-control" placeholder="Short subtitle" />
-                            @error('subtitle') <span class="text-danger">{{ $message }}</span> @enderror
-                        </div>
-                        <div class="form-group form-check">
-                            <input type="checkbox" name="published" class="form-check-input" {{ old('published', $page->published) ? 'checked' : '' }} /> <label class="form-check-label">Published</label>
-                        </div>
-                        <div class="form-group">
-                            <button class="btn btn-primary">Save</button>
-                            <a href="{{ route('cms.pages.index') }}" class="btn btn-danger ms-2">Cancel</a>
-                        </div>
-                    </form>
+                    </div>
                 </div>
-            </div>
 
-            <div class="card mt-3">
-                <div class="card-body">
-                    <h3>Sections</h3>
-                    <ul>
-                        @foreach($page->sections as $s)
-                            <li class="mb-2">
-                                <strong>{{ $s->type }}</strong> (order: {{ $s->order }})
-                                <form method="POST" action="{{ route('cms.sections.update', $s->id) }}" class="d-inline-block ms-2">
-                                    @csrf
-                                    <input type="hidden" name="order" value="{{ $s->order }}" />
-                                    <button class="btn btn-sm btn-secondary">Update Order</button>
-                                </form>
-                                <form method="POST" action="{{ route('cms.sections.destroy', $s->id) }}" class="d-inline-block ms-1" data-delete-form>
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                                </form>
-                            </li>
-                        @endforeach
-                    </ul>
+                {{-- Builder Help Banner --}}
+                <div class="alert alert-info d-flex align-items-start gap-3 mb-3">
+                    <span style="font-size:22px;">💡</span>
+                    <div>
+                        <strong>How to build a page:</strong>
+                        Select an element type from the dropdown and click <strong>Add Section</strong>.
+                        Use <strong>📑 Tab Group</strong> to create tab navigation — every element added <em>after</em> a Tab Group belongs to that tab until the next one.
+                        Use the <strong>↑ ↓</strong> arrows to reorder, or <strong>✕ Remove</strong> to delete a section.
+                    </div>
+                </div>
 
-                    <hr />
-                    <h4>Add Section</h4>
-                    <form id="add-section-form" method="POST" action="{{ route('cms.pages.sections.store', $page->id) }}">
-                        @csrf
-                        <div class="form-group">
-                            <label>Type</label>
-                            <select id="section-type" name="type" class="form-control">
-                                <option value="intro">Intro</option>
-                                <option value="glossary_list">Glossary List</option>
-                                <option value="steps">Steps</option>
-                                <option value="complete_glossary">Complete Glossary</option>
+                {{-- Sections Builder --}}
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <h4 class="card-title mb-0">🧱 Sections Builder</h4>
+                        <div class="d-flex gap-2 align-items-center flex-wrap">
+                            <select class="form-select w-auto" id="section-type">
+                                @foreach($elementLabels as $type => $label)
+                                    <option value="{{ $type }}">{{ $label }}</option>
+                                @endforeach
                             </select>
+                            <button type="button" class="btn btn-primary" id="addSectionBtn">+ Add Section</button>
                         </div>
-
-                        <div id="type-intro" class="type-block">
-                            <div class="form-group">
-                                <label>Paragraphs (one per line)</label>
-                                <textarea id="intro-paragraphs" class="form-control" rows="3"></textarea>
-                            </div>
-                            <div class="form-group">
-                                <label>Bullets (one per line)</label>
-                                <textarea id="intro-bullets" class="form-control" rows="3"></textarea>
-                            </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="sectionsContainer"></div>
+                        <div class="text-muted text-center py-5 d-none" id="emptyBuilderState">
+                            <div style="font-size:48px;">📝</div>
+                            <p class="mt-2">No sections yet. Select an element type above and click <strong>Add Section</strong> to start building.</p>
                         </div>
-
-                        <div id="type-glossary_list" class="type-block" style="display:none">
-                            <div id="glossary-rows">
-                                <div class="glossary-row mb-2">
-                                    <input class="form-control mb-1 glossary-term" placeholder="Term" />
-                                    <input class="form-control glossary-def" placeholder="Definition" />
-                                </div>
-                            </div>
-                            <button type="button" id="add-glossary" class="btn btn-sm btn-outline-secondary mt-2">Add Item</button>
-                        </div>
-
-                        <div id="type-steps" class="type-block" style="display:none">
-                            <div id="steps-rows">
-                                <div class="step-row mb-2">
-                                    <input class="form-control mb-1 step-title" placeholder="Step title" />
-                                    <input class="form-control step-body" placeholder="Step body" />
-                                </div>
-                            </div>
-                            <button type="button" id="add-step" class="btn btn-sm btn-outline-secondary mt-2">Add Step</button>
-                        </div>
-
-                        <div id="type-complete_glossary" class="type-block" style="display:none">
-                            <div class="form-group">
-                                <label>Items (title and body, one per row)</label>
-                                <textarea id="complete-glossary-items" class="form-control" rows="4" placeholder="Title|Body"></textarea>
-                                <small class="form-text text-muted">Use pipe "|" to separate title and body per line.</small>
-                            </div>
-                        </div>
-
-                        <input type="hidden" name="content" id="content-json" />
-                        <button class="btn btn-primary">Add Section</button>
-                    </form>
+                    </div>
                 </div>
-            </div>
+
+                <div class="text-end mb-5">
+                    <a href="{{ route('cms.pages.index') }}" class="btn btn-outline-secondary btn-lg me-2">Cancel</a>
+                    <button type="submit" class="btn btn-success btn-lg">💾 Save Page</button>
+                </div>
+            </form>
         </div>
     </div>
 @endsection
 
 @push('scripts')
-    <script>
-        (function(){
-            const typeSel = document.getElementById('section-type');
-            const blocks = document.querySelectorAll('.type-block');
-            typeSel.addEventListener('change', ()=>{
-                blocks.forEach(b=>b.style.display='none');
-                const sel = document.getElementById('type-'+typeSel.value);
-                if(sel) sel.style.display='block';
-            });
+<script>
+    const initialSections = @json($initialSections);
+    const elementLabels   = @json($elementLabels);
+    let sectionIndex = 0;
 
-            document.getElementById('add-glossary').addEventListener('click', ()=>{
-                const container = document.getElementById('glossary-rows');
-                const div = document.createElement('div'); div.className='glossary-row mb-2';
-                div.innerHTML = '<input class="form-control mb-1 glossary-term" placeholder="Term" />\n<input class="form-control glossary-def" placeholder="Definition" />';
-                container.appendChild(div);
-            });
+    // ─── Helpers ────────────────────────────────────────────────────────────
+    function escapeHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, c =>
+            ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+    }
+    function itemsToText(items) {
+        if (!Array.isArray(items)) return '';
+        return items.map(i => typeof i === 'string' ? i : (i.text || '')).join('\n');
+    }
+    function tableRowsToText(rows) {
+        if (!Array.isArray(rows)) return '';
+        return rows.map(r => Array.isArray(r) ? r.join(' | ') : r).join('\n');
+    }
+    function cardsToText(cards) {
+        if (!Array.isArray(cards)) return '';
+        return cards.map(c => {
+            if (typeof c === 'string') return c;
+            return [c.title || '', c.body || c.text || ''].join(' | ').trim();
+        }).join('\n');
+    }
+    function refreshEmptyState() {
+        $('#emptyBuilderState').toggleClass('d-none', $('.section-block').length > 0);
+    }
+    function updateOrder() {
+        $('.section-block').each(function(i) { $(this).find('.section-order').val(i + 1); });
+    }
 
-            document.getElementById('add-step').addEventListener('click', ()=>{
-                const container = document.getElementById('steps-rows');
-                const div = document.createElement('div'); div.className='step-row mb-2';
-                div.innerHTML = '<input class="form-control mb-1 step-title" placeholder="Step title" />\n<input class="form-control step-body" placeholder="Step body" />';
-                container.appendChild(div);
-            });
+    // ─── Type Badge Colors ───────────────────────────────────────────────────
+    const typeColors = {
+        tab_group: 'dark', section_label: 'secondary', divider: 'light',
+        title: 'primary', subtitle: 'info', text: 'dark',
+        rich_text: 'dark', highlight_text: 'warning', quote: 'secondary',
+        bullet_list: 'success', checklist: 'success', card_list: 'warning',
+        glossary_list: 'warning', steps: 'warning',
+        info_box: 'warning', key_insight: 'danger',
+        table: 'info', sentence_visual: 'info',
+        image: 'primary', transparent_image: 'primary', audio: 'primary', cycle_player: 'primary',
+        button: 'danger', navigation: 'secondary', tabs: 'info',
+        exercise: 'success', progress_check: 'success',
+    };
 
-            document.getElementById('add-section-form').addEventListener('submit', function(e){
-                const type = typeSel.value;
-                let payload = {};
-                if(type==='intro'){
-                    const paras = document.getElementById('intro-paragraphs').value.split('\n').map(s=>s.trim()).filter(Boolean);
-                    const bullets = document.getElementById('intro-bullets').value.split('\n').map(s=>s.trim()).filter(Boolean);
-                    payload = { paragraphs: paras, bullets: bullets };
-                } else if(type==='glossary_list'){
-                    const terms = Array.from(document.querySelectorAll('.glossary-row')).map(r=>{
-                        const t = r.querySelector('.glossary-term').value.trim();
-                        const d = r.querySelector('.glossary-def').value.trim();
-                        return { term: t, definition: d };
-                    }).filter(it=>it.term);
-                    payload = terms;
-                } else if(type==='steps'){
-                    const steps = Array.from(document.querySelectorAll('.step-row')).map(r=>{
-                        const t = r.querySelector('.step-title').value.trim();
-                        const b = r.querySelector('.step-body').value.trim();
-                        return { title: t, body: b };
-                    }).filter(it=>it.title);
-                    payload = { steps: steps };
-                } else if(type==='complete_glossary'){
-                    const lines = document.getElementById('complete-glossary-items').value.split('\n').map(s=>s.trim()).filter(Boolean);
-                    payload = { items: lines.map(l=>{ const parts=l.split('|'); return { title: parts[0].trim(), body: (parts[1]||'').trim() }; }) };
-                }
-                document.getElementById('content-json').value = JSON.stringify(payload);
-            });
+    // ─── Common variant / accent / layout fields ─────────────────────────────
+    function commonFields(sId, data) {
+        return `
+            <div class="row mt-3 pt-3 border-top">
+                <div class="col-md-4 mb-2">
+                    <label class="form-label fw-semibold">Variant <small class="text-muted fw-normal">(visual style)</small></label>
+                    <select name="sections[${sId}][content][variant]" class="form-select">
+                        ${['default','soft','outlined','accent','danger','success'].map(v =>
+                            `<option value="${v}" ${data.variant===v?'selected':''}>${v}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label class="form-label fw-semibold">Accent Color <small class="text-muted fw-normal">(hex)</small></label>
+                    <input type="text" name="sections[${sId}][content][accent]" class="form-control"
+                        value="${escapeHtml(data.accent)}" placeholder="#2457E6">
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label class="form-label fw-semibold">Layout Hint</label>
+                    <select name="sections[${sId}][content][layout]" class="form-select">
+                        ${['full','compact','top','bottom','left','right','center'].map(v =>
+                            `<option value="${v}" ${data.layout===v?'selected':''}>${v}</option>`).join('')}
+                    </select>
+                </div>
+            </div>`;
+    }
 
-            // SweetAlert delete confirmation for section delete forms
-            $(document).on('submit', 'form[data-delete-form]', function(e){
-                e.preventDefault();
-                const form = this;
-                Swal.fire({
-                    title: 'Delete section?',
-                    text: 'This action cannot be undone.',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#d33',
-                    confirmButtonText: 'Delete'
-                }).then((res)=>{
-                    if(res.isConfirmed) form.submit();
-                });
-            });
-        })();
-    </script>
+    // ─── Element-specific fields ─────────────────────────────────────────────
+    function elementFields(sId, type, data, element) {
+
+        // ── TAB GROUP (standalone reusable tab-divider component) ────────────
+        if (type === 'tab_group') {
+            return `
+                <div class="alert alert-secondary py-2 mb-3">
+                    <strong>📑 Tab Group Divider</strong><br>
+                    <small>All sections placed <em>after</em> this element (until the next Tab Group) belong to this tab.
+                    The frontend will render them as a tab panel.</small>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Tab Name <span class="text-danger">*</span></label>
+                        <input type="text" name="sections[${sId}][content][tab_name]"
+                            class="form-control" value="${escapeHtml(data.tab_name)}"
+                            placeholder="e.g. Welcome, Tier 2 Builder, Tips &amp; Tricks" required>
+                        <small class="text-muted">This is the label shown on the tab button.</small>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Tab Heading <small class="text-muted fw-normal">(optional)</small></label>
+                        <input type="text" name="sections[${sId}][content][heading]"
+                            class="form-control" value="${escapeHtml(data.heading)}"
+                            placeholder="e.g. Welcome to NumoniX">
+                        <small class="text-muted">Shown as a heading inside the tab panel.</small>
+                    </div>
+                </div>`;
+        }
+
+        // ── DIVIDER ──────────────────────────────────────────────────────────
+        if (type === 'divider') {
+            return `<div class="alert alert-light py-2 text-muted mb-0">➖ Visual horizontal divider — no content required.</div>`;
+        }
+
+        // ── TEXT TYPES ───────────────────────────────────────────────────────
+        if (['title','subtitle','section_label','text','rich_text','highlight_text'].includes(type)) {
+            return `
+                <label class="form-label fw-semibold">Text</label>
+                <textarea name="sections[${sId}][content][text]" class="form-control mb-2"
+                    rows="${['text','rich_text'].includes(type) ? 5 : 2}">${escapeHtml(data.text || data.raw)}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── QUOTE ────────────────────────────────────────────────────────────
+        if (type === 'quote') {
+            return `
+                <label class="form-label fw-semibold">Quote Text</label>
+                <textarea name="sections[${sId}][content][text]" class="form-control mb-2" rows="3">${escapeHtml(data.text)}</textarea>
+                <label class="form-label fw-semibold">Attribution</label>
+                <input type="text" name="sections[${sId}][content][attribution]"
+                    class="form-control mb-2" value="${escapeHtml(data.attribution)}" placeholder="— Author Name">
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── INFO BOX / KEY INSIGHT ───────────────────────────────────────────
+        if (['info_box','key_insight'].includes(type)) {
+            return `
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label fw-semibold">Box Title</label>
+                        <input type="text" name="sections[${sId}][content][title]"
+                            class="form-control" value="${escapeHtml(data.title)}" placeholder="Remember, Tip…">
+                    </div>
+                    <div class="col-md-8 mb-2">
+                        <label class="form-label fw-semibold">Body Text</label>
+                        <textarea name="sections[${sId}][content][text]" class="form-control" rows="3">${escapeHtml(data.text)}</textarea>
+                    </div>
+                </div>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── BULLET LIST / CHECKLIST / TABS ───────────────────────────────────
+        if (['bullet_list','checklist','tabs'].includes(type)) {
+            return `
+                <label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— one item per line</small></label>
+                <textarea name="sections[${sId}][content][items_text]" class="form-control mb-2" rows="6"
+                    placeholder="First item&#10;Second item&#10;Third item">${escapeHtml(itemsToText(data.items))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── CARD LIST ────────────────────────────────────────────────────────
+        if (type === 'card_list') {
+            return `
+                <label class="form-label fw-semibold">Cards <small class="text-muted fw-normal">— Title | Body, one per line</small></label>
+                <textarea name="sections[${sId}][content][cards_text]" class="form-control mb-2" rows="7"
+                    placeholder="Card Title | Card body description&#10;Another Title | Another description">${escapeHtml(cardsToText(data.cards || data.items))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── GLOSSARY LIST (also handles legacy complete_glossary type silently) ──
+        if (type === 'glossary_list') {
+            return `
+                <label class="form-label fw-semibold">Glossary Items <small class="text-muted fw-normal">— Term | Definition, one per line</small></label>
+                <textarea name="sections[${sId}][content][terms_text]" class="form-control mb-2" rows="7"
+                    placeholder="Term or Word | Its definition or explanation&#10;Another Term | Another definition">${escapeHtml(cardsToText(data.items))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── STEPS ────────────────────────────────────────────────────────────
+        if (type === 'steps') {
+            return `
+                <label class="form-label fw-semibold">Steps <small class="text-muted fw-normal">— Title | Body, one step per line</small></label>
+                <textarea name="sections[${sId}][content][cards_text]" class="form-control mb-2" rows="7"
+                    placeholder="Step title | Step description&#10;Another step | Its description">${escapeHtml(cardsToText(data.items || data.steps || []))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── PROGRESS CHECK ───────────────────────────────────────────────────
+        if (type === 'progress_check') {
+            return `
+                <label class="form-label fw-semibold">Checklist Items <small class="text-muted fw-normal">— one item per line</small></label>
+                <textarea name="sections[${sId}][content][checks_text]" class="form-control mb-2" rows="6"
+                    placeholder="I understand X&#10;I can do Y&#10;I know Z">${escapeHtml(itemsToText(data.items))}</textarea>
+                <label class="form-label fw-semibold">Footer Text</label>
+                <input type="text" name="sections[${sId}][content][footer]" class="form-control mb-2"
+                    value="${escapeHtml(data.footer)}" placeholder="e.g. Check all to continue">
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── TABLE ────────────────────────────────────────────────────────────
+        if (type === 'table') {
+            return `
+                <label class="form-label fw-semibold">Headers <small class="text-muted fw-normal">— separate with |</small></label>
+                <input type="text" name="sections[${sId}][content][headers_text]"
+                    class="form-control mb-2" value="${escapeHtml((data.headers||[]).join(' | '))}"
+                    placeholder="Column A | Column B | Column C">
+                <label class="form-label fw-semibold">Rows <small class="text-muted fw-normal">— one row per line, cells separated with |</small></label>
+                <textarea name="sections[${sId}][content][rows_text]" class="form-control mb-2" rows="6"
+                    placeholder="Row 1 A | Row 1 B | Row 1 C&#10;Row 2 A | Row 2 B | Row 2 C">${escapeHtml(tableRowsToText(data.rows))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── SENTENCE VISUAL ──────────────────────────────────────────────────
+        if (type === 'sentence_visual') {
+            const sentenceRows = data.sentence && Array.isArray(data.sentence.rows) ? data.sentence.rows : (data.rows || []);
+            return `
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Visual Title</label>
+                        <input type="text" name="sections[${sId}][content][title]"
+                            class="form-control" value="${escapeHtml(data.title)}"
+                            placeholder="Two cycles — sequential playback">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Playback Label</label>
+                        <input type="text" name="sections[${sId}][content][playback_label]"
+                            class="form-control" value="${escapeHtml(data.playback_label)}" placeholder="Play">
+                    </div>
+                </div>
+                <label class="form-label fw-semibold">Grid Rows <small class="text-muted fw-normal">— one row per line, cells separated with |</small></label>
+                <textarea name="sections[${sId}][content][sentence_rows_text]" class="form-control mb-2" rows="5"
+                    placeholder="Label | 1 | 2 | 3 | 4&#10;Function | T | S | D | T&#10;Core | 3 | 6 | 5 | 3">${escapeHtml(tableRowsToText(sentenceRows))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── MEDIA (Image / Transparent Image / Audio / Cycle Player) ─────────
+        if (['image','transparent_image','audio','cycle_player'].includes(type)) {
+            const accept  = ['audio','cycle_player'].includes(type) ? 'audio/*' : 'image/*';
+            const current = element.public_file_url
+                ? `<div class="mb-2"><a href="${element.public_file_url}" target="_blank">📎 View current file</a></div>`
+                : '';
+            return `
+                ${current}
+                <input type="hidden" name="sections[${sId}][existing_file_url]" value="${escapeHtml(element.file_url)}">
+                <label class="form-label fw-semibold">Upload File</label>
+                <input type="file" name="sections[${sId}][file]" class="form-control mb-2" accept="${accept}">
+                <label class="form-label fw-semibold">Caption / Label</label>
+                <input type="text" name="sections[${sId}][content][caption]"
+                    class="form-control mb-2" value="${escapeHtml(data.caption || data.label)}" placeholder="Optional caption">
+                <label class="form-label fw-semibold">Alt Text</label>
+                <input type="text" name="sections[${sId}][content][alt]"
+                    class="form-control mb-2" value="${escapeHtml(data.alt)}" placeholder="Accessibility alt text">
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── BUTTON ───────────────────────────────────────────────────────────
+        if (type === 'button') {
+            return `
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Button Text</label>
+                        <input type="text" name="sections[${sId}][content][text]"
+                            class="form-control" value="${escapeHtml(data.text)}" placeholder="Start Quiz, Learn More…">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Action / URL</label>
+                        <input type="text" name="sections[${sId}][content][action]"
+                            class="form-control" value="${escapeHtml(data.action)}" placeholder="next, quiz, /route">
+                    </div>
+                </div>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── NAVIGATION ───────────────────────────────────────────────────────
+        if (type === 'navigation') {
+            return `
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Previous Label</label>
+                        <input type="text" name="sections[${sId}][content][previous_label]"
+                            class="form-control" value="${escapeHtml(data.previous_label)}" placeholder="← Previous">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Next Label</label>
+                        <input type="text" name="sections[${sId}][content][next_label]"
+                            class="form-control" value="${escapeHtml(data.next_label)}" placeholder="Next →">
+                    </div>
+                </div>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── EXERCISE ─────────────────────────────────────────────────────────
+        if (type === 'exercise') {
+            return `
+                <label class="form-label fw-semibold">Instructions</label>
+                <textarea name="sections[${sId}][content][text]" class="form-control mb-2" rows="3"
+                    placeholder="Identify the function of the following…">${escapeHtml(data.text)}</textarea>
+                <label class="form-label fw-semibold">Exercise Items <small class="text-muted fw-normal">— Label | Content, one per line</small></label>
+                <textarea name="sections[${sId}][content][cards_text]" class="form-control mb-2" rows="5"
+                    placeholder="a) | Core: 3&#10;b) | Core: 5">${escapeHtml(cardsToText(data.cards || data.items))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+
+        // ── FALLBACK ─────────────────────────────────────────────────────────
+        return commonFields(sId, data);
+    }
+
+    // ─── Add Section ─────────────────────────────────────────────────────────
+    function addSection(selectedType = null, element = {}) {
+        const type       = selectedType || $('#section-type').val();
+        const sId        = sectionIndex++;
+        const data       = element.content || {};
+        const badgeColor = typeColors[type] || 'secondary';
+        const isTabGroup = (type === 'tab_group');
+
+        const sectionHtml = `
+            <div class="border p-3 mb-3 section-block shadow-sm ${isTabGroup ? 'border-dark bg-light' : 'bg-white'}"
+                 data-section-index="${sId}">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted" title="Use ↑ ↓ to reorder" style="font-size:18px;cursor:default;">&#9776;</span>
+                        <span class="badge bg-${badgeColor}" style="font-size:10px;letter-spacing:.8px;text-transform:uppercase;">
+                            ${elementLabels[type] || type}
+                        </span>
+                        <small class="text-muted">§${sId + 1}</small>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-up"   title="Move Up">↑</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move Down">↓</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-section" title="Remove">✕ Remove</button>
+                    </div>
+                </div>
+                <input type="hidden" name="sections[${sId}][id]"    value="${element.id || ''}">
+                <input type="hidden" name="sections[${sId}][type]"  value="${type}">
+                <input type="hidden" name="sections[${sId}][order]" value="${sId + 1}" class="section-order">
+
+                ${elementFields(sId, type, data, element)}
+            </div>`;
+
+        $('#sectionsContainer').append(sectionHtml);
+        refreshEmptyState();
+        updateOrder();
+    }
+
+    // ─── Event Handlers ───────────────────────────────────────────────────────
+    $('#addSectionBtn').on('click', function () { addSection(); });
+
+    $(document).on('click', '.remove-section', function () {
+        $(this).closest('.section-block').remove();
+        refreshEmptyState();
+        updateOrder();
+    });
+
+    $(document).on('click', '.move-up', function () {
+        const $block = $(this).closest('.section-block');
+        const $prev  = $block.prev('.section-block');
+        if ($prev.length) { $block.insertBefore($prev); updateOrder(); }
+    });
+
+    $(document).on('click', '.move-down', function () {
+        const $block = $(this).closest('.section-block');
+        const $next  = $block.next('.section-block');
+        if ($next.length) { $block.insertAfter($next); updateOrder(); }
+    });
+
+    // ─── Boot: load existing sections ────────────────────────────────────────
+    if (initialSections.length) {
+        initialSections.forEach(section => addSection(section.type, section));
+    }
+    refreshEmptyState();
+</script>
 @endpush

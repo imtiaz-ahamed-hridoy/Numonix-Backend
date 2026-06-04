@@ -103,6 +103,8 @@ Route::delete('/ear-training/levels/delete/{id}', [EarTrainingLevelController::c
 // Ear Training Quiz
 Route::get('/ear-training/levels/{levelId}/quizzes', [EarTrainingQuizController::class, 'index'])->name('ear-training.quizzes.index');
 Route::post('/ear-training/levels/{levelId}/quizzes/store', [EarTrainingQuizController::class, 'store'])->name('ear-training.quizzes.store');
+Route::get('/ear-training/quizzes/edit/{id}', [EarTrainingQuizController::class, 'edit'])->name('ear-training.quizzes.edit');
+Route::post('/ear-training/quizzes/update/{id}', [EarTrainingQuizController::class, 'update'])->name('ear-training.quizzes.update');
 Route::delete('/ear-training/quizzes/delete/{id}', [EarTrainingQuizController::class, 'destroy'])->name('ear-training.quizzes.destroy');
 
 // Ear Training Question
@@ -121,7 +123,3 @@ Route::get('/cms/pages/edit/{id}', [CmsPageController::class, 'edit'])->name('cm
 Route::post('/cms/pages/update/{id}', [CmsPageController::class, 'update'])->name('cms.pages.update');
 Route::delete('/cms/pages/delete/{id}', [CmsPageController::class, 'destroy'])->name('cms.pages.destroy');
 
-// sections
-Route::post('/cms/pages/{pageId}/sections/store', [CmsPageController::class, 'storeSection'])->name('cms.pages.sections.store');
-Route::post('/cms/sections/update/{id}', [CmsPageController::class, 'updateSection'])->name('cms.sections.update');
-Route::delete('/cms/sections/delete/{id}', [CmsPageController::class, 'destroySection'])->name('cms.sections.destroy');

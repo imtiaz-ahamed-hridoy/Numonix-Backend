@@ -69,6 +69,7 @@ class UserController extends Controller
             'password' => 'required|string',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'role' => 'required|in:User,Admin',
+            'is_subscribed' => 'nullable|boolean',
         ]);
 
 
@@ -96,6 +97,7 @@ class UserController extends Controller
             $data->dob = $request->dob ?? NULL;
             $data->phone = $request->phone ?? NULL;
             $data->role = $request->role;
+            $data->is_subscribed = $request->boolean('is_subscribed');
             $data->avatar = $avatarPath;
             $data->save();
 
@@ -129,6 +131,7 @@ class UserController extends Controller
                 'dob' => 'nullable|string|max:100',
                 'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
                 'role'   => 'required|in:User,Admin',
+                'is_subscribed' => 'nullable|boolean',
             ]);
 
             if ($validator->fails()) {
@@ -156,6 +159,7 @@ class UserController extends Controller
             }
             $user->dob = $request->dob ?? $user->dob;
             $user->role   = $request->role;
+            $user->is_subscribed = $request->boolean('is_subscribed');
             if ($request->hasFile('avatar')) {
                 $user->avatar = $avatarPath;
             }

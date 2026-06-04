@@ -25,6 +25,14 @@ class LearningPageElement extends Model
         'cycle_player',
         'tabs',
         'button',
+        'card_list',
+        'glossary_list',
+        'sentence_visual',
+        'quote',
+        'divider',
+        'exercise',
+        'progress_check',
+        'navigation',
     ];
 
     protected $fillable = [

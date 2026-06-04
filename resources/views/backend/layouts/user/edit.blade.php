@@ -109,6 +109,18 @@
                             @enderror
                         </div>
 
+                        <div class="form-group">
+                            <label>Has Active Subscription?</label>
+                            <select name="is_subscribed" class="form-control">
+                                <option value="0" {{ old('is_subscribed', $data->is_subscribed) == 0 ? 'selected' : '' }}>No (Free Tier)</option>
+                                <option value="1" {{ old('is_subscribed', $data->is_subscribed) == 1 ? 'selected' : '' }}>Yes (Premium Tier)</option>
+                            </select>
+
+                            @error('is_subscribed')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
 
 
                         <div class="form-group">

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Web\Backend\Settings\MailSettingController;
 use App\Http\Controllers\Web\Backend\Settings\ProfileController;
 use App\Http\Controllers\Web\Backend\Settings\SystemSettingController;
+use App\Http\Controllers\Web\Backend\Settings\FirebaseSettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -25,5 +26,11 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(MailSettingController::class)->group(function () {
         Route::get('/mail-setting', 'index')->name('mail.setting');
         Route::patch('/mail-setting', 'update')->name('mail.update');
+    });
+
+    //! Route for Firebase Settings
+    Route::controller(FirebaseSettingController::class)->group(function () {
+        Route::get('/firebase-setting', 'index')->name('firebase.setting');
+        Route::post('/firebase-setting', 'update')->name('firebase.setting.update');
     });
 });

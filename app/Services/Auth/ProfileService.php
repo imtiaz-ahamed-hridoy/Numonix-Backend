@@ -5,7 +5,7 @@ namespace App\Services\Auth;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\{DB, Hash, Storage};
 use Illuminate\Support\Str;
-use App\Models\{DynamicPage, User};
+use App\Models\{Page, User};
 use App\Traits\ApiResponse;
 use Stripe\Subscription;
 
@@ -16,7 +16,7 @@ class ProfileService
     public function manageAccountPayload(User $user): array
     {
         $user = $user->fresh();
-        $dynamicPage = DynamicPage::where('status', 'Active')->where('page_slug', 'privacy-policy')->first();
+        $dynamicPage = Page::where('published', true)->where('slug', 'privacy-policy')->first();
 
         return [
             'personal_information' => [
@@ -45,7 +45,7 @@ class ProfileService
 
             'data_privacy' => [
                 'download_my_data_url' => '/download-my-data',
-                'privacy_policy_url'   => $dynamicPage ? $dynamicPage : '/privacy-policy',
+                'privacy_policy_url'   => $dynamicPage ? '/pages/' . $dynamicPage->slug : '/pages/privacy-policy',
             ],
         ];
     }

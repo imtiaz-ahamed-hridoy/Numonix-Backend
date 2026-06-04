@@ -1,40 +1,55 @@
 @php
     $categoryLabels = [
-        'lesson' => 'Lesson',
-        'core_theory' => 'Core Theory',
+        'lesson'           => 'Lesson',
+        'core_theory'      => 'Core Theory',
         'advanced_insight' => 'Advanced Insights',
     ];
 
     $elementLabels = [
-        'title' => 'Title',
-        'subtitle' => 'Subtitle',
-        'section_label' => 'Section Label',
-        'text' => 'Paragraph',
-        'rich_text' => 'Rich Text',
-        'highlight_text' => 'Highlight Text',
-        'bullet_list' => 'Bullet List',
-        'checklist' => 'Checklist',
-        'table' => 'Table / Key Map',
-        'info_box' => 'Info Box',
-        'key_insight' => 'Key Insight',
-        'image' => 'Image',
-        'transparent_image' => 'Transparent Image',
-        'audio' => 'Audio',
-        'cycle_player' => 'Cycle Player',
-        'tabs' => 'Tabs',
-        'button' => 'Button',
+        // ── Structure / Layout ───────────────────────────────────────────
+        'section_label'    => '🏷️ Section Label',
+        'divider'          => '➖ Section Divider',
+        // ── Text & Typography ────────────────────────────────────────────
+        'title'            => 'H1 Title',
+        'subtitle'         => 'H2 Subtitle',
+        'text'             => 'Paragraph',
+        'rich_text'        => 'Rich Text',
+        'highlight_text'   => 'Highlight / Accent Text',
+        'quote'            => 'Quote',
+        // ── Lists & Cards ────────────────────────────────────────────────
+        'bullet_list'      => 'Bullet List',
+        'checklist'        => 'Checklist',
+        'card_list'        => 'Card List (Title + Body)',
+        'glossary_list'    => 'Glossary / Definition Cards',
+        // ── Callouts ────────────────────────────────────────────────────
+        'info_box'         => 'Info Box',
+        'key_insight'      => 'Key Insight Box',
+        // ── Data ────────────────────────────────────────────────────────
+        'table'            => 'Table / Key Map',
+        'sentence_visual'  => 'Sentence Visual (Beat Grid)',
+        // ── Media ────────────────────────────────────────────────────────
+        'image'            => 'Image',
+        'transparent_image'=> 'Transparent Image',
+        'audio'            => 'Audio',
+        'cycle_player'     => 'Cycle Player',
+        // ── Interactive ──────────────────────────────────────────────────
+        'button'           => 'Button / CTA',
+        'navigation'       => 'Prev / Next Navigation',
+        'tabs'             => 'Inline Tabs',
+        'exercise'         => 'Exercise Block',
+        'progress_check'   => 'Understanding Check',
     ];
 
     $initialPages = $learning
         ? $learning->pages->map(function ($page) {
             return [
-                'title' => $page->title,
-                'elements' => $page->elements->map(function ($element) {
+                'title'    => $page->title,
+                'elements' => $page->elements->map(function ($el) {
                     return [
-                        'type' => $element->type,
-                        'data' => $element->data ?? [],
-                        'file_url' => $element->getRawOriginal('file_url'),
-                        'public_file_url' => $element->file_url,
+                        'type'           => $el->type,
+                        'data'           => $el->data ?? [],
+                        'file_url'       => $el->getRawOriginal('file_url'),
+                        'public_file_url'=> $el->file_url,
                     ];
                 })->values(),
             ];
@@ -43,227 +58,324 @@
 @endphp
 
 <div class="row">
-    <div class="col-12">
-        <form action="{{ $action }}" method="POST" enctype="multipart/form-data" id="learningForm">
-            @csrf
+  <div class="col-12">
+    <form action="{{ $action }}" method="POST" enctype="multipart/form-data" id="learningForm">
+      @csrf
 
-            <div class="card mb-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h4 class="card-title mb-0">{{ $formTitle }}</h4>
-                    <a href="{{ route('learning.index') }}" class="btn btn-light">Back</a>
-                </div>
-                <div class="card-body">
-                    @if(session('error'))
-                        <div class="alert alert-danger">{{ session('error') }}</div>
-                    @endif
+      {{-- ── Learning Meta Card ─────────────────────────────────────── --}}
+      <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h4 class="card-title mb-0">{{ $formTitle }}</h4>
+          <a href="{{ route('learning.index') }}" class="btn btn-outline-secondary">← Back</a>
+        </div>
+        <div class="card-body">
+          @if(session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
+          @endif
 
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Learning Type *</label>
-                            <select name="category" class="form-control" required>
-                                @foreach($categoryLabels as $value => $label)
-                                    <option value="{{ $value }}" @selected(old('category', $learning?->category ?? 'lesson') === $value)>
-                                        {{ $label }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Title *</label>
-                            <input type="text" name="title" class="form-control" value="{{ old('title', $learning?->title) }}" required>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Subtitle</label>
-                            <input type="text" name="subtitle" class="form-control" value="{{ old('subtitle', $learning?->subtitle) }}">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Slug</label>
-                            <input type="text" name="slug" class="form-control" value="{{ old('slug', $learning?->slug) }}">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Read Time</label>
-                            <input type="text" name="read_time" class="form-control" value="{{ old('read_time', $learning?->read_time) }}" placeholder="15 min read">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Sort Order</label>
-                            <input type="number" min="0" name="sort_order" class="form-control" value="{{ old('sort_order', $learning?->sort_order) }}">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Status *</label>
-                            <select name="status" class="form-control" required>
-                                @foreach(['active' => 'Active', 'coming_soon' => 'Coming Soon', 'inactive' => 'Inactive'] as $value => $label)
-                                    <option value="{{ $value }}" @selected(old('status', $learning?->status ?? 'active') === $value)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Published *</label>
-                            <select name="is_published" class="form-control" required>
-                                <option value="1" @selected((string) old('is_published', $learning?->is_published ?? 1) === '1')>Yes</option>
-                                <option value="0" @selected((string) old('is_published', $learning?->is_published ?? 1) === '0')>No</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label">Thumbnail</label>
-                            <input type="file" name="thumbnail" class="form-control" accept="image/*">
-                            @if($learning?->thumbnail_image_url)
-                                <img src="{{ $learning->thumbnail_image_url }}" alt="Thumbnail" class="mt-2 rounded" style="max-height: 70px;">
-                            @endif
-                        </div>
-                        <div class="col-12 mb-3">
-                            <label class="form-label">List Summary</label>
-                            <textarea name="summary" class="form-control" rows="3">{{ old('summary', $learning?->summary) }}</textarea>
-                        </div>
-                    </div>
-                </div>
+          <div class="row">
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Learning Type <span class="text-danger">*</span></label>
+              <select name="category" class="form-select" required>
+                @foreach($categoryLabels as $value => $label)
+                  <option value="{{ $value }}" @selected(old('category', $learning?->category ?? 'lesson') === $value)>
+                    {{ $label }}
+                  </option>
+                @endforeach
+              </select>
             </div>
-
-            <div class="card mb-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h4 class="card-title mb-0">Pages & Reusable Elements</h4>
-                    <button type="button" class="btn btn-primary" id="addPageBtn">Add Page</button>
-                </div>
-                <div class="card-body">
-                    <div id="pagesContainer"></div>
-                    <div class="text-muted text-center py-4 d-none" id="emptyBuilderState">
-                        Add a page, then add ordered elements like text, boxes, tables, images, audio, and CTA buttons.
-                    </div>
-                </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+              <input type="text" name="title" class="form-control"
+                value="{{ old('title', $learning?->title) }}" required>
             </div>
-
-            <div class="text-end mb-5">
-                <button type="submit" class="btn btn-success btn-lg">{{ $submitLabel }}</button>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Subtitle</label>
+              <input type="text" name="subtitle" class="form-control"
+                value="{{ old('subtitle', $learning?->subtitle) }}" placeholder="Short subtitle">
             </div>
-        </form>
-    </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Slug <small class="text-muted fw-normal">(auto-generated if empty)</small></label>
+              <input type="text" name="slug" class="form-control"
+                value="{{ old('slug', $learning?->slug) }}" placeholder="url-friendly-slug">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Read Time</label>
+              <input type="text" name="read_time" class="form-control"
+                value="{{ old('read_time', $learning?->read_time) }}" placeholder="15 min read">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Sort Order</label>
+              <input type="number" min="0" name="sort_order" class="form-control"
+                value="{{ old('sort_order', $learning?->sort_order) }}">
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
+              <select name="status" class="form-select" required>
+                @foreach(['active' => 'Active', 'coming_soon' => 'Coming Soon', 'inactive' => 'Inactive'] as $value => $label)
+                  <option value="{{ $value }}" @selected(old('status', $learning?->status ?? 'active') === $value)>{{ $label }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Published</label>
+              <select name="is_published" class="form-select">
+                <option value="1" @selected((string)old('is_published', $learning?->is_published ?? 1) === '1')>Yes</option>
+                <option value="0" @selected((string)old('is_published', $learning?->is_published ?? 1) === '0')>No</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Is Premium? (Requires Subscription)</label>
+              <select name="is_premium" class="form-select">
+                <option value="1" @selected((string)old('is_premium', $learning?->is_premium ?? 0) === '1')>Yes (Locked)</option>
+                <option value="0" @selected((string)old('is_premium', $learning?->is_premium ?? 0) === '0')>No (Free)</option>
+              </select>
+            </div>
+            <div class="col-md-4 mb-3">
+              <label class="form-label fw-semibold">Thumbnail</label>
+              <input type="file" name="thumbnail" class="form-control" accept="image/*">
+              @if($learning?->thumbnail_image_url)
+                <img src="{{ $learning->thumbnail_image_url }}" alt="Thumbnail" class="mt-2 rounded" style="max-height:70px;">
+              @endif
+            </div>
+            <div class="col-12 mb-3">
+              <label class="form-label fw-semibold">List Summary <small class="text-muted fw-normal">(shown on listing cards)</small></label>
+              <textarea name="summary" class="form-control" rows="3">{{ old('summary', $learning?->summary) }}</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {{-- ── Help Banner ─────────────────────────────────────────────── --}}
+      <div class="alert alert-info d-flex align-items-start gap-3 mb-3">
+        <span style="font-size:22px;">💡</span>
+        <div>
+          <strong>How to build pages:</strong>
+          Click <strong>Add Page</strong> to create a new page (screen), then select an element type and click
+          <strong>Add Element</strong> to add content blocks.
+          Use <strong>↑ ↓</strong> to reorder elements, <strong>✕ Remove</strong> to delete them.
+          Each page will be presented as a swipeable screen in the app.
+        </div>
+      </div>
+
+      {{-- ── Pages Builder ───────────────────────────────────────────── --}}
+      <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h4 class="card-title mb-0">📚 Pages &amp; Elements</h4>
+          <button type="button" class="btn btn-primary" id="addPageBtn">+ Add Page</button>
+        </div>
+        <div class="card-body">
+          <div id="pagesContainer"></div>
+          <div class="text-muted text-center py-5 d-none" id="emptyBuilderState">
+            <div style="font-size:48px;">📖</div>
+            <p class="mt-2">No pages yet. Click <strong>Add Page</strong> to get started.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-end mb-5">
+        <button type="submit" class="btn btn-success btn-lg">💾 {{ $submitLabel }}</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 @push('scripts')
 <script>
-    const initialPages = @json($initialPages);
+    const initialPages  = @json($initialPages);
     const elementLabels = @json($elementLabels);
     let pageIndex = 0;
 
-    function escapeHtml(value) {
-        return String(value || '').replace(/[&<>"']/g, function (char) {
-            return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[char];
-        });
+    // ─── Helpers ─────────────────────────────────────────────────────────────
+    function escapeHtml(v) {
+        return String(v || '').replace(/[&<>"']/g, c =>
+            ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
     }
-
     function itemsToText(items) {
         if (!Array.isArray(items)) return '';
-        return items.map(item => typeof item === 'string' ? item : (item.text || '')).join('\n');
+        return items.map(i => typeof i === 'string' ? i : (i.text || '')).join('\n');
     }
-
     function tableRowsToText(rows) {
         if (!Array.isArray(rows)) return '';
-        return rows.map(row => Array.isArray(row) ? row.join(' | ') : row).join('\n');
+        return rows.map(r => Array.isArray(r) ? r.join(' | ') : r).join('\n');
     }
-
+    function cardsToText(cards) {
+        if (!Array.isArray(cards)) return '';
+        return cards.map(c => {
+            if (typeof c === 'string') return c;
+            return [c.title||'', c.body||c.text||''].join(' | ').trim();
+        }).join('\n');
+    }
     function refreshEmptyState() {
         $('#emptyBuilderState').toggleClass('d-none', $('.page-block').length > 0);
     }
 
-    function addPage(page = {}) {
-        const pId = pageIndex++;
-        const pageHtml = `
-            <div class="border rounded p-3 mb-4 bg-light page-block" data-page-index="${pId}">
-                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0">Page <span class="page-number">${pId + 1}</span></h5>
-                    <button type="button" class="btn btn-sm btn-danger remove-page">Remove Page</button>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Page Title</label>
-                    <input type="text" name="pages[${pId}][title]" class="form-control" value="${escapeHtml(page.title)}">
-                </div>
-                <div class="elements-container mb-3" id="elements-container-${pId}"></div>
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <select class="form-control w-auto element-type-selector" id="element-type-${pId}">
-                        ${Object.keys(elementLabels).map(type => `<option value="${type}">${elementLabels[type]}</option>`).join('')}
-                    </select>
-                    <button type="button" class="btn btn-secondary add-element-btn" data-page-id="${pId}">Add Element</button>
-                </div>
-            </div>`;
+    // ─── Type Badge Colors ────────────────────────────────────────────────────
+    const typeColors = {
+        section_label:'secondary', divider:'light',
+        title:'primary', subtitle:'info', text:'dark',
+        rich_text:'dark', highlight_text:'warning', quote:'secondary',
+        bullet_list:'success', checklist:'success', card_list:'warning',
+        glossary_list:'warning', info_box:'warning', key_insight:'danger',
+        table:'info', sentence_visual:'info',
+        image:'primary', transparent_image:'primary', audio:'primary', cycle_player:'primary',
+        button:'danger', navigation:'secondary', tabs:'info',
+        exercise:'success', progress_check:'success',
+    };
 
-        $('#pagesContainer').append(pageHtml);
-
-        (page.elements || []).forEach(element => addElement(pId, element.type, element));
-        refreshEmptyState();
-    }
-
+    // ─── Common variant / accent / layout fields ──────────────────────────────
     function commonFields(pId, eId, data) {
         return `
-            <div class="row">
+            <div class="row mt-3 pt-3 border-top">
                 <div class="col-md-4 mb-2">
-                    <label class="form-label">Variant</label>
-                    <select name="pages[${pId}][elements][${eId}][data][variant]" class="form-control">
-                        ${['default', 'soft', 'outlined', 'accent', 'danger', 'success'].map(v => `<option value="${v}" ${data.variant === v ? 'selected' : ''}>${v}</option>`).join('')}
+                    <label class="form-label fw-semibold">Variant <small class="text-muted fw-normal">(visual style)</small></label>
+                    <select name="pages[${pId}][elements][${eId}][data][variant]" class="form-select">
+                        ${['default','soft','outlined','accent','danger','success'].map(v =>
+                            `<option value="${v}" ${data.variant===v?'selected':''}>${v}</option>`).join('')}
                     </select>
                 </div>
                 <div class="col-md-4 mb-2">
-                    <label class="form-label">Accent Color</label>
-                    <input type="text" name="pages[${pId}][elements][${eId}][data][accent]" class="form-control" value="${escapeHtml(data.accent)}" placeholder="#0b4f86">
+                    <label class="form-label fw-semibold">Accent Color</label>
+                    <input type="text" name="pages[${pId}][elements][${eId}][data][accent]"
+                        class="form-control" value="${escapeHtml(data.accent)}" placeholder="#2457E6">
                 </div>
                 <div class="col-md-4 mb-2">
-                    <label class="form-label">Layout Hint</label>
-                    <select name="pages[${pId}][elements][${eId}][data][layout]" class="form-control">
-                        ${['full', 'compact', 'top', 'bottom', 'left', 'right', 'center'].map(v => `<option value="${v}" ${data.layout === v ? 'selected' : ''}>${v}</option>`).join('')}
+                    <label class="form-label fw-semibold">Layout Hint</label>
+                    <select name="pages[${pId}][elements][${eId}][data][layout]" class="form-select">
+                        ${['full','compact','top','bottom','left','right','center'].map(v =>
+                            `<option value="${v}" ${data.layout===v?'selected':''}>${v}</option>`).join('')}
                     </select>
                 </div>
             </div>`;
     }
 
+    // ─── Element-specific fields ──────────────────────────────────────────────
     function elementFields(pId, eId, type, data, element) {
-        if (['title', 'subtitle', 'section_label', 'text', 'rich_text', 'highlight_text'].includes(type)) {
+
+        if (type === 'divider') {
+            return `<div class="alert alert-light py-2 text-muted mb-0">➖ Visual horizontal divider — no content required.</div>`;
+        }
+
+        if (['title','subtitle','section_label','text','rich_text','highlight_text'].includes(type)) {
             return `
-                <label class="form-label">Text</label>
-                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2" rows="${type === 'text' || type === 'rich_text' ? 4 : 2}">${escapeHtml(data.text)}</textarea>
+                <label class="form-label fw-semibold">Text</label>
+                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2"
+                    rows="${['text','rich_text'].includes(type)?5:2}">${escapeHtml(data.text)}</textarea>
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (['info_box', 'key_insight'].includes(type)) {
+        if (type === 'quote') {
+            return `
+                <label class="form-label fw-semibold">Quote Text</label>
+                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2" rows="3">${escapeHtml(data.text)}</textarea>
+                <label class="form-label fw-semibold">Attribution</label>
+                <input type="text" name="pages[${pId}][elements][${eId}][data][attribution]"
+                    class="form-control mb-2" value="${escapeHtml(data.attribution)}" placeholder="— Author Name">
+                ${commonFields(pId, eId, data)}`;
+        }
+
+        if (['info_box','key_insight'].includes(type)) {
             return `
                 <div class="row">
                     <div class="col-md-4 mb-2">
-                        <label class="form-label">Box Title</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][title]" class="form-control" value="${escapeHtml(data.title)}">
+                        <label class="form-label fw-semibold">Box Title</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][title]"
+                            class="form-control" value="${escapeHtml(data.title)}" placeholder="Remember, Tip…">
                     </div>
                     <div class="col-md-8 mb-2">
-                        <label class="form-label">Body</label>
+                        <label class="form-label fw-semibold">Body Text</label>
                         <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control" rows="3">${escapeHtml(data.text)}</textarea>
                     </div>
                 </div>
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (['bullet_list', 'checklist', 'tabs'].includes(type)) {
+        if (['bullet_list','checklist','tabs'].includes(type)) {
             return `
-                <label class="form-label">Items</label>
-                <textarea name="pages[${pId}][elements][${eId}][data][items_text]" class="form-control mb-2" rows="5" placeholder="One item per line">${escapeHtml(itemsToText(data.items))}</textarea>
+                <label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— one item per line</small></label>
+                <textarea name="pages[${pId}][elements][${eId}][data][items_text]" class="form-control mb-2"
+                    rows="6" placeholder="First item&#10;Second item">${escapeHtml(itemsToText(data.items))}</textarea>
+                ${commonFields(pId, eId, data)}`;
+        }
+
+        if (type === 'card_list') {
+            return `
+                <label class="form-label fw-semibold">Cards <small class="text-muted fw-normal">— Title | Body, one per line</small></label>
+                <textarea name="pages[${pId}][elements][${eId}][data][cards_text]" class="form-control mb-2"
+                    rows="7" placeholder="Card Title | Card body description&#10;Another Title | Another description">${escapeHtml(cardsToText(data.cards||data.items))}</textarea>
+                ${commonFields(pId, eId, data)}`;
+        }
+
+        if (type === 'glossary_list') {
+            return `
+                <label class="form-label fw-semibold">Glossary Items <small class="text-muted fw-normal">— Term | Definition, one per line</small></label>
+                <textarea name="pages[${pId}][elements][${eId}][data][terms_text]" class="form-control mb-2"
+                    rows="7" placeholder="Term | Its definition&#10;Another Term | Another definition">${escapeHtml(cardsToText(data.items))}</textarea>
+                ${commonFields(pId, eId, data)}`;
+        }
+
+        if (type === 'progress_check') {
+            return `
+                <label class="form-label fw-semibold">Checklist Items <small class="text-muted fw-normal">— one item per line</small></label>
+                <textarea name="pages[${pId}][elements][${eId}][data][checks_text]" class="form-control mb-2"
+                    rows="6" placeholder="I understand X&#10;I can do Y">${escapeHtml(itemsToText(data.items))}</textarea>
+                <label class="form-label fw-semibold">Footer Text</label>
+                <input type="text" name="pages[${pId}][elements][${eId}][data][footer]"
+                    class="form-control mb-2" value="${escapeHtml(data.footer)}" placeholder="e.g. Check all to continue">
                 ${commonFields(pId, eId, data)}`;
         }
 
         if (type === 'table') {
             return `
-                <label class="form-label">Headers</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][headers_text]" class="form-control mb-2" value="${escapeHtml((data.headers || []).join(' | '))}" placeholder="Beat | Function | Notes">
-                <label class="form-label">Rows</label>
-                <textarea name="pages[${pId}][elements][${eId}][data][rows_text]" class="form-control mb-2" rows="5" placeholder="One row per line. Separate cells with |">${escapeHtml(tableRowsToText(data.rows))}</textarea>
+                <label class="form-label fw-semibold">Headers <small class="text-muted fw-normal">— separate with |</small></label>
+                <input type="text" name="pages[${pId}][elements][${eId}][data][headers_text]"
+                    class="form-control mb-2" value="${escapeHtml((data.headers||[]).join(' | '))}"
+                    placeholder="Column A | Column B | Column C">
+                <label class="form-label fw-semibold">Rows <small class="text-muted fw-normal">— one row per line, cells with |</small></label>
+                <textarea name="pages[${pId}][elements][${eId}][data][rows_text]" class="form-control mb-2"
+                    rows="6" placeholder="Row 1 A | Row 1 B&#10;Row 2 A | Row 2 B">${escapeHtml(tableRowsToText(data.rows))}</textarea>
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (['image', 'transparent_image', 'audio', 'cycle_player'].includes(type)) {
-            const accept = ['audio', 'cycle_player'].includes(type) ? 'audio/*' : 'image/*';
-            const current = element.public_file_url ? `<div class="mb-2"><a href="${element.public_file_url}" target="_blank">View current file</a></div>` : '';
+        if (type === 'sentence_visual') {
+            const sentenceRows = data.sentence && Array.isArray(data.sentence.rows)
+                ? data.sentence.rows : (data.rows || []);
+            return `
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Visual Title</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][title]"
+                            class="form-control" value="${escapeHtml(data.title)}"
+                            placeholder="Two cycles — sequential playback">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Playback Label</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][playback_label]"
+                            class="form-control" value="${escapeHtml(data.playback_label)}" placeholder="Play">
+                    </div>
+                </div>
+                <label class="form-label fw-semibold">Grid Rows <small class="text-muted fw-normal">— one row per line, cells with |</small></label>
+                <textarea name="pages[${pId}][elements][${eId}][data][sentence_rows_text]" class="form-control mb-2"
+                    rows="5" placeholder="Label | 1 | 2 | 3 | 4&#10;Function | T | S | D | T">${escapeHtml(tableRowsToText(sentenceRows))}</textarea>
+                ${commonFields(pId, eId, data)}`;
+        }
+
+        if (['image','transparent_image','audio','cycle_player'].includes(type)) {
+            const accept  = ['audio','cycle_player'].includes(type) ? 'audio/*' : 'image/*';
+            const current = element.public_file_url
+                ? `<div class="mb-2"><a href="${element.public_file_url}" target="_blank">📎 View current file</a></div>`
+                : '';
             return `
                 ${current}
                 <input type="hidden" name="pages[${pId}][elements][${eId}][existing_file_url]" value="${escapeHtml(element.file_url)}">
-                <label class="form-label">File</label>
+                <label class="form-label fw-semibold">Upload File</label>
                 <input type="file" name="pages[${pId}][elements][${eId}][file]" class="form-control mb-2" accept="${accept}">
-                <label class="form-label">Caption / Label</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][caption]" class="form-control mb-2" value="${escapeHtml(data.caption || data.label)}">
-                <label class="form-label">Alt Text</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][alt]" class="form-control mb-2" value="${escapeHtml(data.alt)}">
+                <label class="form-label fw-semibold">Caption / Label</label>
+                <input type="text" name="pages[${pId}][elements][${eId}][data][caption]"
+                    class="form-control mb-2" value="${escapeHtml(data.caption||data.label)}" placeholder="Optional caption">
+                <label class="form-label fw-semibold">Alt Text</label>
+                <input type="text" name="pages[${pId}][elements][${eId}][data][alt]"
+                    class="form-control mb-2" value="${escapeHtml(data.alt)}" placeholder="Accessibility alt text">
                 ${commonFields(pId, eId, data)}`;
         }
 
@@ -271,29 +383,71 @@
             return `
                 <div class="row">
                     <div class="col-md-6 mb-2">
-                        <label class="form-label">Button Text</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][text]" class="form-control" value="${escapeHtml(data.text)}">
+                        <label class="form-label fw-semibold">Button Text</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][text]"
+                            class="form-control" value="${escapeHtml(data.text)}" placeholder="Start Quiz, Learn More…">
                     </div>
                     <div class="col-md-6 mb-2">
-                        <label class="form-label">Action Value</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][action]" class="form-control" value="${escapeHtml(data.action)}" placeholder="next, quiz, /route">
+                        <label class="form-label fw-semibold">Action / URL</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][action]"
+                            class="form-control" value="${escapeHtml(data.action)}" placeholder="next, quiz, /route">
                     </div>
                 </div>
+                ${commonFields(pId, eId, data)}`;
+        }
+
+        if (type === 'navigation') {
+            return `
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Previous Label</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][previous_label]"
+                            class="form-control" value="${escapeHtml(data.previous_label)}" placeholder="← Previous">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Next Label</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][next_label]"
+                            class="form-control" value="${escapeHtml(data.next_label)}" placeholder="Next →">
+                    </div>
+                </div>
+                ${commonFields(pId, eId, data)}`;
+        }
+
+        if (type === 'exercise') {
+            return `
+                <label class="form-label fw-semibold">Instructions</label>
+                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2"
+                    rows="3" placeholder="Identify the function of…">${escapeHtml(data.text)}</textarea>
+                <label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— Label | Content, one per line</small></label>
+                <textarea name="pages[${pId}][elements][${eId}][data][cards_text]" class="form-control mb-2"
+                    rows="5" placeholder="a) | Core: 3&#10;b) | Core: 5">${escapeHtml(cardsToText(data.cards||data.items))}</textarea>
                 ${commonFields(pId, eId, data)}`;
         }
 
         return commonFields(pId, eId, data);
     }
 
+    // ─── Add Element ──────────────────────────────────────────────────────────
     function addElement(pId, selectedType = null, element = {}) {
-        const type = selectedType || $(`#element-type-${pId}`).val();
-        const eId = Date.now() + Math.floor(Math.random() * 1000);
-        const data = element.data || {};
+        const type       = selectedType || $(`#element-type-${pId}`).val();
+        const eId        = Date.now() + Math.floor(Math.random() * 1000);
+        const data       = element.data || {};
+        const badgeColor = typeColors[type] || 'secondary';
+
         const elementHtml = `
-            <div class="border rounded p-3 mb-3 bg-white element-block">
+            <div class="border p-3 mb-3 bg-white element-block shadow-sm">
                 <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                    <strong>${elementLabels[type] || type}</strong>
-                    <button type="button" class="btn btn-sm btn-outline-danger remove-element">Remove</button>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted" style="font-size:16px;cursor:default;">&#9776;</span>
+                        <span class="badge bg-${badgeColor}" style="font-size:10px;letter-spacing:.8px;text-transform:uppercase;">
+                            ${elementLabels[type] || type}
+                        </span>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-element-up"   title="Move Up">↑</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-element-down" title="Move Down">↓</button>
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-element">✕ Remove</button>
+                    </div>
                 </div>
                 <input type="hidden" name="pages[${pId}][elements][${eId}][type]" value="${type}">
                 ${elementFields(pId, eId, type, data, element)}
@@ -302,12 +456,43 @@
         $(`#elements-container-${pId}`).append(elementHtml);
     }
 
-    $('#addPageBtn').on('click', function () {
-        addPage();
-    });
+    // ─── Add Page ─────────────────────────────────────────────────────────────
+    function addPage(page = {}) {
+        const pId = pageIndex++;
+
+        const pageHtml = `
+            <div class="border p-3 mb-4 bg-light page-block" data-page-index="${pId}">
+                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">📄 Page <span class="page-number">${pId + 1}</span></h5>
+                    <button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Page Title <small class="text-muted fw-normal">(optional)</small></label>
+                    <input type="text" name="pages[${pId}][title]" class="form-control"
+                        value="${escapeHtml(page.title)}" placeholder="e.g. The Three Families">
+                </div>
+                <div class="elements-container mb-3" id="elements-container-${pId}"></div>
+                <div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">
+                    <select class="form-select w-auto" id="element-type-${pId}">
+                        ${Object.keys(elementLabels).map(t =>
+                            `<option value="${t}">${elementLabels[t]}</option>`).join('')}
+                    </select>
+                    <button type="button" class="btn btn-secondary add-element-btn" data-page-id="${pId}">+ Add Element</button>
+                </div>
+            </div>`;
+
+        $('#pagesContainer').append(pageHtml);
+        (page.elements || []).forEach(el => addElement(pId, el.type, el));
+        refreshEmptyState();
+    }
+
+    // ─── Event Handlers ───────────────────────────────────────────────────────
+    $('#addPageBtn').on('click', function () { addPage(); });
 
     $(document).on('click', '.remove-page', function () {
         $(this).closest('.page-block').remove();
+        // Renumber page headings
+        $('.page-block .page-number').each((i, el) => $(el).text(i + 1));
         refreshEmptyState();
     });
 
@@ -319,12 +504,24 @@
         $(this).closest('.element-block').remove();
     });
 
+    $(document).on('click', '.move-element-up', function () {
+        const $el   = $(this).closest('.element-block');
+        const $prev = $el.prev('.element-block');
+        if ($prev.length) $el.insertBefore($prev);
+    });
+
+    $(document).on('click', '.move-element-down', function () {
+        const $el   = $(this).closest('.element-block');
+        const $next = $el.next('.element-block');
+        if ($next.length) $el.insertAfter($next);
+    });
+
+    // ─── Boot ─────────────────────────────────────────────────────────────────
     if (initialPages.length) {
         initialPages.forEach(page => addPage(page));
     } else {
-        addPage();
+        addPage(); // start with one empty page
     }
-
     refreshEmptyState();
 </script>
 @endpush

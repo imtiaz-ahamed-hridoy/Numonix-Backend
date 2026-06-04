@@ -15,7 +15,7 @@ class FirebaseTokenController extends Controller
     public function updateFirebaseToken(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'token' => 'required|unique:firebase_tokens',
+            'token' => 'required',
             'device_id' => 'required',
         ]);
 
@@ -29,12 +29,15 @@ class FirebaseTokenController extends Controller
         $token = $request->token;
         $device_id = $request->device_id;
 
-        $firebaseToken = FirebaseToken::where('device_id', $device_id)->where('user_id', $user->id)->first();
+        $firebaseToken = FirebaseToken::where('device_id', $device_id)
+            ->orWhere('token', $token)
+            ->first();
 
         if ($firebaseToken) {
             $firebaseToken->update([
                 'user_id' => $user->id,
-                'token' => $token
+                'token' => $token,
+                'device_id' => $device_id
             ]);
             return $this->success('Token updated successfully', $firebaseToken, 200);
         } else {

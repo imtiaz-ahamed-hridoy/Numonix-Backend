@@ -10,7 +10,15 @@ class EarTrainingQuiz extends Model
 {
     protected $fillable = [
         'ear_training_level_id',
+        'title',
+        'description',
+        'order',
+        'is_premium',
         'status',
+    ];
+
+    protected $casts = [
+        'is_premium' => 'boolean',
     ];
 
     public function level(): BelongsTo

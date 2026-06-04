@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use App\Models\{ProductCategory, User};
 
 class DatabaseSeeder extends Seeder
 {
@@ -31,7 +30,10 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             SystemSettingSeeder::class,
             MailSettingSeeder::class,
-            \Database\Seeders\CmsSeeder::class,
+            CmsSeeder::class,
+            LearningSeeder::class,
+            QuizSeeder::class,
+            EarTrainingSeeder::class,
         ]);
     }
 }

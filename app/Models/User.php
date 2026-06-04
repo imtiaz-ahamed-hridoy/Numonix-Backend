@@ -27,6 +27,7 @@ class User extends Authenticatable
         'is_age_verified',
         'role',
         'status',
+        'is_subscribed',
         'is_online',
         'is_agree',
         'reset_code',
@@ -63,6 +64,11 @@ class User extends Authenticatable
 
         // Default avatar FULL URL
         return url('frontend/default-avatar-profile.jpg');
+    }
+
+    public function hasActiveSubscription(): bool
+    {
+        return (bool) $this->is_subscribed;
     }
 
     public function notificationSetting()

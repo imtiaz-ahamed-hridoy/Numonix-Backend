@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Traits;
+
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+trait ElementDataNormalizer
+{
+    protected function normalizeElementData(string $type, array|string|null $data): array
+    {
+        $data = is_array($data) ? $data : ['text' => $data];
+        $clean = [];
+
+        foreach ($data as $key => $value) {
+            if (is_string($value)) {
+                $value = trim($value);
+            }
+
+            if ($value !== null && $value !== '') {
+                $clean[$key] = $value;
+            }
+        }
+
+        if (isset($clean['items_text'])) {
+            $clean['items'] = $this->linesToArray($clean['items_text']);
+            unset($clean['items_text']);
+        }
+
+        if (isset($clean['cards_text'])) {
+            $clean['cards'] = $this->linesToCards($clean['cards_text']);
+            unset($clean['cards_text']);
+        }
+
+        if (isset($clean['terms_text'])) {
+            $clean['items'] = $this->linesToCards($clean['terms_text']);
+            unset($clean['terms_text']);
+        }
+
+        if (isset($clean['checks_text'])) {
+            $clean['items'] = collect($this->linesToArray($clean['checks_text']))
+                ->map(fn ($item) => ['text' => $item, 'checked' => false])
+                ->values()
+                ->all();
+            unset($clean['checks_text']);
+        }
+
+        if (isset($clean['headers_text'])) {
+            $clean['headers'] = $this->splitRow($clean['headers_text']);
+            unset($clean['headers_text']);
+        }
+
+        if (isset($clean['rows_text'])) {
+            $clean['rows'] = collect(preg_split('/\r\n|\r|\n/', $clean['rows_text']))
+                ->map(fn ($row) => $this->splitRow($row))
+                ->filter(fn ($row) => count(array_filter($row, fn ($cell) => $cell !== '')) > 0)
+                ->values()
+                ->all();
+            unset($clean['rows_text']);
+        }
+
+        if (isset($clean['sentence_rows_text'])) {
+            $clean['sentence'] = [
+                'rows' => collect(preg_split('/\r\n|\r|\n/', $clean['sentence_rows_text']))
+                    ->map(fn ($row) => $this->splitRow($row))
+                    ->filter(fn ($row) => count(array_filter($row, fn ($cell) => $cell !== '')) > 0)
+                    ->values()
+                    ->all(),
+            ];
+            unset($clean['sentence_rows_text']);
+        }
+
+        if ($type === 'checklist' && isset($clean['items'])) {
+            $clean['items'] = collect($clean['items'])
+                ->map(fn ($item) => ['text' => $item, 'checked' => false])
+                ->values()
+                ->all();
+        }
+
+        return $clean;
+    }
+
+    protected function linesToArray(string $value): array
+    {
+        return collect(preg_split('/\r\n|\r|\n/', $value))
+            ->map(fn ($item) => trim($item))
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    protected function splitRow(string $value): array
+    {
+        return collect(explode('|', $value))
+            ->map(fn ($item) => trim($item))
+            ->values()
+            ->all();
+    }
+
+    protected function linesToCards(string $value): array
+    {
+        return collect(preg_split('/\r\n|\r|\n/', $value))
+            ->map(function ($item) {
+                $parts = array_pad($this->splitRow($item), 2, null);
+                $title = $parts[0] !== null ? trim($parts[0]) : null;
+                $body  = $parts[1] !== null ? trim($parts[1]) : null;
+
+                return [
+                    'title'      => $title,
+                    'body'       => $body,
+                    'term'       => $title,
+                    'definition' => $body,
+                ];
+            })
+            ->filter(fn ($item) => $item['title'] || $item['body'])
+            ->values()
+            ->all();
+    }
+
+    protected function storePublicFile($file, string $directory): string
+    {
+        return Storage::url($file->store($directory, 'public'));
+    }
+
+    protected function deletePublicFile(?string $url): void
+    {
+        if (!$url) {
+            return;
+        }
+
+        $path = Str::after($url, '/storage/');
+
+        if ($path === $url) {
+            $path = ltrim(Str::after($url, 'storage/'), '/');
+        }
+
+        if ($path && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
+    }
+}

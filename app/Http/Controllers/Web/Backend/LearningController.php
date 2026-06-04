@@ -7,6 +7,10 @@ use Illuminate\Http\Request;
 use App\Models\Learning;
 use App\Models\LearningPage;
 use App\Models\LearningPageElement;
+use App\Models\User;
+use App\Notifications\AppNotification;
+use Illuminate\Support\Facades\Notification;
+use App\Traits\ElementDataNormalizer;
 use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
@@ -14,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 class LearningController extends Controller
 {
+    use ElementDataNormalizer;
     public function index(Request $request)
     {
         if ($request->ajax()) {
@@ -89,7 +94,8 @@ class LearningController extends Controller
             'summary'      => 'nullable|string',
             'sort_order'   => 'nullable|integer|min:0',
             'status'       => 'required|in:active,coming_soon,inactive',
-            'is_published' => 'required|boolean',
+            'is_published' => 'nullable|boolean',
+            'is_premium'   => 'nullable|boolean',
             'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
             'pages'        => 'nullable|array',
         ]);
@@ -99,12 +105,13 @@ class LearningController extends Controller
             $data = [
                 'category'     => $validated['category'],
                 'title'        => $validated['title'],
-                'subtitle'     => $validated['subtitle'],
-                'read_time'    => $validated['read_time'],
-                'summary'      => $validated['summary'],
+                'subtitle'     => $validated['subtitle'] ?? null,
+                'read_time'    => $validated['read_time'] ?? null,
+                'summary'      => $validated['summary'] ?? null,
                 'sort_order'   => $validated['sort_order'] ?? null,
                 'status'       => $validated['status'],
-                'is_published' => $request->has('is_published') ? 1 : 0,
+                'is_published' => $request->boolean('is_published'),
+                'is_premium'   => $request->boolean('is_premium'),
             ];
 
             if (!empty($validated['slug'])) {
@@ -132,6 +139,17 @@ class LearningController extends Controller
             }
 
             DB::commit();
+
+            if ($learning->is_published) {
+                $users = User::where('status', 'active')->get();
+                Notification::send($users, new AppNotification(
+                    'New Lesson Available!',
+                    "A new lesson '{$learning->title}' has been added.",
+                    ['learning_id' => $learning->id],
+                    'new_learning'
+                ));
+            }
+
             return redirect()->route('learning.index')->with('success', 'Learning created successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
@@ -155,6 +173,7 @@ class LearningController extends Controller
     public function update(Request $request, $id)
     {
         $learning = Learning::findOrFail($id);
+        $wasPublished = $learning->is_published;
         
         $validated = $request->validate([
             'category'     => 'required|in:lesson,core_theory,advanced_insight',
@@ -165,7 +184,8 @@ class LearningController extends Controller
             'summary'      => 'nullable|string',
             'sort_order'   => 'nullable|integer|min:0',
             'status'       => 'required|in:active,coming_soon,inactive',
-            'is_published' => 'required|boolean',
+            'is_published' => 'nullable|boolean',
+            'is_premium'   => 'nullable|boolean',
             'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
             'pages'        => 'nullable|array',
         ]);
@@ -175,12 +195,13 @@ class LearningController extends Controller
             $data = [
                 'category'     => $validated['category'],
                 'title'        => $validated['title'],
-                'subtitle'     => $validated['subtitle'],
-                'read_time'    => $validated['read_time'],
-                'summary'      => $validated['summary'],
+                'subtitle'     => $validated['subtitle'] ?? null,
+                'read_time'    => $validated['read_time'] ?? null,
+                'summary'      => $validated['summary'] ?? null,
                 'sort_order'   => $validated['sort_order'] ?? $learning->sort_order,
                 'status'       => $validated['status'],
-                'is_published' => $request->has('is_published') ? 1 : 0,
+                'is_published' => $request->boolean('is_published'),
+                'is_premium'   => $request->boolean('is_premium'),
             ];
 
             if (!empty($validated['slug'])) {
@@ -230,6 +251,17 @@ class LearningController extends Controller
             }
 
             DB::commit();
+
+            if (!$wasPublished && $learning->is_published) {
+                $users = User::where('status', 'active')->get();
+                Notification::send($users, new AppNotification(
+                    'New Lesson Available!',
+                    "A new lesson '{$learning->title}' has been published.",
+                    ['learning_id' => $learning->id],
+                    'new_learning'
+                ));
+            }
+
             return redirect()->route('learning.index')->with('success', 'Learning updated successfully.');
         } catch (\Exception $e) {
             DB::rollBack();
@@ -306,72 +338,6 @@ class LearningController extends Controller
         }
     }
 
-    private function normalizeElementData(string $type, array|string|null $data): array
-    {
-        $data = is_array($data) ? $data : ['text' => $data];
-        $clean = [];
-
-        foreach ($data as $key => $value) {
-            if (is_string($value)) {
-                $value = trim($value);
-            }
-
-            if ($value !== null && $value !== '') {
-                $clean[$key] = $value;
-            }
-        }
-
-        if (isset($clean['items_text'])) {
-            $clean['items'] = $this->linesToArray($clean['items_text']);
-            unset($clean['items_text']);
-        }
-
-        if (isset($clean['headers_text'])) {
-            $clean['headers'] = $this->splitRow($clean['headers_text']);
-            unset($clean['headers_text']);
-        }
-
-        if (isset($clean['rows_text'])) {
-            $clean['rows'] = collect(preg_split('/\r\n|\r|\n/', $clean['rows_text']))
-                ->map(fn ($row) => $this->splitRow($row))
-                ->filter(fn ($row) => count(array_filter($row, fn ($cell) => $cell !== '')) > 0)
-                ->values()
-                ->all();
-            unset($clean['rows_text']);
-        }
-
-        if ($type === 'checklist' && isset($clean['items'])) {
-            $clean['items'] = collect($clean['items'])
-                ->map(fn ($item) => ['text' => $item, 'checked' => false])
-                ->values()
-                ->all();
-        }
-
-        return $clean;
-    }
-
-    private function linesToArray(string $value): array
-    {
-        return collect(preg_split('/\r\n|\r|\n/', $value))
-            ->map(fn ($item) => trim($item))
-            ->filter()
-            ->values()
-            ->all();
-    }
-
-    private function splitRow(string $value): array
-    {
-        return collect(explode('|', $value))
-            ->map(fn ($item) => trim($item))
-            ->values()
-            ->all();
-    }
-
-    private function storePublicFile($file, string $directory): string
-    {
-        return Storage::url($file->store($directory, 'public'));
-    }
-
     private function collectRetainedFileUrls(array $pages, Request $request): array
     {
         $urls = [];
@@ -391,22 +357,5 @@ class LearningController extends Controller
         }
 
         return array_values(array_unique($urls));
-    }
-
-    private function deletePublicFile(?string $url): void
-    {
-        if (!$url) {
-            return;
-        }
-
-        $path = Str::after($url, '/storage/');
-
-        if ($path === $url) {
-            $path = ltrim(Str::after($url, 'storage/'), '/');
-        }
-
-        if ($path && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
-        }
     }
 }

@@ -2,18 +2,10 @@
 
 namespace App\Services;
 
-use Kreait\Firebase\Factory;
+use Kreait\Laravel\Firebase\Facades\Firebase;
 
 class FCMService
 {
-    protected $messaging;
-
-    public function __construct()
-    {
-        $factory = (new Factory)->withServiceAccount(config('services.firebase.credentials_file'));
-        $this->messaging = $factory->createMessaging();
-    }
-
     public function sendMessage($token, $title, $body, $data = [])
     {
         $data = collect($data)
@@ -31,6 +23,6 @@ class FCMService
             ]),
         ];
 
-        $this->messaging->send($message);
+        Firebase::messaging()->send($message);
     }
 }

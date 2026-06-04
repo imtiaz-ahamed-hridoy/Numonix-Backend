@@ -16,10 +16,13 @@ class EarTrainingQuizAttempt extends Model
         'score',
         'status',
         'answered_question_ids',
+        'hint_used_question_ids',
+        'total_hints_used',
     ];
 
     protected $casts = [
         'answered_question_ids' => 'array',
+        'hint_used_question_ids' => 'array',
     ];
 
     public function user(): BelongsTo

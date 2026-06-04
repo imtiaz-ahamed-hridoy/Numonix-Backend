@@ -17,24 +17,127 @@ class EarTrainingApiController extends Controller
 
     public function levels()
     {
+        $userId = Auth::id();
         $levels = EarTrainingLevel::where('status', 'published')->get();
-        return $this->success('Ear training levels fetched successfully.', $levels);
+        
+        $totalQuestionsOverall = EarTrainingQuestion::whereHas('quiz.level', function($q) {
+            $q->where('status', 'published');
+        })->whereHas('quiz', function($q) {
+            $q->where('status', 'published');
+        })->count();
+
+        $userAttempts = EarTrainingQuizAttempt::where('user_id', $userId)->get();
+        
+        $overallCompleted = 0;
+        foreach($userAttempts as $attempt) {
+            $overallCompleted += count($attempt->answered_question_ids ?? []);
+        }
+
+        $levelsData = $levels->map(function ($level) use ($userAttempts) {
+            $levelQuizzes = $level->quizzes()->where('status', 'published')->get();
+            $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
+            
+            $totalExercises = 0;
+            foreach($levelQuizzes as $q) {
+                $totalExercises += $q->questions()->count();
+            }
+            
+            $exercisesCompleted = 0;
+            $correctAnswers = 0;
+            $totalAnswered = 0;
+            
+            $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
+            
+            foreach ($levelAttempts as $attempt) {
+                $exercisesCompleted += count($attempt->answered_question_ids ?? []);
+                $correctAnswers += $attempt->correct_answers;
+                $totalAnswered += count($attempt->answered_question_ids ?? []);
+            }
+            
+            $accuracy = $totalAnswered > 0 ? round(($correctAnswers / $totalAnswered) * 100) : 0;
+            
+            $state = 'not started';
+            if ($exercisesCompleted > 0 && $exercisesCompleted < $totalExercises) {
+                $state = 'continue';
+            } elseif ($exercisesCompleted > 0 && $exercisesCompleted >= $totalExercises) {
+                $state = 'completed';
+            }
+            
+            return [
+                'id' => $level->id,
+                'level' => $level->level,
+                'description' => $level->description,
+                'accuracy' => $accuracy,
+                'exercises_completed' => $exercisesCompleted,
+                'total_exercises' => $totalExercises,
+                'state' => $state,
+            ];
+        });
+
+        return $this->success('Ear training levels fetched successfully.', [
+            'overall_progress' => [
+                'completed' => $overallCompleted,
+                'total' => $totalQuestionsOverall
+            ],
+            'levels' => $levelsData
+        ]);
     }
 
     public function quizzesByLevel($levelId)
     {
+        $userId = Auth::id();
+        $user = Auth::user();
+
         $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
             ->where('status', 'published')
+            ->orderBy('order', 'ASC')
             ->get();
 
-        return $this->success('Quizzes fetched successfully.', $quizzes);
+        $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
+            ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
+            ->get()->keyBy('ear_training_quiz_id');
+
+        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
+            $attempt = $attempts->get($quiz->id);
+            $totalQuestions = $quiz->questions()->count();
+            
+            $state = 'locked';
+            $score = 0;
+            
+            $isLocked = $quiz->is_premium && !$user->is_subscribed;
+            
+            if (!$isLocked) {
+                if (!$attempt) {
+                    $state = 'not started';
+                } elseif ($attempt->status === 'completed') {
+                    $state = 'completed';
+                    $score = $attempt->score;
+                } else {
+                    $state = 'in progress';
+                    $score = $attempt->score;
+                }
+            }
+            
+            return [
+                'id' => $quiz->id,
+                'title' => $quiz->title,
+                'description' => $quiz->description,
+                'order' => $quiz->order,
+                'is_premium' => $quiz->is_premium,
+                'total_questions' => $totalQuestions,
+                'state' => $state,
+                'score' => $score,
+            ];
+        });
+
+        return $this->success('Quizzes fetched successfully.', $quizzesData);
     }
 
     public function questionsByQuiz($quizId)
     {
         $questions = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
             ->get()
-            ->makeHidden(['correct_answer', 'created_at', 'updated_at']);
+            ->makeHidden(['correct_answer', 'tonic_root_hint', 'created_at', 'updated_at']);
 
         return $this->success('Questions fetched successfully.', $questions);
     }
@@ -134,6 +237,7 @@ class EarTrainingApiController extends Controller
                 'score' => $attempt->score,
                 'correct_answers' => $attempt->correct_answers,
                 'total_questions' => $attempt->total_questions,
+                'hints_used' => $attempt->total_hints_used,
                 'next_quiz_id' => $nextQuiz ? $nextQuiz->id : null,
             ]);
         }
@@ -144,7 +248,7 @@ class EarTrainingApiController extends Controller
 
         return $this->success('Next question fetched.', [
             'quiz_completed' => false,
-            'next_question' => $nextQuestion->makeHidden('correct_answer'),
+            'next_question' => $nextQuestion->makeHidden(['correct_answer', 'tonic_root_hint', 'created_at', 'updated_at']),
             'current_score' => $attempt->score,
             'is_answer_correct' => $userAnswer !== null ? $isCorrect : null,
         ]);
@@ -170,13 +274,26 @@ class EarTrainingApiController extends Controller
         }
 
         return $this->success('Previous question fetched.', [
-            'previous_question' => $previousQuestion->makeHidden('correct_answer'),
+            'previous_question' => $previousQuestion->makeHidden(['correct_answer', 'tonic_root_hint', 'created_at', 'updated_at']),
         ]);
     }
 
     public function tonicRootHint($questionId)
     {
         $question = EarTrainingQuestion::findOrFail($questionId);
+        $userId = Auth::id();
+        
+        $attempt = EarTrainingQuizAttempt::firstOrCreate(
+            ['user_id' => $userId, 'ear_training_quiz_id' => $question->ear_training_quiz_id]
+        );
+        
+        $hintIds = $attempt->hint_used_question_ids ?? [];
+        if (!in_array($questionId, $hintIds)) {
+            $hintIds[] = (int)$questionId;
+            $attempt->hint_used_question_ids = $hintIds;
+            $attempt->increment('total_hints_used');
+        }
+
         return $this->success('Tonic root hint fetched successfully.', [
             'tonic_root_hint' => $question->tonic_root_hint
         ]);

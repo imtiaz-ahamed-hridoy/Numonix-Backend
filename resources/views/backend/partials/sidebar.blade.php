@@ -232,6 +232,7 @@
                             <li><a href="{{ route('system.index') }}" class="slide-item">System Settings</a></li>
                             <li><a href="{{ route('mail.setting') }}" class="slide-item">Mail Settings</a></li>
                             <li><a href="{{ route('stripe.edit') }}" class="slide-item">Stripe Settings</a></li>
+                            <li><a href="{{ route('firebase.setting') }}" class="slide-item">Firebase Settings</a></li>
                         @endif
                     </ul>
                 </li>

@@ -245,6 +245,20 @@ class LearningController extends Controller
 
     private function learningListPayload(Learning $learning): array
     {
+        $isSubscribed = auth('sanctum')->check() ? auth('sanctum')->user()->hasActiveSubscription() : false;
+        $isPremium = (bool) $learning->is_premium;
+        
+        $isLocked = false;
+        $lockReason = null;
+        
+        if ($learning->status === 'coming_soon') {
+            $isLocked = true;
+            $lockReason = 'upcoming';
+        } elseif ($isPremium && !$isSubscribed) {
+            $isLocked = true;
+            $lockReason = 'subscription_required';
+        }
+
         return [
             'id' => $learning->id,
             'category' => $learning->category,
@@ -256,7 +270,9 @@ class LearningController extends Controller
             'read_time' => $learning->read_time,
             'thumbnail_image_url' => $learning->thumbnail_image_url,
             'status' => $learning->status,
-            'is_locked' => $learning->status === 'coming_soon',
+            'is_premium' => $isPremium,
+            'is_locked' => $isLocked,
+            'lock_reason' => $lockReason,
             'sort_order' => $learning->sort_order,
             'accent_color' => $this->categoryMeta()[$learning->category]['accent_color'] ?? '#0B4F86',
         ];
@@ -272,10 +288,23 @@ class LearningController extends Controller
                     'page_number' => $page->page_number,
                     'title' => $page->title,
                     'elements' => $page->elements->values()->map(function ($element) {
+                        $data = $element->data ?? new \stdClass();
+                        if ($element->type === 'glossary_list' && is_array($data) && isset($data['items'])) {
+                            $data['items'] = array_map(function ($item) {
+                                $title = $item['title'] ?? $item['term'] ?? '';
+                                $body  = $item['body']  ?? $item['definition'] ?? '';
+                                return [
+                                    'title'      => $title,
+                                    'body'       => $body,
+                                    'term'       => $title,
+                                    'definition' => $body,
+                                ];
+                            }, $data['items']);
+                        }
                         return [
                             'id' => $element->id,
                             'type' => $element->type,
-                            'data' => $element->data ?? new \stdClass(),
+                            'data' => $data,
                             'file_url' => $element->file_url,
                             'sort_order' => $element->sort_order,
                         ];

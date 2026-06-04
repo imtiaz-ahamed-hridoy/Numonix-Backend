@@ -23,16 +23,24 @@ class CmsAdminTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin)
-            ->post(route('cms.pages.sections.store', $page->id), [
-                'type' => 'intro',
-                'content' => json_encode(['paragraphs' => ['Hello world']]),
+            ->post(route('cms.pages.update', $page->id), [
+                'title' => 'Test Page',
+                'slug' => 'test-page',
+                'published' => 1,
+                'sections' => [
+                    [
+                        'type' => 'text',
+                        'order' => 1,
+                        'content' => ['text' => 'Hello world'],
+                    ]
+                ]
             ]);
 
-        $response->assertStatus(302);
+        $response->assertRedirect(route('cms.pages.index'));
 
         $this->assertDatabaseHas('page_sections', [
             'page_id' => $page->id,
-            'type' => 'intro',
+            'type' => 'text',
         ]);
     }
 }

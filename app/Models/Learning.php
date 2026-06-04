@@ -17,15 +17,17 @@ class Learning extends Model
         'slug',
         'read_time',
         'summary',
-        'sort_order',
         'thumbnail_image_url',
         'is_published',
+        'is_premium',
         'status',
+        'sort_order',
     ];
 
     protected $casts = [
         'is_published' => 'boolean',
         'sort_order' => 'integer',
+        'is_premium' => 'boolean',
     ];
 
     public function progresses(): HasMany

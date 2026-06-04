@@ -91,6 +91,17 @@
                         </div>
 
                         <div class="form-group">
+                            <label>Has Active Subscription?</label>
+                            <select name="is_subscribed" class="form-control">
+                                <option value="0">No (Free Tier)</option>
+                                <option value="1">Yes (Premium Tier)</option>
+                            </select>
+                            @error('is_subscribed')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
                             <button class="btn btn-primary" type="submit">Submit</button>
                             <a href="{{ route('user.index') }}" class="btn btn-danger me-2">Cancel</a>
                         </div>

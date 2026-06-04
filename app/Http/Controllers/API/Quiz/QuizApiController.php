@@ -243,6 +243,17 @@ class QuizApiController extends Controller
             'answers_data' => $results,
         ]);
 
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        if ($user) {
+            $user->notify(new \App\Notifications\AppNotification(
+                'Quiz Completed!',
+                "You scored {$score}% on the quiz.",
+                ['quiz_id' => $quiz->id, 'score' => $score],
+                'quiz_completed'
+            ));
+        }
+
         return response()->json([
             'message' => 'Quiz submitted successfully.',
             'data' => [

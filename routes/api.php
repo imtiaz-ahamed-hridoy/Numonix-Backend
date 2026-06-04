@@ -51,9 +51,7 @@ Route::group(['middleware' => 'guest:sanctum'], function () {
 Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/logout', [LoginController::class, 'logout']);
     Route::post('/logout/all', [LoginController::class, 'logoutAll']);
-    Route::post('/profile', [LoginController::class, 'profileUpdate']);
-    Route::post('/password/change', [LoginController::class, 'changePassword']);
-    Route::get('/profile', [LoginController::class, 'profile']);
+
 
     // notification settings
     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
