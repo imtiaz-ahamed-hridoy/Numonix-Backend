@@ -21,6 +21,7 @@
         'card_list'        => 'Card List (Title + Body)',
         'glossary_list'    => 'Glossary / Definition Cards',
         'steps'            => 'Steps List',
+        'faq_block'        => '❓ FAQ Question Cards',
         // ── Callouts ────────────────────────────────────────────────────
         'info_box'         => 'Info Box',
         'key_insight'      => 'Key Insight Box',
@@ -183,7 +184,7 @@
         title: 'primary', subtitle: 'info', text: 'dark',
         rich_text: 'dark', highlight_text: 'warning', quote: 'secondary',
         bullet_list: 'success', checklist: 'success', card_list: 'warning',
-        glossary_list: 'warning', steps: 'warning',
+        glossary_list: 'warning', steps: 'warning', faq_block: 'info',
         info_box: 'warning', key_insight: 'danger',
         table: 'info', sentence_visual: 'info',
         image: 'primary', transparent_image: 'primary', audio: 'primary', cycle_player: 'primary',
@@ -294,6 +295,44 @@
                 <label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— one item per line</small></label>
                 <textarea name="sections[${sId}][content][items_text]" class="form-control mb-2" rows="6"
                     placeholder="First item&#10;Second item&#10;Third item">${escapeHtml(itemsToText(data.items))}</textarea>
+                ${commonFields(sId, data)}`;
+        }
+
+        // ── FAQ BLOCK ────────────────────────────────────────────────────────
+        if (type === 'faq_block') {
+            return `
+                <div class="alert alert-info py-2 mb-3">
+                    <strong>❓ FAQ Question Cards</strong><br>
+                    <small>Displays active FAQs from the selected section/category in a responsive grid layout with expandable question cards.</small>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">FAQ Section Name <span class="text-danger">*</span></label>
+                        <input type="text" name="sections[${sId}][content][section]"
+                            class="form-control" value="${escapeHtml(data.section)}"
+                            placeholder="e.g. Getting Started, Account, Billing">
+                        <small class="text-muted">Enter the exact section name used in the FAQ admin panel. Leave empty to show all FAQs.</small>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label fw-semibold">Columns (Large)</label>
+                        <select name="sections[${sId}][content][cols_lg]" class="form-select">
+                            ${[1,2,3,4].map(v =>
+                                `<option value="${v}" ${(data.cols_lg||'3')==v?'selected':''}>${v}</option>`).join('')}
+                        </select>
+                        <small class="text-muted">Desktop (≥992px)</small>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label fw-semibold">Columns (Medium)</label>
+                        <select name="sections[${sId}][content][cols_md]" class="form-select">
+                            ${[1,2,3,4].map(v =>
+                                `<option value="${v}" ${(data.cols_md||'2')==v?'selected':''}>${v}</option>`).join('')}
+                        </select>
+                        <small class="text-muted">Tablet (≥768px)</small>
+                    </div>
+                </div>
+                <label class="form-label fw-semibold">Max Items to Show</label>
+                <input type="number" name="sections[${sId}][content][max_items]"
+                    class="form-control w-25" value="${escapeHtml(data.max_items || '')}" min="1" max="50" placeholder="All">
                 ${commonFields(sId, data)}`;
         }
 

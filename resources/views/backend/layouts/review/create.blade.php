@@ -53,6 +53,16 @@
                         </div>
 
                         <div class="form-group">
+                            <label for="comment" class="form-label">Comment</label>
+                            <textarea name="comment" id="comment" rows="3"
+                                class="form-control @error('comment') is-invalid @enderror"
+                                placeholder="Optional review comment...">{{ old('comment') }}</textarea>
+                            @error('comment')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
                             <label>Status</label>
                             <select name="status" class="form-control">
                                 <option value="Active" {{ old('status') === 'Active' ? 'selected' : '' }}>Active</option>

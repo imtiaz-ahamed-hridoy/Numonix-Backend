@@ -25,6 +25,12 @@ Route::get('/system-setting', [SystemSettingController::class, 'systemSetting'])
 Route::get('/pages', [PageApiController::class, 'index']);
 Route::get('/pages/{slug}', [PageApiController::class, 'show']);
 
+// Public FAQ endpoint — single endpoint, sections as keys with items
+Route::get('/faq', [FaqController::class, 'index']);
+
+// Public reviews endpoint
+Route::get('/reviews', [ReviewController::class, 'index']);
+
 // Social Login
 Route::post('/social/login', [SocialLoginController::class, 'socialLogin'])
     ->middleware('throttle:10,1'); // prevent brute-force abuse
@@ -91,11 +97,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
     Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
 
-    // faq related controller
-    Route::get('/faq', [FaqController::class, 'index']);
-
-    // review related controller
-    Route::get('/reviews', [ReviewController::class, 'index']);
+    // review related controller (store/update/delete stay protected)
     Route::post('/reviews-store', [ReviewController::class, 'store']); 
     Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']); 
     Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']); 

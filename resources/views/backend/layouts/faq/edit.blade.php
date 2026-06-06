@@ -41,6 +41,15 @@
 
 
                         <div class="form-group">
+                            <label for="section" class="form-label">Section/Category:</label>
+                            <input type="text" class="form-control @error('section') is-invalid @enderror"
+                                name="section" id="section" value="{{ old('section', $data->section) }}" placeholder="e.g. Getting Started, Account, Billing">
+                            @error('section')
+                                <span class="text-danger">{{ $message }}</span>
+                            @enderror
+                        </div>
+
+                        <div class="form-group">
                             <label for="question" class="form-label">Question:</label>
                             <input type="text" class="form-control @error('question') is-invalid @enderror"
                                 name="question" id="question" value="{{ old('question', $data->question) }}">
@@ -51,8 +60,8 @@
 
                         <div class="form-group">
                             <label for="answer" class="form-label">Answer:</label>
-                            <input type="text" class="form-control @error('answer') is-invalid @enderror"
-                                name="answer" id="answer" value="{{ old('answer', $data->answer) }}">
+                            <textarea class="form-control @error('answer') is-invalid @enderror"
+                                name="answer" id="answer" rows="4">{{ old('answer', $data->answer) }}</textarea>
                             @error('answer')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror

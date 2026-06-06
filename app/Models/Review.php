@@ -14,6 +14,7 @@ class Review extends Model
     protected $fillable = [
         'user_id',
         'ratings',
+        'comment',
         'status',
     ];
 

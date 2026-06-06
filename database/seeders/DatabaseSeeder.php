@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             SystemSettingSeeder::class,
             MailSettingSeeder::class,
             CmsSeeder::class,
+            FaqSeeder::class,
             LearningSeeder::class,
             QuizSeeder::class,
             EarTrainingSeeder::class,

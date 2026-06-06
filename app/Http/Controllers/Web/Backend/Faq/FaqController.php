@@ -58,6 +58,7 @@ class FaqController extends Controller
         ]);
 
         Faq::create([
+            'section' => $request->section,
             'question' => $request->question,
             'answer' => $request->answer,
             'status' => $request->status,
@@ -81,7 +82,12 @@ class FaqController extends Controller
             'status' => 'required',
         ]);
         $data = Faq::findOrFail($request->id);
-        $data->update($request->all());
+        $data->update([
+            'section' => $request->section,
+            'question' => $request->question,
+            'answer' => $request->answer,
+            'status' => $request->status,
+        ]);
 
         return redirect()->route('faq.index')->with('t-success', 'FAQ updated successfully!');
     }

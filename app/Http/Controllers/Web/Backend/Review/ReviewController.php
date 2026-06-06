@@ -69,6 +69,7 @@ class ReviewController extends Controller
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
             'ratings' => 'required|integer|min:1|max:5',
+            'comment' => 'nullable|string|max:1000',
             'status'  => 'required|in:Active,Inactive',
         ]);
 
@@ -89,6 +90,7 @@ class ReviewController extends Controller
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
             'ratings' => 'required|integer|min:1|max:5',
+            'comment' => 'nullable|string|max:1000',
             'status'  => 'required|in:Active,Inactive',
         ]);
 

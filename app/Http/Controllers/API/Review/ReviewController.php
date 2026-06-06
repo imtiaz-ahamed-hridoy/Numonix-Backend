@@ -40,11 +40,13 @@ class ReviewController extends Controller
         $validated = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'ratings' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $review = Review::create([
             'user_id' => $validated['user_id'],
             'ratings' => $validated['ratings'],
+            'comment' => $validated['comment'] ?? null,
             'status'  => 'Active',
         ]);
 
@@ -71,6 +73,7 @@ class ReviewController extends Controller
         $validated = $request->validate([
             'user_id' => ['required', 'integer', 'exists:users,id'],
             'ratings' => ['required', 'integer', 'min:1', 'max:5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
             'status'  => ['sometimes', 'in:Active,Inactive'],
         ]);
 
@@ -88,6 +91,7 @@ class ReviewController extends Controller
         /** @var Review $review */
         $review->update([
             'ratings' => $validated['ratings'],
+            'comment' => $validated['comment'] ?? $review->comment,
             'status'  => $validated['status'] ?? $review->status,
         ]);
 

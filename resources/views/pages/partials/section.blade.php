@@ -44,6 +44,66 @@
         @endforeach
     </div>
 
+@elseif($section->type === 'faq_block')
+    @php
+        $faqSection = $content['section'] ?? '';
+        $colsLg = (int)($content['cols_lg'] ?? 3);
+        $colsMd = (int)($content['cols_md'] ?? 2);
+        $maxItems = $content['max_items'] ?? null;
+
+        $faqQuery = \App\Models\Faq::where('status', 'Active');
+        if (!empty($faqSection)) {
+            $faqQuery->where('section', $faqSection);
+        }
+        if (!empty($maxItems) && is_numeric($maxItems)) {
+            $faqQuery->limit((int)$maxItems);
+        }
+        $faqs = $faqQuery->orderBy('id')->get();
+
+        // Grid classes
+        $lgCol = $colsLg === 4 ? 'lg:grid-cols-4' : ($colsLg === 2 ? 'lg:grid-cols-2' : ($colsLg === 1 ? 'lg:grid-cols-1' : 'lg:grid-cols-3'));
+        $mdCol = $colsMd === 3 ? 'md:grid-cols-3' : ($colsMd === 1 ? 'md:grid-cols-1' : 'md:grid-cols-2');
+    @endphp
+
+    @if(!empty($faqSection))
+        <h3 class="text-base font-bold text-gray-900 mb-3 pl-1">{{ $faqSection }}</h3>
+    @endif
+
+    @if($faqs->count() > 0)
+        <div class="grid grid-cols-1 sm:grid-cols-1 {{ $mdCol }} {{ $lgCol }} gap-4 my-4">
+            @foreach($faqs as $faq)
+                <div class="faq-card rounded-xl border border-gray-200 bg-white shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden">
+                    <button class="faq-question w-full px-4 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-gray-50 transition-colors"
+                            onclick="this.closest('.faq-card').classList.toggle('active')">
+                        <span class="text-sm font-semibold text-gray-900 leading-snug flex-1">{{ $faq->question }}</span>
+                        <svg class="faq-chevron w-4 h-4 text-gray-400 flex-shrink-0 transition-transform duration-200"
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    <div class="faq-answer max-h-0 overflow-hidden transition-all duration-300 ease-in-out">
+                        <div class="px-4 pb-4 pt-1 text-sm text-gray-600 leading-relaxed border-t border-gray-100">
+                            {{ $faq->answer }}
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <style>
+            .faq-card.active .faq-chevron {
+                transform: rotate(180deg);
+            }
+            .faq-card.active .faq-answer {
+                max-height: 500px;
+            }
+        </style>
+    @else
+        <div class="my-4 p-4 bg-gray-50 border border-gray-200 rounded-xl text-center text-sm text-gray-500">
+            No FAQs available{{ !empty($faqSection) ? ' for "' . e($faqSection) . '"' : '' }}.
+        </div>
+    @endif
+
 @elseif($section->type === 'card_list')
     <div class="grid gap-3.5 my-4">
         @foreach($content['items'] ?? $content['cards'] ?? [] as $item)

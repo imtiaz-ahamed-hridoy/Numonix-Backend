@@ -12,6 +12,7 @@ class Faq extends Model
     use LogsActivity;
 
     protected $fillable = [
+        "section",
         "question",
         "answer",
         "status",

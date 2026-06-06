@@ -34,6 +34,7 @@
                                     <th class="wd-15p border-bottom-0">#</th>
                                     <th class="wd-15p border-bottom-0">User</th>
                                     <th class="wd-15p border-bottom-0">Rating</th>
+                                    <th class="wd-15p border-bottom-0">Comment</th>
                                     <th class="wd-15p border-bottom-0">Status</th>
                                     <th class="wd-15p border-bottom-0">Actions</th>
                                 </tr>
@@ -104,6 +105,15 @@
                             name: 'rating',
                             orderable: true,
                             searchable: true
+                        },
+                        {
+                            data: 'comment',
+                            name: 'comment',
+                            orderable: true,
+                            searchable: true,
+                            render: function(data) {
+                                return data ? data : '-';
+                            }
                         },
                         {
                             data: 'status',

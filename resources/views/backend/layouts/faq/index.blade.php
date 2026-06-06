@@ -32,6 +32,7 @@
                             <thead>
                                 <tr>
                                     <th class="wd-15p border-bottom-0">#</th>
+                                    <th class="wd-15p border-bottom-0">Section</th>
                                     <th class="wd-15p border-bottom-0">Question</th>
                                     <th class="wd-15p border-bottom-0">Answer</th>
                                     <th class="wd-15p border-bottom-0">Status</th>
@@ -92,6 +93,15 @@
                             name: 'DT_RowIndex',
                             orderable: false,
                             searchable: false
+                        },
+                        {
+                            data: 'section',
+                            name: 'section',
+                            orderable: true,
+                            searchable: true,
+                            render: function(data) {
+                                return data || '-';
+                            }
                         },
                         {
                             data: 'question',

@@ -3,12 +3,10 @@
 namespace App\Notifications;
 
 use App\Channels\FirebaseChannel;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
-class AppNotification extends Notification implements ShouldQueue
+class AppNotification extends Notification
 {
-
 
     public $title;
     public $body;
