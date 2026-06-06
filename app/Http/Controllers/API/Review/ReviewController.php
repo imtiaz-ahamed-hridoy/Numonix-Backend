@@ -18,10 +18,7 @@ class ReviewController extends Controller
     public function index()
     {
         $reviews = Review::query()
-            ->with('user:id,name')
             ->where('status', 'Active')
-            ->latest()
-            ->take(5)
             ->get();
 
         return $this->ok(
