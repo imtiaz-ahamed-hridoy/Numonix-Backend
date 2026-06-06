@@ -7,12 +7,13 @@ use App\Models\Learning;
 use App\Models\LearningUserProgress;
 use App\Models\Quiz;
 use App\Traits\ApiResponse;
+use App\Traits\BuildsTabs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class LearningController extends Controller
 {
-    use ApiResponse;
+    use ApiResponse, BuildsTabs;
 
     /**
      * GET /api/v1/learnings
@@ -283,32 +284,43 @@ class LearningController extends Controller
         return array_merge($this->learningListPayload($learning), [
             'pages_count' => $learning->pages->count(),
             'pages' => $learning->pages->values()->map(function ($page) {
+                $elements = $page->elements->values()->map(function ($element) {
+                    $data = $element->data ?? new \stdClass();
+                    if ($element->type === 'glossary_list' && is_array($data) && isset($data['items'])) {
+                        $data['items'] = array_map(function ($item) {
+                            $title = $item['title'] ?? $item['term'] ?? '';
+                            $body  = $item['body']  ?? $item['definition'] ?? '';
+                            return [
+                                'title'      => $title,
+                                'body'       => $body,
+                                'term'       => $title,
+                                'definition' => $body,
+                            ];
+                        }, $data['items']);
+                    }
+                    return [
+                        'id' => $element->id,
+                        'type' => $element->type,
+                        'data' => $data,
+                        'file_url' => $element->file_url,
+                        'sort_order' => $element->sort_order,
+                    ];
+                })->all();
+
+                $tabs = $this->buildTabsForCollection($elements, 'tabs', 'elements');
+                $hasTabs = !is_null($tabs);
+
+                $cleanElements = $hasTabs 
+                    ? collect($elements)->filter(fn($e) => $e['type'] !== 'tabs')->values()->all() 
+                    : $elements;
+
                 return [
                     'id' => $page->id,
                     'page_number' => $page->page_number,
                     'title' => $page->title,
-                    'elements' => $page->elements->values()->map(function ($element) {
-                        $data = $element->data ?? new \stdClass();
-                        if ($element->type === 'glossary_list' && is_array($data) && isset($data['items'])) {
-                            $data['items'] = array_map(function ($item) {
-                                $title = $item['title'] ?? $item['term'] ?? '';
-                                $body  = $item['body']  ?? $item['definition'] ?? '';
-                                return [
-                                    'title'      => $title,
-                                    'body'       => $body,
-                                    'term'       => $title,
-                                    'definition' => $body,
-                                ];
-                            }, $data['items']);
-                        }
-                        return [
-                            'id' => $element->id,
-                            'type' => $element->type,
-                            'data' => $data,
-                            'file_url' => $element->file_url,
-                            'sort_order' => $element->sort_order,
-                        ];
-                    })->all(),
+                    'elements' => $cleanElements,
+                    'tabs' => $tabs,
+                    'has_tabs' => $hasTabs,
                 ];
             })->all(),
         ]);

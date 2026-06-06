@@ -187,25 +187,21 @@ class CmsSeeder extends Seeder
             'settings' => [],
         ]);
 
+        // Intro text paragraph (matches UI image)
         $guide->sections()->create([
-            'type'  => 'card_list',
+            'type'  => 'text',
             'order' => 2,
             'content' => [
-                'items' => [
-                    ['title' => 'Start with the free foundational lessons.', 'body' => 'These will show you the fixed numeric system and the concept of functions: Tonic, Subdominant, and Dominant.'],
-                    ['title' => 'Follow the lessons in order.', 'body' => 'FNH is cumulative — each lesson builds on the last. Develop understanding progressively.'],
-                    ['title' => 'Listen actively.', 'body' => 'Each example has an audio demonstration. Notice how each function feels: stable, moving, or resolving.'],
-                    ['title' => 'Visualise the flow.', 'body' => 'Pay attention to the Sentence Skeleton diagrams — they show how functions move across beats.'],
-                ],
+                'text' => 'FNH teaches you to see the relationships between sounds -- the gravitational pull of each function within music.',
             ],
             'settings' => [],
         ]);
 
-        // ── TAB DIVIDER: Tier 2 Builder ───────────────────────────────────
+        // Section label (matches UI image)
         $guide->sections()->create([
-            'type'     => 'tab_group',
+            'type'     => 'section_label',
             'order'    => 3,
-            'content'  => ['tab_name' => 'Tier 2 Builder', 'heading' => 'Tier 2 Builder Guide'],
+            'content'  => ['text' => 'How to Approach Learning FNH'],
             'settings' => [],
         ]);
 
@@ -214,9 +210,31 @@ class CmsSeeder extends Seeder
             'order' => 4,
             'content' => [
                 'items' => [
-                    ['title' => 'Select a builder tool.', 'body' => 'Choose from our range of tier 2 functional builders to craft your next progression.'],
-                    ['title' => 'Apply functional flows.', 'body' => 'Use the drag and drop interface to map out T, S, and D flows across your composition.'],
-                    ['title' => 'Export or share.', 'body' => 'Once satisfied, export your progression as a chart or share it directly within the app.'],
+                    ['title' => '1. Start with the free foundational lessons.', 'body' => 'These will show you the fixed numeric system and the concept of functions: Tonic, Subdominant, and Dominant.'],
+                    ['title' => '2. Follow the lessons in order.', 'body' => 'FNH is cumulative — each lesson builds on the last. Develop understanding progressively.'],
+                    ['title' => '3. Listen actively.', 'body' => 'Each example has an audio demonstration. Notice how each function feels: stable, moving, or resolving.'],
+                    ['title' => '4. Visualise the flow.', 'body' => 'Pay attention to the Sentence Skeleton diagrams — they show how functions move across beats.'],
+                ],
+            ],
+            'settings' => [],
+        ]);
+
+        // ── TAB DIVIDER: Tier 2 Builder ───────────────────────────────────
+        $guide->sections()->create([
+            'type'     => 'tab_group',
+            'order'    => 5,
+            'content'  => ['tab_name' => 'Tier 2 Builder', 'heading' => 'Tier 2 Builder Guide'],
+            'settings' => [],
+        ]);
+
+        $guide->sections()->create([
+            'type'  => 'card_list',
+            'order' => 6,
+            'content' => [
+                'items' => [
+                    ['title' => '1. Select a builder tool.', 'body' => 'Choose from our range of tier 2 functional builders to craft your next progression.'],
+                    ['title' => '2. Apply functional flows.', 'body' => 'Use the drag and drop interface to map out T, S, and D flows across your composition.'],
+                    ['title' => '3. Export or share.', 'body' => 'Once satisfied, export your progression as a chart or share it directly within the app.'],
                 ],
             ],
             'settings' => [],
@@ -225,14 +243,14 @@ class CmsSeeder extends Seeder
         // ── TAB DIVIDER: Tips & Tricks ────────────────────────────────────
         $guide->sections()->create([
             'type'     => 'tab_group',
-            'order'    => 5,
+            'order'    => 7,
             'content'  => ['tab_name' => 'Tips & Tricks', 'heading' => 'Pro Tips for Learning FNH'],
             'settings' => [],
         ]);
 
         $guide->sections()->create([
             'type'  => 'bullet_list',
-            'order' => 6,
+            'order' => 8,
             'content' => [
                 'items' => [
                     'Use the progress check at the end of each lesson to self-assess before moving on.',
