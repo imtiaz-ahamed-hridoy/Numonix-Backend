@@ -63,7 +63,7 @@ class EarTrainingSeeder extends Seeder
             ]);
 
             // Add 10 dummy questions for each quiz
-            for ($i = 1; $i <= 10; $i++) {
+            for ($i = 1; $i <= 3; $i++) {
                 \App\Models\EarTrainingQuestion::create([
                     'ear_training_quiz_id' => $quiz->id,
                     'question_text' => 'Which flow do you hear?',
