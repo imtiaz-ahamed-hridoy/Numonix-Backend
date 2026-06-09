@@ -137,7 +137,7 @@ class EarTrainingApiController extends Controller
     {
         $questions = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
             ->get()
-            ->makeHidden(['correct_answer', 'tonic_root_hint', 'created_at', 'updated_at']);
+            ->makeHidden(['created_at', 'updated_at']);
 
         return $this->success('Questions fetched successfully.', $questions);
     }
