@@ -83,55 +83,121 @@ class EarTrainingApiController extends Controller
         ]);
     }
 
+    // public function quizzesByLevel($levelId)
+    // {
+    //     $userId = Auth::id();
+    //     $user = Auth::user();
+
+    //     $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
+    //         ->where('status', 'published')
+    //         ->orderBy('order', 'ASC')
+    //         ->get();
+
+    //     $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
+    //         ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
+    //         ->get()->keyBy('ear_training_quiz_id');
+
+    //     $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
+    //         $attempt = $attempts->get($quiz->id);
+    //         $totalQuestions = $quiz->questions()->count();
+            
+    //         $state = 'locked';
+    //         $score = 0;
+            
+    //         $isLocked = $quiz->is_premium && !$user->is_subscribed;
+            
+    //         if (!$isLocked) {
+    //             if (!$attempt) {
+    //                 $state = 'not started';
+    //             } elseif ($attempt->status === 'completed') {
+    //                 $state = 'completed';
+    //                 $score = $attempt->score;
+    //             } else {
+    //                 $state = 'in progress';
+    //                 $score = $attempt->score;
+    //             }
+    //         }
+            
+    //         return [
+
+
+    //             'id' => $quiz->id,
+    //             'title' => $quiz->title,
+    //             'description' => $quiz->description,
+    //             'order' => $quiz->order,
+    //             'is_premium' => $quiz->is_premium,
+    //             'total_questions' => $totalQuestions,
+    //             'state' => $state,
+    //             'score' => $score,
+    //         ];
+    //     });
+
+    //     return $this->success('Quizzes fetched successfully.', $quizzesData);
+    // }
+
     public function quizzesByLevel($levelId)
-    {
-        $userId = Auth::id();
-        $user = Auth::user();
+{
+    $userId = Auth::id();
+    $user = Auth::user();
 
-        $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
-            ->where('status', 'published')
-            ->orderBy('order', 'ASC')
-            ->get();
+    $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
+        ->where('status', 'published')
+        ->orderBy('order', 'ASC')
+        ->get();
 
-        $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
-            ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
-            ->get()->keyBy('ear_training_quiz_id');
+    $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
+        ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
+        ->get()
+        ->keyBy('ear_training_quiz_id');
 
-        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
-            $attempt = $attempts->get($quiz->id);
-            $totalQuestions = $quiz->questions()->count();
-            
-            $state = 'locked';
-            $score = 0;
-            
-            $isLocked = $quiz->is_premium && !$user->is_subscribed;
-            
-            if (!$isLocked) {
-                if (!$attempt) {
-                    $state = 'not started';
-                } elseif ($attempt->status === 'completed') {
-                    $state = 'completed';
-                    $score = $attempt->score;
-                } else {
-                    $state = 'in progress';
-                    $score = $attempt->score;
-                }
+    $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
+
+        $attempt = $attempts->get($quiz->id);
+        $totalQuestions = $quiz->questions()->count();
+
+        $state = 'locked';
+        $score = 0;
+
+        $isLocked = $quiz->is_premium && !$user->is_subscribed;
+
+        if (!$isLocked) {
+            if (!$attempt) {
+                $state = 'not started';
+            } elseif ($attempt->status === 'completed') {
+                $state = 'completed';
+                $score = $attempt->score;
+            } else {
+                $state = 'in progress';
+                $score = $attempt->score;
             }
-            
-            return [
-                'id' => $quiz->id,
-                'title' => $quiz->title,
-                'description' => $quiz->description,
-                'order' => $quiz->order,
-                'is_premium' => $quiz->is_premium,
-                'total_questions' => $totalQuestions,
-                'state' => $state,
-                'score' => $score,
-            ];
-        });
+        }
 
-        return $this->success('Quizzes fetched successfully.', $quizzesData);
-    }
+        return [
+            'id' => $quiz->id,
+            'title' => $quiz->title,
+            'description' => $quiz->description,
+            'order' => $quiz->order,
+            'is_premium' => $quiz->is_premium,
+            'total_questions' => $totalQuestions,
+            'state' => $state,
+            'score' => $score,
+        ];
+    });
+
+    // Calculate completed quizzes count
+    $completedCount = $quizzesData->where('state', 'completed')->count();
+    $totalQuizzes = $quizzesData->count();
+
+    return response()->json([
+        'success' => true,
+        'level_progress' => [
+            'completed' => $completedCount,
+            'total' => $totalQuizzes,
+            'progress_text' => $completedCount . '/' . $totalQuizzes . ' completed',
+        ],
+        'quizzes' => $quizzesData->values(),
+    ]);
+}
 
     public function questionsByQuiz($quizId)
     {
