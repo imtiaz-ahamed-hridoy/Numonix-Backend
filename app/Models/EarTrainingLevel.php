@@ -13,6 +13,7 @@ class EarTrainingLevel extends Model
 
     protected $fillable = [
         'level',
+        'short_description',
         'description',
         'status',
     ];

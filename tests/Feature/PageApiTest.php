@@ -13,7 +13,7 @@ class PageApiTest extends TestCase
     /** @test */
     public function pages_index_returns_published_pages()
     {
-        $page = Page::create([
+        Page::create([
             'title' => 'About',
             'slug' => 'about',
             'published' => true,

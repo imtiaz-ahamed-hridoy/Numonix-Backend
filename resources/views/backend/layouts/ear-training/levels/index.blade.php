@@ -30,6 +30,7 @@
                                 <tr>
                                     <th>#</th>
                                     <th>Level</th>
+                                    <th>Short Description</th>
                                     <th>Status</th>
                                     <th>Quizzes</th>
                                     <th>Actions</th>
@@ -40,6 +41,7 @@
                                     <tr>
                                         <td>{{ $index + 1 }}</td>
                                         <td>{{ ucfirst($level->level) }}</td>
+                                        <td>{{ $level->short_description ? Str::limit($level->short_description, 40) : '—' }}</td>
                                         <td>
                                             <span class="badge bg-{{ $level->status == 'published' ? 'success' : 'warning' }}">
                                                 {{ ucfirst($level->status) }}

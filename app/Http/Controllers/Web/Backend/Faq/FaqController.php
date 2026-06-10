@@ -74,14 +74,14 @@ class FaqController extends Controller
         return view('backend.layouts.faq.edit', compact('data'));
     }
 
-    public function update(Request $request)
+    public function update(Request $request, $id)
     {
         $request->validate([
             'question' => 'required',
             'answer' => 'required',
             'status' => 'required',
         ]);
-        $data = Faq::findOrFail($request->id);
+        $data = Faq::findOrFail($id);
         $data->update([
             'section' => $request->section,
             'question' => $request->question,

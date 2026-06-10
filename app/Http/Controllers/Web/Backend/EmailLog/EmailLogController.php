@@ -137,18 +137,12 @@ class EmailLogController extends Controller
 
     private function parseTemplate($text, $user)
     {
-        $latestPayment = $user->payment()->latest()->first();
-
         $replacements = [
             '{{name}}' => $user->name,
             '{{email}}' => $user->email,
-            '{{plan_name}}' => optional($latestPayment->plan)->name ?? '',
-            '{{start_date}}' => optional($latestPayment)->start_date
-                ? Carbon::parse($latestPayment->start_date)->format('d M Y')
-                : '',
-            '{{end_date}}' => optional($latestPayment)->end_date
-                ? Carbon::parse($latestPayment->end_date)->format('d M Y')
-                : '',
+            '{{plan_name}}' => '',
+            '{{start_date}}' => '',
+            '{{end_date}}' => '',
         ];
 
         return str_replace(array_keys($replacements), array_values($replacements), $text);

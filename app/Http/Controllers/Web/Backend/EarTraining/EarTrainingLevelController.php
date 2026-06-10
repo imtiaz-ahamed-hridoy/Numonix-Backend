@@ -23,6 +23,7 @@ class EarTrainingLevelController extends Controller
     {
         $request->validate([
             'level' => 'required|in:beginner,intermediate,advance',
+            'short_description' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'status' => 'required|in:draft,published',
         ]);
@@ -42,6 +43,7 @@ class EarTrainingLevelController extends Controller
     {
         $request->validate([
             'level' => 'required|in:beginner,intermediate,advance',
+            'short_description' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'status' => 'required|in:draft,published',
         ]);

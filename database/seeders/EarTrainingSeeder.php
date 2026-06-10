@@ -15,6 +15,7 @@ class EarTrainingSeeder extends Seeder
         // 1. Create Beginner Level
         $beginner = \App\Models\EarTrainingLevel::create([
             'level' => 'beginner',
+            'short_description' => 'Core chord movements for beginners',
             'description' => 'Recognise core movements. T-S-T, T-D-T, S-T-S. Short progressions. Limited chords. Great for starting out or refreshing basics.',
             'status' => 'published',
         ]);
@@ -83,6 +84,7 @@ class EarTrainingSeeder extends Seeder
         // 3. Create Intermediate Level
         \App\Models\EarTrainingLevel::create([
             'level' => 'intermediate',
+            'short_description' => 'Secondary dominants & borrowed chords',
             'description' => 'Add secondary dominants and borrowed chords. Focus on voice leading and extended progressions.',
             'status' => 'published',
         ]);
@@ -90,6 +92,7 @@ class EarTrainingSeeder extends Seeder
         // 4. Create Advanced Level
         \App\Models\EarTrainingLevel::create([
             'level' => 'advance',
+            'short_description' => 'Modulations & jazz harmony',
             'description' => 'Complex modulations, tritone substitutions, and jazz harmony ear training.',
             'status' => 'published',
         ]);

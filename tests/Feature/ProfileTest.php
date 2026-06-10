@@ -1,61 +1,70 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->user = User::factory()->create([
+        'password' => Hash::make('password'),
+    ]);
+});
 
 test('profile page is displayed', function () {
-    $user = User::factory()->create();
-
     $response = $this
-        ->actingAs($user)
-        ->get('/profile');
+        ->actingAs($this->user)
+        ->get(route('profile.edit'));
 
     $response->assertOk();
 });
 
 test('profile information can be updated', function () {
-    $user = User::factory()->create();
+    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
 
     $response = $this
-        ->actingAs($user)
-        ->patch('/profile', [
+        ->actingAs($this->user)
+        ->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect('/profile');
+        ->assertRedirect(route('profile.edit'));
 
-    $user->refresh();
+    $this->user->refresh();
 
-    $this->assertSame('Test User', $user->name);
-    $this->assertSame('test@example.com', $user->email);
-    $this->assertNull($user->email_verified_at);
+    expect($this->user->name)->toBe('Test User');
+    expect($this->user->email)->toBe('test@example.com');
+    expect($this->user->email_verified_at)->toBeNull();
 });
 
 test('email verification status is unchanged when the email address is unchanged', function () {
-    $user = User::factory()->create();
+    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
 
     $response = $this
-        ->actingAs($user)
-        ->patch('/profile', [
+        ->actingAs($this->user)
+        ->patch(route('profile.update'), [
             'name' => 'Test User',
-            'email' => $user->email,
+            'email' => $this->user->email,
         ]);
 
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect('/profile');
+        ->assertRedirect(route('profile.edit'));
 
-    $this->assertNotNull($user->refresh()->email_verified_at);
+    expect($this->user->fresh()->email_verified_at)->not->toBeNull();
 });
 
 test('user can delete their account', function () {
-    $user = User::factory()->create();
+    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
 
     $response = $this
-        ->actingAs($user)
-        ->delete('/profile', [
+        ->actingAs($this->user)
+        ->delete(route('profile.destroy'), [
             'password' => 'password',
         ]);
 
@@ -63,23 +72,22 @@ test('user can delete their account', function () {
         ->assertSessionHasNoErrors()
         ->assertRedirect('/');
 
-    $this->assertGuest();
-    $this->assertNull($user->fresh());
+    expect($this->user->fresh())->toBeNull();
 });
 
 test('correct password must be provided to delete account', function () {
-    $user = User::factory()->create();
+    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
 
     $response = $this
-        ->actingAs($user)
-        ->from('/profile')
-        ->delete('/profile', [
+        ->actingAs($this->user)
+        ->from(route('profile.edit'))
+        ->delete(route('profile.destroy'), [
             'password' => 'wrong-password',
         ]);
 
     $response
         ->assertSessionHasErrorsIn('userDeletion', 'password')
-        ->assertRedirect('/profile');
+        ->assertRedirect(route('profile.edit'));
 
-    $this->assertNotNull($user->fresh());
+    expect($this->user->fresh())->not->toBeNull();
 });

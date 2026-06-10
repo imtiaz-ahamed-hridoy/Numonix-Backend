@@ -6,15 +6,26 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\Page;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 
 class CmsAdminTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+    }
+
     /** @test */
     public function admin_can_add_section_to_page()
     {
-        $admin = User::factory()->create(['role' => 'Admin']);
+        $admin = User::factory()->create([
+            'role' => 'Admin',
+            'status' => 'active',
+        ]);
 
         $page = Page::create([
             'title' => 'Test Page',

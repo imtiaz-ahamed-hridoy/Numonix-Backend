@@ -30,6 +30,10 @@
                             </select>
                         </div>
                         <div class="form-group">
+                            <label for="short_description">Short Description (Optional)</label>
+                            <input type="text" name="short_description" id="short_description" class="form-control" placeholder="Enter a short description for the level" maxlength="255">
+                        </div>
+                        <div class="form-group">
                             <label for="description">Description (Optional)</label>
                             <textarea name="description" id="description" class="form-control" rows="3"></textarea>
                         </div>

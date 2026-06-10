@@ -66,6 +66,7 @@ class EarTrainingApiController extends Controller
             return [
                 'id' => $level->id,
                 'level' => $level->level,
+                'short_description' => $level->short_description,
                 'description' => $level->description,
                 'accuracy' => $accuracy,
                 'exercises_completed' => $exercisesCompleted,
