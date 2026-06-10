@@ -18,6 +18,7 @@ class EarTrainingApiController extends Controller
     public function levels()
     {
         $userId = Auth::id();
+        $user = Auth::user();
         $levels = EarTrainingLevel::where('status', 'published')->get();
         
         $totalQuestionsOverall = EarTrainingQuestion::whereHas('quiz.level', function($q) {
@@ -33,7 +34,7 @@ class EarTrainingApiController extends Controller
             $overallCompleted += count($attempt->answered_question_ids ?? []);
         }
 
-        $levelsData = $levels->map(function ($level) use ($userAttempts) {
+        $levelsData = $levels->map(function ($level) use ($userAttempts, $user) {
             $levelQuizzes = $level->quizzes()->where('status', 'published')->get();
             $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
             
@@ -63,11 +64,26 @@ class EarTrainingApiController extends Controller
                 $state = 'completed';
             }
             
+            // Premium / locked logic — matches Learning CMS pattern exactly
+            $isSubscribed = $user ? $user->hasActiveSubscription() : false;
+            $isPremium = (bool) $level->is_premium;
+            
+            $isLocked = false;
+            $lockReason = null;
+            
+            if ($isPremium && !$isSubscribed) {
+                $isLocked = true;
+                $lockReason = 'subscription_required';
+            }
+            
             return [
                 'id' => $level->id,
                 'level' => $level->level,
                 'short_description' => $level->short_description,
                 'description' => $level->description,
+                'is_premium' => $isPremium,
+                'is_locked' => $isLocked,
+                'lock_reason' => $lockReason,
                 'accuracy' => $accuracy,
                 'exercises_completed' => $exercisesCompleted,
                 'total_exercises' => $totalExercises,
@@ -158,8 +174,18 @@ class EarTrainingApiController extends Controller
 
         $state = 'locked';
         $score = 0;
-
-        $isLocked = $quiz->is_premium && !$user->is_subscribed;
+        
+        // Premium / locked logic — matches Learning CMS pattern exactly
+        $isSubscribed = $user ? $user->hasActiveSubscription() : false;
+        $isPremium = (bool) $quiz->is_premium;
+        
+        $isLocked = false;
+        $lockReason = null;
+        
+        if ($isPremium && !$isSubscribed) {
+            $isLocked = true;
+            $lockReason = 'subscription_required';
+        }
 
         if (!$isLocked) {
             if (!$attempt) {
@@ -178,7 +204,9 @@ class EarTrainingApiController extends Controller
             'title' => $quiz->title,
             'description' => $quiz->description,
             'order' => $quiz->order,
-            'is_premium' => $quiz->is_premium,
+            'is_premium' => $isPremium,
+            'is_locked' => $isLocked,
+            'lock_reason' => $lockReason,
             'total_questions' => $totalQuestions,
             'state' => $state,
             'score' => $score,

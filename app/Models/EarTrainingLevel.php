@@ -15,7 +15,12 @@ class EarTrainingLevel extends Model
         'level',
         'short_description',
         'description',
+        'is_premium',
         'status',
+    ];
+
+    protected $casts = [
+        'is_premium' => 'boolean',
     ];
 
     public function getActivitylogOptions(): LogOptions

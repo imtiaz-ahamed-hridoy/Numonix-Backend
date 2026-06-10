@@ -31,6 +31,7 @@
                                     <th>#</th>
                                     <th>Level</th>
                                     <th>Short Description</th>
+                                    <th>Premium</th>
                                     <th>Status</th>
                                     <th>Quizzes</th>
                                     <th>Actions</th>
@@ -42,6 +43,13 @@
                                         <td>{{ $index + 1 }}</td>
                                         <td>{{ ucfirst($level->level) }}</td>
                                         <td>{{ $level->short_description ? Str::limit($level->short_description, 40) : '—' }}</td>
+                                        <td>
+                                            @if($level->is_premium)
+                                                <span class="badge bg-danger"><i class="fa fa-lock"></i> Premium</span>
+                                            @else
+                                                <span class="badge bg-success"><i class="fa fa-unlock"></i> Free</span>
+                                            @endif
+                                        </td>
                                         <td>
                                             <span class="badge bg-{{ $level->status == 'published' ? 'success' : 'warning' }}">
                                                 {{ ucfirst($level->status) }}

@@ -25,10 +25,17 @@ class EarTrainingLevelController extends Controller
             'level' => 'required|in:beginner,intermediate,advance',
             'short_description' => 'nullable|string|max:255',
             'description' => 'nullable|string',
+            'is_premium' => 'nullable|boolean',
             'status' => 'required|in:draft,published',
         ]);
 
-        EarTrainingLevel::create($request->all());
+        EarTrainingLevel::create([
+            'level' => $request->level,
+            'short_description' => $request->short_description,
+            'description' => $request->description,
+            'is_premium' => $request->boolean('is_premium'),
+            'status' => $request->status,
+        ]);
 
         return redirect()->route('ear-training.levels.index')->with('t-success', 'Level created successfully.');
     }
@@ -45,11 +52,18 @@ class EarTrainingLevelController extends Controller
             'level' => 'required|in:beginner,intermediate,advance',
             'short_description' => 'nullable|string|max:255',
             'description' => 'nullable|string',
+            'is_premium' => 'nullable|boolean',
             'status' => 'required|in:draft,published',
         ]);
 
         $level = EarTrainingLevel::findOrFail($id);
-        $level->update($request->all());
+        $level->update([
+            'level' => $request->level,
+            'short_description' => $request->short_description,
+            'description' => $request->description,
+            'is_premium' => $request->boolean('is_premium'),
+            'status' => $request->status,
+        ]);
 
         return redirect()->route('ear-training.levels.index')->with('t-success', 'Level updated successfully.');
     }

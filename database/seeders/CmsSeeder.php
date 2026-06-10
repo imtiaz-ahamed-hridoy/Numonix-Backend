@@ -219,44 +219,36 @@ class CmsSeeder extends Seeder
             'settings' => [],
         ]);
 
-        // ── TAB DIVIDER: Tier 2 Builder ───────────────────────────────────
+        // ── TAB DIVIDER: Harmonic Builder ───────────────────────────────────
         $guide->sections()->create([
             'type'     => 'tab_group',
             'order'    => 5,
-            'content'  => ['tab_name' => 'Tier 2 Builder', 'heading' => 'Tier 2 Builder Guide'],
+            'content'  => ['tab_name' => 'Harmonic Builder', 'heading' => 'Composition Builder'],
             'settings' => [],
         ]);
 
+        // Intro text paragraph (matches UI image)
         $guide->sections()->create([
-            'type'  => 'card_list',
+            'type'  => 'text',
             'order' => 6,
             'content' => [
-                'items' => [
-                    ['title' => '1. Select a builder tool.', 'body' => 'Choose from our range of tier 2 functional builders to craft your next progression.'],
-                    ['title' => '2. Apply functional flows.', 'body' => 'Use the drag and drop interface to map out T, S, and D flows across your composition.'],
-                    ['title' => '3. Export or share.', 'body' => 'Once satisfied, export your progression as a chart or share it directly within the app.'],
-                ],
+                'text' => 'When you unlock the Composition Builder -- a
+visual tool for constructing harmonic progressions
+using FNH.',
             ],
-            'settings' => [],
-        ]);
-
-        // ── TAB DIVIDER: Tips & Tricks ────────────────────────────────────
-        $guide->sections()->create([
-            'type'     => 'tab_group',
-            'order'    => 7,
-            'content'  => ['tab_name' => 'Tips & Tricks', 'heading' => 'Pro Tips for Learning FNH'],
             'settings' => [],
         ]);
 
         $guide->sections()->create([
             'type'  => 'bullet_list',
-            'order' => 8,
+            'order' => 7,
             'content' => [
                 'items' => [
-                    'Use the progress check at the end of each lesson to self-assess before moving on.',
-                    'Return to the glossary whenever a new term is introduced.',
-                    'Practice identifying T, S, and D in songs you already know.',
-                    'Use the ear training section to sharpen your ability to hear functions.',
+                    'Tap beats on the sentence skeleton grid to place chords.',
+                    'Browse the chord library filtered by function, purity, and note count.',
+                    'Long-press any chord to view its full harmonic analysis.',
+                    'Hear your compositions played back in real time via the piano engine.',
+                    'Export your progressions as MIDI or sheet music.'
                 ],
             ],
             'settings' => [],

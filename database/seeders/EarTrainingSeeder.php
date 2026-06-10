@@ -86,6 +86,7 @@ class EarTrainingSeeder extends Seeder
             'level' => 'intermediate',
             'short_description' => 'Secondary dominants & borrowed chords',
             'description' => 'Add secondary dominants and borrowed chords. Focus on voice leading and extended progressions.',
+            'is_premium' => true,
             'status' => 'published',
         ]);
 
@@ -94,6 +95,7 @@ class EarTrainingSeeder extends Seeder
             'level' => 'advance',
             'short_description' => 'Modulations & jazz harmony',
             'description' => 'Complex modulations, tritone substitutions, and jazz harmony ear training.',
+            'is_premium' => true,
             'status' => 'published',
         ]);
     }

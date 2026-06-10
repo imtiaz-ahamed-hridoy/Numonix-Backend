@@ -38,6 +38,12 @@
                             <textarea name="description" id="description" class="form-control" rows="3"></textarea>
                         </div>
                         <div class="form-group">
+                            <label class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" name="is_premium" value="1">
+                                <span class="custom-control-label">Is Premium (Locked for non-subscribers)</span>
+                            </label>
+                        </div>
+                        <div class="form-group">
                             <label for="status">Status</label>
                             <select name="status" id="status" class="form-control">
                                 <option value="published">Published</option>

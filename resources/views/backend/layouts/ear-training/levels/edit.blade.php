@@ -42,6 +42,12 @@
                                 rows="3">{{ $level->description }}</textarea>
                         </div>
                         <div class="form-group">
+                            <label class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" name="is_premium" value="1" {{ $level->is_premium ? 'checked' : '' }}>
+                                <span class="custom-control-label">Is Premium (Locked for non-subscribers)</span>
+                            </label>
+                        </div>
+                        <div class="form-group">
                             <label for="status">Status</label>
                             <select name="status" id="status" class="form-control">
                                 <option value="published" {{ $level->status == 'published' ? 'selected' : '' }}>Published
