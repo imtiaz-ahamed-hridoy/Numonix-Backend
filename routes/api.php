@@ -100,6 +100,9 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
 
     // Learning related controller
     Route::get('/learnings', [LearningController::class, 'index']);
+    Route::get('/learnings/lessons', [LearningController::class, 'lessons']);
+    Route::get('/learnings/core-theory', [LearningController::class, 'coreTheory']);
+    Route::get('/learnings/advanced-insights', [LearningController::class, 'advancedInsights']);
     Route::get('/learnings/show/{id}', [LearningController::class, 'show']);
     Route::get('/learnings/summary/{id}', [LearningController::class, 'summary']);
 

@@ -36,11 +36,47 @@ class LearningController extends Controller
                 $query->where('category', $request->category);
             }
 
-            $learnings = $query->get()->map(fn (Learning $learning) => $this->learningListPayload($learning));
+            $learnings = $query->get()->map(fn(Learning $learning) => $this->learningListPayload($learning));
 
             return $this->success('Learnings fetched successfully.', [
                 'categories' => $this->categoryMeta(),
                 'learnings' => $learnings,
+            ]);
+        } catch (\Exception $e) {
+            return $this->error('Learnings not found.', 404);
+        }
+    }
+
+    public function lessons()
+    {
+        return $this->fetchByCategory('lesson');
+    }
+
+    public function coreTheory()
+    {
+        return $this->fetchByCategory('core_theory');
+    }
+
+    public function advancedInsights()
+    {
+        return $this->fetchByCategory('advanced_insight');
+    }
+
+    private function fetchByCategory($category)
+    {
+        try {
+            $learnings = Learning::query()
+                ->where('is_published', true)
+                ->where('category', $category)
+                ->whereIn('status', ['active', 'coming_soon'])
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'asc')
+                ->get()
+                ->map(fn (Learning $learning) => $this->learningListPayload($learning));
+
+            return $this->success('Learnings fetched successfully.', [
+                'category_info' => $this->categoryMeta()[$category] ?? null,
+                'learnings'     => $learnings,
             ]);
         } catch (\Exception $e) {
             return $this->error('Learnings not found.', 404);
@@ -248,10 +284,10 @@ class LearningController extends Controller
     {
         $isSubscribed = auth('sanctum')->check() ? auth('sanctum')->user()->hasActiveSubscription() : false;
         $isPremium = (bool) $learning->is_premium;
-        
+
         $isLocked = false;
         $lockReason = null;
-        
+
         if ($learning->status === 'coming_soon') {
             $isLocked = true;
             $lockReason = 'upcoming';
@@ -310,8 +346,8 @@ class LearningController extends Controller
                 $tabs = $this->buildTabsForCollection($elements, 'tabs', 'elements');
                 $hasTabs = !is_null($tabs);
 
-                $cleanElements = $hasTabs 
-                    ? collect($elements)->filter(fn($e) => $e['type'] !== 'tabs')->values()->all() 
+                $cleanElements = $hasTabs
+                    ? collect($elements)->filter(fn($e) => $e['type'] !== 'tabs')->values()->all()
                     : $elements;
 
                 return [
