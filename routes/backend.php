@@ -11,6 +11,13 @@ use App\Http\Controllers\Web\Backend\Notification\CustomNotificationController;
 use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
 use App\Http\Controllers\Web\Backend\EarTraining\{EarTrainingLevelController, EarTrainingQuizController, EarTrainingQuestionController};
 use App\Http\Controllers\Web\Backend\LearningController;
+use App\Http\Controllers\Web\Backend\Cms\UserGuideController;
+use App\Http\Controllers\Web\Backend\Cms\TermsConditionsController;
+use App\Http\Controllers\Web\Backend\Cms\PrivacyPolicyController;
+use App\Http\Controllers\Web\Backend\Cms\GlossaryController;
+use App\Http\Controllers\Web\Backend\Cms\CompleteGlossaryController;
+use App\Http\Controllers\Web\Backend\Cms\AboutNumoniXController;
+
 // Route for Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -116,6 +123,27 @@ Route::get('/ear-training/quizzes/{quizId}/questions/edit/{id}', [EarTrainingQue
 Route::post('/ear-training/quizzes/{quizId}/questions/update/{id}', [EarTrainingQuestionController::class, 'update'])->name('ear-training.questions.update');
 Route::delete('/ear-training/quizzes/{quizId}/questions/delete/{id}', [EarTrainingQuestionController::class, 'destroy'])->name('ear-training.questions.destroy');
 
+
+// CMS Pages
+Route::prefix('cms')->name('cms.')->group(function () {
+    Route::get('/user-guide', [UserGuideController::class, 'index'])->name('user-guide.index');
+    Route::post('/user-guide', [UserGuideController::class, 'update'])->name('user-guide.update');
+
+    Route::get('/terms-conditions', [TermsConditionsController::class, 'index'])->name('terms-conditions.index');
+    Route::post('/terms-conditions', [TermsConditionsController::class, 'update'])->name('terms-conditions.update');
+
+    Route::get('/privacy-policy', [PrivacyPolicyController::class, 'index'])->name('privacy-policy.index');
+    Route::post('/privacy-policy', [PrivacyPolicyController::class, 'update'])->name('privacy-policy.update');
+
+    Route::get('/glossary', [GlossaryController::class, 'index'])->name('glossary.index');
+    Route::post('/glossary', [GlossaryController::class, 'update'])->name('glossary.update');
+
+    Route::get('/complete-glossary', [CompleteGlossaryController::class, 'index'])->name('complete-glossary.index');
+    Route::post('/complete-glossary', [CompleteGlossaryController::class, 'update'])->name('complete-glossary.update');
+
+    Route::get('/about-numonix', [AboutNumoniXController::class, 'index'])->name('about-numonix.index');
+    Route::post('/about-numonix', [AboutNumoniXController::class, 'update'])->name('about-numonix.update');
+});
 
 // Activity Logs
 Route::get('/activity-logs', [\App\Http\Controllers\Web\Backend\ActivityLog\ActivityLogController::class, 'index'])->name('activity.index');

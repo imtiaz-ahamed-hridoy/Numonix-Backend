@@ -18,7 +18,7 @@ class DashboardController extends Controller
      */
     public function index(): View
     {
-        if (Auth::check() && (Auth::user()->role === 'Admin' || Auth::user()->role === 'Support')) {
+        if (Auth::check() && (Auth::user()->role === 'Admin')) {
             $admins = User::where('role', 'Admin')->count();
             $users = User::where('role', '!=', 'Admin')->count();
             $email = EmailLog::where('status', 'success')->count();

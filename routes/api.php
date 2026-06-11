@@ -16,6 +16,12 @@ use App\Http\Controllers\API\SocialLogin\SocialLoginController;
 use App\Http\Controllers\API\PushNotification\FirebaseTokenController;
 use App\Http\Controllers\API\UserProgress\UserProgressController;
 use App\Http\Controllers\API\EarTraining\EarTrainingApiController;
+use App\Http\Controllers\API\Cms\UserGuideApiController;
+use App\Http\Controllers\API\Cms\TermsConditionsApiController;
+use App\Http\Controllers\API\Cms\PrivacyPolicyApiController;
+use App\Http\Controllers\API\Cms\GlossaryApiController;
+use App\Http\Controllers\API\Cms\CompleteGlossaryApiController;
+use App\Http\Controllers\API\Cms\AboutNumoniXApiController;
 
 // Route for System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
@@ -37,6 +43,16 @@ Route::post('/social/apple/callback', [SocialLoginController::class, 'redirectCa
 Route::post('/support/contact', [SupportController::class, 'contact']);
 Route::post('/support/bug-report', [SupportController::class, 'reportBug']);
 Route::post('/support/feature-suggestion', [SupportController::class, 'suggestFeature']);
+
+// CMS Public API Routes
+Route::prefix('cms')->group(function () {
+    Route::get('/user-guide', [UserGuideApiController::class, 'index']);
+    Route::get('/terms-conditions', [TermsConditionsApiController::class, 'index']);
+    Route::get('/privacy-policy', [PrivacyPolicyApiController::class, 'index']);
+    Route::get('/glossary', [GlossaryApiController::class, 'index']);
+    Route::get('/complete-glossary', [CompleteGlossaryApiController::class, 'index']);
+    Route::get('/about-numonix', [AboutNumoniXApiController::class, 'index']);
+});
 
 // Guest Routes
 Route::group(['middleware' => 'guest:sanctum'], function () {

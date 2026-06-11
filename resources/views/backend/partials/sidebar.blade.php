@@ -86,14 +86,23 @@
                     </a>
                 </li>
 
-                <li class="slide">
-                    <a class="side-menu__item has-link" data-bs-toggle="slide" href="javascript:void(0)">
+                <li class="slide {{ request()->routeIs('cms.*') ? 'active is-expanded' : '' }}">
+                    <a class="side-menu__item {{ request()->routeIs('cms.*') ? 'active is-expanded' : '' }}" data-bs-toggle="slide" href="#">
                         <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3 4h18v14H3z" />
                             <path d="M3 8h18" />
                         </svg>
-                        <span class="side-menu__label"> CMS Pages </span>
+                        <span class="side-menu__label"> CMS Pages </span><i class="angle fa fa-angle-right"></i>
                     </a>
+
+                    <ul class="slide-menu">
+                        <li><a href="{{ route('cms.user-guide.index') }}" class="slide-item {{ request()->routeIs('cms.user-guide.*') ? 'active' : '' }}">User Guide</a></li>
+                        <li><a href="{{ route('cms.terms-conditions.index') }}" class="slide-item {{ request()->routeIs('cms.terms-conditions.*') ? 'active' : '' }}">Terms & Conditions</a></li>
+                        <li><a href="{{ route('cms.privacy-policy.index') }}" class="slide-item {{ request()->routeIs('cms.privacy-policy.*') ? 'active' : '' }}">Privacy Policy</a></li>
+                        <li><a href="{{ route('cms.glossary.index') }}" class="slide-item {{ request()->routeIs('cms.glossary.*') ? 'active' : '' }}">Glossary</a></li>
+                        <li><a href="{{ route('cms.complete-glossary.index') }}" class="slide-item {{ request()->routeIs('cms.complete-glossary.*') ? 'active' : '' }}">Complete Glossary</a></li>
+                        <li><a href="{{ route('cms.about-numonix.index') }}" class="slide-item {{ request()->routeIs('cms.about-numonix.*') ? 'active' : '' }}">About NumoniX</a></li>
+                    </ul>
                 </li>
 
                 <li class="slide">
