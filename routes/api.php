@@ -128,8 +128,10 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
     Route::post('/quiz/submit/{learning_id}', [QuizApiController::class, 'submit']);
     Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
+    Route::get('/quiz/review/{attempt_id}', [QuizApiController::class, 'review']);
+    Route::get('/quiz/review-by-learning/{learning_id}', [QuizApiController::class, 'reviewByLearning']);
+    Route::post('/quiz/retry/{learning_id}', [QuizApiController::class, 'retry']);
     Route::get('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
-    Route::post('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
 
     // User Progress
     Route::get('/user/progress', UserProgressController::class);

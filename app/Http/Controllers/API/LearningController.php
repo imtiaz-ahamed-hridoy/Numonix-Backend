@@ -369,8 +369,17 @@ class LearningController extends Controller
 
     private function learningDetailPayload(Learning $learning): array
     {
+        // Build page tabs for top-level navigation (page id + title)
+        $pageTabs = $learning->pages->values()->map(function ($page) {
+            return [
+                'id'    => $page->id,
+                'title' => $page->title,
+            ];
+        })->all();
+
         return array_merge($this->learningListPayload($learning), [
             'pages_count' => $learning->pages->count(),
+            'tabs'        => $pageTabs,
             'pages' => $learning->pages->values()->map(function ($page) {
                 $elements = $page->elements->values()->map(function ($element) {
                     $data = $element->data ?? new \stdClass();

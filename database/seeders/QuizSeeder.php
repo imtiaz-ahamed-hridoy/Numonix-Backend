@@ -19,30 +19,48 @@ class QuizSeeder extends Seeder
             'status' => 'published'
         ]);
 
-        // MCQ Question
+        // 1. MCQ Question
         QuizQuestion::create([
             'quiz_id' => $quiz->id,
             'type' => 'mcq',
-            'question_text' => 'What is the tonic function?',
-            'options' => [
-                'Creates musical tension',
-                'Resolves musical tension',
-                'Acts as the home base of a key',
-                'Leads to modulation',
-            ],
-            'correct_answer' => 2, // Index 2
+            'question_text' => 'How many distinct sounds are in the chromatic scale?',
+            'options' => ['7', '10', '12', '14'],
+            'correct_answer' => 2,
+            'explanation' => '7 notes make up the diatonic scale, not the chromatic. The chromatic contains all 12 pitches.',
             'sort_order' => 1,
         ]);
 
+        // 2. MCQ Question
+        QuizQuestion::create([
+            'quiz_id' => $quiz->id,
+            'type' => 'mcq',
+            'question_text' => 'What is the Tonic Core note in the pentatonic?',
+            'options' => ['1', '3', '5', '6'],
+            'correct_answer' => 1,
+            'explanation' => 'Note 1 is a tonic supporter (lowercase t), not the Core. It supports the tonic field but cannot define it alone.',
+            'sort_order' => 2,
+        ]);
 
-        // Tap Order Question
+        // 3. MCQ Question
+        QuizQuestion::create([
+            'quiz_id' => $quiz->id,
+            'type' => 'mcq',
+            'question_text' => 'What does note 4 represent in the pentatonic?',
+            'options' => ['Dominant anchor', 'Motion supporter (s/d)', 'Nothing special', 'Tonic core'],
+            'correct_answer' => 1,
+            'explanation' => 'Note 4 acts as a motion supporter between subdominant and dominant fields.',
+            'sort_order' => 3,
+        ]);
+
+        // 4. Tap Order Question
         QuizQuestion::create([
             'quiz_id' => $quiz->id,
             'type' => 'tap_order',
-            'question_text' => 'Tap the Notes in correct chromatic order.',
-            'options' => ['A', 'B', 'G', 'C', 'F'],
-            'correct_answer' => [0, 1, 2, 3, 4], // Simplified example order
-            'sort_order' => 3,
+            'question_text' => 'Place the primary cycle in the correct order:',
+            'options' => ['D', 'T (end)', 'S', 'T (start)'],
+            'correct_answer' => ['T (start)', 'S', 'D', 'T (end)'],
+            'explanation' => 'The primary cycle is T → S → D → T: home → away → tension → home. This is the foundational motion pattern in FNH.',
+            'sort_order' => 4,
         ]);
     }
 }
