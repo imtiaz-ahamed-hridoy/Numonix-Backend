@@ -43,6 +43,46 @@
                                 <span class="custom-control-label">Is Premium (Locked for non-subscribers)</span>
                             </label>
                         </div>
+
+                        {{-- ── Level Complete Screen Settings ──────────────────── --}}
+                        <hr class="my-4">
+                        <h5 class="fw-semibold mb-3">📱 Level Complete Screen <small class="text-muted fw-normal">(shown when user finishes all exercises in this level)</small></h5>
+
+                        <div class="form-group">
+                            <label for="completion_title">Completion Title</label>
+                            <input type="text" name="completion_title" id="completion_title" class="form-control"
+                                placeholder="e.g. Level complete" maxlength="255"
+                                value="{{ old('completion_title', 'Level complete') }}">
+                            <small class="text-muted">The heading shown on the completion screen (default: "Level complete")</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="completion_description_input">Completion Description Paragraphs</label>
+                            <input type="hidden" name="completion_description" id="completionDescHidden"
+                                value="{{ old('completion_description') }}">
+                            <div class="border p-3 bg-light" style="overflow:hidden;">
+                                <div id="completionDescList"></div>
+                                <div id="completionDescEmpty" class="text-center text-muted py-3 mb-2" style="display:none;">
+                                    <small>No paragraphs yet. Add your first one below.</small>
+                                </div>
+                                <div class="d-flex gap-2 mt-2">
+                                    <textarea class="form-control" id="completionDescInput" rows="2"
+                                        placeholder="Type a paragraph for the level complete screen and click Add" maxlength="1000"></textarea>
+                                    <button type="button" class="btn btn-primary flex-shrink-0 align-self-end" id="addCompletionDescBtn" style="white-space:nowrap;">+ Add</button>
+                                </div>
+                            </div>
+                            <small class="text-muted">Each paragraph appears as a separate text block on the Level Complete screen. Stored with | as separator.</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="motivational_quote">Motivational Quote</label>
+                            <input type="text" name="motivational_quote" id="motivational_quote" class="form-control"
+                                placeholder="e.g. Accuracy measures answers. Awareness measures growth." maxlength="500"
+                                value="{{ old('motivational_quote') }}">
+                            <small class="text-muted">Italic text shown at the bottom of the Level Complete screen</small>
+                        </div>
+                        <hr class="my-4">
+
                         <div class="form-group">
                             <label for="status">Status</label>
                             <select name="status" id="status" class="form-control">
@@ -60,3 +100,90 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+<script>
+$(function() {
+    // ─── Completion Description List Builder ────────────────────────────────
+    (function() {
+        const SEP     = '|';
+        const $list   = $('#completionDescList');
+        const $empty  = $('#completionDescEmpty');
+        const $input  = $('#completionDescInput');
+        const $hidden = $('#completionDescHidden');
+        const $addBtn = $('#addCompletionDescBtn');
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function refreshEmpty() {
+            const has = $list.children('.cd-item').length > 0;
+            $empty.toggle(!has);
+            $list.toggle(has);
+        }
+
+        function renumber() {
+            $list.find('.cd-num').each(function(i) {
+                $(this).text(i + 1);
+            });
+        }
+
+        function syncHidden() {
+            const items = [];
+            $list.find('.cd-text').each(function() {
+                items.push($(this).text().trim());
+            });
+            $hidden.val(items.join(SEP));
+            refreshEmpty();
+        }
+
+        function addItem(text) {
+            text = text.trim();
+            if (!text) return;
+            const num = $list.children('.cd-item').length + 1;
+            const html = `
+                <div class="cd-item bg-white border rounded p-2 mb-2" style="display:flex;align-items:flex-start;gap:8px;overflow:hidden;">
+                    <span class="cd-num flex-shrink-0 text-white bg-primary text-center rounded-circle"
+                          style="width:24px;height:24px;line-height:24px;font-size:11px;font-weight:600;margin-top:2px;">${num}</span>
+                    <span class="cd-text" style="flex:1;min-width:0;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;line-height:1.5;font-size:14px;">${escapeHtml(text)}</span>
+                    <button type="button" class="remove-cd flex-shrink-0" title="Remove"
+                            style="background:none;border:1px solid #dc3545;color:#dc3545;border-radius:4px;width:24px;height:24px;line-height:22px;font-size:12px;cursor:pointer;padding:0;margin-top:2px;text-align:center;">&times;</button>
+                </div>`;
+            $list.append(html);
+            syncHidden();
+        }
+
+        // Load existing
+        const existing = ($hidden.val() || '').trim();
+        if (existing) {
+            existing.split(SEP).forEach(function(item) {
+                if (item.trim()) addItem(item.trim());
+            });
+        }
+        refreshEmpty();
+
+        $addBtn.on('click', function() {
+            addItem($input.val());
+            $input.val('').focus();
+        });
+
+        $input.on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addItem($input.val());
+                $input.val('').focus();
+            }
+        });
+
+        $(document).on('click', '.remove-cd', function() {
+            $(this).closest('.cd-item').remove();
+            renumber();
+            syncHidden();
+        });
+    })();
+});
+</script>
+@endpush

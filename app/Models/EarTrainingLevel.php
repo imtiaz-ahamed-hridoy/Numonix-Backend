@@ -15,6 +15,9 @@ class EarTrainingLevel extends Model
         'level',
         'short_description',
         'description',
+        'completion_title',
+        'completion_description',
+        'motivational_quote',
         'is_premium',
         'status',
     ];

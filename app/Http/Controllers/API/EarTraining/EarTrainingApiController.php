@@ -393,4 +393,119 @@ class EarTrainingApiController extends Controller
             'tonic_root_hint' => $question->tonic_root_hint
         ]);
     }
+
+    /**
+     * GET /api/ear-training/level-complete/{levelId}
+     *
+     * Returns the "Level Complete" screen data matching the Flutter UI.
+     * Aggregates all quiz attempts for the level to calculate stats.
+     */
+    public function levelComplete($levelId)
+    {
+        $userId = Auth::id();
+        $level = EarTrainingLevel::findOrFail($levelId);
+
+        // Get all published quizzes for this level
+        $quizzes = $level->quizzes()->where('status', 'published')->get();
+        $quizIds = $quizzes->pluck('id')->toArray();
+
+        // Get user's attempts for all quizzes in this level
+        $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
+            ->whereIn('ear_training_quiz_id', $quizIds)
+            ->get();
+
+        // Aggregate stats across all quizzes in the level
+        $totalQuestions = 0;
+        $totalCorrect = 0;
+        $totalAnswered = 0;
+        $totalHints = 0;
+
+        foreach ($quizzes as $quiz) {
+            $totalQuestions += $quiz->questions()->count();
+        }
+
+        foreach ($attempts as $attempt) {
+            $totalCorrect += $attempt->correct_answers ?? 0;
+            $totalAnswered += count($attempt->answered_question_ids ?? []);
+            $totalHints += $attempt->total_hints_used ?? 0;
+        }
+
+        $accuracy = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
+
+        // Check if there is a next level
+        $nextLevel = EarTrainingLevel::where('status', 'published')
+            ->where('id', '>', $level->id)
+            ->orderBy('id', 'ASC')
+            ->first();
+
+        // Dynamic description — use admin-configured text, fallback to defaults
+        $levelLabel = ucfirst($level->level);
+
+        // Parse pipe-separated completion_description into array of paragraphs
+        $defaultDescription = [
+            "You have worked through every exercise at this stage. Your ear is building its vocabulary of functional motion -- T, S, and D are becoming sounds you recognise, not just labels you read.",
+            "This kind of hearing deepens with repetition. Come back and run these exercises again -- each pass strengthens the instinct.",
+        ];
+
+        $description = $defaultDescription;
+        if (!empty($level->completion_description)) {
+            $parsed = array_filter(array_map('trim', explode('|', $level->completion_description)));
+            if (!empty($parsed)) {
+                $description = array_values($parsed);
+            }
+        }
+
+        $title = $level->completion_title ?: 'Level complete';
+        $quote = $level->motivational_quote ?: 'Accuracy measures answers. Awareness measures growth. Both matter -- one you can track, the other you will feel.';
+
+        return $this->success('Level complete data fetched successfully.', [
+            'title'       => $title,
+            'level'       => [
+                'id'    => $level->id,
+                'name'  => $levelLabel,
+                'label' => $levelLabel . ' Level',
+            ],
+            'description' => $description,
+            'stats'       => [
+                [
+                    'key'   => 'accuracy',
+                    'value' => $accuracy . '%',
+                    'label' => 'ACCURACY',
+                ],
+                [
+                    'key'   => 'correct',
+                    'value' => $totalCorrect . '/' . $totalQuestions,
+                    'label' => 'CORRECT',
+                ],
+                [
+                    'key'   => 'hints',
+                    'value' => (string) $totalHints,
+                    'label' => 'HINTS',
+                ],
+            ],
+            'actions'     => [
+                [
+                    'key'          => 'repeat_level',
+                    'label'        => 'Repeat Level',
+                    'icon'         => 'refresh',
+                    'style'        => 'outline',
+                    'api_endpoint' => '/ear-training/levels/quizzes/' . $level->id,
+                    'method'       => 'GET',
+                ],
+                [
+                    'key'          => 'next_level',
+                    'label'        => 'Next Level →',
+                    'icon'         => 'arrow_forward',
+                    'style'        => 'primary',
+                    'api_endpoint' => $nextLevel ? '/ear-training/levels/quizzes/' . $nextLevel->id : null,
+                    'method'       => 'GET',
+                    'is_available' => $nextLevel !== null,
+                    'next_level_id' => $nextLevel?->id,
+                ],
+            ],
+            'motivational_quote' => [
+                'text' => $quote,
+            ],
+        ]);
+    }
 }

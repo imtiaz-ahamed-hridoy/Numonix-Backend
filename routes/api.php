@@ -91,6 +91,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
     Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
     Route::post('/ear-training/previous-question', [EarTrainingApiController::class, 'previousQuestion']);
+    Route::get('/ear-training/level-complete/{levelId}', [EarTrainingApiController::class, 'levelComplete']);
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index']);

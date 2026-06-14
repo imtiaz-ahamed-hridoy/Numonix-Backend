@@ -17,6 +17,9 @@ class EarTrainingSeeder extends Seeder
             'level' => 'beginner',
             'short_description' => 'Core chord movements for beginners',
             'description' => 'Recognise core movements. T-S-T, T-D-T, S-T-S. Short progressions. Limited chords. Great for starting out or refreshing basics.',
+            'completion_title' => 'Level complete',
+            'completion_description' => 'You have worked through every exercise at this stage. Your ear is building its vocabulary of functional motion -- T, S, and D are becoming sounds you recognise, not just labels you read.|This kind of hearing deepens with repetition. Come back and run these exercises again -- each pass strengthens the instinct.',
+            'motivational_quote' => 'Accuracy measures answers. Awareness measures growth. Both matter -- one you can track, the other you will feel.',
             'status' => 'published',
         ]);
 
@@ -86,6 +89,9 @@ class EarTrainingSeeder extends Seeder
             'level' => 'intermediate',
             'short_description' => 'Secondary dominants & borrowed chords',
             'description' => 'Add secondary dominants and borrowed chords. Focus on voice leading and extended progressions.',
+            'completion_title' => 'Level complete',
+            'completion_description' => 'You have navigated through secondary dominants and borrowed chords -- the harmonic landscape is expanding.|Your ears are beginning to recognise colour changes within familiar progressions. Each review sharpens that instinct further.',
+            'motivational_quote' => 'The ear that hears colour hears deeper than the ear that hears only notes.',
             'is_premium' => true,
             'status' => 'published',
         ]);
@@ -95,6 +101,9 @@ class EarTrainingSeeder extends Seeder
             'level' => 'advance',
             'short_description' => 'Modulations & jazz harmony',
             'description' => 'Complex modulations, tritone substitutions, and jazz harmony ear training.',
+            'completion_title' => 'Level complete',
+            'completion_description' => 'You have reached the highest level of functional ear training. Modulations, tritone substitutions, and jazz harmony are now part of your vocabulary.|Continue practising to maintain and deepen your mastery. The best ears never stop listening.',
+            'motivational_quote' => 'Mastery is not a destination. It is a daily practice of listening deeper than yesterday.',
             'is_premium' => true,
             'status' => 'published',
         ]);

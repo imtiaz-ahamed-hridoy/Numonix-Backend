@@ -25,6 +25,9 @@ class EarTrainingLevelController extends Controller
             'level' => 'required|in:beginner,intermediate,advance',
             'short_description' => 'nullable|string|max:255',
             'description' => 'nullable|string',
+            'completion_title' => 'nullable|string|max:255',
+            'completion_description' => 'nullable|string',
+            'motivational_quote' => 'nullable|string|max:500',
             'is_premium' => 'nullable|boolean',
             'status' => 'required|in:draft,published',
         ]);
@@ -33,6 +36,9 @@ class EarTrainingLevelController extends Controller
             'level' => $request->level,
             'short_description' => $request->short_description,
             'description' => $request->description,
+            'completion_title' => $request->completion_title ?: 'Level complete',
+            'completion_description' => $request->completion_description,
+            'motivational_quote' => $request->motivational_quote,
             'is_premium' => $request->boolean('is_premium'),
             'status' => $request->status,
         ]);
@@ -52,6 +58,9 @@ class EarTrainingLevelController extends Controller
             'level' => 'required|in:beginner,intermediate,advance',
             'short_description' => 'nullable|string|max:255',
             'description' => 'nullable|string',
+            'completion_title' => 'nullable|string|max:255',
+            'completion_description' => 'nullable|string',
+            'motivational_quote' => 'nullable|string|max:500',
             'is_premium' => 'nullable|boolean',
             'status' => 'required|in:draft,published',
         ]);
@@ -61,6 +70,9 @@ class EarTrainingLevelController extends Controller
             'level' => $request->level,
             'short_description' => $request->short_description,
             'description' => $request->description,
+            'completion_title' => $request->completion_title ?: 'Level complete',
+            'completion_description' => $request->completion_description,
+            'motivational_quote' => $request->motivational_quote,
             'is_premium' => $request->boolean('is_premium'),
             'status' => $request->status,
         ]);
