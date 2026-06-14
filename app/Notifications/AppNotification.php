@@ -32,7 +32,7 @@ class AppNotification extends Notification
         $channels = ['database'];
 
         // Add firebase channel if the user has push notifications enabled in settings
-        if ($notifiable->notificationSetting && $notifiable->notificationSetting->push_notifications) {
+        if ($notifiable->notificationSettings && $notifiable->notificationSettings->push_notifications) {
             $channels[] = FirebaseChannel::class;
         }
 

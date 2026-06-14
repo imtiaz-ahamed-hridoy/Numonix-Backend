@@ -21,6 +21,8 @@ class UserSeeder extends Seeder
                 'email_verified_at' => now(),
                 'password' => '12345678',
                 'is_age_verified' => true,
+                'is_subscribed' => true,
+                'plan_name' => 'Tier 2',
                 'role' => 'Admin',
             ],
             [
@@ -29,6 +31,8 @@ class UserSeeder extends Seeder
                 'email_verified_at' => now(),
                 'password' => '12345678',
                 'is_age_verified' => true,
+                'is_subscribed' => false,
+                'plan_name' => 'Tier 1',
                 'role' => 'User',
             ],
         ];
@@ -39,6 +43,9 @@ class UserSeeder extends Seeder
                 'email' => $user['email'],
                 'email_verified_at' => $user['email_verified_at'],
                 'password' => Hash::make($user['password']),
+                'is_age_verified' => $user['is_age_verified'],
+                'is_subscribed' => $user['is_subscribed'],
+                'plan_name' => $user['plan_name'],
                 'role' => $user['role'],
             ]);
         }

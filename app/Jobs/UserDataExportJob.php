@@ -31,7 +31,7 @@ class UserDataExportJob implements ShouldQueue
                 'phone' => $user->phone,
                 'dob'   => optional($user->dob)->format('Y-m-d'),
             ],
-            'notification_settings' => $user->notificationSetting?->only([
+            'notification_settings' => $user->notificationSettings?->only([
                 'email_notifications', 'push_notifications',
                 'lesson_updates', 'practice_reminders',
             ]),

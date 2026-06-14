@@ -43,7 +43,7 @@ class LearningSeeder extends Seeder
             'is_published' => true,
             'sort_order'   => 1,
             'read_time'    => '5 min read',
-            'summary'      => 'Learn the basics of functional numeric harmony — what each sound does and why it matters.',
+            'summary'      => 'Every sound in harmony has a specific function: Tonic (T), Subdominant (S), or Dominant (D)|The core note of T is always 3, S is always 6, and D is always 5|Functions describe the role of a sound — not its absolute pitch|Movement follows the pattern T → S → D → T',
         ]);
 
         // Page 1 – Title, Text, Table, Info Box, Key Insight
@@ -87,7 +87,7 @@ class LearningSeeder extends Seeder
             'is_published' => true,
             'sort_order'   => 2,
             'read_time'    => '8 min read',
-            'summary'      => 'Understand the 12-note numeric row that powers FNH.',
+            'summary'      => 'FNH uses a fixed 12-note numeric row from 1 to 7#|Every pitch has exactly one name — no enharmonic equivalents|The row works the same in every key|Core notes (3, 5, 6) anchor the three function families',
         ]);
 
         $p1 = LearningPage::create([
@@ -120,7 +120,7 @@ class LearningSeeder extends Seeder
             'is_published' => true,
             'sort_order'   => 1,
             'read_time'    => '10 min read',
-            'summary'      => 'Deep dive into the three functional families and their foundational chords.',
+            'summary'      => 'Tonic (T) represents stability and rest — its core note is 3|Subdominant (S) bridges T and D — its core note is 6|Dominant (D) creates tension needing resolution — its core note is 5|Each function has two foundation chords built from its family notes',
         ]);
 
         $p1 = LearningPage::create([
@@ -161,7 +161,7 @@ class LearningSeeder extends Seeder
             'is_published' => true,
             'sort_order'   => 2,
             'read_time'    => '12 min read',
-            'summary'      => 'Explore the common movement patterns of T, S, and D in real music.',
+            'summary'      => 'Most music follows predictable functional patterns: T → S → D → T|Sentence visuals map functions across beats for easy analysis|Understanding flow patterns enables confident analysis and composition|Harmony is about how notes move, not just what notes are played',
         ]);
 
         $p1 = LearningPage::create([
@@ -194,7 +194,7 @@ class LearningSeeder extends Seeder
             'is_published' => true,
             'sort_order'   => 1,
             'read_time'    => '15 min read',
-            'summary'      => 'Visualize the flow of T, S, and D across beats using sentence skeleton diagrams.',
+            'summary'      => 'A sentence skeleton maps functions across beats in a grid format|Each column is a beat, each row is a layer of information|Two-cycle views reveal how patterns lock into loops|Resolution points become visible through the skeleton structure',
         ]);
 
         $p1 = LearningPage::create([
@@ -222,7 +222,7 @@ class LearningSeeder extends Seeder
             'is_published' => true,
             'sort_order'   => 2,
             'read_time'    => '18 min read',
-            'summary'      => 'Explore how functional chords extend beyond the basic triad using the numeric framework.',
+            'summary'      => 'Foundation chords are triads — extensions add notes from the same family|T extends from 1-3-5 to 1-3-5-7 to 1-3-5-7-2|Extensions enrich chord color without changing the fundamental function|Avoid notes from other function families to prevent unwanted tension',
         ]);
 
         $p1 = LearningPage::create([

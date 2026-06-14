@@ -19,8 +19,9 @@ class DatabaseSeeder extends Seeder
         DB::table('users')->truncate();
         DB::table('system_settings')->truncate();
         DB::table('mail_settings')->truncate();
-
-
+        DB::table('user_notification_settings')->truncate();
+        DB::table('user_cookie_settings')->truncate();
+        DB::table('learning_user_progress')->truncate();
 
         // Re-enable foreign key checks
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');

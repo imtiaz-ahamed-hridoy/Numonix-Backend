@@ -17,7 +17,7 @@ class FirebaseChannel
     public function send($notifiable, Notification $notification)
     {
         // 1. Check Global Push Setting
-        $settings = $notifiable->notificationSetting;
+        $settings = $notifiable->notificationSettings;
 
         if (!$settings || !$settings->push_notifications) {
             return;

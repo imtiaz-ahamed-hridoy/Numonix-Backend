@@ -36,6 +36,8 @@ class User extends Authenticatable
         'role',
         'status',
         'is_subscribed',
+        'plan_name',
+        'next_billing_date',
         'is_online',
         'is_agree',
         'reset_code',
@@ -52,12 +54,14 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-        'is_online' => 'boolean',
-        'is_agree'  => 'boolean',
-        'dob'       => 'date',
-        'email_verified_at' => 'datetime',
+        'is_online'             => 'boolean',
+        'is_agree'              => 'boolean',
+        'is_subscribed'         => 'boolean',
+        'dob'                   => 'date',
+        'next_billing_date'     => 'date',
+        'email_verified_at'     => 'datetime',
         'reset_code_expires_at' => 'datetime',
-        'password'  => 'hashed',
+        'password'              => 'hashed',
     ];
 
     // If you want a computed avatar URL, keep this:
@@ -77,11 +81,6 @@ class User extends Authenticatable
     public function hasActiveSubscription(): bool
     {
         return (bool) $this->is_subscribed;
-    }
-
-    public function notificationSetting()
-    {
-        return $this->hasOne(UserNotificationSetting::class);
     }
 
     public function notificationSettings()
