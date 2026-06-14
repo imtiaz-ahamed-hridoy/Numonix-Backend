@@ -6,6 +6,7 @@ use App\Http\Controllers\API\DynamicPage\DynamicPageController;
 use App\Http\Controllers\API\Cookie\CookieSettingsController;
 use App\Http\Controllers\API\Faq\FaqController;
 use App\Http\Controllers\API\Notification\NotificationSettingsController;
+use App\Http\Controllers\API\Notification\NotificationController;
 use App\Http\Controllers\API\Quiz\QuizApiController;
 use App\Http\Controllers\API\Review\ReviewController;
 use App\Http\Controllers\API\Support\SupportController;
@@ -66,6 +67,10 @@ Route::group(['middleware' => 'guest:sanctum'], function () {
 });
 
 Route::group(['middleware' => 'auth:sanctum'], function () {
+    // New main profile endpoint
+    Route::get('/profile', [ProfileUpdateController::class, 'profile']);
+    // New data download request endpoint
+    Route::post('/profile/download-my-data', [ProfileUpdateController::class, 'downloadMyData']);
     Route::post('/logout', [LoginController::class, 'logout']);
     Route::post('/logout/all', [LoginController::class, 'logoutAll']);
 
@@ -87,9 +92,10 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
     Route::post('/ear-training/previous-question', [EarTrainingApiController::class, 'previousQuestion']);
 
-    Route::get('/notifications', [\App\Http\Controllers\API\Notification\NotificationController::class, 'index']);
-    Route::post('/notifications/read/{id}', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAsRead']);
-    Route::post('/notifications/read-all', [\App\Http\Controllers\API\Notification\NotificationController::class, 'markAllAsRead']);
+    // Notifications
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read/{id}', [NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
 
     // profile update routes
     Route::get('/profile/manage-account', [ProfileUpdateController::class, 'manageAccount']);
@@ -134,5 +140,5 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     });
 
     // Send custom notification
-    Route::post('/notifications/send', [\App\Http\Controllers\API\Notification\NotificationController::class, 'sendCustom']);
+    Route::post('/notifications/send', [NotificationController::class, 'sendCustom']);
 });

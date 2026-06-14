@@ -139,8 +139,19 @@
               @endif
             </div>
             <div class="col-12 mb-3">
-              <label class="form-label fw-semibold">List Summary <small class="text-muted fw-normal">(shown on listing cards)</small></label>
-              <textarea name="summary" class="form-control" rows="3">{{ old('summary', $learning?->summary) }}</textarea>
+              <label class="form-label fw-semibold">Key Takeaways / Summary <small class="text-muted fw-normal">(shown as numbered list on the app's Lesson Summary screen)</small></label>
+              <input type="hidden" name="summary" id="summaryHidden" value="{{ old('summary', $learning?->summary) }}">
+              <div class="border p-3 bg-light" style="overflow:hidden;">
+                <div id="takeawaysList"></div>
+                <div id="takeawaysEmpty" class="text-center text-muted py-3 mb-3" style="display:none;">
+                  <small>No key takeaways yet. Add your first one below.</small>
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                  <input type="text" class="form-control" id="takeawayInput" placeholder="Type a key takeaway and press Enter or click Add" maxlength="500">
+                  <button type="button" class="btn btn-primary flex-shrink-0" id="addTakeawayBtn" style="white-space:nowrap;">+ Add</button>
+                </div>
+              </div>
+              <small class="text-muted mt-1 d-block">Each item becomes a numbered Key Takeaway on the Lesson Summary screen. Click ✕ to remove.</small>
             </div>
           </div>
         </div>
@@ -523,5 +534,84 @@
         addPage(); // start with one empty page
     }
     refreshEmptyState();
+
+    // ─── Key Takeaways List Builder ──────────────────────────────────────────
+    (function() {
+        const SEPARATOR = '|';
+        const $list    = $('#takeawaysList');
+        const $empty   = $('#takeawaysEmpty');
+        const $input   = $('#takeawayInput');
+        const $hidden  = $('#summaryHidden');
+        const $addBtn  = $('#addTakeawayBtn');
+
+        function refreshEmpty() {
+            const hasItems = $list.children('.takeaway-item').length > 0;
+            $empty.toggle(!hasItems);
+            $list.toggle(hasItems);
+        }
+
+        function renumber() {
+            $list.find('.takeaway-num').each(function(i) {
+                $(this).text(i + 1);
+            });
+        }
+
+        function syncHidden() {
+            const items = [];
+            $list.find('.takeaway-text').each(function() {
+                items.push($(this).text().trim());
+            });
+            $hidden.val(items.join(SEPARATOR));
+            refreshEmpty();
+        }
+
+        function addItem(text) {
+            text = text.trim();
+            if (!text) return;
+            const num = $list.children('.takeaway-item').length + 1;
+            const html = `
+                <div class="takeaway-item bg-white border p-2 mb-2" style="display:flex;align-items:flex-start;gap:8px;overflow:hidden;">
+                    <span class="takeaway-num flex-shrink-0 text-white bg-primary text-center" style="width:24px;height:24px;line-height:24px;font-size:11px;font-weight:600;margin-top:2px;">${num}</span>
+                    <span class="takeaway-text" style="flex:1;min-width:0;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;line-height:1.5;font-size:14px;">${escapeHtml(text)}</span>
+                    <button type="button" class="remove-takeaway flex-shrink-0" title="Remove" style="background:none;border:1px solid #dc3545;color:#dc3545;border-radius:4px;width:24px;height:24px;line-height:22px;font-size:12px;cursor:pointer;padding:0;margin-top:2px;text-align:center;">&times;</button>
+                </div>`;
+            $list.append(html);
+            syncHidden();
+        }
+
+        // Load existing items (pipe-separated OR newline-separated for backward compat)
+        const existing = ($hidden.val() || '').trim();
+        if (existing) {
+            const items = existing.includes(SEPARATOR)
+                ? existing.split(SEPARATOR)
+                : existing.split(/\r?\n/);
+            items.forEach(item => {
+                if (item.trim()) addItem(item.trim());
+            });
+        }
+        refreshEmpty();
+
+        // Add button
+        $addBtn.on('click', function() {
+            addItem($input.val());
+            $input.val('').focus();
+        });
+
+        // Enter key
+        $input.on('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addItem($input.val());
+                $input.val('').focus();
+            }
+        });
+
+        // Remove item
+        $(document).on('click', '.remove-takeaway', function() {
+            $(this).closest('.takeaway-item').remove();
+            renumber();
+            syncHidden();
+        });
+    })();
 </script>
 @endpush

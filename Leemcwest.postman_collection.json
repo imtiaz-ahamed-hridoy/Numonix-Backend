@@ -145,7 +145,7 @@
       "name": "Pages",
       "item": [
         {
-          "name": "pages",
+          "name": "user-guide",
           "request": {
             "method": "GET",
             "header": [
@@ -155,19 +155,20 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/pages",
+              "raw": "{{base_url}}/cms/user-guide",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "pages"
+                "cms",
+                "user-guide"
               ]
             }
           },
           "response": []
         },
         {
-          "name": "pages/{slug}",
+          "name": "terms-conditions",
           "request": {
             "method": "GET",
             "header": [
@@ -177,13 +178,105 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/pages/{slug}",
+              "raw": "{{base_url}}/cms/terms-conditions",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "pages",
-                "{slug}"
+                "cms",
+                "terms-conditions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "privacy-policy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cms/privacy-policy",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cms",
+                "privacy-policy"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "glossary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cms/glossary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cms",
+                "glossary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Complete-glossary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cms/complete-glossary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cms",
+                "complete-glossary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "about-numonix",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/cms/about-numonix",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "cms",
+                "about-numonix"
               ]
             }
           },
@@ -1217,14 +1310,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/ear-training/tonic-root-hint/{questionId}",
+              "raw": "{{base_url}}/ear-training/tonic-root-hint/1",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "ear-training",
                 "tonic-root-hint",
-                "{questionId}"
+                "1"
               ]
             }
           },
@@ -1497,7 +1590,7 @@
       "name": "Learnings",
       "item": [
         {
-          "name": "learnings",
+          "name": "learnings lesson",
           "request": {
             "auth": {
               "type": "bearer",
@@ -1517,12 +1610,79 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/learnings",
+              "raw": "{{base_url}}/learnings/lessons",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
-                "learnings"
+                "learnings",
+                "lessons"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "learnings core-theory",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/learnings/core-theory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "learnings",
+                "core-theory"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "learnings advanced-insights",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/learnings/advanced-insights",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "learnings",
+                "advanced-insights"
               ]
             }
           },

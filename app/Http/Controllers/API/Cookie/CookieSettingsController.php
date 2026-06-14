@@ -5,39 +5,100 @@ namespace App\Http\Controllers\API\Cookie;
 use App\Http\Controllers\Controller;
 use App\Models\UserCookieSetting;
 use App\Traits\ApiResponse;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\{JsonResponse, Request};
 
 class CookieSettingsController extends Controller
 {
     use ApiResponse;
 
+    /**
+     * Cookie setting definitions matching Flutter UI (390w light-5.png).
+     */
+    private const SETTING_DEFINITIONS = [
+        [
+            'key'          => 'essential_cookies',
+            'label'        => 'Essential Cookies',
+            'description'  => 'Required for the app to function. Cannot be disabled.',
+            'is_required'  => true,
+            'is_toggleable' => false,
+        ],
+        [
+            'key'          => 'analytics_cookies',
+            'label'        => 'Analytics Cookies',
+            'description'  => 'Help us understand how you use the app so we can improve it.',
+            'is_required'  => false,
+            'is_toggleable' => true,
+        ],
+    ];
+
+    /**
+     * Quick-select presets shown as buttons in the Flutter UI.
+     */
+    private const AVAILABLE_PRESETS = [
+        ['key' => 'essential_only', 'label' => 'Essential Only', 'api_endpoint' => '/cookie-settings-update', 'method' => 'POST'],
+        ['key' => 'accept_all',     'label' => 'Accept All',    'api_endpoint' => '/cookie-settings-update', 'method' => 'POST'],
+    ];
+
+    /**
+     * GET /api/cookie-settings-show
+     */
     public function show(Request $request): JsonResponse
     {
-        $settings = $this->settings($request);
+        $settings = $this->getOrCreateSettings($request);
 
         return $this->success('Cookie settings retrieved successfully.', [
-            'essential_cookies' => true,
-            'analytics_cookies' => (bool) $settings->analytics_cookies,
+            'description'       => 'NumoniX uses cookies and similar technologies to operate the app, understand usage, and personalise your experience.',
+            'update_endpoint'   => '/cookie-settings-update',
+            'update_method'     => 'POST',
+            'settings'          => $this->formatSettings($settings),
+            'available_presets' => self::AVAILABLE_PRESETS,
+            'save_button'       => ['label' => 'Save My Preferences', 'api_endpoint' => '/cookie-settings-update', 'method' => 'POST'],
+            'footer_note'       => 'You can update your preferences at any time. See our Privacy Policy for more information.',
         ]);
     }
 
+    /**
+     * POST /api/cookie-settings-update
+     *
+     * Accepts either individual toggles OR a preset shortcut:
+     *   { "analytics_cookies": true }
+     *   { "preset": "essential_only" }
+     *   { "preset": "accept_all" }
+     */
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'analytics_cookies' => ['sometimes', 'boolean'],
+            'preset'            => ['sometimes', 'string', 'in:essential_only,accept_all'],
         ]);
 
-        $settings = $this->settings($request);
-        $settings->update($validated + ['essential_cookies' => true]);
+        $settings = $this->getOrCreateSettings($request);
+
+        // Handle preset shortcuts from the UI buttons
+        if (!empty($validated['preset'])) {
+            $analyticsValue = $validated['preset'] === 'accept_all';
+            $settings->update([
+                'essential_cookies'  => true,
+                'analytics_cookies'  => $analyticsValue,
+            ]);
+        } else {
+            $settings->update(
+                collect($validated)->except('preset')->toArray() + ['essential_cookies' => true]
+            );
+        }
+
+        $settings->refresh();
 
         return $this->success('Cookie settings updated successfully.', [
-            'essential_cookies' => true,
-            'analytics_cookies' => (bool) $settings->analytics_cookies,
+            'settings'          => $this->formatSettings($settings),
+            'available_presets' => self::AVAILABLE_PRESETS,
         ]);
     }
 
-    private function settings(Request $request): UserCookieSetting
+    /**
+     * Get or create the cookie settings row for the authenticated user.
+     */
+    private function getOrCreateSettings(Request $request): UserCookieSetting
     {
         return UserCookieSetting::firstOrCreate(
             ['user_id' => $request->user()->id],
@@ -46,5 +107,25 @@ class CookieSettingsController extends Controller
                 'analytics_cookies' => true,
             ]
         );
+    }
+
+    /**
+     * Map the DB record onto the structured array the Flutter UI expects.
+     */
+    private function formatSettings(UserCookieSetting $settings): array
+    {
+        return collect(self::SETTING_DEFINITIONS)->map(function ($def) use ($settings) {
+            return [
+                'key'           => $def['key'],
+                'label'         => $def['label'],
+                'description'   => $def['description'],
+                'value'         => (bool) $settings->{$def['key']},
+                'is_required'   => $def['is_required'],
+                'is_toggleable' => $def['is_toggleable'],
+                'api_endpoint'  => $def['is_toggleable'] ? '/cookie-settings-update' : null,
+                'method'        => $def['is_toggleable'] ? 'POST' : null,
+                'param_key'     => $def['key'],
+            ];
+        })->values()->toArray();
     }
 }

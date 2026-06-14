@@ -115,6 +115,9 @@ class LearningController extends Controller
 
     /**
      * GET /api/v1/learnings/summary/{id}
+     *
+     * Returns structured key takeaways matching the Flutter "Lesson Summary" screen.
+     * Admin enters one takeaway per line in the summary textarea.
      */
     public function summary($id)
     {
@@ -125,9 +128,41 @@ class LearningController extends Controller
                 return $this->error('Learning not available.', 404);
             }
 
+            // Parse pipe-separated text into numbered key takeaways
+            // Supports both | (new format) and newlines (legacy) for backward compatibility
+            $keyTakeaways = [];
+            if ($learning->summary) {
+                $raw = $learning->summary;
+                $lines = str_contains($raw, '|')
+                    ? explode('|', $raw)
+                    : preg_split('/\r\n|\r|\n/', $raw);
+
+                $lines = array_filter(array_map('trim', $lines), fn ($line) => $line !== '');
+
+                $number = 1;
+                foreach ($lines as $line) {
+                    $keyTakeaways[] = [
+                        'number' => $number,
+                        'text'   => $line,
+                    ];
+                    $number++;
+                }
+            }
+
+            // Determine title based on category
+            $categoryTitles = [
+                'lesson'           => 'Lesson Summary',
+                'core_theory'      => 'Core Theory Summary',
+                'advanced_insight' => 'Advanced Insight Summary',
+            ];
+
             return $this->success('Learning summary fetched successfully.', [
-                'learning_id' => $learning->id,
-                'summary' => $learning->summary,
+                'learning_id'    => $learning->id,
+                'title'          => $categoryTitles[$learning->category] ?? 'Summary',
+                'learning_title' => $learning->title,
+                'section_label'  => 'KEY TAKEAWAYS',
+                'key_takeaways'  => $keyTakeaways,
+                'summary'        => $learning->summary, // raw text for backward compatibility
             ]);
         } catch (\Exception $e) {
             return $this->error('Learning not found.', 404);
@@ -296,6 +331,21 @@ class LearningController extends Controller
             $lockReason = 'subscription_required';
         }
 
+        // Check completion status for the authenticated user
+        $isCompleted = false;
+        $completedAt = null;
+
+        if (auth('sanctum')->check()) {
+            $progress = LearningUserProgress::where('user_id', auth('sanctum')->id())
+                ->where('learning_id', $learning->id)
+                ->first();
+
+            if ($progress && $progress->is_completed) {
+                $isCompleted = true;
+                $completedAt = $progress->updated_at?->toIso8601String();
+            }
+        }
+
         return [
             'id' => $learning->id,
             'category' => $learning->category,
@@ -310,6 +360,8 @@ class LearningController extends Controller
             'is_premium' => $isPremium,
             'is_locked' => $isLocked,
             'lock_reason' => $lockReason,
+            'is_completed' => $isCompleted,
+            'completed_at' => $completedAt,
             'sort_order' => $learning->sort_order,
             'accent_color' => $this->categoryMeta()[$learning->category]['accent_color'] ?? '#0B4F86',
         ];

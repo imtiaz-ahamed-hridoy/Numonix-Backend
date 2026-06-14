@@ -48,8 +48,12 @@ class NotificationController extends Controller
             ];
         })->values();
 
+        // Count unread for the notification bell badge in the Flutter UI
+        $unreadCount = $notifications->whereNull('read_at')->count();
+
         return $this->success('Notifications fetched successfully.', [
-            'recent' => $grouped,
+            'unread_count' => $unreadCount,
+            'recent'       => $grouped,
         ]);
     }
 
