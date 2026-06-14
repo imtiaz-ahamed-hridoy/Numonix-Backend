@@ -150,12 +150,10 @@ $(function() {
             if (!text) return;
             const num = $list.children('.cd-item').length + 1;
             const html = `
-                <div class="cd-item bg-white border rounded p-2 mb-2" style="display:flex;align-items:flex-start;gap:8px;overflow:hidden;">
-                    <span class="cd-num flex-shrink-0 text-white bg-primary text-center rounded-circle"
-                          style="width:24px;height:24px;line-height:24px;font-size:11px;font-weight:600;margin-top:2px;">${num}</span>
+                <div class="cd-item bg-white border p-2 mb-2" style="display:flex;align-items:flex-start;gap:8px;overflow:hidden;">
+                    <span class="cd-num flex-shrink-0 text-white bg-primary text-center" style="width:24px;height:24px;line-height:24px;font-size:11px;font-weight:600;margin-top:2px;">${num}</span>
                     <span class="cd-text" style="flex:1;min-width:0;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;line-height:1.5;font-size:14px;">${escapeHtml(text)}</span>
-                    <button type="button" class="remove-cd flex-shrink-0" title="Remove"
-                            style="background:none;border:1px solid #dc3545;color:#dc3545;border-radius:4px;width:24px;height:24px;line-height:22px;font-size:12px;cursor:pointer;padding:0;margin-top:2px;text-align:center;">&times;</button>
+                    <button type="button" class="remove-cd flex-shrink-0" title="Remove" style="background:none;border:1px solid #dc3545;color:#dc3545;border-radius:4px;width:24px;height:24px;line-height:22px;font-size:12px;cursor:pointer;padding:0;margin-top:2px;text-align:center;">&times;</button>
                 </div>`;
             $list.append(html);
             syncHidden();
