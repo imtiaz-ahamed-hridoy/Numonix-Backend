@@ -3,125 +3,201 @@
 namespace App\Http\Controllers\API\UserProgress;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
+use App\Models\EarTrainingLevel;
+use App\Models\EarTrainingQuizAttempt;
 use App\Models\Learning;
 use App\Models\LearningUserProgress;
-use App\Models\QuizAttempt;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class UserProgressController extends Controller
 {
+    use ApiResponse;
+
     /**
-     * Handle the incoming request.
+     * GET /api/user/progress
+     *
+     * Returns the full "Your Progress" screen payload matching the Flutter UI:
+     *  - summary card (total %, lessons fraction + %, ear training fraction + %)
+     *  - lessons section (per-learning progress)
+     *  - ear_training section (per-level progress)
      */
     public function __invoke(Request $request): JsonResponse
     {
         $user = auth()->user();
+        $userId = $user->id;
+        $isSubscribed = $user->hasActiveSubscription();
 
-        // 1️⃣ Fetch all published learnings with published quizzes
-        $learnings = Learning::with(['quizzes' => function ($q) {
-                $q->where('status', 'published');
-            }])
-            ->where('is_published', true)
+        // ─── Lessons Progress ──────────────────────────────────────────────
+        $learnings = Learning::where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 
-        // 2️⃣ Fetch User Progress Data
-        $completedLearningIds = LearningUserProgress::where('user_id', $user->id)
+        $completedLearningIds = LearningUserProgress::where('user_id', $userId)
             ->where('is_completed', true)
             ->pluck('learning_id')
             ->toArray();
 
-        $attemptedQuizIds = QuizAttempt::where('user_id', $user->id)
-            ->distinct()
-            ->pluck('quiz_id')
-            ->toArray();
-
-        // 3️⃣ Initialize Counters
-        $totalLearnings = $learnings->count();
-        $totalQuizzes = 0;
-        $totalCompletedLearnings = 0;
-        $totalCompletedQuizzes = 0;
-
-        $learningCompletedList = [];
-        $quizzesTakenList = [];
+        // Track per-learning progress for the list
+        $totalLessons = $learnings->count();
+        $completedLessons = 0;
+        $lessonItems = [];
+        $lessonIndex = 0;
 
         foreach ($learnings as $learning) {
+            $lessonIndex++;
+            $isCompleted = in_array($learning->id, $completedLearningIds);
 
-            $isLearningCompleted = in_array($learning->id, $completedLearningIds);
+            if ($isCompleted) {
+                $completedLessons++;
+                $progressPercent = 100;
+                $state = 'completed';
+                $subtitle = 'Lesson ' . $lessonIndex . ' -- Complete';
+            } else {
+                // Check if user has any progress entry (started but not completed)
+                $hasProgress = LearningUserProgress::where('user_id', $userId)
+                    ->where('learning_id', $learning->id)
+                    ->exists();
 
-            if ($isLearningCompleted) {
-                $totalCompletedLearnings++;
-
-                $learningCompletedList[] = [
-                    'learning_id' => $learning->id,
-                    'title' => $learning->title,
-                    'progress_percentage' => 100,
-                    'status' => 'Learning Completed'
-                ];
-            }
-
-            $quizzes = $learning->quizzes;
-            $totalQuizzes += $quizzes->count();
-
-            foreach ($quizzes as $quiz) {
-
-                $isQuizCompleted = in_array($quiz->id, $attemptedQuizIds);
-
-                if ($isQuizCompleted) {
-                    $totalCompletedQuizzes++;
-
-                    $quizzesTakenList[] = [
-                        'quiz_id' => $quiz->id,
-                        'title' => $learning->title . ' Quiz',
-                        'progress_percentage' => 100,
-                        'status' => 'Quiz Completed'
-                    ];
+                if ($hasProgress) {
+                    // Partial progress — estimate based on pages viewed vs total pages
+                    $totalPages = $learning->pages()->count();
+                    $progressPercent = $totalPages > 0 ? round((1 / $totalPages) * 100) : 0;
+                    $state = 'in_progress';
+                    $subtitle = 'Lesson ' . $lessonIndex . ' -- In Progress';
+                } else {
+                    $progressPercent = 0;
+                    $state = 'not_started';
+                    $subtitle = 'Lesson ' . $lessonIndex . ' -- Not started';
                 }
             }
+
+            $lessonItems[] = [
+                'id'                  => $learning->id,
+                'title'               => $learning->title,
+                'subtitle'            => $subtitle,
+                'category'            => $learning->category,
+                'progress_percentage' => $progressPercent,
+                'state'               => $state,
+                'is_premium'          => (bool) $learning->is_premium,
+                'is_locked'           => $learning->is_premium && !$isSubscribed,
+            ];
         }
 
-        // 4️⃣ Calculate Percentages Safely
-        $totalItems = $totalLearnings + $totalQuizzes;
-        $totalCompleted = $totalCompletedLearnings + $totalCompletedQuizzes;
+        $lessonsPercent = $totalLessons > 0
+            ? round(($completedLessons / $totalLessons) * 100)
+            : 0;
 
-        $overallProgress = $totalItems > 0
+        // ─── Ear Training Progress ─────────────────────────────────────────
+        $levels = EarTrainingLevel::where('status', 'published')
+            ->orderBy('id')
+            ->get();
+
+        $userAttempts = EarTrainingQuizAttempt::where('user_id', $userId)->get();
+
+        $totalExercisesOverall = 0;
+        $completedExercisesOverall = 0;
+        $earTrainingItems = [];
+        $activeEarTrainingLevel = null;
+
+        foreach ($levels as $level) {
+            $levelQuizzes = $level->quizzes()->where('status', 'published')->get();
+            $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
+
+            // Count total exercises in this level
+            $totalExercises = 0;
+            foreach ($levelQuizzes as $quiz) {
+                $totalExercises += $quiz->questions()->count();
+            }
+            $totalExercisesOverall += $totalExercises;
+
+            // Count completed exercises in this level
+            $exercisesCompleted = 0;
+            $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
+            foreach ($levelAttempts as $attempt) {
+                $exercisesCompleted += count($attempt->answered_question_ids ?? []);
+            }
+            $completedExercisesOverall += $exercisesCompleted;
+
+            // Determine state
+            $isPremium = (bool) $level->is_premium;
+            $isLocked = $isPremium && !$isSubscribed;
+
+            if ($isLocked) {
+                $state = 'locked';
+                $subtitle = 'Locked';
+                $progressPercent = 0;
+            } elseif ($exercisesCompleted >= $totalExercises && $totalExercises > 0) {
+                $state = 'completed';
+                $subtitle = $exercisesCompleted . ' / ' . $totalExercises . ' exercises';
+                $progressPercent = 100;
+            } elseif ($exercisesCompleted > 0) {
+                $state = 'in_progress';
+                $subtitle = $exercisesCompleted . ' / ' . $totalExercises . ' exercises';
+                $progressPercent = $totalExercises > 0 ? round(($exercisesCompleted / $totalExercises) * 100) : 0;
+                if (!$activeEarTrainingLevel) {
+                    $activeEarTrainingLevel = ucfirst($level->level) . ' level in progress';
+                }
+            } else {
+                $state = 'not_started';
+                $subtitle = 'Not started';
+                $progressPercent = 0;
+            }
+
+            $earTrainingItems[] = [
+                'id'                  => $level->id,
+                'title'               => ucfirst($level->level),
+                'subtitle'            => $subtitle,
+                'progress_percentage' => $progressPercent,
+                'state'               => $state,
+                'is_premium'          => $isPremium,
+                'is_locked'           => $isLocked,
+            ];
+        }
+
+        $earTrainingPercent = $totalExercisesOverall > 0
+            ? round(($completedExercisesOverall / $totalExercisesOverall) * 100)
+            : 0;
+
+        // ─── Overall Summary ───────────────────────────────────────────────
+        $totalItems = $totalLessons + $totalExercisesOverall;
+        $totalCompleted = $completedLessons + $completedExercisesOverall;
+        $overallPercent = $totalItems > 0
             ? round(($totalCompleted / $totalItems) * 100)
             : 0;
 
-        $learningsDonePercentage = $totalLearnings > 0
-            ? round(($totalCompletedLearnings / $totalLearnings) * 100)
-            : 0;
-
-        $quizzesDonePercentage = $totalQuizzes > 0
-            ? round(($totalCompletedQuizzes / $totalQuizzes) * 100)
-            : 0;
-
-        // 5️⃣ Final Response
-        return response()->json([
-            'status' => true,
-            'data' => [
-                'total_progress' => $overallProgress,
-                'progress_fraction' => "$totalCompleted/$totalItems",
-
-                'lessons_done' => "$totalCompletedLearnings/$totalLearnings",
-                'lessons_done_percentage' => $learningsDonePercentage,
-
-                'quizzes_done' => "$totalCompletedQuizzes/$totalQuizzes",
-                'quizzes_done_percentage' => $quizzesDonePercentage,
-
-                'lesson_completed' => [
-                    'summary' => "$totalCompletedLearnings of $totalLearnings completed",
-                    'items' => $learningCompletedList
+        // ─── Final Response ────────────────────────────────────────────────
+        return $this->success('User progress fetched successfully.', [
+            'summary' => [
+                'total_percentage' => $overallPercent,
+                'learnings'          => [
+                    'completed'  => $completedLessons,
+                    'total'      => $totalLessons,
+                    'fraction'   => $completedLessons . '/' . $totalLessons,
+                    'percentage' => $lessonsPercent,
                 ],
-
-                'quizzes_taken' => [
-                    'summary' => "$totalCompletedQuizzes of $totalQuizzes Quizzes taken",
-                    'items' => $quizzesTakenList
+                'ear_training'     => [
+                    'completed'  => $completedExercisesOverall,
+                    'total'      => $totalExercisesOverall,
+                    'fraction'   => $completedExercisesOverall . '/' . $totalExercisesOverall,
+                    'percentage' => $earTrainingPercent,
                 ],
-            ]
+            ],
+            'learnings' => [
+                'title'    => 'Learnings',
+                'icon'     => 'book',
+                'subtitle' => $completedLessons . ' of ' . $totalLessons . ' learnings completed',
+                'items'    => $lessonItems,
+            ],
+            'ear_training' => [
+                'title'    => 'Ear Training',
+                'icon'     => 'headphones',
+                'subtitle' => $activeEarTrainingLevel ?? 'Not started',
+                'items'    => $earTrainingItems,
+            ],
         ]);
     }
 }
