@@ -41,49 +41,71 @@ class UserProgressController extends Controller
             ->pluck('learning_id')
             ->toArray();
 
-        // Track per-learning progress for the list
+        // Track per-learning progress for the list — grouped by category
         $totalLessons = $learnings->count();
         $completedLessons = 0;
-        $lessonItems = [];
-        $lessonIndex = 0;
+
+        // Category definitions matching the Flutter UI
+        $categoryConfig = [
+            'lesson'           => ['title' => 'Lessons',           'icon' => 'book',         'items' => [], 'completed' => 0, 'total' => 0],
+            'core_theory'      => ['title' => 'Core Theory',       'icon' => 'lightbulb',    'items' => [], 'completed' => 0, 'total' => 0],
+            'advanced_insight' => ['title' => 'Advanced Insights',  'icon' => 'insights',     'items' => [], 'completed' => 0, 'total' => 0],
+        ];
 
         foreach ($learnings as $learning) {
-            $lessonIndex++;
+            $cat = $learning->category;
+            if (!isset($categoryConfig[$cat])) continue;
+
+            $categoryConfig[$cat]['total']++;
+            $itemIndex = $categoryConfig[$cat]['total'];
+
             $isCompleted = in_array($learning->id, $completedLearningIds);
 
             if ($isCompleted) {
                 $completedLessons++;
+                $categoryConfig[$cat]['completed']++;
                 $progressPercent = 100;
                 $state = 'completed';
-                $subtitle = 'Lesson ' . $lessonIndex . ' -- Complete';
+                $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Complete';
             } else {
-                // Check if user has any progress entry (started but not completed)
                 $hasProgress = LearningUserProgress::where('user_id', $userId)
                     ->where('learning_id', $learning->id)
                     ->exists();
 
                 if ($hasProgress) {
-                    // Partial progress — estimate based on pages viewed vs total pages
                     $totalPages = $learning->pages()->count();
                     $progressPercent = $totalPages > 0 ? round((1 / $totalPages) * 100) : 0;
                     $state = 'in_progress';
-                    $subtitle = 'Lesson ' . $lessonIndex . ' -- In Progress';
+                    $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- In Progress';
                 } else {
                     $progressPercent = 0;
                     $state = 'not_started';
-                    $subtitle = 'Lesson ' . $lessonIndex . ' -- Not started';
+                    $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Not started';
                 }
             }
 
-            $lessonItems[] = [
+            $categoryConfig[$cat]['items'][] = [
                 'id'                  => $learning->id,
                 'title'               => $learning->title,
                 'subtitle'            => $subtitle,
-                'category'            => $learning->category,
                 'progress_percentage' => $progressPercent,
                 'state'               => $state,
                 'is_premium'          => (bool) $learning->is_premium,
                 'is_locked'           => $learning->is_premium && !$isSubscribed,
+            ];
+        }
+
+        // Build categories array for response
+        $categories = [];
+        foreach ($categoryConfig as $key => $config) {
+            $categories[] = [
+                'key'       => $key,
+                'title'     => $config['title'],
+                'icon'      => $config['icon'],
+                'subtitle'  => $config['completed'] . ' of ' . $config['total'] . ' completed',
+                'completed' => $config['completed'],
+                'total'     => $config['total'],
+                'items'     => $config['items'],
             ];
         }
 
@@ -173,7 +195,7 @@ class UserProgressController extends Controller
         return $this->success('User progress fetched successfully.', [
             'summary' => [
                 'total_percentage' => $overallPercent,
-                'learnings'          => [
+                'learnings'        => [
                     'completed'  => $completedLessons,
                     'total'      => $totalLessons,
                     'fraction'   => $completedLessons . '/' . $totalLessons,
@@ -187,10 +209,10 @@ class UserProgressController extends Controller
                 ],
             ],
             'learnings' => [
-                'title'    => 'Learnings',
-                'icon'     => 'book',
-                'subtitle' => $completedLessons . ' of ' . $totalLessons . ' learnings completed',
-                'items'    => $lessonItems,
+                'title'      => 'Learnings',
+                'icon'       => 'book',
+                'subtitle'   => $completedLessons . ' of ' . $totalLessons . ' learnings completed',
+                'categories' => $categories,
             ],
             'ear_training' => [
                 'title'    => 'Ear Training',
