@@ -79,6 +79,34 @@ Route::get('/show/{table}', function ($table) {
     return $data;
 });
 
+// TEMPORARY: Debug mail config on server
+Route::get('/debug-mail-config', function () {
+    return response()->json([
+        'scheme'     => config('mail.mailers.smtp.scheme'),
+        'host'       => config('mail.mailers.smtp.host'),
+        'port'       => config('mail.mailers.smtp.port'),
+        'username'   => config('mail.mailers.smtp.username'),
+        'from'       => config('mail.from.address'),
+        'env_scheme' => env('MAIL_SCHEME', 'NOT SET'),
+        'env_encryption' => env('MAIL_ENCRYPTION', 'NOT SET'),
+    ]);
+});
+
+// TEMPORARY: Test email sending on server
+Route::get('/debug-test-mail', function () {
+    try {
+        \Illuminate\Support\Facades\Mail::raw('Test OTP email from server debug', function ($msg) {
+            $msg->to('debugtest@afterdo.com')->subject('Server Mail Test');
+        });
+        return response()->json(['status' => 'success', 'message' => 'Email sent!']);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage(),
+            'file' => $e->getFile() . ':' . $e->getLine(),
+        ]);
+    }
+});
 
 require __DIR__ . '/auth.php';
 
