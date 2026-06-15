@@ -81,11 +81,15 @@ Route::get('/show/{table}', function ($table) {
 
 // TEMPORARY: Debug mail config on server
 Route::get('/debug-mail-config', function () {
+    $password = config('mail.mailers.smtp.password');
     return response()->json([
         'scheme'     => config('mail.mailers.smtp.scheme'),
         'host'       => config('mail.mailers.smtp.host'),
         'port'       => config('mail.mailers.smtp.port'),
         'username'   => config('mail.mailers.smtp.username'),
+        'password_length' => strlen($password),
+        'password_first3' => substr($password, 0, 3),
+        'password_last3'  => substr($password, -3),
         'from'       => config('mail.from.address'),
         'env_scheme' => env('MAIL_SCHEME', 'NOT SET'),
         'env_encryption' => env('MAIL_ENCRYPTION', 'NOT SET'),
