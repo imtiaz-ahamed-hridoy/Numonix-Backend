@@ -14,14 +14,14 @@ class SystemSettingSeeder extends Seeder
     public function run(): void
     {
         SystemSetting::create([
-            'title' => 'Grandsave',
-            'system_name' => 'Grandsave',
-            'email' => 'info@grandsave.com',
+            'title' => 'Numonix',
+            'system_name' => 'Numonix',
+            'email' => 'info@numonix.com',
             'number' => '5873515720',
             'logo' => null,
             'favicon' => null,
             'address' => null,
-            'copyright_text' => 'Copyright 2025. All Rights Reserved. Powered by Grandsave.',
+            'copyright_text' => 'Copyright 2025. All Rights Reserved. Powered by Numonix.',
             'description' => null,
             'created_at' => now(),
             'updated_at' => now(),
