@@ -79,62 +79,6 @@ Route::get('/show/{table}', function ($table) {
     return $data;
 });
 
-// TEMPORARY: Debug mail config on server
-Route::get('/debug-mail-config', function () {
-    $password = config('mail.mailers.smtp.password');
-    return response()->json([
-        'scheme'     => config('mail.mailers.smtp.scheme'),
-        'host'       => config('mail.mailers.smtp.host'),
-        'port'       => config('mail.mailers.smtp.port'),
-        'username'   => config('mail.mailers.smtp.username'),
-        'password_length' => strlen($password),
-        'password_first3' => substr($password, 0, 3),
-        'password_last3'  => substr($password, -3),
-        'from'       => config('mail.from.address'),
-        'env_scheme' => env('MAIL_SCHEME', 'NOT SET'),
-        'env_encryption' => env('MAIL_ENCRYPTION', 'NOT SET'),
-    ]);
-});
-
-// TEMPORARY: Test email sending on server
-Route::get('/debug-test-mail', function () {
-    try {
-        \Illuminate\Support\Facades\Mail::raw('Test OTP email from server debug', function ($msg) {
-            $msg->to('debugtest@afterdo.com')->subject('Server Mail Test');
-        });
-        return response()->json(['status' => 'success', 'message' => 'Email sent!']);
-    } catch (\Exception $e) {
-        return response()->json([
-            'status' => 'error',
-            'message' => $e->getMessage(),
-            'file' => $e->getFile() . ':' . $e->getLine(),
-        ]);
-    }
-});
-
-// TEMPORARY: Test with warriors SMTP
-Route::get('/debug-test-mail-warriors', function () {
-    try {
-        config([
-            'mail.mailers.smtp.host' => 'mail.thewarriors.team',
-            'mail.mailers.smtp.port' => 465,
-            'mail.mailers.smtp.scheme' => 'smtps',
-            'mail.mailers.smtp.username' => 'dev@thewarriors.team',
-            'mail.mailers.smtp.password' => 'iR1G9fLI2y^uB&&O',
-            'mail.from.address' => 'dev@thewarriors.team',
-        ]);
-        \Illuminate\Support\Facades\Mail::purge('smtp');
-        \Illuminate\Support\Facades\Mail::raw('Test OTP from warriors SMTP on server', function ($msg) {
-            $msg->to('debugtest2@afterdo.com')->subject('Warriors SMTP Test');
-        });
-        return response()->json(['status' => 'success', 'message' => 'Email sent via thewarriors.team SMTP!']);
-    } catch (\Exception $e) {
-        return response()->json([
-            'status' => 'error',
-            'message' => $e->getMessage(),
-        ]);
-    }
-});
 
 require __DIR__ . '/auth.php';
 
