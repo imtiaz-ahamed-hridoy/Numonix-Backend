@@ -112,5 +112,29 @@ Route::get('/debug-test-mail', function () {
     }
 });
 
+// TEMPORARY: Test with warriors SMTP
+Route::get('/debug-test-mail-warriors', function () {
+    try {
+        config([
+            'mail.mailers.smtp.host' => 'mail.thewarriors.team',
+            'mail.mailers.smtp.port' => 465,
+            'mail.mailers.smtp.scheme' => 'smtps',
+            'mail.mailers.smtp.username' => 'dev@thewarriors.team',
+            'mail.mailers.smtp.password' => 'iR1G9fLI2y^uB&&O',
+            'mail.from.address' => 'dev@thewarriors.team',
+        ]);
+        \Illuminate\Support\Facades\Mail::purge('smtp');
+        \Illuminate\Support\Facades\Mail::raw('Test OTP from warriors SMTP on server', function ($msg) {
+            $msg->to('debugtest2@afterdo.com')->subject('Warriors SMTP Test');
+        });
+        return response()->json(['status' => 'success', 'message' => 'Email sent via thewarriors.team SMTP!']);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage(),
+        ]);
+    }
+});
+
 require __DIR__ . '/auth.php';
 
