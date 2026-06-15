@@ -51,7 +51,7 @@
 <div class="container">
     <div class="header">
         <h2>Password Reset Request</h2>
-        <p>{{$systemSettings?->system_name ?? config('app.name')}}</p>
+        <p>{{$systemSetting?->system_name ?? config('app.name')}}</p>
     </div>
     <div class="content">
         <p>Hello {{ $user->name ?? 'there' }},</p>
@@ -62,13 +62,13 @@
 
         <p>If you did not request a password reset, please ignore this email.</p>
 
-        <p>Thank you,<br>{{$systemSettings?->system_name ?? config('app.name')}} Team</p>
+        <p>Thank you,<br>{{$systemSetting?->system_name ?? config('app.name')}} Team</p>
     </div>
     <div class="footer">
 {{--        @if($systemSettings->address)--}}
-            <p>{{ $systemSettings?->address ?? "N/A"}}</p>
+            <p>{{ $systemSetting?->address ?? "N/A"}}</p>
 {{--        @endif--}}
-        <p>© {{ date('Y') }} {{$systemSettings?->system_name ?? config('app.name')}}. All rights reserved.</p>
+        <p>© {{ date('Y') }} {{$systemSetting?->system_name ?? config('app.name')}}. All rights reserved.</p>
     </div>
 </div>
 </body>

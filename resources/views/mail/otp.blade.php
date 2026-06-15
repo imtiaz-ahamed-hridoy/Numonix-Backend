@@ -51,7 +51,7 @@
 <div class="container">
     <div class="header">
         <h2>Email Verification</h2>
-        <p>{{$systemSettings?->system_name ?? config('app.name')}}.</p>
+        <p>{{$systemSetting?->system_name ?? config('app.name')}}.</p>
     </div>
     <div class="content">
         <p>Hello {{ $user->name ?? 'there' }},</p>
@@ -62,11 +62,11 @@
 
         <p>If you did not create an account with us, please ignore this email.</p>
 
-        <p>Thank you,<br>{{$systemSettings?->system_name ?? config('app.name')}}. Team</p>
+        <p>Thank you,<br>{{$systemSetting?->system_name ?? config('app.name')}}. Team</p>
     </div>
     <div class="footer">
-        <p>{{$systemSettings?->address ?? "7777 Davie Road Extension, Hollywood, FL 33024, USA"}}</p>
-        <p>© {{ date('Y') }} {{$systemSettings?->system_name ?? config('app.name')}}. All rights reserved.</p>
+        <p>{{$systemSetting?->address ?? "7777 Davie Road Extension, Hollywood, FL 33024, USA"}}</p>
+        <p>© {{ date('Y') }} {{$systemSetting?->system_name ?? config('app.name')}}. All rights reserved.</p>
     </div>
 </div>
 </body>

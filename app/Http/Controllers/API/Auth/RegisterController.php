@@ -34,7 +34,6 @@ class RegisterController extends Controller
             $result = $this->authFacade->registerUser($request->validated());
             return $this->success('Registration completed successfully. Please verify your email.', [
                 'user' => $result['user'],
-                'otp'  => (config('app.env') === 'local') ? ($result['otp'] ?? null) : null,
             ], 201);
         } catch (Exception | Throwable $e) {
             return $this->handleException($e);
@@ -53,11 +52,7 @@ class RegisterController extends Controller
                 return $this->error($result['message'], $result['code']);
             }
 
-            // Send a successful response
-            $otp = (config('app.env') === 'local') ? ($result['otp'] ?? null) : null;
-            return $this->success('A new verification code has been sent to your email.', [
-                'otp' => $otp
-            ]);
+            return $this->success('A new verification code has been sent to your email.', []);
         } catch (Exception | Throwable $e) {
             return $this->handleException($e);
         }
@@ -95,11 +90,7 @@ class RegisterController extends Controller
             // send forget password otp
             $otp = $this->authFacade->processForgotPassword($request->email);
 
-            // return successful response
-            $otp_code = (config('app.env') === 'local') ? $otp : null;
-            return $this->success('Password reset OTP has been sent to your email.', [
-                'otp' => $otp_code
-            ]);
+            return $this->success('Password reset OTP has been sent to your email.', []);
         } catch (Exception | Throwable $e) {
             // handle exception
             return $this->handleException($e);

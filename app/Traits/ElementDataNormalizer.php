@@ -77,6 +77,9 @@ trait ElementDataNormalizer
                 ->all();
         }
 
+        // Remove deprecated visual styling fields
+        unset($clean['variant'], $clean['accent'], $clean['layout']);
+
         return $clean;
     }
 

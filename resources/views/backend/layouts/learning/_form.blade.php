@@ -234,31 +234,8 @@
         exercise:'success', progress_check:'success',
     };
 
-    // ─── Common variant / accent / layout fields ──────────────────────────────
-    function commonFields(pId, eId, data) {
-        return `
-            <div class="row mt-3 pt-3 border-top">
-                <div class="col-md-4 mb-2">
-                    <label class="form-label fw-semibold">Variant <small class="text-muted fw-normal">(visual style)</small></label>
-                    <select name="pages[${pId}][elements][${eId}][data][variant]" class="form-select">
-                        ${['default','soft','outlined','accent','danger','success'].map(v =>
-                            `<option value="${v}" ${data.variant===v?'selected':''}>${v}</option>`).join('')}
-                    </select>
-                </div>
-                <div class="col-md-4 mb-2">
-                    <label class="form-label fw-semibold">Accent Color</label>
-                    <input type="text" name="pages[${pId}][elements][${eId}][data][accent]"
-                        class="form-control" value="${escapeHtml(data.accent)}" placeholder="#2457E6">
-                </div>
-                <div class="col-md-4 mb-2">
-                    <label class="form-label fw-semibold">Layout Hint</label>
-                    <select name="pages[${pId}][elements][${eId}][data][layout]" class="form-select">
-                        ${['full','compact','top','bottom','left','right','center'].map(v =>
-                            `<option value="${v}" ${data.layout===v?'selected':''}>${v}</option>`).join('')}
-                    </select>
-                </div>
-            </div>`;
-    }
+    // ─── (Variant / Accent / Layout fields removed) ───────────────────────────
+    function commonFields(pId, eId, data) { return ''; }
 
     // ─── Element-specific fields ──────────────────────────────────────────────
     function elementFields(pId, eId, type, data, element) {
