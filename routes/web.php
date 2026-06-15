@@ -37,15 +37,6 @@ Route::get('/run-seed', function () {
     return 'Database seeding completed successfully!';
 });
 
-// Run Migrate + Seed in one route
-Route::get('/run-migrate-seed', function () {
-    Artisan::call('migrate', [
-        '--seed'  => true,
-        '--force' => true,
-    ]);
-
-    return 'Database migrated and seeded successfully!';
-});
 
 // Clear Config Cache Route
 Route::get('/clear-config', function () {
