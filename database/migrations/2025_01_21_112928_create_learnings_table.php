@@ -44,8 +44,6 @@ return new class extends Migration
                 'subtitle',
                 'section_label',
                 'text',
-                'rich_text',
-                'highlight_text',
                 'bullet_list',
                 'checklist',
                 'table',

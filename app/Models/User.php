@@ -36,6 +36,9 @@ class User extends Authenticatable
         'role',
         'status',
         'is_subscribed',
+        'subscription_tier',
+        'rc_customer_id',
+        'rc_entitlement',
         'plan_name',
         'next_billing_date',
         'is_online',
@@ -78,10 +81,52 @@ class User extends Authenticatable
         return url('frontend/default-avatar-profile.jpg');
     }
 
+    /* ------------------------------------------------------------------
+     * Subscription helpers
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Check if the user has any active (paid) subscription.
+     */
     public function hasActiveSubscription(): bool
     {
-        return (bool) $this->is_subscribed;
+        return $this->getSubscriptionTier() !== 'free';
     }
+
+    /**
+     * Return the resolved subscription tier.
+     * Falls back to legacy `is_subscribed` boolean for backward compatibility.
+     */
+    public function getSubscriptionTier(): string
+    {
+        // Prefer the explicit tier column when set
+        if (!empty($this->subscription_tier) && $this->subscription_tier !== 'free') {
+            return $this->subscription_tier;
+        }
+
+        // Legacy fallback: old `is_subscribed` boolean → treat as tier_1
+        if ((bool) $this->is_subscribed) {
+            return 'tier_1';
+        }
+
+        return 'free';
+    }
+
+    /**
+     * Check if the user's subscription is at least the given tier.
+     */
+    public function hasTier(string $requiredTier): bool
+    {
+        $hierarchy = ['free' => 0, 'tier_1' => 1, 'tier_2' => 2];
+        $current = $hierarchy[$this->getSubscriptionTier()] ?? 0;
+        $required = $hierarchy[$requiredTier] ?? 0;
+
+        return $current >= $required;
+    }
+
+    /* ------------------------------------------------------------------
+     * Relationships
+     * ----------------------------------------------------------------*/
 
     public function notificationSettings()
     {
@@ -96,5 +141,15 @@ class User extends Authenticatable
     public function cookieSetting()
     {
         return $this->hasOne(UserCookieSetting::class);
+    }
+
+    public function preferences()
+    {
+        return $this->hasMany(UserPreference::class);
+    }
+
+    public function learningProgress()
+    {
+        return $this->hasMany(LearningUserProgress::class);
     }
 }

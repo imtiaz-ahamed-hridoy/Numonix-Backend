@@ -7,6 +7,7 @@ use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingQuizAttempt;
 use App\Models\Learning;
 use App\Models\LearningUserProgress;
+use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,6 @@ class UserProgressController extends Controller
     {
         $user = auth()->user();
         $userId = $user->id;
-        $isSubscribed = $user->hasActiveSubscription();
 
         // ─── Lessons Progress ──────────────────────────────────────────────
         $learnings = Learning::where('is_published', true)
@@ -49,7 +49,9 @@ class UserProgressController extends Controller
         $categoryConfig = [
             'lesson'           => ['title' => 'Lessons',           'icon' => 'book',         'items' => [], 'completed' => 0, 'total' => 0],
             'core_theory'      => ['title' => 'Core Theory',       'icon' => 'lightbulb',    'items' => [], 'completed' => 0, 'total' => 0],
-            'advanced_insight' => ['title' => 'Advanced Insights',  'icon' => 'insights',     'items' => [], 'completed' => 0, 'total' => 0],
+            'case_study'       => ['title' => 'Case Studies',      'icon' => 'cases',        'items' => [], 'completed' => 0, 'total' => 0],
+            'fnh_architecture' => ['title' => 'FNH Architecture',  'icon' => 'architecture', 'items' => [], 'completed' => 0, 'total' => 0],
+            'advanced_insight' => ['title' => 'Advanced Insights', 'icon' => 'insights',     'items' => [], 'completed' => 0, 'total' => 0],
         ];
 
         foreach ($learnings as $learning) {
@@ -58,6 +60,9 @@ class UserProgressController extends Controller
 
             $categoryConfig[$cat]['total']++;
             $itemIndex = $categoryConfig[$cat]['total'];
+
+            // Use ContentAccessConfig for consistent gating
+            $access = ContentAccessConfig::isLearningAccessible($learning, $user, $itemIndex);
 
             $isCompleted = in_array($learning->id, $completedLearningIds);
 
@@ -91,7 +96,9 @@ class UserProgressController extends Controller
                 'progress_percentage' => $progressPercent,
                 'state'               => $state,
                 'is_premium'          => (bool) $learning->is_premium,
-                'is_locked'           => $learning->is_premium && !$isSubscribed,
+                'is_locked'           => $access['is_locked'],
+                'lock_reason'         => $access['lock_reason'],
+                'is_guest_accessible' => $access['is_guest_accessible'],
             ];
         }
 
@@ -125,18 +132,22 @@ class UserProgressController extends Controller
         $earTrainingItems = [];
         $activeEarTrainingLevel = null;
 
+        $difficultyPositions = [];
+
         foreach ($levels as $level) {
+            $difficulty = strtolower($level->level ?? '');
+            $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
+            $positionInDifficulty = $difficultyPositions[$difficulty];
+
             $levelQuizzes = $level->quizzes()->where('status', 'published')->get();
             $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
 
-            // Count total exercises in this level
             $totalExercises = 0;
             foreach ($levelQuizzes as $quiz) {
                 $totalExercises += $quiz->questions()->count();
             }
             $totalExercisesOverall += $totalExercises;
 
-            // Count completed exercises in this level
             $exercisesCompleted = 0;
             $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
             foreach ($levelAttempts as $attempt) {
@@ -144,11 +155,10 @@ class UserProgressController extends Controller
             }
             $completedExercisesOverall += $exercisesCompleted;
 
-            // Determine state
-            $isPremium = (bool) $level->is_premium;
-            $isLocked = $isPremium && !$isSubscribed;
+            // Use ContentAccessConfig for consistent gating
+            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
 
-            if ($isLocked) {
+            if ($access['is_locked']) {
                 $state = 'locked';
                 $subtitle = 'Locked';
                 $progressPercent = 0;
@@ -175,8 +185,11 @@ class UserProgressController extends Controller
                 'subtitle'            => $subtitle,
                 'progress_percentage' => $progressPercent,
                 'state'               => $state,
-                'is_premium'          => $isPremium,
-                'is_locked'           => $isLocked,
+                'is_premium'          => (bool) $level->is_premium,
+                'is_locked'           => $access['is_locked'],
+                'lock_reason'         => $access['lock_reason'],
+                'is_guest_accessible' => $access['is_guest_accessible'] ?? false,
+                'hide_sublisting'     => $access['hide_sublisting'] ?? false,
             ];
         }
 

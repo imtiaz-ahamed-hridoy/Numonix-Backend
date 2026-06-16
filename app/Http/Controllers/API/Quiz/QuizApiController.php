@@ -36,13 +36,16 @@ class QuizApiController extends Controller
             return $this->error('No quiz found for this learning.', 404);
         }
 
-        $userId = Auth::id();
+        // Optional auth — guest gets null
+        $userId = auth('sanctum')->id();
 
-        // Check if user has a previous attempt
-        $lastAttempt = QuizAttempt::where('quiz_id', $quiz->id)
-            ->where('user_id', $userId)
-            ->latest()
-            ->first();
+        // Check if user has a previous attempt (only for authenticated users)
+        $lastAttempt = $userId
+            ? QuizAttempt::where('quiz_id', $quiz->id)
+                ->where('user_id', $userId)
+                ->latest()
+                ->first()
+            : null;
 
         $questions = $quiz->questions->values()->map(function ($question, $index) {
             $data = [

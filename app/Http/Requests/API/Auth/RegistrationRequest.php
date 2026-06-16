@@ -28,6 +28,17 @@ class RegistrationRequest extends FormRequest
             //            'password' => 'required|string|min:8|confirmed|regex:/[a-z]/|regex:/[A-Z]/|regex:/[0-9]/|regex:/[@$!%*?&]/', //for production
             'password' => 'required|string|min:6|confirmed',
             'is_age_verified' => 'required|boolean',
+
+            // Optional: guest data migration payload (sent by Flutter)
+            'guest_data'                                          => 'sometimes|nullable|array',
+            'guest_data.learning_progress'                        => 'sometimes|array',
+            'guest_data.learning_progress.*.learning_id'          => 'required_with:guest_data.learning_progress|integer',
+            'guest_data.learning_progress.*.is_completed'         => 'sometimes|boolean',
+            'guest_data.quiz_attempts'                            => 'sometimes|array',
+            'guest_data.quiz_attempts.*.quiz_id'                  => 'required_with:guest_data.quiz_attempts|integer',
+            'guest_data.ear_training_progress'                    => 'sometimes|array',
+            'guest_data.ear_training_progress.*.ear_training_quiz_id' => 'required_with:guest_data.ear_training_progress|integer',
+            'guest_data.preferences'                              => 'sometimes|nullable|array',
         ];
     }
 

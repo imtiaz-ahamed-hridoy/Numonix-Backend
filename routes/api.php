@@ -23,11 +23,20 @@ use App\Http\Controllers\API\Cms\PrivacyPolicyApiController;
 use App\Http\Controllers\API\Cms\GlossaryApiController;
 use App\Http\Controllers\API\Cms\CompleteGlossaryApiController;
 use App\Http\Controllers\API\Cms\AboutNumoniXApiController;
+use App\Http\Controllers\API\Subscription\RevenueCatWebhookController;
+use App\Http\Controllers\API\Subscription\SubscriptionController;
+use App\Http\Controllers\API\Preferences\PreferencesController;
 
-// Route for System Setting
+/* ==========================================================================
+ * PUBLIC ROUTES — No authentication required
+ * These routes work for both guests (no token) and authenticated users.
+ * Controllers use auth('sanctum')->user() to optionally resolve the user.
+ * ========================================================================== */
+
+// System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
 
-// Public FAQ endpoint — single endpoint, sections as keys with items
+// Public FAQ endpoint
 Route::get('/faq', [FaqController::class, 'index']);
 
 // Public reviews endpoint
@@ -35,12 +44,12 @@ Route::get('/reviews', [ReviewController::class, 'index']);
 
 // Social Login
 Route::post('/social/login', [SocialLoginController::class, 'socialLogin'])
-    ->middleware('throttle:10,1'); // prevent brute-force abuse
+    ->middleware('throttle:10,1');
 
 Route::post('/social/apple/callback', [SocialLoginController::class, 'redirectCallbackApple'])
-    ->middleware('throttle:10,1'); // prevent brute-force abuse
+    ->middleware('throttle:10,1');
 
-// support routes
+// Support routes
 Route::post('/support/contact', [SupportController::class, 'contact']);
 Route::post('/support/bug-report', [SupportController::class, 'reportBug']);
 Route::post('/support/feature-suggestion', [SupportController::class, 'suggestFeature']);
@@ -55,7 +64,41 @@ Route::prefix('cms')->group(function () {
     Route::get('/about-numonix', [AboutNumoniXApiController::class, 'index']);
 });
 
-// Guest Routes
+/* --------------------------------------------------------------------------
+ * LEARNING — Guest-accessible listing & detail routes
+ * Controllers use optional auth: auth('sanctum')->user() may return null
+ * -------------------------------------------------------------------------- */
+Route::get('/learnings', [LearningController::class, 'index']);
+Route::get('/learnings/lessons', [LearningController::class, 'lessons']);
+Route::get('/learnings/core-theory', [LearningController::class, 'coreTheory']);
+Route::get('/learnings/advanced-insights', [LearningController::class, 'advancedInsights']);
+Route::get('/learnings/case-studies', [LearningController::class, 'caseStudies']);
+Route::get('/learnings/fnh-architecture', [LearningController::class, 'fnhArchitecture']);
+Route::get('/learnings/show/{id}', [LearningController::class, 'show']);
+Route::get('/learnings/summary/{id}', [LearningController::class, 'summary']);
+
+/* --------------------------------------------------------------------------
+ * EAR TRAINING — Guest-accessible listing & stateless quiz routes
+ * -------------------------------------------------------------------------- */
+Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
+Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
+Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
+Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
+
+/* --------------------------------------------------------------------------
+ * QUIZ — Guest-accessible listing & stateless answer check
+ * -------------------------------------------------------------------------- */
+Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
+Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
+
+/* --------------------------------------------------------------------------
+ * REVENUECAT WEBHOOK — Server-to-server (no user auth)
+ * -------------------------------------------------------------------------- */
+Route::post('/webhooks/revenuecat', [RevenueCatWebhookController::class, 'handle']);
+
+/* ==========================================================================
+ * GUEST AUTH ROUTES — Only for unauthenticated users
+ * ========================================================================== */
 Route::group(['middleware' => 'guest:sanctum'], function () {
     Route::post('login', [LoginController::class, 'login']);
     Route::post('register', [RegisterController::class, 'register']);
@@ -66,82 +109,76 @@ Route::group(['middleware' => 'guest:sanctum'], function () {
     Route::post('password/reset', [RegisterController::class, 'resetPassword'])->middleware('throttle:5,1');
 });
 
+/* ==========================================================================
+ * AUTHENTICATED ROUTES — Require valid Sanctum token
+ * ========================================================================== */
 Route::group(['middleware' => 'auth:sanctum'], function () {
-    // New main profile endpoint
+
+    // ─── Profile ───────────────────────────────────────────────────────
     Route::get('/profile', [ProfileUpdateController::class, 'profile']);
-    // New data download request endpoint
     Route::post('/profile/download-my-data', [ProfileUpdateController::class, 'downloadMyData']);
     Route::post('/logout', [LoginController::class, 'logout']);
     Route::post('/logout/all', [LoginController::class, 'logoutAll']);
 
-
-    // notification settings
-    Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
-    Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
-
-    // cookie settings
-    Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
-    Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
-
-    // Ear Training routes
-    Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
-    Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
-    Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
-    Route::get('/ear-training/tonic-root-hint/{questionId}', [EarTrainingApiController::class, 'tonicRootHint']);
-    Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
-    Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
-    Route::post('/ear-training/previous-question', [EarTrainingApiController::class, 'previousQuestion']);
-    Route::get('/ear-training/level-complete/{levelId}', [EarTrainingApiController::class, 'levelComplete']);
-
-    // Notifications
-    Route::get('/notifications', [NotificationController::class, 'index']);
-    Route::post('/notifications/read/{id}', [NotificationController::class, 'markAsRead']);
-    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
-
-    // profile update routes
     Route::get('/profile/manage-account', [ProfileUpdateController::class, 'manageAccount']);
     Route::post('/profile/details', [ProfileUpdateController::class, 'updateDetails']);
     Route::post('/profile/change-password', [ProfileUpdateController::class, 'changePassword']);
     Route::post('/profile/delete-account', [ProfileUpdateController::class, 'accountDelete']);
 
+    // ─── Notification settings ─────────────────────────────────────────
+    Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
+    Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
-    // Learning related controller
-    Route::get('/learnings', [LearningController::class, 'index']);
-    Route::get('/learnings/lessons', [LearningController::class, 'lessons']);
-    Route::get('/learnings/core-theory', [LearningController::class, 'coreTheory']);
-    Route::get('/learnings/advanced-insights', [LearningController::class, 'advancedInsights']);
-    Route::get('/learnings/show/{id}', [LearningController::class, 'show']);
-    Route::get('/learnings/summary/{id}', [LearningController::class, 'summary']);
+    // ─── Cookie settings ───────────────────────────────────────────────
+    Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
+    Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
 
-    // Progress + Complete learnings
+    // ─── Learning Progress (auth-only: saves to DB) ────────────────────
     Route::post('/learnings/completed', [LearningController::class, 'complete']);
     Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
     Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
 
-    // review related controller (store/update/delete stay protected)
-    Route::post('/reviews-store', [ReviewController::class, 'store']); 
-    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']); 
-    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']); 
+    // ─── Ear Training Progress (auth-only: saves to DB) ────────────────
+    Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
+    Route::post('/ear-training/previous-question', [EarTrainingApiController::class, 'previousQuestion']);
+    Route::get('/ear-training/tonic-root-hint/{questionId}', [EarTrainingApiController::class, 'tonicRootHint']);
+    Route::get('/ear-training/level-complete/{levelId}', [EarTrainingApiController::class, 'levelComplete']);
 
-    // Quiz Routes
+    // ─── Notifications ─────────────────────────────────────────────────
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read/{id}', [NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+
+    // ─── Reviews (store/update/delete protected) ───────────────────────
+    Route::post('/reviews-store', [ReviewController::class, 'store']);
+    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']);
+    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']);
+
+    // ─── Quiz Progress (auth-only: saves attempts) ─────────────────────
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
-    Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
     Route::post('/quiz/submit/{learning_id}', [QuizApiController::class, 'submit']);
-    Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
     Route::get('/quiz/review/{attempt_id}', [QuizApiController::class, 'review']);
     Route::get('/quiz/review-by-learning/{learning_id}', [QuizApiController::class, 'reviewByLearning']);
     Route::post('/quiz/retry/{learning_id}', [QuizApiController::class, 'retry']);
     Route::get('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
 
-    // User Progress
+    // ─── User Progress Dashboard ───────────────────────────────────────
     Route::get('/user/progress', UserProgressController::class);
 
-    // push notification
+    // ─── Subscription ──────────────────────────────────────────────────
+    Route::get('/subscription/status', [SubscriptionController::class, 'status']);
+    Route::post('/subscription/verify', [SubscriptionController::class, 'verify']);
+
+    // ─── Preferences ───────────────────────────────────────────────────
+    Route::get('/preferences', [PreferencesController::class, 'index']);
+    Route::post('/preferences', [PreferencesController::class, 'store']);
+
+    // ─── Firebase Push Notifications ───────────────────────────────────
     Route::controller(FirebaseTokenController::class)->group(function () {
         Route::post('/firebase-token/add', 'updateFirebaseToken');
         Route::post('/firebase-token/delete', 'deleteFirebaseToken');
     });
 
-    // Send custom notification
+    // ─── Send custom notification ──────────────────────────────────────
     Route::post('/notifications/send', [NotificationController::class, 'sendCustom']);
 });

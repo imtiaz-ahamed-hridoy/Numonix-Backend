@@ -142,11 +142,12 @@ class EmailVerificationService
         $user->refresh();
 
         return [
-            'status' => true,
-            'message' => 'Email verified successfully',
-            'code' => 200,
-            'token' => $token,
-            'user' => $user,
+            'status'         => true,
+            'message'        => 'Email verified successfully',
+            'code'           => 200,
+            'token'          => $token,
+            'is_new_account' => true,  // Registration flow: Flutter should migrate guest data
+            'user'           => $user,
         ];
     }
 }

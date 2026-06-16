@@ -69,9 +69,10 @@ class RegisterController extends Controller
 
             if ($verification['status']) {
                 return $this->success($verification['message'], [
-                    'token_type' => 'Bearer',
-                    'token'      => $verification['token'],
-                    'user'       => $verification['user'],
+                    'token_type'     => 'Bearer',
+                    'token'          => $verification['token'],
+                    'is_new_account' => $verification['is_new_account'] ?? true,
+                    'user'           => $verification['user'],
                 ]);
             }
 

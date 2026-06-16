@@ -1,2294 +1,2635 @@
 {
-  "info": {
-    "_postman_id": "3e68fc8d-3047-416a-a794-7313bd397b1f",
-    "name": "Leemcwest Complete API",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "52645059",
-    "_collection_link": "https://go.postman.co/collection/52645059-3e68fc8d-3047-416a-a794-7313bd397b1f?source=collection_link"
-  },
-  "item": [
-    {
-      "name": "General",
-      "item": [
-        {
-          "name": "system-setting",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/system-setting",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "system-setting"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "user/progress",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/user/progress",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "user",
-                "progress"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "firebase-token/add",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/firebase-token/add",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "firebase-token",
-                "add"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "firebase-token/delete",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/firebase-token/delete",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "firebase-token",
-                "delete"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
+    "info": {
+        "_postman_id": "3e68fc8d-3047-416a-a794-7313bd397b1f",
+        "name": "Leemcwest Complete API",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "_exporter_id": "52645059",
+        "_collection_link": "https://go.postman.co/collection/52645059-3e68fc8d-3047-416a-a794-7313bd397b1f?source=collection_link"
     },
-    {
-      "name": "Pages",
-      "item": [
+    "item": [
         {
-          "name": "user-guide",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cms/user-guide",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cms",
-                "user-guide"
-              ]
-            }
-          },
-          "response": []
+            "name": "1. Authentication & Social",
+            "item": [
+                {
+                    "name": "Login",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "login"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "email",
+                                    "value": "test@gmail.com",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password",
+                                    "value": "password",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const rs = pm.response.json();",
+                                    "let token = null;",
+                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if(token) {",
+                                    "    pm.environment.set('token', token);",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('Token automatically saved to variables!');",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Register",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/register",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "register"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Test User\",\n    \"email\": \"test@gmail.com\",\n    \"password\": \"password\",\n    \"password_confirmation\": \"password\",\n    \"is_age_verified\": 1,\n    \"guest_data\": {\n        \"learning_progress\": [\n            {\n                \"learning_id\": 1,\n                \"is_completed\": true\n            }\n        ],\n        \"preferences\": {\n            \"theme\": \"dark\",\n            \"bpm\": \"120\"\n        }\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Verify Email (OTP)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/email/verify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "email",
+                                "verify"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "email",
+                                    "value": "test@gmail.com",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "otp",
+                                    "value": "1234",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const rs = pm.response.json();",
+                                    "let token = null;",
+                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if(token) {",
+                                    "    pm.environment.set('token', token);",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('Token automatically saved to variables!');",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Resend Email OTP",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/email/verify/resend",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "email",
+                                "verify",
+                                "resend"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "email",
+                                    "value": "test@gmail.com",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Forgot Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/password/forgot",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "password",
+                                "forgot"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "email",
+                                    "value": "test@gmail.com",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Verify Forgot Password OTP",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/password/forgot/verify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "password",
+                                "forgot",
+                                "verify"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "email",
+                                    "value": "test@gmail.com",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "otp",
+                                    "value": "1234",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const rs = pm.response.json();",
+                                    "let token = null;",
+                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if(token) {",
+                                    "    pm.environment.set('token', token);",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('Token automatically saved to variables!');",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Reset Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/password/reset",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "password",
+                                "reset"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "email",
+                                    "value": "test@gmail.com",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password",
+                                    "value": "newpassword",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password_confirmation",
+                                    "value": "newpassword",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "token",
+                                    "value": "reset-token",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Social Login (Google/Apple)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/social/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "social",
+                                "login"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"provider\": \"google\",\n    \"provider_id\": 123456789,\n    \"email\": \"social@gmail.com\",\n    \"name\": \"Social User\",\n    \"guest_data\": {\n        \"learning_progress\": [\n            {\n                \"learning_id\": 1,\n                \"is_completed\": true\n            }\n        ]\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const rs = pm.response.json();",
+                                    "let token = null;",
+                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if(token) {",
+                                    "    pm.environment.set('token', token);",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('Token automatically saved to variables!');",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/logout",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "logout"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Logout All Devices",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/logout/all",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "logout",
+                                "all"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
         },
         {
-          "name": "terms-conditions",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cms/terms-conditions",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cms",
-                "terms-conditions"
-              ]
-            }
-          },
-          "response": []
+            "name": "2. Profile & Preferences",
+            "item": [
+                {
+                    "name": "Get Profile",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Manage Account Options",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/manage-account",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "manage-account"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Details",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/details",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "details"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "name",
+                                    "value": "New Name",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "is_age_verified",
+                                    "value": "1",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Change Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/change-password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "change-password"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "old_password",
+                                    "value": "password",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password",
+                                    "value": "newpassword",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password_confirmation",
+                                    "value": "newpassword",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Delete Account",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/delete-account",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "delete-account"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "password",
+                                    "value": "password",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "confirm",
+                                    "value": "true",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Download My Data",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/profile/download-my-data",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "download-my-data"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Preferences",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/preferences",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "preferences"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Save Preferences",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/preferences",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "preferences"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"preferences\": {\n        \"bpm\": \"140\",\n        \"theme\": \"light\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Notification Settings",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notification-settings-show",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notification-settings-show"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Notification Settings",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notification-settings-update",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notification-settings-update"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "in_app",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "push",
+                                    "value": "1",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Cookie Settings",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cookie-settings-show",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cookie-settings-show"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Cookie Settings",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cookie-settings-update",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cookie-settings-update"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "analytical",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "marketing",
+                                    "value": "0",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
         },
         {
-          "name": "privacy-policy",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cms/privacy-policy",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cms",
-                "privacy-policy"
-              ]
-            }
-          },
-          "response": []
+            "name": "3. User Progress Dashboard",
+            "item": [
+                {
+                    "name": "Get User Progress Summary",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/user/progress",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "user",
+                                "progress"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
         },
         {
-          "name": "glossary",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cms/glossary",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cms",
-                "glossary"
-              ]
-            }
-          },
-          "response": []
+            "name": "4. Learnings (Guest & Auth)",
+            "item": [
+                {
+                    "name": "List All Categories",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "List Lessons",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/lessons",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "lessons"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "List Core Theory",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/core-theory",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "core-theory"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "List Advanced Insights",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/advanced-insights",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "advanced-insights"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "List Case Studies",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/case-studies",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "case-studies"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "List FNH Architecture",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/fnh-architecture",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "fnh-architecture"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Show Learning Detail",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/show/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "show",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Learning Summary",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/summary/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "summary",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Mark Learning Completed",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/completed",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "completed"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "learning_id",
+                                    "value": "1",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Next Learning",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/next",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "next"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "learning_id",
+                                    "value": "1",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Previous Learning",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/learnings/previous",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "previous"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "learning_id",
+                                    "value": "1",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
         },
         {
-          "name": "Complete-glossary",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cms/complete-glossary",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cms",
-                "complete-glossary"
-              ]
-            }
-          },
-          "response": []
+            "name": "5. Ear Training",
+            "item": [
+                {
+                    "name": "List Ear Training Levels",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/levels",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "levels"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ET Quizzes by Level",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/levels/quizzes/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "levels",
+                                "quizzes",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "ET Questions by Quiz",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/quizzes/questions/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "quizzes",
+                                "questions",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Stateless Check Answer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/check-answer",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "check-answer"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"question_id\": 1,\n    \"selected_option\": \"A\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Tonic Root Hint",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/tonic-root-hint/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "tonic-root-hint",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Next Question (Auth)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/next-question",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "next-question"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "quiz_id",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "current_question_id",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "is_correct",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "selected_option",
+                                    "value": "A",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Previous Question (Auth)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/previous-question",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "previous-question"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "quiz_id",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "current_question_id",
+                                    "value": "2",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Level Complete",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/level-complete/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "level-complete",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
         },
         {
-          "name": "about-numonix",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cms/about-numonix",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cms",
-                "about-numonix"
-              ]
-            }
-          },
-          "response": []
+            "name": "6. Quizzes",
+            "item": [
+                {
+                    "name": "Quiz by Learning",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/by-learning/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "by-learning",
+                                "1"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Stateless Check Answer",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/check-answer",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "check-answer"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"question_id\": 1,\n    \"selected_option\": \"B\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Get Quiz Questions",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/questions?quiz_id=1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "questions?quiz_id=1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Submit Quiz",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/submit/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "submit",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"answers\": [\n        {\n            \"question_id\": 1,\n            \"selected_option\": \"B\"\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Retry Quiz",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/retry/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "retry",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": []
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Review Quiz by Attempt ID",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/review/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "review",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Review Quiz by Learning",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/review-by-learning/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "review-by-learning",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Attempt Details",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/attempt-details/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "quiz",
+                                "attempt-details",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "7. Subscriptions (RevenueCat)",
+            "item": [
+                {
+                    "name": "Get Subscription Status",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/subscription/status",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "subscription",
+                                "status"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Verify RevenueCat Purchase",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/subscription/verify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "subscription",
+                                "verify"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"rc_customer_id\": \"$RCAnonymousID:abcd-1234\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "RevenueCat Webhook",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/webhooks/revenuecat",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "webhooks",
+                                "revenuecat"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"event\": {\n        \"type\": \"INITIAL_PURCHASE\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "8. Support & Reviews",
+            "item": [
+                {
+                    "name": "Contact Support",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/support/contact",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "support",
+                                "contact"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "name",
+                                    "value": "User",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "user@mail.com",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "message",
+                                    "value": "Help",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Report Bug",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/support/bug-report",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "support",
+                                "bug-report"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "description",
+                                    "value": "It crashed",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "device_info",
+                                    "value": "iOS 16",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Suggest Feature",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/support/feature-suggestion",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "support",
+                                "feature-suggestion"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "title",
+                                    "value": "New idea",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description",
+                                    "value": "Details",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "List Reviews",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reviews",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reviews"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Submit Review",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reviews-store",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reviews-store"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "rating",
+                                    "value": "5",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "comment",
+                                    "value": "Great app",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Update Review",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reviews-update/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reviews-update",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "rating",
+                                    "value": "4",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "comment",
+                                    "value": "Good app",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Delete Review",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reviews-delete/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reviews-delete",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "9. Notifications",
+            "item": [
+                {
+                    "name": "List Notifications",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notifications",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notifications"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Mark Notification as Read",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notifications/read/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notifications",
+                                "read",
+                                "1"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Mark All as Read",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/notifications/read-all",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notifications",
+                                "read-all"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Add Firebase Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/firebase-token/add",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "firebase-token",
+                                "add"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "device_token",
+                                    "value": "fcm-token",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "device_type",
+                                    "value": "ios",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Remove Firebase Token",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/firebase-token/delete",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "firebase-token",
+                                "delete"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "device_token",
+                                    "value": "fcm-token",
+                                    "type": "text"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "10. CMS & Public",
+            "item": [
+                {
+                    "name": "System Settings",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/system-setting",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "system-setting"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "FAQ List",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/faq",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "faq"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "User Guide",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cms/user-guide",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cms",
+                                "user-guide"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Terms & Conditions",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cms/terms-conditions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cms",
+                                "terms-conditions"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Privacy Policy",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cms/privacy-policy",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cms",
+                                "privacy-policy"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Glossary",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cms/glossary",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cms",
+                                "glossary"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Complete Glossary",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cms/complete-glossary",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cms",
+                                "complete-glossary"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "About NumoniX",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cms/about-numonix",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cms",
+                                "about-numonix"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
         }
-      ]
-    },
-    {
-      "name": "Social Login",
-      "item": [
+    ],
+    "variable": [
         {
-          "name": "social/login",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "email",
-                  "value": "user@gmail.com",
-                  "type": "text"
-                },
-                {
-                  "key": "password",
-                  "value": "12345678",
-                  "type": "text"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/social/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "social",
-                "login"
-              ]
-            }
-          },
-          "response": []
+            "key": "base_url",
+            "value": "http://localhost/api",
+            "type": "string"
         },
         {
-          "name": "social/apple/callback",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/social/apple/callback",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "social",
-                "apple",
-                "callback"
-              ]
-            }
-          },
-          "response": []
+            "key": "token",
+            "value": "",
+            "type": "string"
         }
-      ]
-    },
-    {
-      "name": "Support",
-      "item": [
-        {
-          "name": "support/contact",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/support/contact",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "support",
-                "contact"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "support/bug-report",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/support/bug-report",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "support",
-                "bug-report"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "support/feature-suggestion",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/support/feature-suggestion",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "support",
-                "feature-suggestion"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Auth",
-      "item": [
-        {
-          "name": "login",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const rs = pm.response.json();",
-                  "if(rs && rs.data && rs.data.token){",
-                  "    pm.environment.set('token', rs.data.token);",
-                  "} else if (rs && rs.token) {",
-                  "    pm.environment.set('token', rs.token);",
-                  "}"
-                ],
-                "type": "text/javascript",
-                "packages": {},
-                "requests": {}
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "email",
-                  "value": "user@gmail.com",
-                  "type": "text"
-                },
-                {
-                  "key": "password",
-                  "value": "12345678",
-                  "type": "text"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/login",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "login"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "register",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const rs = pm.response.json();",
-                  "if(rs && rs.data && rs.data.token){",
-                  "    pm.environment.set('token', rs.data.token);",
-                  "} else if (rs && rs.token) {",
-                  "    pm.environment.set('token', rs.token);",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "name",
-                  "value": "Test User",
-                  "type": "text"
-                },
-                {
-                  "key": "email",
-                  "value": "test@gmail.com",
-                  "type": "text"
-                },
-                {
-                  "key": "password",
-                  "value": "12345678",
-                  "type": "text"
-                },
-                {
-                  "key": "password_confirmation",
-                  "value": "12345678",
-                  "type": "text"
-                },
-                {
-                  "key": "is_age_verified",
-                  "value": "1",
-                  "type": "text"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/register",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "register"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "email/verify/resend",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "email",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "24fc7cc2-7d01-4289-92b5-fe935c67b6bd"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/email/verify/resend",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "email",
-                "verify",
-                "resend"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "email/verify",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "email",
-                  "value": "test@gmail.com",
-                  "type": "text",
-                  "uuid": "942f9346-dbb7-4bf4-89c8-a507cf14f5fe"
-                },
-                {
-                  "key": "otp",
-                  "value": "8883",
-                  "type": "text",
-                  "uuid": "cb617442-df10-483b-a881-dce90ee44bd1"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/email/verify",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "email",
-                "verify"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "password/forgot",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/password/forgot",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "password",
-                "forgot"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "password/forgot/verify",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "email",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "5dd4f1a8-8a63-44b8-bea5-82605a7b1b8c"
-                },
-                {
-                  "key": "otp",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "c9c065db-474e-4cd8-affc-b52a16fe884a"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/password/forgot/verify",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "password",
-                "forgot",
-                "verify"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "password/reset",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "email",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "35560024-5fc5-41ce-8a0d-65d6a5ef3c9e"
-                },
-                {
-                  "key": "token",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "f588322b-0ff1-4776-8451-c6b2115d0baf"
-                },
-                {
-                  "key": "password",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "ae7592fa-8df6-4465-bbe8-9f22401942a8"
-                },
-                {
-                  "key": "password_confirmation",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "3bcc00a5-6a18-466f-88fd-00032ca9f1e6"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/password/reset",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "password",
-                "reset"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "logout",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/logout",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "logout"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "logout/all",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/logout/all",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "logout",
-                "all"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "profile/change-password",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "old_password",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "3ad43c2d-e2c2-440e-93fb-f87a53bc1701"
-                },
-                {
-                  "key": "password",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "0afa37bb-c380-49b0-a45c-7c2ce6df3cf0"
-                },
-                {
-                  "key": "password_confirmation",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "5d4770c5-44f4-44e7-8af9-b1de0357a822"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/profile/change-password",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "profile",
-                "change-password"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Notifications",
-      "item": [
-        {
-          "name": "notification-settings-show",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/notification-settings-show",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "notification-settings-show"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "notification-settings-update",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/notification-settings-update",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "notification-settings-update"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "notifications",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/notifications",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "notifications"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "notifications/read/{id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/notifications/read/{id}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "notifications",
-                "read",
-                "{id}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "notifications/read-all",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/notifications/read-all",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "notifications",
-                "read-all"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "notifications/send",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/notifications/send",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "notifications",
-                "send"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Cookie Settings",
-      "item": [
-        {
-          "name": "cookie-settings-show",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/cookie-settings-show",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cookie-settings-show"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "cookie-settings-update",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/cookie-settings-update",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "cookie-settings-update"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Ear Training",
-      "item": [
-        {
-          "name": "ear-training/levels",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/ear-training/levels",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ear-training",
-                "levels"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "ear-training/levels/quizzes/{levelId}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/ear-training/levels/quizzes/{levelId}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ear-training",
-                "levels",
-                "quizzes",
-                "{levelId}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "ear-training/quizzes/questions/{quizId}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/ear-training/quizzes/questions/{quizId}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ear-training",
-                "quizzes",
-                "questions",
-                "{quizId}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "ear-training/tonic-root-hint/{questionId}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/ear-training/tonic-root-hint/1",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ear-training",
-                "tonic-root-hint",
-                "1"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "ear-training/check-answer",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "question_id",
-                  "value": "1",
-                  "type": "text"
-                },
-                {
-                  "key": "answer",
-                  "value": "0",
-                  "type": "text"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/ear-training/check-answer",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ear-training",
-                "check-answer"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "ear-training/next-question",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "quiz_id",
-                  "value": "1",
-                  "type": "text"
-                },
-                {
-                  "key": "question_id",
-                  "value": "1",
-                  "type": "text"
-                },
-                {
-                  "key": "answer",
-                  "value": "0",
-                  "type": "text"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/ear-training/next-question",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ear-training",
-                "next-question"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "ear-training/previous-question",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "quiz_id",
-                  "value": "1",
-                  "type": "text"
-                },
-                {
-                  "key": "question_id",
-                  "value": "2",
-                  "type": "text"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/ear-training/previous-question",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "ear-training",
-                "previous-question"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Profile",
-      "item": [
-        {
-          "name": "profile/manage-account",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/profile/manage-account",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "profile",
-                "manage-account"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "profile/details",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/profile/details",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "profile",
-                "details"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "profile/delete-account",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/profile/delete-account",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "profile",
-                "delete-account"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Learnings",
-      "item": [
-        {
-          "name": "learnings lesson",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/learnings/lessons",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "lessons"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "learnings core-theory",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/learnings/core-theory",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "core-theory"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "learnings advanced-insights",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/learnings/advanced-insights",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "advanced-insights"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "learnings/show/{id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/learnings/show/{id}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "show",
-                "{id}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "learnings/summary/{id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/learnings/summary/{id}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "summary",
-                "{id}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "learnings/completed",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/learnings/completed",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "completed"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "learnings/next",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/learnings/next",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "next"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "learnings/previous",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/learnings/previous",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "learnings",
-                "previous"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "quiz/by-learning/{learning_id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/quiz/by-learning/{learning_id}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "quiz",
-                "by-learning",
-                "{learning_id}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "quiz/submit/{learning_id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/quiz/submit/{learning_id}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "quiz",
-                "submit",
-                "{learning_id}"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "FAQ",
-      "item": [
-        {
-          "name": "faq",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/faq",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "faq"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Reviews",
-      "item": [
-        {
-          "name": "reviews",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/reviews",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "reviews"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "reviews-store",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": [
-                {
-                  "key": "user_id",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "eaf73a16-cfca-4031-900e-e0b4a8016c09"
-                },
-                {
-                  "key": "ratings",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "1622c1ee-8fec-4b75-9c74-844d54784c4e"
-                },
-                {
-                  "key": "comment",
-                  "value": "",
-                  "type": "text",
-                  "uuid": "9a6ded23-eaa4-4385-99f5-b5324755c56c"
-                }
-              ]
-            },
-            "url": {
-              "raw": "{{base_url}}/reviews-store",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "reviews-store"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "reviews-update/{reviews}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/reviews-update/{reviews}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "reviews-update",
-                "{reviews}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "reviews-delete/{reviews}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/reviews-delete/{reviews}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "reviews-delete",
-                "{reviews}"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Quiz",
-      "item": [
-        {
-          "name": "quiz/questions",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/quiz/questions",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "quiz",
-                "questions"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "quiz/check-answer",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/quiz/check-answer",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "quiz",
-                "check-answer"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "quiz/attempt-details/{id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/quiz/attempt-details/{id}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "quiz",
-                "attempt-details",
-                "{id}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "quiz/attempt-details/{id}",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "formdata",
-              "formdata": []
-            },
-            "url": {
-              "raw": "{{base_url}}/quiz/attempt-details/{id}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "quiz",
-                "attempt-details",
-                "{id}"
-              ]
-            }
-          },
-          "response": []
-        }
-      ]
-    }
-  ],
-  "variable": [
-    {
-      "key": "base_url",
-      "value": "http://localhost/api"
-    },
-    {
-      "key": "token",
-      "value": ""
-    }
-  ]
+    ]
 }

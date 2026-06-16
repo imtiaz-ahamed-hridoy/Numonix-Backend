@@ -7,6 +7,7 @@ use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingQuiz;
 use App\Models\EarTrainingQuestion;
 use App\Models\EarTrainingQuizAttempt;
+use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,79 +16,85 @@ class EarTrainingApiController extends Controller
 {
     use ApiResponse;
 
+    /**
+     * GET /api/ear-training/levels
+     * Works for both guests and authenticated users.
+     */
     public function levels()
     {
-        $userId = Auth::id();
-        $user = Auth::user();
+        $user = auth('sanctum')->user();
+        $userId = $user?->id;
         $levels = EarTrainingLevel::where('status', 'published')->get();
-        
+
         $totalQuestionsOverall = EarTrainingQuestion::whereHas('quiz.level', function($q) {
             $q->where('status', 'published');
         })->whereHas('quiz', function($q) {
             $q->where('status', 'published');
         })->count();
 
-        $userAttempts = EarTrainingQuizAttempt::where('user_id', $userId)->get();
-        
+        $userAttempts = $userId
+            ? EarTrainingQuizAttempt::where('user_id', $userId)->get()
+            : collect();
+
         $overallCompleted = 0;
         foreach($userAttempts as $attempt) {
             $overallCompleted += count($attempt->answered_question_ids ?? []);
         }
 
-        $levelsData = $levels->map(function ($level) use ($userAttempts, $user) {
+        // Track position per difficulty tier for free-tier gating
+        $difficultyPositions = [];
+
+        $levelsData = $levels->map(function ($level) use ($userAttempts, $user, &$difficultyPositions) {
+            $difficulty = strtolower($level->level ?? '');
+            $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
+            $positionInDifficulty = $difficultyPositions[$difficulty];
+
             $levelQuizzes = $level->quizzes()->where('status', 'published')->get();
             $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
-            
+
             $totalExercises = 0;
             foreach($levelQuizzes as $q) {
                 $totalExercises += $q->questions()->count();
             }
-            
+
             $exercisesCompleted = 0;
             $correctAnswers = 0;
             $totalAnswered = 0;
-            
+
             $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
-            
+
             foreach ($levelAttempts as $attempt) {
                 $exercisesCompleted += count($attempt->answered_question_ids ?? []);
                 $correctAnswers += $attempt->correct_answers;
                 $totalAnswered += count($attempt->answered_question_ids ?? []);
             }
-            
+
             $accuracy = $totalAnswered > 0 ? round(($correctAnswers / $totalAnswered) * 100) : 0;
-            
+
             $state = 'not started';
             if ($exercisesCompleted > 0 && $exercisesCompleted < $totalExercises) {
                 $state = 'continue';
             } elseif ($exercisesCompleted > 0 && $exercisesCompleted >= $totalExercises) {
                 $state = 'completed';
             }
-            
-            // Premium / locked logic — matches Learning CMS pattern exactly
-            $isSubscribed = $user ? $user->hasActiveSubscription() : false;
-            $isPremium = (bool) $level->is_premium;
-            
-            $isLocked = false;
-            $lockReason = null;
-            
-            if ($isPremium && !$isSubscribed) {
-                $isLocked = true;
-                $lockReason = 'subscription_required';
-            }
-            
+
+            // Content gating via ContentAccessConfig
+            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
+
             return [
-                'id' => $level->id,
-                'level' => $level->level,
-                'short_description' => $level->short_description,
-                'description' => $level->description,
-                'is_premium' => $isPremium,
-                'is_locked' => $isLocked,
-                'lock_reason' => $lockReason,
-                'accuracy' => $accuracy,
+                'id'                  => $level->id,
+                'level'               => $level->level,
+                'short_description'   => $level->short_description,
+                'description'         => $level->description,
+                'is_premium'          => (bool) $level->is_premium,
+                'is_locked'           => $access['is_locked'],
+                'lock_reason'         => $access['lock_reason'],
+                'is_guest_accessible' => $access['is_guest_accessible'],
+                'hide_sublisting'     => $access['hide_sublisting'],
+                'accuracy'            => $accuracy,
                 'exercises_completed' => $exercisesCompleted,
-                'total_exercises' => $totalExercises,
-                'state' => $state,
+                'total_exercises'     => $totalExercises,
+                'state'               => $access['is_locked'] ? 'locked' : $state,
             ];
         });
 
@@ -100,134 +107,101 @@ class EarTrainingApiController extends Controller
         ]);
     }
 
-    // public function quizzesByLevel($levelId)
-    // {
-    //     $userId = Auth::id();
-    //     $user = Auth::user();
-
-    //     $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
-    //         ->where('status', 'published')
-    //         ->orderBy('order', 'ASC')
-    //         ->get();
-
-    //     $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
-    //         ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
-    //         ->get()->keyBy('ear_training_quiz_id');
-
-    //     $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
-    //         $attempt = $attempts->get($quiz->id);
-    //         $totalQuestions = $quiz->questions()->count();
-            
-    //         $state = 'locked';
-    //         $score = 0;
-            
-    //         $isLocked = $quiz->is_premium && !$user->is_subscribed;
-            
-    //         if (!$isLocked) {
-    //             if (!$attempt) {
-    //                 $state = 'not started';
-    //             } elseif ($attempt->status === 'completed') {
-    //                 $state = 'completed';
-    //                 $score = $attempt->score;
-    //             } else {
-    //                 $state = 'in progress';
-    //                 $score = $attempt->score;
-    //             }
-    //         }
-            
-    //         return [
-
-
-    //             'id' => $quiz->id,
-    //             'title' => $quiz->title,
-    //             'description' => $quiz->description,
-    //             'order' => $quiz->order,
-    //             'is_premium' => $quiz->is_premium,
-    //             'total_questions' => $totalQuestions,
-    //             'state' => $state,
-    //             'score' => $score,
-    //         ];
-    //     });
-
-    //     return $this->success('Quizzes fetched successfully.', $quizzesData);
-    // }
-
+    /**
+     * GET /api/ear-training/levels/quizzes/{levelId}
+     * Works for both guests and authenticated users.
+     */
     public function quizzesByLevel($levelId)
-{
-    $userId = Auth::id();
-    $user = Auth::user();
+    {
+        $user = auth('sanctum')->user();
+        $userId = $user?->id;
 
-    $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
-        ->where('status', 'published')
-        ->orderBy('order', 'ASC')
-        ->get();
+        $level = EarTrainingLevel::findOrFail($levelId);
 
-    $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
-        ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
-        ->get()
-        ->keyBy('ear_training_quiz_id');
+        // Check level access
+        $positionInDifficulty = $this->getLevelPositionInDifficulty($level);
+        $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
 
-    $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
-
-        $attempt = $attempts->get($quiz->id);
-        $totalQuestions = $quiz->questions()->count();
-
-        $state = 'locked';
-        $score = 0;
-        
-        // Premium / locked logic — matches Learning CMS pattern exactly
-        $isSubscribed = $user ? $user->hasActiveSubscription() : false;
-        $isPremium = (bool) $quiz->is_premium;
-        
-        $isLocked = false;
-        $lockReason = null;
-        
-        if ($isPremium && !$isSubscribed) {
-            $isLocked = true;
-            $lockReason = 'subscription_required';
+        if ($access['is_locked']) {
+            return $this->error('This level requires a subscription to access.', 403, [
+                'lock_reason' => $access['lock_reason'],
+            ]);
         }
 
-        if (!$isLocked) {
-            if (!$attempt) {
-                $state = 'not started';
-            } elseif ($attempt->status === 'completed') {
-                $state = 'completed';
-                $score = $attempt->score;
-            } else {
-                $state = 'in progress';
-                $score = $attempt->score;
+        $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
+            ->where('status', 'published')
+            ->orderBy('order', 'ASC')
+            ->get();
+
+        $attempts = $userId
+            ? EarTrainingQuizAttempt::where('user_id', $userId)
+                ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
+                ->get()
+                ->keyBy('ear_training_quiz_id')
+            : collect();
+
+        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
+            $attempt = $attempts->get($quiz->id);
+            $totalQuestions = $quiz->questions()->count();
+
+            $state = 'not started';
+            $score = 0;
+
+            // Premium / locked logic
+            $isSubscribed = $user ? $user->hasActiveSubscription() : false;
+            $isPremium = (bool) $quiz->is_premium;
+
+            $isLocked = false;
+            $lockReason = null;
+
+            if ($isPremium && !$isSubscribed) {
+                $isLocked = true;
+                $lockReason = 'subscription_required';
+                $state = 'locked';
             }
-        }
 
-        return [
-            'id' => $quiz->id,
-            'title' => $quiz->title,
-            'description' => $quiz->description,
-            'order' => $quiz->order,
-            'is_premium' => $isPremium,
-            'is_locked' => $isLocked,
-            'lock_reason' => $lockReason,
-            'total_questions' => $totalQuestions,
-            'state' => $state,
-            'score' => $score,
-        ];
-    });
+            if (!$isLocked && $attempt) {
+                if ($attempt->status === 'completed') {
+                    $state = 'completed';
+                    $score = $attempt->score;
+                } else {
+                    $state = 'in progress';
+                    $score = $attempt->score;
+                }
+            }
 
-    // Calculate completed quizzes count
-    $completedCount = $quizzesData->where('state', 'completed')->count();
-    $totalQuizzes = $quizzesData->count();
+            return [
+                'id'              => $quiz->id,
+                'title'           => $quiz->title,
+                'description'     => $quiz->description,
+                'order'           => $quiz->order,
+                'is_premium'      => $isPremium,
+                'is_locked'       => $isLocked,
+                'lock_reason'     => $lockReason,
+                'total_questions' => $totalQuestions,
+                'state'           => $state,
+                'score'           => $score,
+            ];
+        });
 
-    return response()->json([
-        'success' => true,
-        'level_progress' => [
-            'completed' => $completedCount,
-            'total' => $totalQuizzes,
-            'progress_text' => $completedCount . '/' . $totalQuizzes . ' completed',
-        ],
-        'quizzes' => $quizzesData->values(),
-    ]);
-}
+        $completedCount = $quizzesData->where('state', 'completed')->count();
+        $totalQuizzes = $quizzesData->count();
 
+        return response()->json([
+            'success' => true,
+            'level_progress' => [
+                'completed' => $completedCount,
+                'total' => $totalQuizzes,
+                'progress_text' => $completedCount . '/' . $totalQuizzes . ' completed',
+            ],
+            'quizzes' => $quizzesData->values(),
+        ]);
+    }
+
+    /**
+     * GET /api/ear-training/quizzes/questions/{quizId}
+     * Guest-accessible (stateless question listing).
+     */
     public function questionsByQuiz($quizId)
     {
         $questions = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
@@ -237,6 +211,10 @@ class EarTrainingApiController extends Controller
         return $this->success('Questions fetched successfully.', $questions);
     }
 
+    /**
+     * POST /api/ear-training/check-answer
+     * Stateless answer check — works for guests too.
+     */
     public function checkAnswer(Request $request)
     {
         $validated = $request->validate([
@@ -267,6 +245,10 @@ class EarTrainingApiController extends Controller
         ], 200);
     }
 
+    /**
+     * POST /api/ear-training/next-question
+     * Requires authentication (saves progress).
+     */
     public function nextQuestion(Request $request)
     {
         $validated = $request->validate([
@@ -349,6 +331,10 @@ class EarTrainingApiController extends Controller
         ]);
     }
 
+    /**
+     * POST /api/ear-training/previous-question
+     * Requires authentication.
+     */
     public function previousQuestion(Request $request)
     {
         $validated = $request->validate([
@@ -373,15 +359,19 @@ class EarTrainingApiController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/ear-training/tonic-root-hint/{questionId}
+     * Requires authentication (tracks hint usage).
+     */
     public function tonicRootHint($questionId)
     {
         $question = EarTrainingQuestion::findOrFail($questionId);
         $userId = Auth::id();
-        
+
         $attempt = EarTrainingQuizAttempt::firstOrCreate(
             ['user_id' => $userId, 'ear_training_quiz_id' => $question->ear_training_quiz_id]
         );
-        
+
         $hintIds = $attempt->hint_used_question_ids ?? [];
         if (!in_array($questionId, $hintIds)) {
             $hintIds[] = (int)$questionId;
@@ -396,25 +386,20 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/level-complete/{levelId}
-     *
-     * Returns the "Level Complete" screen data matching the Flutter UI.
-     * Aggregates all quiz attempts for the level to calculate stats.
+     * Requires authentication.
      */
     public function levelComplete($levelId)
     {
         $userId = Auth::id();
         $level = EarTrainingLevel::findOrFail($levelId);
 
-        // Get all published quizzes for this level
         $quizzes = $level->quizzes()->where('status', 'published')->get();
         $quizIds = $quizzes->pluck('id')->toArray();
 
-        // Get user's attempts for all quizzes in this level
         $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
             ->whereIn('ear_training_quiz_id', $quizIds)
             ->get();
 
-        // Aggregate stats across all quizzes in the level
         $totalQuestions = 0;
         $totalCorrect = 0;
         $totalAnswered = 0;
@@ -432,16 +417,13 @@ class EarTrainingApiController extends Controller
 
         $accuracy = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
 
-        // Check if there is a next level
         $nextLevel = EarTrainingLevel::where('status', 'published')
             ->where('id', '>', $level->id)
             ->orderBy('id', 'ASC')
             ->first();
 
-        // Dynamic description — use admin-configured text, fallback to defaults
         $levelLabel = ucfirst($level->level);
 
-        // Parse pipe-separated completion_description into array of paragraphs
         $defaultDescription = [
             "You have worked through every exercise at this stage. Your ear is building its vocabulary of functional motion -- T, S, and D are becoming sounds you recognise, not just labels you read.",
             "This kind of hearing deepens with repetition. Come back and run these exercises again -- each pass strengthens the instinct.",
@@ -507,5 +489,20 @@ class EarTrainingApiController extends Controller
                 'text' => $quote,
             ],
         ]);
+    }
+
+    /* ------------------------------------------------------------------
+     * Helpers
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Get the 1-based position of a level within its difficulty tier.
+     */
+    private function getLevelPositionInDifficulty(EarTrainingLevel $level): int
+    {
+        return EarTrainingLevel::where('status', 'published')
+            ->where('level', $level->level)
+            ->where('id', '<=', $level->id)
+            ->count();
     }
 }

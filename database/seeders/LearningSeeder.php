@@ -98,10 +98,8 @@ class LearningSeeder extends Seeder
         ]);
         LearningPageElement::insert([
             ['learning_page_id' => $p1->id, 'type' => 'title',         'data' => json_encode(['text' => 'The 12 Notes of FNH']), 'sort_order' => 1, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'highlight_text', 'data' => json_encode(['text' => '1 · 2b · 2 · 3 · 3# · 4 · 4# · 5 · 6 · 6# · 7 · 7#']), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'text',          'data' => json_encode(['text' => 'FNH uses a fixed, unambiguous numeric row from 1 to 7#. Unlike traditional note names, every pitch has exactly one name — no enharmonics.']), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'bullet_list',   'data' => json_encode(['items' => ['12 fixed positions — each unique.', 'No enharmonic equivalents (no B# = C).', 'Works the same in every key.']]), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'glossary_list', 'data' => json_encode(['items' => [['title' => '1 (One)', 'body' => 'The tonic root. The anchor of all harmony.'], ['title' => '3 (Three)', 'body' => 'Core note of the Tonic (T) function.'], ['title' => '5 (Five)', 'body' => 'Core note of the Dominant (D) function.'], ['title' => '6 (Six)', 'body' => 'Core note of the Subdominant (S) function.']]]), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'progress_check', 'data' => json_encode(['items' => ['I can name all 12 positions in order.', 'I understand why there are no enharmonics.', 'I know which numbers are the core notes of T, S, D.'], 'footer' => 'Check all to continue']), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
@@ -132,7 +130,7 @@ class LearningSeeder extends Seeder
         LearningPageElement::insert([
             ['learning_page_id' => $p1->id, 'type' => 'subtitle',     'data' => json_encode(['text' => 'Tonic – The Resolution Point']), 'sort_order' => 1, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'text',         'data' => json_encode(['text' => 'The Tonic family represents stability and rest. Harmony resolves to T. Its core note is 3.']), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'card_list',    'data' => json_encode(['items' => [['title' => 'Foundation Chord 1', 'body' => '1 – 3 – 5'], ['title' => 'Foundation Chord 2', 'body' => '3 – 5 – 7'], ['title' => 'Extended Chord', 'body' => '1 – 3 – 5 – 7']]]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
+
             ['learning_page_id' => $p1->id, 'type' => 'info_box',     'data' => json_encode(['title' => 'Ear-Training Tip', 'text' => 'T feels like "coming home". It is the point where tension resolves into rest.']), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
@@ -235,8 +233,7 @@ class LearningSeeder extends Seeder
             ['learning_page_id' => $p1->id, 'type' => 'title',       'data' => json_encode(['text' => 'Extending the Triads']), 'sort_order' => 1, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'text',        'data' => json_encode(['text' => 'Foundation chords are triads — three-note structures. But functional harmony allows extension by adding notes from the same family.']), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'table',       'data' => json_encode(['headers' => ['Function', 'Triad', '7th Extension', '9th Extension'], 'rows' => [['T', '1-3-5', '1-3-5-7', '1-3-5-7-2'], ['S', '4-6-1', '4-6-1-3', '4-6-1-3-5'], ['D', '5-7-2', '5-7-2-4', '5-7-2-4-6']]]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'glossary_list', 'data' => json_encode(['items' => [['title' => 'Triad', 'body' => 'A three-note chord built from the foundation notes of a functional family.'], ['title' => 'Extension', 'body' => 'Adding higher-register notes from the same function to enrich the chord color.'], ['title' => 'Color Tone', 'body' => 'A note added for texture that does not change the fundamental function.'], ['title' => 'Avoid Note', 'body' => 'A note from a different function that creates unwanted tension within a chord.']]]), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'card_list',   'data' => json_encode(['items' => [['title' => 'Step 1', 'body' => 'Start with the foundation triad of your chosen function.'], ['title' => 'Step 2', 'body' => 'Identify additional notes from the same function family.'], ['title' => 'Step 3', 'body' => 'Layer those notes above the triad to build the extension.'], ['title' => 'Step 4', 'body' => 'Listen — does the chord still feel like T, S, or D?']]]), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
+
             ['learning_page_id' => $p1->id, 'type' => 'button',      'data' => json_encode(['text' => 'Continue to Practice', 'action' => 'next']), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
@@ -310,30 +307,7 @@ class LearningSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-            // 5. rich_text
-            [
-                'learning_page_id' => $p1->id,
-                'type'       => 'rich_text',
-                'data'       => json_encode([
-                    'html' => '<p>This is a <strong>rich text</strong> element with <em>italic</em>, <strong>bold</strong>, and <u>underlined</u> text.</p><p>It supports <span style="color:#2457E6">colored text</span> and multiple paragraphs.</p><ul><li>Rich text list item one</li><li>Rich text list item two</li></ul>',
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            // 6. highlight_text
-            [
-                'learning_page_id' => $p1->id,
-                'type'       => 'highlight_text',
-                'data'       => json_encode([
-                    'text'    => '1 · 2b · 2 · 3 · 3# · 4 · 4# · 5 · 6 · 6# · 7 · 7#',
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
+
             // 7. divider
             [
                 'learning_page_id' => $p1->id,
@@ -513,21 +487,18 @@ class LearningSeeder extends Seeder
                             'label' => 'Tonic',
                             'content' => [
                                 ['type' => 'text', 'data' => ['text' => 'The Tonic (T) family represents stability and rest. Its core note is 3.']],
-                                ['type' => 'highlight_text', 'data' => ['text' => 'Foundation Chords: 1-3-5 and 3-5-7']],
                             ],
                         ],
                         [
                             'label' => 'Subdominant',
                             'content' => [
                                 ['type' => 'text', 'data' => ['text' => 'The Subdominant (S) family bridges T and D. Its core note is 6.']],
-                                ['type' => 'highlight_text', 'data' => ['text' => 'Foundation Chords: 4-6-1 and 6-1-3']],
                             ],
                         ],
                         [
                             'label' => 'Dominant',
                             'content' => [
                                 ['type' => 'text', 'data' => ['text' => 'The Dominant (D) family creates tension. Its core note is 5.']],
-                                ['type' => 'highlight_text', 'data' => ['text' => 'Foundation Chords: 5-7-2 and 7-2-4']],
                             ],
                         ],
                     ],
@@ -547,41 +518,7 @@ class LearningSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-            // 20. card_list
-            [
-                'learning_page_id' => $p2->id,
-                'type'       => 'card_list',
-                'data'       => json_encode([
-                    'items' => [
-                        ['title' => 'Step 1: Listen', 'body' => 'Play the chord and listen to its overall feel. Does it feel stable, moving, or tense?'],
-                        ['title' => 'Step 2: Identify', 'body' => 'Find the core note. Is it 3 (T), 6 (S), or 5 (D)?'],
-                        ['title' => 'Step 3: Classify', 'body' => 'Assign the chord to its functional family based on the core note.'],
-                        ['title' => 'Step 4: Verify', 'body' => 'Check the other notes — do they belong to the same family?'],
-                    ],
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            // 21. glossary_list
-            [
-                'learning_page_id' => $p2->id,
-                'type'       => 'glossary_list',
-                'data'       => json_encode([
-                    'items' => [
-                        ['title' => 'Tonic (T)', 'body' => 'The function that represents stability and rest. Core note: 3.'],
-                        ['title' => 'Subdominant (S)', 'body' => 'The function that bridges T and D, representing motion. Core note: 6.'],
-                        ['title' => 'Dominant (D)', 'body' => 'The function that creates tension and drives resolution. Core note: 5.'],
-                        ['title' => 'Core Note', 'body' => 'The defining note of a functional family (3 for T, 6 for S, 5 for D).'],
-                        ['title' => 'Cadence', 'body' => 'A chord progression that moves through T → S → D → T.'],
-                    ],
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
+
             // 22. sentence_visual
             [
                 'learning_page_id' => $p2->id,

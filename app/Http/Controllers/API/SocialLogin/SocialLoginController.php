@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\SocialLogin;
 
 use Exception;
 use App\Models\User;
+use App\Services\GuestDataMigrationService;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Firebase\JWT\ExpiredException;
@@ -32,8 +33,9 @@ class SocialLoginController extends Controller
     public function socialLogin(Request $request): \Illuminate\Http\JsonResponse
     {
         $request->validate([
-            'provider' => 'required|in:google,facebook,apple',
-            'token'    => 'required|string',
+            'provider'   => 'required|in:google,facebook,apple',
+            'token'      => 'required|string',
+            'guest_data' => 'sometimes|nullable|array',
         ]);
 
         $provider = $request->provider;
@@ -58,16 +60,22 @@ class SocialLoginController extends Controller
                 return response()->json(['message' => 'Email not provided or invalid token'], 401);
             }
 
-            $user = $this->createOrUpdateUser($socialUser, $provider);
+            [$user, $isNewAccount] = $this->createOrUpdateUser($socialUser, $provider);
+
+            // Migrate guest data ONLY for new accounts (client spec rule #1 & #3)
+            if ($isNewAccount && !empty($request->guest_data)) {
+                app(GuestDataMigrationService::class)->migrate($user, $request->guest_data);
+            }
 
             // Generate Sanctum token
             $token = $user->createToken('auth_token')->plainTextToken;
 
             return $this->success("{$provider} login successful.", [
-                'token'      => $token,
-                'token_type' => 'Bearer',
-                'expires_in' => null,
-                'user'       => $user->fresh(),
+                'token'          => $token,
+                'token_type'     => 'Bearer',
+                'expires_in'     => null,
+                'is_new_account' => $isNewAccount,
+                'user'           => $user->fresh(),
             ], 200);
         } catch (Exception $e) {
             Log::error('Social Login Error: ', ['provider' => $provider, 'error' => $e->getMessage()]);
@@ -168,7 +176,10 @@ class SocialLoginController extends Controller
 
     /* ---------------- USER CREATION/UPDATE ---------------- */
 
-    private function createOrUpdateUser(array $socialUser, string $provider): User
+    /**
+     * @return array{0: User, 1: bool}  [user, isNewAccount]
+     */
+    private function createOrUpdateUser(array $socialUser, string $provider): array
     {
         return DB::transaction(function () use ($socialUser, $provider) {
             $user = User::where('email', $socialUser['email'])->lockForUpdate()->first();
@@ -179,7 +190,7 @@ class SocialLoginController extends Controller
                     'socialite_provider' => $provider,
                     'avatar'             => $socialUser['avatar'] ?? $user->avatar,
                 ]);
-                return $user;
+                return [$user, false];
             }
 
             $password = Str::random(16);
@@ -203,7 +214,7 @@ class SocialLoginController extends Controller
                 'welcome_notification'
             ));
 
-            return $user;
+            return [$user, true];
         });
     }
 }

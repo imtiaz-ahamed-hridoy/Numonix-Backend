@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Learning;
 use App\Models\LearningUserProgress;
 use App\Models\Quiz;
+use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
 use App\Traits\BuildsTabs;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class LearningController extends Controller
 {
@@ -17,7 +17,7 @@ class LearningController extends Controller
 
     /**
      * GET /api/v1/learnings
-     * Public list: published learnings only
+     * Works for both guests (no token) and authenticated users.
      */
     public function index(Request $request)
     {
@@ -30,17 +30,28 @@ class LearningController extends Controller
 
             if ($request->has('category')) {
                 $request->validate([
-                    'category' => 'nullable|in:lesson,core_theory,advanced_insight',
+                    'category' => 'nullable|in:lesson,core_theory,advanced_insight,case_study,fnh_architecture',
                 ]);
 
                 $query->where('category', $request->category);
             }
 
-            $learnings = $query->get()->map(fn(Learning $learning) => $this->learningListPayload($learning));
+            $learnings = $query->get();
+            $user = auth('sanctum')->user();
+
+            // Build position counters per category for free-tier gating
+            $categoryPositions = [];
+            $result = $learnings->map(function (Learning $learning) use ($user, &$categoryPositions) {
+                $cat = $learning->category;
+                $categoryPositions[$cat] = ($categoryPositions[$cat] ?? 0) + 1;
+                $position = $categoryPositions[$cat];
+
+                return $this->learningListPayload($learning, $user, $position);
+            });
 
             return $this->success('Learnings fetched successfully.', [
                 'categories' => $this->categoryMeta(),
-                'learnings' => $learnings,
+                'learnings' => $result,
             ]);
         } catch (\Exception $e) {
             return $this->error('Learnings not found.', 404);
@@ -62,21 +73,52 @@ class LearningController extends Controller
         return $this->fetchByCategory('advanced_insight');
     }
 
+    public function caseStudies()
+    {
+        return $this->fetchByCategory('case_study');
+    }
+
+    public function fnhArchitecture()
+    {
+        return $this->fetchByCategory('fnh_architecture');
+    }
+
     private function fetchByCategory($category)
     {
         try {
+            $user = auth('sanctum')->user();
+
+            // Advanced Insights: hide entire listing for free users
+            if ($category === 'advanced_insight') {
+                $tier = ContentAccessConfig::resolveUserTier($user);
+                if ($tier === 'free') {
+                    return $this->success('Learnings fetched successfully.', [
+                        'category_info' => $this->categoryMeta()[$category] ?? null,
+                        'is_hidden'     => true,
+                        'learnings'     => [],
+                        'message'       => 'Subscribe to unlock Advanced Insights.',
+                    ]);
+                }
+            }
+
             $learnings = Learning::query()
                 ->where('is_published', true)
                 ->where('category', $category)
                 ->whereIn('status', ['active', 'coming_soon'])
                 ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'asc')
-                ->get()
-                ->map(fn (Learning $learning) => $this->learningListPayload($learning));
+                ->get();
+
+            $position = 0;
+            $result = $learnings->map(function (Learning $learning) use ($user, &$position) {
+                $position++;
+                return $this->learningListPayload($learning, $user, $position);
+            });
 
             return $this->success('Learnings fetched successfully.', [
                 'category_info' => $this->categoryMeta()[$category] ?? null,
-                'learnings'     => $learnings,
+                'is_hidden'     => false,
+                'learnings'     => $result,
             ]);
         } catch (\Exception $e) {
             return $this->error('Learnings not found.', 404);
@@ -84,21 +126,33 @@ class LearningController extends Controller
     }
 
     /**
-     * GET /api/v1/learnings/{id}
-     * Public details: published learning only
+     * GET /api/v1/learnings/show/{id}
+     * Works for guests and authenticated users. Returns content gating info.
      */
     public function show($id)
     {
         try {
-            // Eager load pages and their elements
             $learning = Learning::with(['pages.elements', 'quizzes'])->findOrFail($id);
             if (!$learning->is_published || !in_array($learning->status, ['active', 'coming_soon'], true)) {
                 return $this->error('Learning not available.', 404);
             }
 
+            $user = auth('sanctum')->user();
+
+            // Determine position within category for gating
+            $position = $this->getPositionInCategory($learning);
+            $access = ContentAccessConfig::isLearningAccessible($learning, $user, $position);
+
+            // If locked, return listing info but not full content
+            if ($access['is_locked']) {
+                return $this->error('This content requires a subscription to access.', 403, [
+                    'lock_reason' => $access['lock_reason'],
+                ]);
+            }
+
             $quiz = $learning->quizzes->first();
 
-            $data = $this->learningDetailPayload($learning);
+            $data = $this->learningDetailPayload($learning, $user);
 
             return $this->success('Learning fetched successfully.', [
                 'learning' => $data,
@@ -115,9 +169,6 @@ class LearningController extends Controller
 
     /**
      * GET /api/v1/learnings/summary/{id}
-     *
-     * Returns structured key takeaways matching the Flutter "Lesson Summary" screen.
-     * Admin enters one takeaway per line in the summary textarea.
      */
     public function summary($id)
     {
@@ -128,8 +179,19 @@ class LearningController extends Controller
                 return $this->error('Learning not available.', 404);
             }
 
+            $user = auth('sanctum')->user();
+
+            // Check access
+            $position = $this->getPositionInCategory($learning);
+            $access = ContentAccessConfig::isLearningAccessible($learning, $user, $position);
+
+            if ($access['is_locked']) {
+                return $this->error('This content requires a subscription to access.', 403, [
+                    'lock_reason' => $access['lock_reason'],
+                ]);
+            }
+
             // Parse pipe-separated text into numbered key takeaways
-            // Supports both | (new format) and newlines (legacy) for backward compatibility
             $keyTakeaways = [];
             if ($learning->summary) {
                 $raw = $learning->summary;
@@ -149,11 +211,12 @@ class LearningController extends Controller
                 }
             }
 
-            // Determine title based on category
             $categoryTitles = [
                 'lesson'           => 'Lesson Summary',
                 'core_theory'      => 'Core Theory Summary',
                 'advanced_insight' => 'Advanced Insight Summary',
+                'case_study'       => 'Case Study Summary',
+                'fnh_architecture' => 'FNH Architecture Summary',
             ];
 
             return $this->success('Learning summary fetched successfully.', [
@@ -162,7 +225,7 @@ class LearningController extends Controller
                 'learning_title' => $learning->title,
                 'section_label'  => 'KEY TAKEAWAYS',
                 'key_takeaways'  => $keyTakeaways,
-                'summary'        => $learning->summary, // raw text for backward compatibility
+                'summary'        => $learning->summary,
             ]);
         } catch (\Exception $e) {
             return $this->error('Learning not found.', 404);
@@ -171,6 +234,7 @@ class LearningController extends Controller
 
     /**
      * POST /api/v1/learnings/completed
+     * Requires authentication.
      */
     public function complete(Request $request)
     {
@@ -180,7 +244,7 @@ class LearningController extends Controller
 
         try {
             /** @var \App\Models\User $user */
-            $user = Auth::user();
+            $user = auth()->user();
             $learning = Learning::findOrFail($validated['learning_id']);
 
             $progress = LearningUserProgress::updateOrCreate(
@@ -221,7 +285,7 @@ class LearningController extends Controller
 
             return $this->success('Progress updated.', [
                 'progress'    => $progress,
-                'next_learning' => $nextLearning ? $this->learningListPayload($nextLearning) : null,
+                'next_learning' => $nextLearning ? $this->learningListPayload($nextLearning, $user) : null,
                 'quiz'        => $quiz ? [
                     'id' => $quiz->id,
                     'learning_id' => $quiz->learning_id,
@@ -249,6 +313,8 @@ class LearningController extends Controller
                 return $this->error('Learning not available.', 404);
             }
 
+            $user = auth()->user();
+
             $nextLearnings = Learning::query()
                 ->where('is_published', true)
                 ->where('category', $learning->category)
@@ -266,8 +332,8 @@ class LearningController extends Controller
                 ->get();
 
             return $this->success('Next learnings loaded.', [
-                'next_learning_1' => $nextLearnings->get(0) ? $this->learningListPayload($nextLearnings->get(0)) : null,
-                'next_learning_2' => $nextLearnings->get(1) ? $this->learningListPayload($nextLearnings->get(1)) : null,
+                'next_learning_1' => $nextLearnings->get(0) ? $this->learningListPayload($nextLearnings->get(0), $user) : null,
+                'next_learning_2' => $nextLearnings->get(1) ? $this->learningListPayload($nextLearnings->get(1), $user) : null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Next learning not found.', 404);
@@ -290,6 +356,8 @@ class LearningController extends Controller
                 return $this->error('Learning not available.', 404);
             }
 
+            $user = auth()->user();
+
             $previousLearnings = Learning::query()
                 ->where('is_published', true)
                 ->where('category', $learning->category)
@@ -307,36 +375,46 @@ class LearningController extends Controller
                 ->get();
 
             return $this->success('Previous learnings loaded.', [
-                'previous_learning_1' => $previousLearnings->get(0) ? $this->learningListPayload($previousLearnings->get(0)) : null,
-                'previous_learning_2' => $previousLearnings->get(1) ? $this->learningListPayload($previousLearnings->get(1)) : null,
+                'previous_learning_1' => $previousLearnings->get(0) ? $this->learningListPayload($previousLearnings->get(0), $user) : null,
+                'previous_learning_2' => $previousLearnings->get(1) ? $this->learningListPayload($previousLearnings->get(1), $user) : null,
             ]);
         } catch (\Exception $e) {
             return $this->error('Previous learning not found.', 404);
         }
     }
 
-    private function learningListPayload(Learning $learning): array
+    /* ------------------------------------------------------------------
+     * Payload builders
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Build a learning list item payload with content gating flags.
+     *
+     * @param Learning     $learning
+     * @param \App\Models\User|null $user
+     * @param int|null     $position  1-based position in category (if known)
+     */
+    private function learningListPayload(Learning $learning, $user = null, ?int $position = null): array
     {
-        $isSubscribed = auth('sanctum')->check() ? auth('sanctum')->user()->hasActiveSubscription() : false;
-        $isPremium = (bool) $learning->is_premium;
-
-        $isLocked = false;
-        $lockReason = null;
-
-        if ($learning->status === 'coming_soon') {
-            $isLocked = true;
-            $lockReason = 'upcoming';
-        } elseif ($isPremium && !$isSubscribed) {
-            $isLocked = true;
-            $lockReason = 'subscription_required';
+        // Resolve position if not provided
+        if ($position === null) {
+            $position = $this->getPositionInCategory($learning);
         }
 
-        // Check completion status for the authenticated user
+        $access = ContentAccessConfig::isLearningAccessible($learning, $user, $position);
+
+        // Coming soon handling
+        if ($learning->status === 'coming_soon' && !$access['is_locked']) {
+            $access['is_locked'] = true;
+            $access['lock_reason'] = 'upcoming';
+        }
+
+        // Completion status (only for authenticated users)
         $isCompleted = false;
         $completedAt = null;
 
-        if (auth('sanctum')->check()) {
-            $progress = LearningUserProgress::where('user_id', auth('sanctum')->id())
+        if ($user) {
+            $progress = LearningUserProgress::where('user_id', $user->id)
                 ->where('learning_id', $learning->id)
                 ->first();
 
@@ -347,27 +425,28 @@ class LearningController extends Controller
         }
 
         return [
-            'id' => $learning->id,
-            'category' => $learning->category,
-            'category_label' => $this->categoryMeta()[$learning->category]['label'] ?? $learning->category,
-            'title' => $learning->title,
-            'subtitle' => $learning->subtitle,
-            'slug' => $learning->slug,
-            'summary' => $learning->summary,
-            'read_time' => $learning->read_time,
+            'id'                  => $learning->id,
+            'category'            => $learning->category,
+            'category_label'      => $this->categoryMeta()[$learning->category]['label'] ?? $learning->category,
+            'title'               => $learning->title,
+            'subtitle'            => $learning->subtitle,
+            'slug'                => $learning->slug,
+            'summary'             => $learning->summary,
+            'read_time'           => $learning->read_time,
             'thumbnail_image_url' => $learning->thumbnail_image_url,
-            'status' => $learning->status,
-            'is_premium' => $isPremium,
-            'is_locked' => $isLocked,
-            'lock_reason' => $lockReason,
-            'is_completed' => $isCompleted,
-            'completed_at' => $completedAt,
-            'sort_order' => $learning->sort_order,
-            'accent_color' => $this->categoryMeta()[$learning->category]['accent_color'] ?? '#0B4F86',
+            'status'              => $learning->status,
+            'is_premium'          => (bool) $learning->is_premium,
+            'is_locked'           => $access['is_locked'],
+            'lock_reason'         => $access['lock_reason'],
+            'is_guest_accessible' => $access['is_guest_accessible'],
+            'is_completed'        => $isCompleted,
+            'completed_at'        => $completedAt,
+            'sort_order'          => $learning->sort_order,
+            'accent_color'        => $this->categoryMeta()[$learning->category]['accent_color'] ?? '#0B4F86',
         ];
     }
 
-    private function learningDetailPayload(Learning $learning): array
+    private function learningDetailPayload(Learning $learning, $user = null): array
     {
         // Build page tabs for top-level navigation (page id + title)
         $pageTabs = $learning->pages->values()->map(function ($page) {
@@ -377,24 +456,13 @@ class LearningController extends Controller
             ];
         })->all();
 
-        return array_merge($this->learningListPayload($learning), [
+        return array_merge($this->learningListPayload($learning, $user), [
             'pages_count' => $learning->pages->count(),
             'tabs'        => $pageTabs,
             'pages' => $learning->pages->values()->map(function ($page) {
                 $elements = $page->elements->values()->map(function ($element) {
                     $data = $element->data ?? new \stdClass();
-                    if ($element->type === 'glossary_list' && is_array($data) && isset($data['items'])) {
-                        $data['items'] = array_map(function ($item) {
-                            $title = $item['title'] ?? $item['term'] ?? '';
-                            $body  = $item['body']  ?? $item['definition'] ?? '';
-                            return [
-                                'title'      => $title,
-                                'body'       => $body,
-                                'term'       => $title,
-                                'definition' => $body,
-                            ];
-                        }, $data['items']);
-                    }
+
                     return [
                         'id' => $element->id,
                         'type' => $element->type,
@@ -423,6 +491,29 @@ class LearningController extends Controller
         ]);
     }
 
+    /* ------------------------------------------------------------------
+     * Helpers
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Get the 1-based position of a Learning within its category
+     * (ordered by sort_order ASC, id ASC).
+     */
+    private function getPositionInCategory(Learning $learning): int
+    {
+        return Learning::where('is_published', true)
+            ->where('category', $learning->category)
+            ->whereIn('status', ['active', 'coming_soon'])
+            ->where(function ($query) use ($learning) {
+                $query->where('sort_order', '<', $learning->sort_order)
+                    ->orWhere(function ($q) use ($learning) {
+                        $q->where('sort_order', $learning->sort_order)
+                          ->where('id', '<=', $learning->id);
+                    });
+            })
+            ->count();
+    }
+
     private function categoryMeta(): array
     {
         return [
@@ -440,6 +531,16 @@ class LearningController extends Controller
                 'label' => 'Advanced Insights',
                 'subtitle' => 'Deeper explorations of FNH beyond the lessons',
                 'accent_color' => '#C40E46',
+            ],
+            'case_study' => [
+                'label' => 'Case Study Analysis',
+                'subtitle' => 'Real-world functional numeric harmony case studies',
+                'accent_color' => '#8B5CF6',
+            ],
+            'fnh_architecture' => [
+                'label' => 'FNH Architecture',
+                'subtitle' => 'Detailed technical breakdown of the FNH system',
+                'accent_color' => '#F59E0B',
             ],
         ];
     }

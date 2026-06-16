@@ -37,11 +37,12 @@ class AuthenticationService
         }
 
         return response()->json([
-            'status' => true,
-            'message' => 'Login Successful',
-            'token_type' => 'Bearer',
-            'token' => $user->createToken('AuthToken')->plainTextToken,
-            'data' => $user,
+            'status'         => true,
+            'message'        => 'Login Successful',
+            'token_type'     => 'Bearer',
+            'token'          => $user->createToken('AuthToken')->plainTextToken,
+            'is_new_account' => false,  // Existing account: Flutter must discard guest data
+            'data'           => $user,
         ]);
     }
 

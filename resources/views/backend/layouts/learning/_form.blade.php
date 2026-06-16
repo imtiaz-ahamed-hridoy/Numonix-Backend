@@ -13,14 +13,10 @@
         'title'            => 'H1 Title',
         'subtitle'         => 'H2 Subtitle',
         'text'             => 'Paragraph',
-        'rich_text'        => 'Rich Text',
-        'highlight_text'   => 'Highlight / Accent Text',
         'quote'            => 'Quote',
         // ── Lists & Cards ────────────────────────────────────────────────
         'bullet_list'      => 'Bullet List',
         'checklist'        => 'Checklist',
-        'card_list'        => 'Card List (Title + Body)',
-        'glossary_list'    => 'Glossary / Definition Cards',
         // ── Callouts ────────────────────────────────────────────────────
         'info_box'         => 'Info Box',
         'key_insight'      => 'Key Insight Box',
@@ -225,9 +221,9 @@
     const typeColors = {
         section_label:'secondary', divider:'light',
         title:'primary', subtitle:'info', text:'dark',
-        rich_text:'dark', highlight_text:'warning', quote:'secondary',
-        bullet_list:'success', checklist:'success', card_list:'warning',
-        glossary_list:'warning', info_box:'warning', key_insight:'danger',
+        quote:'secondary',
+        bullet_list:'success', checklist:'success',
+        info_box:'warning', key_insight:'danger',
         table:'info', sentence_visual:'info',
         image:'primary', transparent_image:'primary', audio:'primary', cycle_player:'primary',
         button:'danger', navigation:'secondary', tabs:'info',
@@ -244,11 +240,11 @@
             return `<div class="alert alert-light py-2 text-muted mb-0">➖ Visual horizontal divider — no content required.</div>`;
         }
 
-        if (['title','subtitle','section_label','text','rich_text','highlight_text'].includes(type)) {
+        if (['title','subtitle','section_label','text'].includes(type)) {
             return `
                 <label class="form-label fw-semibold">Text</label>
                 <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2"
-                    rows="${['text','rich_text'].includes(type)?5:2}">${escapeHtml(data.text)}</textarea>
+                    rows="${['text'].includes(type)?5:2}">${escapeHtml(data.text)}</textarea>
                 ${commonFields(pId, eId, data)}`;
         }
 
@@ -286,21 +282,7 @@
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (type === 'card_list') {
-            return `
-                <label class="form-label fw-semibold">Cards <small class="text-muted fw-normal">— Title | Body, one per line</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][cards_text]" class="form-control mb-2"
-                    rows="7" placeholder="Card Title | Card body description&#10;Another Title | Another description">${escapeHtml(cardsToText(data.cards||data.items))}</textarea>
-                ${commonFields(pId, eId, data)}`;
-        }
 
-        if (type === 'glossary_list') {
-            return `
-                <label class="form-label fw-semibold">Glossary Items <small class="text-muted fw-normal">— Term | Definition, one per line</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][terms_text]" class="form-control mb-2"
-                    rows="7" placeholder="Term | Its definition&#10;Another Term | Another definition">${escapeHtml(cardsToText(data.items))}</textarea>
-                ${commonFields(pId, eId, data)}`;
-        }
 
         if (type === 'progress_check') {
             return `
