@@ -1,0 +1,407 @@
+@extends('backend.app')
+
+@section('title', 'Guest Access Settings')
+
+@section('content')
+    {{-- PAGE-HEADER --}}
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Access Control Settings</h1>
+            <p class="text-muted">Manage content access for guest, free, and subscribed users</p>
+        </div>
+        <div class="ms-auto pageheader-btn">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Access Control</li>
+            </ol>
+        </div>
+    </div>
+    {{-- PAGE-HEADER --}}
+
+    {{-- OVERVIEW CARDS --}}
+    <div class="row">
+        <div class="col-lg-3 col-md-6 col-sm-12">
+            <div class="card overflow-hidden">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col">
+                            <h3 class="mb-2 fw-semibold">{{ $totalUsers }}</h3>
+                            <p class="text-muted fs-13 mb-0">Total Users</p>
+                        </div>
+                        <div class="col col-auto">
+                            <div class="counter-icon bg-primary dash ms-auto box-shadow-primary" style="width:45px;height:45px;display:flex;align-items:center;justify-content:center;border-radius:50%;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 col-sm-12">
+            <div class="card overflow-hidden">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col">
+                            <h3 class="mb-2 fw-semibold">{{ $freeUsers }}</h3>
+                            <p class="text-muted fs-13 mb-0">Free Tier Users</p>
+                        </div>
+                        <div class="col col-auto">
+                            <div class="counter-icon bg-warning dash ms-auto box-shadow-warning" style="width:45px;height:45px;display:flex;align-items:center;justify-content:center;border-radius:50%;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 col-sm-12">
+            <div class="card overflow-hidden">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col">
+                            <h3 class="mb-2 fw-semibold">{{ $subscribedUsers }}</h3>
+                            <p class="text-muted fs-13 mb-0">Subscribed Users</p>
+                        </div>
+                        <div class="col col-auto">
+                            <div class="counter-icon bg-success dash ms-auto box-shadow-success" style="width:45px;height:45px;display:flex;align-items:center;justify-content:center;border-radius:50%;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 col-sm-12">
+            <div class="card overflow-hidden">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col">
+                            <h3 class="mb-2 fw-semibold">{{ $guestSessionsToday }}</h3>
+                            <p class="text-muted fs-13 mb-0">Guest Sessions Today</p>
+                        </div>
+                        <div class="col col-auto">
+                            <div class="counter-icon bg-danger dash ms-auto box-shadow-danger" style="width:45px;height:45px;display:flex;align-items:center;justify-content:center;border-radius:50%;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- CATEGORY FREE-TIER LIMITS --}}
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header border-bottom">
+                    <h3 class="card-title">Free Tier Content Limits</h3>
+                    <p class="text-muted mb-0 ms-3 fs-13">Number of items unlocked for free/guest users per category</p>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ route('guest-access.update') }}" id="settingsForm">
+                        @csrf
+
+                        <div class="row">
+                            @foreach([
+                                'free_limit_lesson' => ['Lessons', 'lesson'],
+                                'free_limit_core_theory' => ['Core Theory', 'core_theory'],
+                                'free_limit_case_study' => ['Case Studies', 'case_study'],
+                                'free_limit_fnh_architecture' => ['FNH Architecture', 'fnh_architecture'],
+                                'free_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
+                            ] as $key => [$label, $category])
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ $label }}
+                                        <span class="badge bg-light text-dark ms-1">{{ $category }}</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="{{ $key }}"
+                                            value="{{ old($key, $settings[$key]) }}" min="0" max="100">
+                                        <span class="input-group-text">items</span>
+                                    </div>
+                                    @error($key)
+                                        <span class="text-danger fs-12">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            @endforeach
+
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Ear Training Beginner Levels</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="free_ear_training_beginner_levels"
+                                        value="{{ old('free_ear_training_beginner_levels', $settings['free_ear_training_beginner_levels']) }}" min="0" max="50">
+                                    <span class="input-group-text">levels</span>
+                                </div>
+                                @error('free_ear_training_beginner_levels')
+                                    <span class="text-danger fs-12">{{ $message }}</span>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <h5 class="mb-3">Hidden Categories</h5>
+                        <p class="text-muted fs-13 mb-3">Categories checked below will be completely hidden from free/guest users (listing not shown)</p>
+
+                        <div class="row">
+                            @foreach($categories as $catKey => $catLabel)
+                                <div class="col-md-4 mb-2">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" name="hidden_categories[]"
+                                            value="{{ $catKey }}" id="hidden_{{ $catKey }}"
+                                            {{ in_array($catKey, $settings['hidden_categories']) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="hidden_{{ $catKey }}">{{ $catLabel }}</label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                                Save Settings
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header border-bottom">
+                    <h3 class="card-title">How It Works</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info mb-3">
+                        <h6 class="fw-semibold mb-1">Category Limits</h6>
+                        <p class="mb-0 fs-13">Set the number of items from each category that free/guest users can access. Items are unlocked in sort order. Set to 0 to fully lock a category.</p>
+                    </div>
+                    <div class="alert alert-warning mb-3">
+                        <h6 class="fw-semibold mb-1">Hidden Categories</h6>
+                        <p class="mb-0 fs-13">Hidden categories are completely invisible to free/guest users — they won't even see the category name in the API.</p>
+                    </div>
+                    <div class="alert alert-success mb-0">
+                        <h6 class="fw-semibold mb-1">Per-Item Overrides</h6>
+                        <p class="mb-0 fs-13">Use the table below to override access for individual items. This takes priority over category limits.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- PER-ITEM LEARNING ACCESS CONTROL --}}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header border-bottom" style="display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <h3 class="card-title">Per-Item Learning Access Control</h3>
+                        <p class="text-muted fs-13 mb-0">Override guest access for individual learning items</p>
+                    </div>
+                    <div>
+                        <span class="badge bg-light text-dark me-2">
+                            <span class="text-success">●</span> Use Category Rule (Default)
+                        </span>
+                        <span class="badge bg-light text-dark me-2">
+                            <span class="text-primary">●</span> Force Unlocked
+                        </span>
+                        <span class="badge bg-light text-dark">
+                            <span class="text-danger">●</span> Force Locked
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered text-nowrap border-bottom" id="learningsTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Title</th>
+                                    <th>Category</th>
+                                    <th>Sort Order</th>
+                                    <th>Status</th>
+                                    <th>Premium</th>
+                                    <th style="min-width:200px;">Guest Access Override</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($learnings as $index => $learning)
+                                    <tr>
+                                        <td>{{ $index + 1 }}</td>
+                                        <td>{{ $learning->title }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ match($learning->category) {
+                                                'lesson' => 'primary',
+                                                'core_theory' => 'info',
+                                                'case_study' => 'purple',
+                                                'fnh_architecture' => 'warning',
+                                                'advanced_insight' => 'danger',
+                                                default => 'secondary'
+                                            } }}-transparent">
+                                                {{ $categories[$learning->category] ?? $learning->category }}
+                                            </span>
+                                        </td>
+                                        <td>{{ $learning->sort_order }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ $learning->status === 'active' ? 'success' : ($learning->status === 'coming_soon' ? 'warning' : 'secondary') }}-transparent">
+                                                {{ ucfirst(str_replace('_', ' ', $learning->status)) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if($learning->is_premium)
+                                                <span class="badge bg-warning-transparent">Premium</span>
+                                            @else
+                                                <span class="badge bg-light text-dark">Free</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm guest-access-toggle"
+                                                data-type="learning" data-id="{{ $learning->id }}"
+                                                style="min-width:170px;">
+                                                <option value="null" {{ $learning->is_guest_accessible === null ? 'selected' : '' }}>
+                                                    🟢 Use Category Rule
+                                                </option>
+                                                <option value="true" {{ $learning->is_guest_accessible === true ? 'selected' : '' }}>
+                                                    🔵 Force Unlocked
+                                                </option>
+                                                <option value="false" {{ $learning->is_guest_accessible === false ? 'selected' : '' }}>
+                                                    🔴 Force Locked
+                                                </option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- PER-ITEM EAR TRAINING ACCESS CONTROL --}}
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header border-bottom">
+                    <h3 class="card-title">Per-Item Ear Training Access Control</h3>
+                    <p class="text-muted fs-13 mb-0">Override guest access for individual ear training levels</p>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered text-nowrap border-bottom" id="earTrainingTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Level</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                    <th>Premium</th>
+                                    <th style="min-width:200px;">Guest Access Override</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($earTrainingLevels as $index => $level)
+                                    <tr>
+                                        <td>{{ $index + 1 }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ match(strtolower($level->level)) {
+                                                'beginner' => 'success',
+                                                'intermediate' => 'warning',
+                                                'advance' => 'danger',
+                                                default => 'secondary'
+                                            } }}-transparent">
+                                                {{ ucfirst($level->level) }}
+                                            </span>
+                                        </td>
+                                        <td>{{ \Illuminate\Support\Str::limit($level->description, 60) }}</td>
+                                        <td>
+                                            <span class="badge bg-{{ $level->status === 'published' ? 'success' : 'warning' }}-transparent">
+                                                {{ ucfirst($level->status) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if($level->is_premium)
+                                                <span class="badge bg-warning-transparent">Premium</span>
+                                            @else
+                                                <span class="badge bg-light text-dark">Free</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm guest-access-toggle"
+                                                data-type="ear_training" data-id="{{ $level->id }}"
+                                                style="min-width:170px;">
+                                                <option value="null" {{ $level->is_guest_accessible === null ? 'selected' : '' }}>
+                                                    🟢 Use Level Rule
+                                                </option>
+                                                <option value="true" {{ $level->is_guest_accessible === true ? 'selected' : '' }}>
+                                                    🔵 Force Unlocked
+                                                </option>
+                                                <option value="false" {{ $level->is_guest_accessible === false ? 'selected' : '' }}>
+                                                    🔴 Force Locked
+                                                </option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        // Initialize DataTables
+        if ($('#learningsTable').length && !$.fn.DataTable.isDataTable('#learningsTable')) {
+            $('#learningsTable').DataTable({
+                order: [],
+                pageLength: 25,
+                responsive: true,
+                language: {
+                    processing: '<div class="text-center"><div class="spinner-border text-primary" role="status"></div></div>'
+                },
+            });
+        }
+
+        if ($('#earTrainingTable').length && !$.fn.DataTable.isDataTable('#earTrainingTable')) {
+            $('#earTrainingTable').DataTable({
+                order: [],
+                pageLength: 25,
+                responsive: true,
+            });
+        }
+
+        // AJAX toggle for per-item guest access
+        $(document).on('change', '.guest-access-toggle', function() {
+            let select = $(this);
+            let type = select.data('type');
+            let id = select.data('id');
+            let value = select.val();
+
+            $.ajax({
+                url: "{{ route('guest-access.toggle-item') }}",
+                type: "POST",
+                headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+                data: { type: type, id: id, value: value },
+                success: function(resp) {
+                    if (resp.success) {
+                        toastr.success(resp.message);
+                    } else {
+                        toastr.error(resp.message || 'Update failed');
+                    }
+                },
+                error: function(xhr) {
+                    toastr.error('Failed to update access control');
+                    console.error(xhr.responseText);
+                }
+            });
+        });
+    });
+</script>
+@endpush

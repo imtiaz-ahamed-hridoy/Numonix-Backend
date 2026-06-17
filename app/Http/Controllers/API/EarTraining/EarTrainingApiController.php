@@ -24,22 +24,28 @@ class EarTrainingApiController extends Controller
     {
         $user = auth('sanctum')->user();
         $userId = $user?->id;
-        $levels = EarTrainingLevel::where('status', 'published')->get();
 
-        $totalQuestionsOverall = EarTrainingQuestion::whereHas('quiz.level', function($q) {
-            $q->where('status', 'published');
-        })->whereHas('quiz', function($q) {
-            $q->where('status', 'published');
-        })->count();
+        // Eager-load quizzes and question counts in 2 queries (eliminates N+1)
+        $levels = EarTrainingLevel::where('status', 'published')
+            ->with(['quizzes' => function ($q) {
+                $q->where('status', 'published')
+                  ->withCount('questions');
+            }])
+            ->get();
 
+        // Count total questions from pre-loaded data (zero extra queries)
+        $totalQuestionsOverall = $levels->sum(function ($level) {
+            return $level->quizzes->sum('questions_count');
+        });
+
+        // Batch-load all user attempts in 1 query
         $userAttempts = $userId
             ? EarTrainingQuizAttempt::where('user_id', $userId)->get()
             : collect();
 
-        $overallCompleted = 0;
-        foreach($userAttempts as $attempt) {
-            $overallCompleted += count($attempt->answered_question_ids ?? []);
-        }
+        $overallCompleted = $userAttempts->sum(function ($attempt) {
+            return count($attempt->answered_question_ids ?? []);
+        });
 
         // Track position per difficulty tier for free-tier gating
         $difficultyPositions = [];
@@ -49,13 +55,12 @@ class EarTrainingApiController extends Controller
             $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
             $positionInDifficulty = $difficultyPositions[$difficulty];
 
-            $levelQuizzes = $level->quizzes()->where('status', 'published')->get();
+            // Use pre-loaded quizzes (zero extra queries)
+            $levelQuizzes = $level->quizzes;
             $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
 
-            $totalExercises = 0;
-            foreach($levelQuizzes as $q) {
-                $totalExercises += $q->questions()->count();
-            }
+            // Total exercises from pre-loaded questions_count
+            $totalExercises = $levelQuizzes->sum('questions_count');
 
             $exercisesCompleted = 0;
             $correctAnswers = 0;
@@ -130,6 +135,7 @@ class EarTrainingApiController extends Controller
 
         $quizzes = EarTrainingQuiz::where('ear_training_level_id', $levelId)
             ->where('status', 'published')
+            ->withCount('questions')
             ->orderBy('order', 'ASC')
             ->get();
 
@@ -140,15 +146,15 @@ class EarTrainingApiController extends Controller
                 ->keyBy('ear_training_quiz_id')
             : collect();
 
-        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $user) {
+        $isSubscribed = $user ? $user->hasActiveSubscription() : false;
+
+        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $isSubscribed) {
             $attempt = $attempts->get($quiz->id);
-            $totalQuestions = $quiz->questions()->count();
+            $totalQuestions = $quiz->questions_count;
 
             $state = 'not started';
             $score = 0;
 
-            // Premium / locked logic
-            $isSubscribed = $user ? $user->hasActiveSubscription() : false;
             $isPremium = (bool) $quiz->is_premium;
 
             $isLocked = false;
@@ -393,21 +399,19 @@ class EarTrainingApiController extends Controller
         $userId = Auth::id();
         $level = EarTrainingLevel::findOrFail($levelId);
 
-        $quizzes = $level->quizzes()->where('status', 'published')->get();
+        $quizzes = $level->quizzes()->where('status', 'published')
+            ->withCount('questions')
+            ->get();
         $quizIds = $quizzes->pluck('id')->toArray();
 
         $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
             ->whereIn('ear_training_quiz_id', $quizIds)
             ->get();
 
-        $totalQuestions = 0;
+        $totalQuestions = $quizzes->sum('questions_count');
         $totalCorrect = 0;
         $totalAnswered = 0;
         $totalHints = 0;
-
-        foreach ($quizzes as $quiz) {
-            $totalQuestions += $quiz->questions()->count();
-        }
 
         foreach ($attempts as $attempt) {
             $totalCorrect += $attempt->correct_answers ?? 0;

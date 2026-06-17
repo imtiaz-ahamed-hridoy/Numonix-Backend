@@ -2,6 +2,8 @@
     $categoryLabels = [
         'lesson'           => 'Lesson',
         'core_theory'      => 'Core Theory',
+        'case_study'       => 'Case Study',
+        'fnh_architecture' => 'FNH Architecture',
         'advanced_insight' => 'Advanced Insights',
     ];
 

@@ -49,21 +49,23 @@
                     </a>
                 </li>
 
-                {{-- <li class="slide {{ request()->is('admin/mail*') ? 'active is-expanded' : '' }}"> --}}
-                    {{-- <a class="side-menu__item {{ request()->is('admin/mail*') ? 'active is-expanded' : '' }}" --}}
-                        {{-- data-bs-toggle="slide" href="#"> --}}
-                        {{-- <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 640 640">
-                            <path
-                                d="M112 128C85.5 128 64 149.5 64 176C64 191.1 71.1 205.3 83.2 214.4L291.2 370.4C308.3 383.2 331.7 383.2 348.8 370.4L556.8 214.4C568.9 205.3 576 191.1 576 176C576 149.5 554.5 128 528 128L112 128zM64 260L64 448C64 483.3 92.7 512 128 512L512 512C547.3 512 576 483.3 576 448L576 260L377.6 408.8C343.5 434.4 296.5 434.4 262.4 408.8L64 260z" />
-                        </svg> --}}
-                        {{-- <span class="side-menu__label">E-mails</span><i class="angle fa fa-angle-right"></i> --}}
-                        {{-- </a> --}}
+                <li class="slide {{ request()->routeIs('guest-access.*') || request()->routeIs('guest-analytics.*') ? 'active is-expanded' : '' }}">
+                    <a class="side-menu__item {{ request()->routeIs('guest-access.*') || request()->routeIs('guest-analytics.*') ? 'active is-expanded' : '' }}" data-bs-toggle="slide" href="#">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
+                        <span class="side-menu__label"> User Management</span><i class="angle fa fa-angle-right"></i>
+                    </a>
 
-                    {{-- <ul class="slide-menu"> --}}
-                        {{-- <li><a href="{{ route('mail.index') }}" class="slide-item">Mail Template</a></li> --}}
-                        {{-- <li><a href="{{ route('email.index') }}" class="slide-item">Sends Email</a></li> --}}
-                        {{-- </ul> --}}
-                    {{-- </li> --}}
+                    <ul class="slide-menu">
+                        <li><a href="{{ route('guest-access.index') }}" class="slide-item {{ request()->routeIs('guest-access.*') ? 'active' : '' }}">Access Control</a></li>
+                        <li><a href="{{ route('guest-analytics.index') }}" class="slide-item {{ request()->routeIs('guest-analytics.*') ? 'active' : '' }}">User Analytics</a></li>
+                    </ul>
+                </li>
 
                 <li class="slide">
                     <a class="side-menu__item has-link" data-bs-toggle="slide" href="{{ route('review.index') }}">

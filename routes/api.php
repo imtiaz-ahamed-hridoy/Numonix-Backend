@@ -65,31 +65,32 @@ Route::prefix('cms')->group(function () {
 });
 
 /* --------------------------------------------------------------------------
- * LEARNING — Guest-accessible listing & detail routes
+ * LEARNING, EAR TRAINING & QUIZ — Tracked for analytics
  * Controllers use optional auth: auth('sanctum')->user() may return null
  * -------------------------------------------------------------------------- */
-Route::get('/learnings', [LearningController::class, 'index']);
-Route::get('/learnings/lessons', [LearningController::class, 'lessons']);
-Route::get('/learnings/core-theory', [LearningController::class, 'coreTheory']);
-Route::get('/learnings/advanced-insights', [LearningController::class, 'advancedInsights']);
-Route::get('/learnings/case-studies', [LearningController::class, 'caseStudies']);
-Route::get('/learnings/fnh-architecture', [LearningController::class, 'fnhArchitecture']);
-Route::get('/learnings/show/{id}', [LearningController::class, 'show']);
-Route::get('/learnings/summary/{id}', [LearningController::class, 'summary']);
+Route::middleware('track.guest.activity')->group(function () {
 
-/* --------------------------------------------------------------------------
- * EAR TRAINING — Guest-accessible listing & stateless quiz routes
- * -------------------------------------------------------------------------- */
-Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
-Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
-Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
-Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
+    // Learning — Guest-accessible listing & detail routes
+    Route::get('/learnings', [LearningController::class, 'index']);
+    Route::get('/learnings/lessons', [LearningController::class, 'lessons']);
+    Route::get('/learnings/core-theory', [LearningController::class, 'coreTheory']);
+    Route::get('/learnings/advanced-insights', [LearningController::class, 'advancedInsights']);
+    Route::get('/learnings/case-studies', [LearningController::class, 'caseStudies']);
+    Route::get('/learnings/fnh-architecture', [LearningController::class, 'fnhArchitecture']);
+    Route::get('/learnings/show/{id}', [LearningController::class, 'show']);
+    Route::get('/learnings/summary/{id}', [LearningController::class, 'summary']);
 
-/* --------------------------------------------------------------------------
- * QUIZ — Guest-accessible listing & stateless answer check
- * -------------------------------------------------------------------------- */
-Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
-Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
+    // Ear Training — Guest-accessible listing & stateless quiz routes
+    Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
+    Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
+    Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
+    Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
+
+    // Quiz — Guest-accessible listing & stateless answer check
+    Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
+    Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
+
+});
 
 /* --------------------------------------------------------------------------
  * REVENUECAT WEBHOOK — Server-to-server (no user auth)

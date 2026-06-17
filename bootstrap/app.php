@@ -10,6 +10,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Route;
 use App\Helpers\Helper;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\TrackGuestActivity;
 
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -29,7 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'Admin' => AdminMiddleware::class,
+            'Admin'              => AdminMiddleware::class,
+            'track.guest.activity' => TrackGuestActivity::class,
         ]);
 
     })

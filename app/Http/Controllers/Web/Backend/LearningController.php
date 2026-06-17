@@ -92,7 +92,7 @@ class LearningController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'category'     => 'required|in:lesson,core_theory,advanced_insight',
+            'category'     => 'required|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
             'title'        => 'required|string|max:255',
             'subtitle'     => 'nullable|string|max:255',
             'slug'         => 'nullable|string|max:255|unique:learnings,slug',
@@ -182,7 +182,7 @@ class LearningController extends Controller
         $wasPublished = $learning->is_published;
         
         $validated = $request->validate([
-            'category'     => 'required|in:lesson,core_theory,advanced_insight',
+            'category'     => 'required|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
             'title'        => 'required|string|max:255',
             'subtitle'     => 'nullable|string|max:255',
             'slug'         => 'nullable|string|max:255|unique:learnings,slug,' . $learning->id,

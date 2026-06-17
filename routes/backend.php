@@ -17,6 +17,7 @@ use App\Http\Controllers\Web\Backend\Cms\PrivacyPolicyController;
 use App\Http\Controllers\Web\Backend\Cms\GlossaryController;
 use App\Http\Controllers\Web\Backend\Cms\CompleteGlossaryController;
 use App\Http\Controllers\Web\Backend\Cms\AboutNumoniXController;
+use App\Http\Controllers\Web\Backend\GuestAccess\{GuestAccessController, GuestAnalyticsController};
 
 // Route for Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -148,4 +149,14 @@ Route::prefix('cms')->name('cms.')->group(function () {
 // Activity Logs
 Route::get('/activity-logs', [\App\Http\Controllers\Web\Backend\ActivityLog\ActivityLogController::class, 'index'])->name('activity.index');
 Route::delete('/activity-logs/delete/{id}', [\App\Http\Controllers\Web\Backend\ActivityLog\ActivityLogController::class, 'destroy'])->name('activity.destroy');
+
+// Guest Access Management
+Route::get('/guest-access', [GuestAccessController::class, 'index'])->name('guest-access.index');
+Route::post('/guest-access/update', [GuestAccessController::class, 'update'])->name('guest-access.update');
+Route::post('/guest-access/toggle-item', [GuestAccessController::class, 'toggleItem'])->name('guest-access.toggle-item');
+Route::get('/guest-access/preview', [GuestAccessController::class, 'contentPreview'])->name('guest-access.preview');
+
+// Guest & User Analytics
+Route::get('/guest-analytics', [GuestAnalyticsController::class, 'index'])->name('guest-analytics.index');
+Route::get('/guest-analytics/chart-data', [GuestAnalyticsController::class, 'chartData'])->name('guest-analytics.chart-data');
 

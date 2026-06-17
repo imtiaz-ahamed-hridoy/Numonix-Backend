@@ -215,6 +215,75 @@
             </a>
         </div>
 
+        <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
+            <a href="{{ route('guest-access.index') }}" class="card-link">
+                <div class="card overflow-hidden">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col">
+                                <h3 class="mb-2 fw-semibold">{{ $freeUsers ?? 0 }}</h3>
+                                <p class="text-muted fs-13 mb-0">Free Tier Users</p>
+                            </div>
+                            <div class="col col-auto top-icn dash">
+                                <div class="counter-icon bg-warning dash ms-auto box-shadow-warning">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="12" cy="7" r="4"></circle>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
+            <a href="{{ route('guest-analytics.index') }}" class="card-link">
+                <div class="card overflow-hidden">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col">
+                                <h3 class="mb-2 fw-semibold">{{ $subscribedUsers ?? 0 }}</h3>
+                                <p class="text-muted fs-13 mb-0">Subscribed Users</p>
+                            </div>
+                            <div class="col col-auto top-icn dash">
+                                <div class="counter-icon bg-success dash ms-auto box-shadow-success">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
+            <a href="{{ route('guest-analytics.index') }}" class="card-link">
+                <div class="card overflow-hidden">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col">
+                                <h3 class="mb-2 fw-semibold">{{ $guestSessionsToday ?? 0 }}</h3>
+                                <p class="text-muted fs-13 mb-0">Guest Sessions Today</p>
+                            </div>
+                            <div class="col col-auto top-icn dash">
+                                <div class="counter-icon bg-danger dash ms-auto box-shadow-danger">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
     </div>
 
 @endsection

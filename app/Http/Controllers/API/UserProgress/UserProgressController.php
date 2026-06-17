@@ -32,14 +32,17 @@ class UserProgressController extends Controller
         // ─── Lessons Progress ──────────────────────────────────────────────
         $learnings = Learning::where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
+            ->withCount('pages')  // Eliminates N+1 for page counts
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 
-        $completedLearningIds = LearningUserProgress::where('user_id', $userId)
-            ->where('is_completed', true)
-            ->pluck('learning_id')
-            ->toArray();
+        // Batch-load ALL user progress in 1 query (eliminates N+1)
+        $allProgress = LearningUserProgress::where('user_id', $userId)
+            ->get()
+            ->keyBy('learning_id');
+
+        $completedLearningIds = $allProgress->filter(fn($p) => $p->is_completed)->keys()->toArray();
 
         // Track per-learning progress for the list — grouped by category
         $totalLessons = $learnings->count();
@@ -73,12 +76,11 @@ class UserProgressController extends Controller
                 $state = 'completed';
                 $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Complete';
             } else {
-                $hasProgress = LearningUserProgress::where('user_id', $userId)
-                    ->where('learning_id', $learning->id)
-                    ->exists();
+                // Check progress from pre-loaded map (zero extra queries)
+                $hasProgress = isset($allProgress[$learning->id]);
 
                 if ($hasProgress) {
-                    $totalPages = $learning->pages()->count();
+                    $totalPages = $learning->pages_count; // From withCount
                     $progressPercent = $totalPages > 0 ? round((1 / $totalPages) * 100) : 0;
                     $state = 'in_progress';
                     $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- In Progress';
@@ -121,7 +123,12 @@ class UserProgressController extends Controller
             : 0;
 
         // ─── Ear Training Progress ─────────────────────────────────────────
+        // Eager-load quizzes with question counts (eliminates N+1)
         $levels = EarTrainingLevel::where('status', 'published')
+            ->with(['quizzes' => function ($q) {
+                $q->where('status', 'published')
+                  ->withCount('questions');
+            }])
             ->orderBy('id')
             ->get();
 
@@ -139,13 +146,12 @@ class UserProgressController extends Controller
             $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
             $positionInDifficulty = $difficultyPositions[$difficulty];
 
-            $levelQuizzes = $level->quizzes()->where('status', 'published')->get();
+            // Use pre-loaded quizzes (zero extra queries)
+            $levelQuizzes = $level->quizzes;
             $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
 
-            $totalExercises = 0;
-            foreach ($levelQuizzes as $quiz) {
-                $totalExercises += $quiz->questions()->count();
-            }
+            // Total exercises from pre-loaded questions_count
+            $totalExercises = $levelQuizzes->sum('questions_count');
             $totalExercisesOverall += $totalExercises;
 
             $exercisesCompleted = 0;

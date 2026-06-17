@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\EarTrainingLevel;
+use App\Models\GuestAccessSetting;
 use App\Models\Learning;
 use App\Models\User;
 
@@ -14,38 +15,84 @@ use App\Models\User;
  *  - Registered free user = same access as guest
  *  - Tier 1 / Tier 2 = unlocked via subscription (RevenueCat)
  *
- * ALL free-tier limits are codified here so controllers never hard-code
- * business rules.  When the client changes limits, only this file changes.
+ * ALL free-tier limits are now loaded from the database (guest_access_settings
+ * table) so admins can change them via the dashboard without code deployment.
+ * The previous hardcoded constants serve as fallback defaults.
  */
 class ContentAccessConfig
 {
     /* ------------------------------------------------------------------
-     * Free-tier item limits (sort_order-based)
-     *
-     * The value is the maximum number of items that are unlocked for free
-     * users (sorted by sort_order ASC, id ASC).  0 = fully locked.
+     * Per-request in-memory cache (avoids repeated DB/Redis lookups)
      * ----------------------------------------------------------------*/
-    public const FREE_LIMITS = [
-        'lesson'           => 5,  // Lessons 1–5 unlocked
-        'core_theory'      => 4,  // Chapters 1–4 unlocked
-        'case_study'       => 2,  // Case Studies 1–2 unlocked
-        'fnh_architecture' => 1,  // FNH item 1.1 unlocked
-        'advanced_insight' => 0,  // Fully locked; listing hidden for free users
+    private static ?array $freeLimitsCache = null;
+    private static ?int $freeEarTrainingCache = null;
+    private static ?array $hiddenCategoriesCache = null;
+
+    private const DEFAULT_FREE_LIMITS = [
+        'lesson'           => 5,
+        'core_theory'      => 4,
+        'case_study'       => 2,
+        'fnh_architecture' => 1,
+        'advanced_insight' => 0,
     ];
 
-    /**
-     * Ear Training: free users get Beginner Levels 1 & 2.
-     * The level field value "beginner" + first N rows (by id ASC).
-     */
-    public const FREE_EAR_TRAINING_BEGINNER_LEVELS = 2;
+    private const DEFAULT_FREE_EAR_TRAINING_BEGINNER_LEVELS = 2;
 
-    /**
-     * Whether the listing itself should be hidden for free users.
-     * Advanced Insights hides the listing entirely (titles not shown).
-     */
-    public const HIDDEN_CATEGORIES = [
+    private const DEFAULT_HIDDEN_CATEGORIES = [
         'advanced_insight',
     ];
+
+    /* ------------------------------------------------------------------
+     * Dynamic getters (DB-backed with fallback)
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Get the free-tier item limits from DB settings.
+     */
+    public static function getFreeLimits(): array
+    {
+        if (self::$freeLimitsCache !== null) {
+            return self::$freeLimitsCache;
+        }
+
+        return self::$freeLimitsCache = [
+            'lesson'           => GuestAccessSetting::getInt('free_limit_lesson', self::DEFAULT_FREE_LIMITS['lesson']),
+            'core_theory'      => GuestAccessSetting::getInt('free_limit_core_theory', self::DEFAULT_FREE_LIMITS['core_theory']),
+            'case_study'       => GuestAccessSetting::getInt('free_limit_case_study', self::DEFAULT_FREE_LIMITS['case_study']),
+            'fnh_architecture' => GuestAccessSetting::getInt('free_limit_fnh_architecture', self::DEFAULT_FREE_LIMITS['fnh_architecture']),
+            'advanced_insight' => GuestAccessSetting::getInt('free_limit_advanced_insight', self::DEFAULT_FREE_LIMITS['advanced_insight']),
+        ];
+    }
+
+    /**
+     * Get the number of free beginner ear training levels.
+     */
+    public static function getFreeEarTrainingBeginnerLevels(): int
+    {
+        if (self::$freeEarTrainingCache !== null) {
+            return self::$freeEarTrainingCache;
+        }
+
+        return self::$freeEarTrainingCache = GuestAccessSetting::getInt(
+            'free_ear_training_beginner_levels',
+            self::DEFAULT_FREE_EAR_TRAINING_BEGINNER_LEVELS
+        );
+    }
+
+    /**
+     * Get the list of categories hidden from free/guest users.
+     */
+    public static function getHiddenCategories(): array
+    {
+        if (self::$hiddenCategoriesCache !== null) {
+            return self::$hiddenCategoriesCache;
+        }
+
+        return self::$hiddenCategoriesCache = GuestAccessSetting::getArray(
+            'hidden_categories',
+            self::DEFAULT_HIDDEN_CATEGORIES
+        );
+    }
 
     /* ------------------------------------------------------------------
      * Learning access
@@ -76,11 +123,34 @@ class ContentAccessConfig
             ];
         }
 
-        $category = $learning->category;
-        $limit = self::FREE_LIMITS[$category] ?? 0;
-        $isHidden = in_array($category, self::HIDDEN_CATEGORIES, true);
+        // Per-item admin override: if explicitly set, it takes priority
+        if ($learning->is_guest_accessible === true) {
+            return [
+                'is_locked'           => false,
+                'lock_reason'         => null,
+                'is_guest_accessible' => true,
+                'is_hidden'           => false,
+            ];
+        }
 
-        // Advanced Insights: fully locked + hidden listing for free users
+        if ($learning->is_guest_accessible === false) {
+            return [
+                'is_locked'           => true,
+                'lock_reason'         => 'admin_restricted',
+                'is_guest_accessible' => false,
+                'is_hidden'           => false,
+            ];
+        }
+
+        // Category-level rules (is_guest_accessible is null → use limits)
+        $category       = $learning->category;
+        $freeLimits     = self::getFreeLimits();
+        $hiddenCategories = self::getHiddenCategories();
+
+        $limit    = $freeLimits[$category] ?? 0;
+        $isHidden = in_array($category, $hiddenCategories, true);
+
+        // Fully locked categories (limit = 0)
         if ($limit === 0) {
             return [
                 'is_locked'           => true,
@@ -142,6 +212,26 @@ class ContentAccessConfig
             ];
         }
 
+        // Per-item admin override
+        if ($level->is_guest_accessible === true) {
+            return [
+                'is_locked'           => false,
+                'lock_reason'         => null,
+                'is_guest_accessible' => true,
+                'hide_sublisting'     => false,
+            ];
+        }
+
+        if ($level->is_guest_accessible === false) {
+            return [
+                'is_locked'           => true,
+                'lock_reason'         => 'admin_restricted',
+                'is_guest_accessible' => false,
+                'hide_sublisting'     => true,
+            ];
+        }
+
+        // Category-level rules
         $difficulty = strtolower($level->level ?? '');
 
         // Intermediate / Advanced → fully locked, hide their quizzes listing
@@ -155,7 +245,8 @@ class ContentAccessConfig
         }
 
         // Beginner within free limit
-        if ($positionInDifficulty <= self::FREE_EAR_TRAINING_BEGINNER_LEVELS) {
+        $beginnerLimit = self::getFreeEarTrainingBeginnerLevels();
+        if ($positionInDifficulty <= $beginnerLimit) {
             return [
                 'is_locked'           => false,
                 'lock_reason'         => null,

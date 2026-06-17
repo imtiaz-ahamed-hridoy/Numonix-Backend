@@ -19,11 +19,13 @@ class EarTrainingLevel extends Model
         'completion_description',
         'motivational_quote',
         'is_premium',
+        'is_guest_accessible',
         'status',
     ];
 
     protected $casts = [
-        'is_premium' => 'boolean',
+        'is_premium'          => 'boolean',
+        'is_guest_accessible' => 'boolean',
     ];
 
     public function getActivitylogOptions(): LogOptions

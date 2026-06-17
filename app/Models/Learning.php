@@ -11,7 +11,7 @@ class Learning extends Model
 {
     use LogsActivity;
 
-    public const CATEGORIES = ['lesson', 'core_theory', 'advanced_insight'];
+    public const CATEGORIES = ['lesson', 'core_theory', 'case_study', 'fnh_architecture', 'advanced_insight'];
     public const STATUSES = ['active', 'coming_soon', 'inactive'];
 
     protected $fillable = [
@@ -24,14 +24,16 @@ class Learning extends Model
         'thumbnail_image_url',
         'is_published',
         'is_premium',
+        'is_guest_accessible',
         'status',
         'sort_order',
     ];
 
     protected $casts = [
-        'is_published' => 'boolean',
-        'sort_order' => 'integer',
-        'is_premium' => 'boolean',
+        'is_published'        => 'boolean',
+        'sort_order'          => 'integer',
+        'is_premium'          => 'boolean',
+        'is_guest_accessible' => 'boolean',
     ];
 
     public function getActivitylogOptions(): LogOptions
