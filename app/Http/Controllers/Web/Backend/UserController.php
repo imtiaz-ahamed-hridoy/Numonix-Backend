@@ -27,7 +27,7 @@ class UserController extends Controller
                 ->addIndexColumn()
                 ->addColumn('avatar', function ($data) {
                     $defaultImage = asset('frontend/default-avatar-profile.jpg');
-                    $url = $data->avatar ? asset($data->avatar) : $defaultImage;
+                    $url = $data->avatar_url ?: $defaultImage;
 
                     return '<img src="' . $url . '" alt="Avatar" width="50" height="50" style="object-fit:cover; border-radius:50%;">';
                 })

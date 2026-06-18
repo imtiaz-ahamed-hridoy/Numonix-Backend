@@ -89,7 +89,7 @@
                             <label for="avatar" class="form-label">Avatar:</label>
                             <input type="file" class="dropify @error('avatar') is-invalid @enderror" name="avatar"
                                 id="avatar"
-                                data-default-file="{{ $data->avatar ? asset('storage/' . $data->avatar) : '' }}">
+                                data-default-file="{{ $data->avatar_url ?? '' }}">
                             @error('avatar')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
