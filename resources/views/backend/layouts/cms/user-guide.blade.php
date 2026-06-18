@@ -23,7 +23,7 @@
                         <div class="tab-menu-heading">
                             <div class="tabs-menu1">
                                 <ul class="nav panel-tabs main-nav-line">
-                                    <li><a href="#welcome" class="nav-link active" data-bs-toggle="tab">Getting Started</a></li>
+                                    <li><a href="#getting_started" class="nav-link active" data-bs-toggle="tab">Getting Started</a></li>
                                     <li><a href="#harmonic_builder" class="nav-link" data-bs-toggle="tab">Harmonic Builder</a></li>
                                 </ul>
                             </div>
@@ -32,13 +32,13 @@
                             <div class="tab-content">
 
                                 @php
-                                    $welcomeTab = $tabs['welcome'] ?? null;
+                                    $welcomeTab = $tabs['getting_started'] ?? null;
                                     $harmonicTab = $tabs['harmonic_builder'] ?? null;
                                 @endphp
 
                                 <!-- WELCOME TAB -->
-                                <div class="tab-pane active" id="welcome">
-                                    <input type="hidden" name="tabs[0][tab]" value="welcome">
+                                <div class="tab-pane active" id="getting_started">
+                                    <input type="hidden" name="tabs[0][tab]" value="getting_started">
 
                                     <div class="form-group">
                                         <label class="form-label">Heading</label>

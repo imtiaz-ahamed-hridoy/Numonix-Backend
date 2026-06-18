@@ -19,7 +19,7 @@ class CmsSeeder extends Seeder
         UserGuide::query()->delete();
 
         $welcome = UserGuide::create([
-            'tab'        => 'welcome',
+            'tab'        => 'getting_started',
             'heading'    => 'Welcome to NumoniX',
             'intro_text' => 'FNH teaches you to see the relationships between sounds -- the gravitational pull of each function within music.',
         ]);

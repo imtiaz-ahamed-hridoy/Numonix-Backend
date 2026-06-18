@@ -21,7 +21,7 @@ class UserGuideController extends Controller
     {
         $request->validate([
             'tabs'                               => 'required|array',
-            'tabs.*.tab'                         => 'required|in:welcome,harmonic_builder',
+            'tabs.*.tab'                         => 'required|in:getting_started,harmonic_builder',
             'tabs.*.heading'                     => 'required|string|max:255',
             'tabs.*.intro_text'                  => 'nullable|string',
             'tabs.*.sections'                    => 'required|array',
