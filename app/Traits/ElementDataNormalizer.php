@@ -54,6 +54,15 @@ trait ElementDataNormalizer
             unset($clean['table_json']);
         }
 
+        // ── Beat Grid (Sentence Visual): if sentence_json is provided, use it ──
+        if ($type === 'sentence_visual' && isset($clean['sentence_json'])) {
+            $decoded = json_decode($clean['sentence_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+            unset($clean['sentence_json']);
+        }
+
         if (isset($clean['headers_text'])) {
             $clean['headers'] = $this->splitRow($clean['headers_text']);
             unset($clean['headers_text']);

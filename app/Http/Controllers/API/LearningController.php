@@ -763,6 +763,49 @@ class LearningController extends Controller
                         $data['total_columns'] = $numCols;
                     }
 
+                    // Normalize sentence_visual beats to consistent API format
+                    if ($element->type === 'sentence_visual' && is_array($data)) {
+                        $funcColors = ['T' => '#2457E6', 'S' => '#16A34A', 'D' => '#DC2626'];
+
+                        // New format: data.beats array
+                        if (isset($data['beats']) && is_array($data['beats'])) {
+                            $data['beats'] = collect($data['beats'])->map(function ($beat, $index) use ($funcColors) {
+                                $type = $beat['type'] ?? 'chord';
+                                $normalized = [
+                                    'beat'   => $index + 1,
+                                    'type'   => $type,
+                                ];
+                                if ($type === 'chord') {
+                                    $func = $beat['function'] ?? 'T';
+                                    $normalized['function']         = $func;
+                                    $normalized['superscript']      = $beat['superscript'] ?? null;
+                                    $normalized['notes']            = is_array($beat['notes'] ?? null) ? $beat['notes'] : [];
+                                    $normalized['highlighted_notes'] = is_array($beat['highlighted_notes'] ?? null) ? $beat['highlighted_notes'] : [];
+                                    $normalized['bottom_bar_color'] = $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6');
+                                    $normalized['annotation']       = $beat['annotation'] ?? null;
+                                } elseif ($type === 'empty') {
+                                    $normalized['annotation'] = $beat['annotation'] ?? null;
+                                }
+                                // arrow type has no extra fields
+                                return $normalized;
+                            })->values()->all();
+                            $data['total_beats'] = count($data['beats']);
+                        }
+
+                        // Backward compat: old format has sentence.rows
+                        if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
+                            $data['beats'] = [];
+                            $data['total_beats'] = 0;
+                            $data['_legacy_sentence'] = $data['sentence'];
+                            unset($data['sentence']);
+                        }
+
+                        // Ensure standard fields exist
+                        $data['title']            = $data['title'] ?? null;
+                        $data['show_root_button'] = (bool) ($data['show_root_button'] ?? false);
+                        $data['playback_label']   = $data['playback_label'] ?? null;
+                    }
+
                     return [
                         'id' => $element->id,
                         'type' => $element->type,

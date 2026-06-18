@@ -187,6 +187,10 @@
     const elementLabels = @json($elementLabels);
     let pageIndex = 0;
     const tableGrids = {};  // Table grid data store (must be at top for hoisted functions)
+    const tableRowColors = {};  // tableId -> array of color strings (one per row)
+    const tableColColors = {};  // tableId -> array of color strings (one per col)
+    const beatGrids = {};       // Beat grid data store for sentence_visual
+    const FUNC_COLORS = { T: '#2457E6', S: '#16A34A', D: '#DC2626' };
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
     function escapeHtml(v) {
@@ -230,6 +234,14 @@
     }
     function refreshEmptyState() {
         $('#emptyBuilderState').toggleClass('d-none', $('.page-block').length > 0);
+    }
+    function tableRowsToText(rows) {
+        if (!Array.isArray(rows)) return '';
+        return rows.map(row => {
+            if (Array.isArray(row)) return row.join(' | ');
+            if (typeof row === 'string') return row;
+            return '';
+        }).join('\n');
     }
 
     // ─── Type Badge Colors ────────────────────────────────────────────────────
@@ -299,7 +311,7 @@
             const numRows = rows.length;
             // Queue data for grid init after DOM insert
             window._pendingTableGrids = window._pendingTableGrids || {};
-            window._pendingTableGrids[tableId] = rows;
+            window._pendingTableGrids[tableId] = { rows: rows, data: data };
             return `
                 <div class="row mb-3">
                     <div class="col-md-5">
@@ -328,35 +340,59 @@
                 </div>
                 <div id="grid_${tableId}" class="table-grid-container mb-2"></div>
                 <textarea name="pages[${pId}][elements][${eId}][data][table_json]" class="d-none tbl-json" id="json_${tableId}"></textarea>
-                <div class="d-flex gap-2">
+                <div class="d-flex gap-2 flex-wrap">
                     <button type="button" class="btn btn-outline-success btn-sm tbl-add-row" data-tbl="${tableId}">＋ Add Row</button>
                     <button type="button" class="btn btn-outline-success btn-sm tbl-add-col" data-tbl="${tableId}">＋ Add Column</button>
                     <button type="button" class="btn btn-outline-danger btn-sm tbl-del-row" data-tbl="${tableId}">− Remove Row</button>
                     <button type="button" class="btn btn-outline-danger btn-sm tbl-del-col" data-tbl="${tableId}">− Remove Column</button>
                 </div>
+                <small class="text-muted mt-2 d-block">🎨 <strong>Tip:</strong> Click the color swatch next to <strong>R1, R2…</strong> to color an entire row, or the swatch below <strong>C1, C2…</strong> to color an entire column. Double-click any swatch to clear its color.</small>
                 ${commonFields(pId, eId, data)}`;
         }
 
         if (type === 'sentence_visual') {
-            const sentenceRows = data.sentence && Array.isArray(data.sentence.rows)
-                ? data.sentence.rows : (data.rows || []);
+            const gridId = `bg_${pId}_${eId}`;
+            window._pendingBeatGrids = window._pendingBeatGrids || {};
+            window._pendingBeatGrids[gridId] = data;
+            const audioLink = element.public_file_url
+                ? `<div class="mt-1"><a href="${element.public_file_url}" target="_blank">🔊 Current audio</a></div>` : '';
             return `
-                <div class="row">
-                    <div class="col-md-6 mb-2">
+                <div class="row mb-3">
+                    <div class="col-md-4">
                         <label class="form-label fw-semibold">Visual Title</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][title]"
-                            class="form-control" value="${escapeHtml(data.title)}"
-                            placeholder="Two cycles — sequential playback">
+                        <input type="text" class="form-control bg-title" data-bg="${gridId}"
+                            value="${escapeHtml(data.title || '')}" placeholder="EXTENDED CYCLE · 16 BEATS">
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-2">
+                        <label class="form-label fw-semibold">Show Root</label>
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input bg-show-root" type="checkbox" id="sr_${gridId}"
+                                data-bg="${gridId}" ${data.show_root_button ? 'checked' : ''}>
+                            <label class="form-check-label" for="sr_${gridId}">Enable</label>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
                         <label class="form-label fw-semibold">Playback Label</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][playback_label]"
-                            class="form-control" value="${escapeHtml(data.playback_label)}" placeholder="Play">
+                        <input type="text" class="form-control bg-playback" data-bg="${gridId}"
+                            value="${escapeHtml(data.playback_label || '')}" placeholder="Play">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Audio File</label>
+                        <input type="file" name="pages[${pId}][elements][${eId}][file]" class="form-control" accept="audio/*">
+                        ${audioLink}
+                        <input type="hidden" name="pages[${pId}][elements][${eId}][existing_file_url]" value="${escapeHtml(element.file_url || '')}">
                     </div>
                 </div>
-                <label class="form-label fw-semibold">Grid Rows <small class="text-muted fw-normal">— one row per line, cells with |</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][sentence_rows_text]" class="form-control mb-2"
-                    rows="5" placeholder="Label | 1 | 2 | 3 | 4&#10;Function | T | S | D | T">${escapeHtml(tableRowsToText(sentenceRows))}</textarea>
+                <label class="form-label fw-semibold mb-1">Beat Grid</label>
+                <div id="bgwrap_${gridId}" class="beat-grid-scroll mb-2">
+                    <div id="grid_${gridId}" class="beat-grid-row"></div>
+                </div>
+                <textarea name="pages[${pId}][elements][${eId}][data][sentence_json]" class="d-none" id="json_${gridId}"></textarea>
+                <div class="d-flex gap-2 flex-wrap mt-1">
+                    <button type="button" class="btn btn-outline-success btn-sm bg-add-beat" data-bg="${gridId}">＋ Add Beat</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm bg-del-beat" data-bg="${gridId}">− Remove Beat</button>
+                </div>
+                <small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong> (with function T/S/D, notes), <strong>Empty</strong> (–), or <strong>Arrow</strong> (>). Notes are space-separated (e.g. "1 3 5 7"). Use Highlight indexes to color specific notes (0-based, comma-separated).</small>
                 ${commonFields(pId, eId, data)}`;
         }
 
@@ -413,10 +449,19 @@
 
         // Initialize table grid if this element is a table
         if (window._pendingTableGrids) {
-            Object.entries(window._pendingTableGrids).forEach(([tableId, rows]) => {
+            Object.entries(window._pendingTableGrids).forEach(([tableId, info]) => {
                 if (document.getElementById(`grid_${tableId}`)) {
-                    initTableGrid(tableId, rows);
+                    initTableGrid(tableId, info.rows, info.data);
                     delete window._pendingTableGrids[tableId];
+                }
+            });
+        }
+        // Initialize beat grid if this element is a sentence_visual
+        if (window._pendingBeatGrids) {
+            Object.entries(window._pendingBeatGrids).forEach(([gridId, gData]) => {
+                if (document.getElementById(`grid_${gridId}`) && !beatGrids[gridId]) {
+                    initBeatGrid(gridId, gData);
+                    delete window._pendingBeatGrids[gridId];
                 }
             });
         }
@@ -492,10 +537,17 @@
 
     // Initialize any pending table grids (queued during elementFields for 'table' type)
     if (window._pendingTableGrids) {
-        Object.entries(window._pendingTableGrids).forEach(([tableId, rows]) => {
-            initTableGrid(tableId, rows);
+        Object.entries(window._pendingTableGrids).forEach(([tableId, info]) => {
+            initTableGrid(tableId, info.rows, info.data);
         });
         delete window._pendingTableGrids;
+    }
+    // Initialize any pending beat grids (queued during elementFields for 'sentence_visual' type)
+    if (window._pendingBeatGrids) {
+        Object.entries(window._pendingBeatGrids).forEach(([gridId, gData]) => {
+            initBeatGrid(gridId, gData);
+        });
+        delete window._pendingBeatGrids;
     }
 
     // ─── Key Takeaways List Builder ──────────────────────────────────────────
@@ -604,12 +656,7 @@
             border:none; outline:none; flex:1; min-width:40px; width:70px;
             font-size:12px; background:transparent; padding:2px 0;
         }
-        .tbl-grid .cell-color-input { position:absolute; opacity:0; width:14px; height:14px; cursor:pointer; top:0; left:0; }
-        .tbl-grid .cell-bg-btn {
-            width:14px; height:14px; border-radius:2px; border:1.5px solid #ccc;
-            cursor:pointer; padding:0; flex-shrink:0; position:relative; background:transparent;
-        }
-        .tbl-grid .cell-bg-btn:hover { border-color:#666; }
+
         .tbl-grid .cell-bold-btn {
             width:18px; height:18px; border:1px solid #ccc; border-radius:3px;
             font-weight:900; font-size:10px; cursor:pointer; display:flex;
@@ -619,12 +666,66 @@
         .tbl-grid .cell-bold-btn.active { background:#2457E6; color:#fff; border-color:#2457E6; }
         .tbl-grid .col-head { text-align:center; font-size:9px; color:#aaa; padding:1px 3px; font-weight:600; white-space:nowrap; }
         .tbl-grid .row-head { text-align:center; font-size:9px; color:#aaa; padding:1px 4px; font-weight:600; vertical-align:middle; width:24px; }
+        /* ── Row / Column color picker styles ─────────────────────────── */
+        .tbl-grid .col-color-wrap { text-align:center; padding:2px 4px; }
+        .tbl-grid .row-color-wrap { vertical-align:middle; padding:2px 4px; }
+        .tbl-grid .rc-color-btn {
+            width:18px; height:18px; border-radius:3px; border:2px solid #ccc;
+            cursor:pointer; padding:0; position:relative; background:transparent;
+            display:inline-block; transition: border-color .15s, box-shadow .15s;
+        }
+        .tbl-grid .rc-color-btn:hover { border-color:#666; box-shadow:0 0 0 2px rgba(36,87,230,.15); }
+        .tbl-grid .rc-color-input {
+            position:absolute; opacity:0; width:18px; height:18px; cursor:pointer; top:0; left:0;
+        }
+        .tbl-grid .rc-label { font-size:9px; color:#aaa; font-weight:600; display:block; line-height:1; margin-bottom:2px; }
+        /* ── Beat Grid (Sentence Visual) styles ────────────────────────── */
+        .beat-grid-scroll {
+            overflow-x:auto; max-width:100%; padding:4px 0;
+            -webkit-overflow-scrolling:touch;
+            scrollbar-width:thin; scrollbar-color:#adb5bd transparent;
+        }
+        .beat-grid-scroll::-webkit-scrollbar { height:6px; }
+        .beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }
+        .beat-grid-row { display:flex; gap:6px; width:max-content; padding:4px; }
+        .beat-card {
+            border:1px solid #dee2e6; border-radius:8px; padding:6px;
+            background:#fff; min-width:108px; max-width:130px;
+            display:flex; flex-direction:column; gap:3px;
+            box-shadow:0 1px 3px rgba(0,0,0,.05); transition:box-shadow .15s;
+        }
+        .beat-card:hover { box-shadow:0 2px 8px rgba(0,0,0,.1); }
+        .beat-num { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; letter-spacing:.5px; }
+        .beat-preview {
+            border:1px solid #e2e8f0; border-radius:8px; padding:8px 4px 4px;
+            min-height:64px; display:flex; flex-direction:column;
+            align-items:center; justify-content:center; gap:2px;
+            background:#f8fafc; position:relative;
+        }
+        .beat-preview.is-empty { border-style:dashed; border-color:#cbd5e1; }
+        .beat-preview.is-arrow { border-style:dashed; border-color:#cbd5e1; min-height:50px; }
+        .beat-func { font-weight:700; font-size:14px; line-height:1.2; }
+        .beat-func sup { font-size:9px; vertical-align:super; }
+        .beat-notes-row { font-size:12px; color:#334155; letter-spacing:.5px; }
+        .beat-note { font-weight:500; }
+        .beat-note.hi { font-weight:800; }
+        .beat-bar { height:4px; width:85%; border-radius:2px; margin-top:3px; }
+        .beat-dash { font-size:18px; color:#cbd5e1; font-weight:300; }
+        .beat-arrow-sym { font-size:20px; color:#94a3b8; font-weight:700; }
+        .beat-ann { font-size:8px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; font-weight:600;
+            position:absolute; top:2px; left:50%; transform:translateX(-50%); white-space:nowrap; }
+        .beat-fields { display:flex; flex-direction:column; gap:2px; }
+        .beat-fields select, .beat-fields input { font-size:11px !important; padding:2px 4px !important; }
+        .bg-swatch {
+            width:16px; height:16px; border-radius:3px; border:1.5px solid #ccc;
+            cursor:pointer; display:inline-block; flex-shrink:0; position:relative;
+        }
+        .bg-swatch:hover { border-color:#666; }
+        .bg-swatch input[type=color] { position:absolute; opacity:0; width:16px; height:16px; cursor:pointer; top:0; left:0; }
     `).appendTo('head');
 
 
-
-
-    function initTableGrid(tableId, rows) {
+    function initTableGrid(tableId, rows, srcData) {
         const numCols = getMaxCols(rows);
         const numRows = rows.length;
         // Normalise all cells to objects
@@ -642,6 +743,19 @@
             return out;
         });
         tableGrids[tableId] = grid;
+
+        // Restore row/col colors from saved data if available
+        if (srcData && Array.isArray(srcData.row_colors)) {
+            tableRowColors[tableId] = srcData.row_colors.slice(0, numRows);
+        } else {
+            tableRowColors[tableId] = new Array(numRows).fill('');
+        }
+        if (srcData && Array.isArray(srcData.col_colors)) {
+            tableColColors[tableId] = srcData.col_colors.slice(0, numCols);
+        } else {
+            tableColColors[tableId] = new Array(numCols).fill('');
+        }
+
         renderTableGrid(tableId);
     }
 
@@ -650,15 +764,42 @@
         if (!grid || !grid.length) return;
         const numRows = grid.length;
         const numCols = grid[0].length;
+        const rColors = tableRowColors[tableId] || [];
+        const cColors = tableColColors[tableId] || [];
 
-        let html = '<table class="tbl-grid"><thead><tr><th></th>';
+        // ── Header row: empty corner + column color pickers ──
+        let html = '<table class="tbl-grid"><thead>';
+        // Column label row
+        html += '<tr><th></th>';
         for (let c = 0; c < numCols; c++) {
             html += `<th class="col-head">C${c+1}</th>`;
         }
+        html += '</tr>';
+        // Column color picker row
+        html += '<tr><th></th>';
+        for (let c = 0; c < numCols; c++) {
+            const cc = cColors[c] || '';
+            const ccStyle = cc ? `background:${cc}; border-color:${cc}` : '';
+            html += `<th class="col-color-wrap">
+                <span class="rc-color-btn" title="Color entire column C${c+1} (double-click to clear)" style="${ccStyle}">
+                    <input type="color" class="rc-color-input col-color-picker" data-tbl="${tableId}" data-c="${c}" value="${cc || '#ffffff'}">
+                </span>
+            </th>`;
+        }
         html += '</tr></thead><tbody>';
 
+        // ── Data rows ──
         for (let r = 0; r < numRows; r++) {
-            html += `<tr><td class="row-head">R${r+1}</td>`;
+            html += `<tr>`;
+            // Row header + row color picker
+            const rc = rColors[r] || '';
+            const rcStyle = rc ? `background:${rc}; border-color:${rc}` : '';
+            html += `<td class="row-head">
+                <span class="rc-label">R${r+1}</span>
+                <span class="rc-color-btn" title="Color entire row R${r+1} (double-click to clear)" style="${rcStyle}">
+                    <input type="color" class="rc-color-input row-color-picker" data-tbl="${tableId}" data-r="${r}" value="${rc || '#ffffff'}">
+                </span>
+            </td>`;
             for (let c = 0; c < numCols; c++) {
                 const cell = grid[r][c];
                 const bgStyle = cell.bg_color ? `background:${cell.bg_color}; border-color:${cell.bg_color}` : '';
@@ -668,10 +809,6 @@
                     <div class="cell-wrap" style="${wrapBg}">
                         <input type="text" class="cell-text" data-tbl="${tableId}" data-r="${r}" data-c="${c}"
                             value="${escapeHtml(cell.text)}" placeholder="..." style="${cell.bold ? 'font-weight:700' : ''}">
-                        <span class="cell-bg-btn" title="Cell background" style="${bgStyle}">
-                            <input type="color" class="cell-color-input" data-tbl="${tableId}" data-r="${r}" data-c="${c}" data-prop="bg_color"
-                                value="${cell.bg_color || '#ffffff'}">
-                        </span>
                         <span class="cell-bold-btn${boldClass}" title="Bold" data-tbl="${tableId}" data-r="${r}" data-c="${c}">B</span>
                     </div>
                 </td>`;
@@ -699,6 +836,13 @@
         const payload = { rows };
         if (title) payload.title = title;
         if (rounded) payload.rounded = true;
+
+        // Persist row & column colors
+        const rColors = tableRowColors[tableId] || [];
+        const cColors = tableColColors[tableId] || [];
+        if (rColors.some(c => c)) payload.row_colors = rColors;
+        if (cColors.some(c => c)) payload.col_colors = cColors;
+
         $(`#json_${tableId}`).val(JSON.stringify(payload));
     }
 
@@ -717,6 +861,13 @@
             result.push(row);
         }
         tableGrids[tableId] = result;
+
+        // Resize row/col color arrays to match new dimensions
+        const oldRC = tableRowColors[tableId] || [];
+        const oldCC = tableColColors[tableId] || [];
+        tableRowColors[tableId] = Array.from({length: newRows}, (_, i) => oldRC[i] || '');
+        tableColColors[tableId] = Array.from({length: newCols}, (_, i) => oldCC[i] || '');
+
         renderTableGrid(tableId);
     }
 
@@ -726,29 +877,7 @@
         const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
         if (tableGrids[t]) { tableGrids[t][r][c].text = $(this).val(); serializeTableGrid(t); }
     });
-    // Background color picker change
-    $(document).on('input', '.cell-color-input', function() {
-        const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
-        const val = $(this).val();
-        if (tableGrids[t]) {
-            tableGrids[t][r][c].bg_color = val;
-            $(this).parent().css({background: val, borderColor: val});
-            $(this).closest('.cell-wrap').css('background', val + '20');
-            serializeTableGrid(t);
-        }
-    });
-    // Double-click background to clear it
-    $(document).on('dblclick', '.cell-bg-btn', function(e) {
-        e.preventDefault();
-        const $input = $(this).find('.cell-color-input');
-        const t = $input.data('tbl'), r = $input.data('r'), c = $input.data('c');
-        if (tableGrids[t]) {
-            tableGrids[t][r][c].bg_color = '';
-            $(this).css({background: 'transparent', borderColor: '#ccc'});
-            $(this).closest('.cell-wrap').css('background', '');
-            serializeTableGrid(t);
-        }
-    });
+
     // Bold toggle
     $(document).on('click', '.cell-bold-btn', function() {
         const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
@@ -775,26 +904,358 @@
         const t = $(this).data('tbl'), g = tableGrids[t]; if(!g) return;
         const cols = g[0]?.length || 3;
         g.push(Array.from({length: cols}, () => ({text:'',color:'',bg_color:'',bold:false})));
+        (tableRowColors[t] = tableRowColors[t] || []).push('');
         $(`.tbl-rows[data-tbl="${t}"]`).val(g.length);
         renderTableGrid(t);
     });
     $(document).on('click', '.tbl-add-col', function() {
         const t = $(this).data('tbl'), g = tableGrids[t]; if(!g) return;
         g.forEach(row => row.push({text:'',color:'',bg_color:'',bold:false}));
+        (tableColColors[t] = tableColColors[t] || []).push('');
         $(`.tbl-cols[data-tbl="${t}"]`).val(g[0].length);
         renderTableGrid(t);
     });
     $(document).on('click', '.tbl-del-row', function() {
         const t = $(this).data('tbl'), g = tableGrids[t]; if(!g || g.length <= 1) return;
         g.pop();
+        (tableRowColors[t] || []).pop();
         $(`.tbl-rows[data-tbl="${t}"]`).val(g.length);
         renderTableGrid(t);
     });
     $(document).on('click', '.tbl-del-col', function() {
         const t = $(this).data('tbl'), g = tableGrids[t]; if(!g || g[0].length <= 1) return;
         g.forEach(row => row.pop());
+        (tableColColors[t] || []).pop();
         $(`.tbl-cols[data-tbl="${t}"]`).val(g[0].length);
         renderTableGrid(t);
+    });
+
+    // ─── Row Color Picker ──────────────────────────────────────────────────
+    $(document).on('input', '.row-color-picker', function() {
+        const t = $(this).data('tbl'), r = $(this).data('r');
+        const color = $(this).val();
+        if (!tableGrids[t]) return;
+        // Store in row colors
+        tableRowColors[t][r] = color;
+        // Apply to all cells in this row
+        const numCols = tableGrids[t][r].length;
+        for (let c = 0; c < numCols; c++) {
+            tableGrids[t][r][c].bg_color = color;
+        }
+        renderTableGrid(t);
+    });
+    // Double-click row color to clear
+    $(document).on('dblclick', '.row-color-picker', function(e) {
+        e.preventDefault(); e.stopPropagation();
+        const t = $(this).data('tbl'), r = $(this).data('r');
+        if (!tableGrids[t]) return;
+        tableRowColors[t][r] = '';
+        const numCols = tableGrids[t][r].length;
+        for (let c = 0; c < numCols; c++) {
+            tableGrids[t][r][c].bg_color = '';
+        }
+        renderTableGrid(t);
+    });
+
+    // ─── Column Color Picker ───────────────────────────────────────────────
+    $(document).on('input', '.col-color-picker', function() {
+        const t = $(this).data('tbl'), c = $(this).data('c');
+        const color = $(this).val();
+        if (!tableGrids[t]) return;
+        // Store in col colors
+        tableColColors[t][c] = color;
+        // Apply to all cells in this column
+        const numRows = tableGrids[t].length;
+        for (let r = 0; r < numRows; r++) {
+            tableGrids[t][r][c].bg_color = color;
+        }
+        renderTableGrid(t);
+    });
+    // Double-click col color to clear
+    $(document).on('dblclick', '.col-color-picker', function(e) {
+        e.preventDefault(); e.stopPropagation();
+        const t = $(this).data('tbl'), c = $(this).data('c');
+        if (!tableGrids[t]) return;
+        tableColColors[t][c] = '';
+        const numRows = tableGrids[t].length;
+        for (let r = 0; r < numRows; r++) {
+            tableGrids[t][r][c].bg_color = '';
+        }
+        renderTableGrid(t);
+    });
+
+    /* ═══════════════════════════════════════════════════════════════════════
+     * BEAT GRID (SENTENCE VISUAL) — Visual builder functions
+     * ═══════════════════════════════════════════════════════════════════════ */
+
+    function newChordBeat() {
+        return { type:'chord', function:'T', superscript:'', notes:'1 3 5', highlighted_notes:'', highlight_color:'#DC2626', bottom_bar_color:FUNC_COLORS.T, annotation:'' };
+    }
+    function newEmptyBeat() {
+        return { type:'empty', function:'', superscript:'', notes:'', highlighted_notes:'', highlight_color:'', bottom_bar_color:'', annotation:'' };
+    }
+
+    function initBeatGrid(gridId, data) {
+        let beats = [];
+        // New format: data.beats is an array
+        if (data.beats && Array.isArray(data.beats)) {
+            beats = data.beats.map(b => ({
+                type: b.type || 'chord',
+                function: b.function || '',
+                superscript: b.superscript || '',
+                notes: Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
+                highlighted_notes: Array.isArray(b.highlighted_notes)
+                    ? b.highlighted_notes.map(h => typeof h === 'object' ? h.index : h).join(',')
+                    : (b.highlighted_notes || ''),
+                highlight_color: (Array.isArray(b.highlighted_notes) && b.highlighted_notes.length > 0 && typeof b.highlighted_notes[0] === 'object')
+                    ? b.highlighted_notes[0].color
+                    : (b.highlight_color || '#DC2626'),
+                bottom_bar_color: b.bottom_bar_color || (FUNC_COLORS[b.function] || '#2457E6'),
+                annotation: b.annotation || ''
+            }));
+        } else {
+            // Default: 4 beats (T chord + 3 empty)
+            beats = [newChordBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()];
+        }
+        beatGrids[gridId] = { beats };
+        renderBeatGrid(gridId);
+    }
+
+    function renderBeatGrid(gridId) {
+        const grid = beatGrids[gridId];
+        if (!grid) return;
+        let html = '';
+
+        grid.beats.forEach((beat, i) => {
+            const isChord = beat.type === 'chord';
+            const isEmpty = beat.type === 'empty';
+            const isArrow = beat.type === 'arrow';
+            const fc = FUNC_COLORS[beat.function] || beat.bottom_bar_color || '#94a3b8';
+
+            html += `<div class="beat-card" data-bg="${gridId}" data-idx="${i}">`;
+            html += `<div class="beat-num">${i + 1}</div>`;
+
+            // ── Preview ──
+            html += `<div class="beat-preview ${isEmpty ? 'is-empty' : ''} ${isArrow ? 'is-arrow' : ''}">`;
+            if (isChord) {
+                if (beat.annotation) html += `<div class="beat-ann">${escapeHtml(beat.annotation)}</div>`;
+                const sup = beat.superscript ? `<sup>${escapeHtml(beat.superscript)}</sup>` : '';
+                html += `<div class="beat-func" style="color:${fc}">${escapeHtml(beat.function)}${sup}</div>`;
+                const notes = beat.notes ? beat.notes.split(/\s+/).filter(n => n) : [];
+                const hiIdxs = beat.highlighted_notes ? beat.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x)) : [];
+                const hiCol = beat.highlight_color || '#DC2626';
+                const nHtml = notes.map((n, ni) => {
+                    const isHi = hiIdxs.includes(ni);
+                    return `<span class="beat-note${isHi ? ' hi' : ''}" style="${isHi ? 'color:' + hiCol : ''}">${escapeHtml(n)}</span>`;
+                }).join(' ');
+                html += `<div class="beat-notes-row">${nHtml}</div>`;
+                html += `<div class="beat-bar" style="background:${beat.bottom_bar_color || fc}"></div>`;
+            } else if (isEmpty) {
+                if (beat.annotation) html += `<div class="beat-ann">${escapeHtml(beat.annotation)}</div>`;
+                html += `<div class="beat-dash">–</div>`;
+            } else if (isArrow) {
+                html += `<div class="beat-arrow-sym">&gt;</div>`;
+            }
+            html += `</div>`; // close preview
+
+            // ── Edit fields ──
+            html += `<div class="beat-fields">`;
+            html += `<select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-idx="${i}">
+                <option value="chord" ${isChord ? 'selected' : ''}>Chord</option>
+                <option value="empty" ${isEmpty ? 'selected' : ''}>Empty</option>
+                <option value="arrow" ${isArrow ? 'selected' : ''}>Arrow</option>
+            </select>`;
+
+            if (isChord) {
+                // Function + Superscript row
+                html += `<div class="d-flex gap-1 mt-1">
+                    <select class="form-select form-select-sm bg-func-sel" data-bg="${gridId}" data-idx="${i}" style="width:55px">
+                        <option value="T" ${beat.function === 'T' ? 'selected' : ''}>T</option>
+                        <option value="S" ${beat.function === 'S' ? 'selected' : ''}>S</option>
+                        <option value="D" ${beat.function === 'D' ? 'selected' : ''}>D</option>
+                        <option value="_custom" ${!['T','S','D',''].includes(beat.function) ? 'selected' : ''}>Other</option>
+                    </select>
+                    <input type="text" class="form-control form-control-sm bg-super-in" data-bg="${gridId}" data-idx="${i}"
+                        value="${escapeHtml(beat.superscript)}" placeholder="#" style="width:32px" title="Superscript">
+                </div>`;
+                // Custom function input (if Other selected)
+                if (!['T','S','D',''].includes(beat.function)) {
+                    html += `<input type="text" class="form-control form-control-sm mt-1 bg-func-custom-in" data-bg="${gridId}" data-idx="${i}"
+                        value="${escapeHtml(beat.function)}" placeholder="Label">`;
+                }
+                // Notes
+                html += `<input type="text" class="form-control form-control-sm mt-1 bg-notes-in" data-bg="${gridId}" data-idx="${i}"
+                    value="${escapeHtml(beat.notes)}" placeholder="1 3 5" title="Notes (space-separated)">`;
+                // Highlight indexes + colors
+                html += `<div class="d-flex gap-1 mt-1 align-items-center">
+                    <input type="text" class="form-control form-control-sm bg-hi-idx-in" data-bg="${gridId}" data-idx="${i}"
+                        value="${escapeHtml(beat.highlighted_notes)}" placeholder="Hi" style="width:36px" title="Highlight note indexes (0-based, comma-separated)">
+                    <span class="bg-swatch" title="Highlight color" style="background:${beat.highlight_color || '#DC2626'}">
+                        <input type="color" class="bg-hi-color-in" data-bg="${gridId}" data-idx="${i}" value="${beat.highlight_color || '#DC2626'}">
+                    </span>
+                    <span class="bg-swatch" title="Bar color" style="background:${beat.bottom_bar_color || fc}">
+                        <input type="color" class="bg-bar-color-in" data-bg="${gridId}" data-idx="${i}" value="${beat.bottom_bar_color || fc}">
+                    </span>
+                </div>`;
+            }
+            // Annotation (for chord and empty)
+            if (!isArrow) {
+                html += `<input type="text" class="form-control form-control-sm mt-1 bg-ann-in" data-bg="${gridId}" data-idx="${i}"
+                    value="${escapeHtml(beat.annotation || '')}" placeholder="Ann" title="Annotation (e.g. OLD, NEW)">`;
+            }
+            html += `</div>`; // close fields
+            html += `</div>`; // close beat-card
+        });
+
+        $(`#grid_${gridId}`).html(html);
+        serializeBeatGrid(gridId);
+    }
+
+    function serializeBeatGrid(gridId) {
+        const grid = beatGrids[gridId];
+        if (!grid) return;
+        const title = $(`.bg-title[data-bg="${gridId}"]`).val() || '';
+        const showRoot = $(`.bg-show-root[data-bg="${gridId}"]`).is(':checked');
+        const playbackLabel = $(`.bg-playback[data-bg="${gridId}"]`).val() || '';
+
+        const beats = grid.beats.map(beat => {
+            if (beat.type === 'empty') {
+                const o = { type:'empty' };
+                if (beat.annotation) o.annotation = beat.annotation;
+                return o;
+            }
+            if (beat.type === 'arrow') return { type:'arrow' };
+            // chord
+            const notes = beat.notes ? beat.notes.split(/\s+/).filter(n => n) : [];
+            const o = {
+                type: 'chord',
+                function: beat.function || 'T',
+                notes: notes,
+                bottom_bar_color: beat.bottom_bar_color || FUNC_COLORS[beat.function] || '#2457E6'
+            };
+            if (beat.superscript) o.superscript = beat.superscript;
+            if (beat.annotation) o.annotation = beat.annotation;
+            if (beat.highlighted_notes) {
+                const idxs = beat.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+                if (idxs.length > 0) {
+                    o.highlighted_notes = idxs.map(idx => ({ index: idx, color: beat.highlight_color || '#DC2626' }));
+                }
+            }
+            return o;
+        });
+
+        $(`#json_${gridId}`).val(JSON.stringify({
+            title, show_root_button: showRoot, playback_label: playbackLabel, beats
+        }));
+    }
+
+    // ─── Beat Grid Event Handlers ─────────────────────────────────────────
+    // Type change → re-render
+    $(document).on('change', '.bg-type-sel', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        const v = $(this).val();
+        beatGrids[g].beats[i].type = v;
+        if (v === 'chord' && !beatGrids[g].beats[i].function) {
+            beatGrids[g].beats[i].function = 'T';
+            beatGrids[g].beats[i].bottom_bar_color = FUNC_COLORS.T;
+            beatGrids[g].beats[i].notes = '1 3 5';
+        }
+        renderBeatGrid(g);
+    });
+    // Function change → re-render (updates preview color)
+    $(document).on('change', '.bg-func-sel', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        const v = $(this).val();
+        if (v === '_custom') {
+            beatGrids[g].beats[i].function = 'X';
+        } else {
+            beatGrids[g].beats[i].function = v;
+            beatGrids[g].beats[i].bottom_bar_color = FUNC_COLORS[v] || '#2457E6';
+        }
+        renderBeatGrid(g);
+    });
+    // Custom function text
+    $(document).on('input', '.bg-func-custom-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats[i].function = $(this).val();
+        serializeBeatGrid(g);
+    });
+    // Superscript
+    $(document).on('input', '.bg-super-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats[i].superscript = $(this).val();
+        serializeBeatGrid(g);
+    });
+    // Notes input
+    $(document).on('input', '.bg-notes-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats[i].notes = $(this).val();
+        serializeBeatGrid(g);
+        // Update preview inline
+        const card = $(this).closest('.beat-card');
+        const notes = $(this).val().split(/\s+/).filter(n => n);
+        const hiIdxs = beatGrids[g].beats[i].highlighted_notes
+            ? beatGrids[g].beats[i].highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x)) : [];
+        const hiCol = beatGrids[g].beats[i].highlight_color || '#DC2626';
+        card.find('.beat-notes-row').html(notes.map((n, ni) => {
+            const isHi = hiIdxs.includes(ni);
+            return `<span class="beat-note${isHi ? ' hi' : ''}" style="${isHi ? 'color:' + hiCol : ''}">${escapeHtml(n)}</span>`;
+        }).join(' '));
+    });
+    // Highlight indexes
+    $(document).on('input', '.bg-hi-idx-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats[i].highlighted_notes = $(this).val();
+        serializeBeatGrid(g);
+    });
+    // Highlight color
+    $(document).on('input', '.bg-hi-color-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats[i].highlight_color = $(this).val();
+        $(this).parent().css('background', $(this).val());
+        serializeBeatGrid(g);
+    });
+    // Bar color
+    $(document).on('input', '.bg-bar-color-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats[i].bottom_bar_color = $(this).val();
+        $(this).parent().css('background', $(this).val());
+        $(this).closest('.beat-card').find('.beat-bar').css('background', $(this).val());
+        serializeBeatGrid(g);
+    });
+    // Annotation
+    $(document).on('input', '.bg-ann-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats[i].annotation = $(this).val();
+        serializeBeatGrid(g);
+    });
+    // Title / Show Root / Playback Label changes → just serialize
+    $(document).on('input change', '.bg-title, .bg-show-root, .bg-playback', function() {
+        const g = $(this).data('bg');
+        if (g && beatGrids[g]) serializeBeatGrid(g);
+    });
+    // Add beat
+    $(document).on('click', '.bg-add-beat', function() {
+        const g = $(this).data('bg');
+        if (!beatGrids[g]) return;
+        beatGrids[g].beats.push(newEmptyBeat());
+        renderBeatGrid(g);
+    });
+    // Remove last beat
+    $(document).on('click', '.bg-del-beat', function() {
+        const g = $(this).data('bg');
+        if (!beatGrids[g] || beatGrids[g].beats.length <= 1) return;
+        beatGrids[g].beats.pop();
+        renderBeatGrid(g);
     });
 
     // ─── Focus Scroll Fix: scroll table container instead of page ──────────
@@ -813,28 +1274,34 @@
             $container[0].scrollLeft -= (containerRect.left - elRect.left + 20);
         }
     });
-    /* ─── Init table grids after element is added to DOM ─────────────────── */
-    function initPendingTableGrids() {
-        const pending = window._pendingTableGrids || {};
-        Object.keys(pending).forEach(function(tableId) {
+    /* ─── Init table/beat grids after element is added to DOM ───────────── */
+    function initPendingGrids() {
+        const tblPending = window._pendingTableGrids || {};
+        Object.keys(tblPending).forEach(function(tableId) {
             if ($(`#grid_${tableId}`).length && !tableGrids[tableId]) {
-                initTableGrid(tableId, pending[tableId]);
-                delete pending[tableId];
+                const info = tblPending[tableId];
+                initTableGrid(tableId, info.rows, info.data);
+                delete tblPending[tableId];
+            }
+        });
+        const bgPending = window._pendingBeatGrids || {};
+        Object.keys(bgPending).forEach(function(gridId) {
+            if ($(`#grid_${gridId}`).length && !beatGrids[gridId]) {
+                initBeatGrid(gridId, bgPending[gridId]);
+                delete bgPending[gridId];
             }
         });
     }
 
-    // Hook into addElement: after DOM insert, init any table grids
+    // Hook into addElement: after DOM insert, init any pending grids
     const _origAddElement = addElement;
     window.addElement = function() {
         _origAddElement.apply(this, arguments);
-        setTimeout(initPendingTableGrids, 10);
+        setTimeout(initPendingGrids, 10);
     };
-    // Also re-assign the local reference
-    // (the addPage function uses the global addElement which we just wrapped)
 
     // Init any grids from existing pages loaded on edit
-    setTimeout(initPendingTableGrids, 100);
+    setTimeout(initPendingGrids, 100);
 
 </script>
 @endpush
