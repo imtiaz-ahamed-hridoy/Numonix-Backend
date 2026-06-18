@@ -201,6 +201,15 @@ class LearningController extends Controller
 
             $data = $this->learningDetailPayload($learning, $user, $pageNum, $perPage);
 
+            // Track which page the user is viewing (for "Continue Learning" resume)
+            if ($user) {
+                $viewedPage = $pageNum > 0 ? $pageNum : 1;
+                LearningUserProgress::updateOrCreate(
+                    ['user_id' => $user->id, 'learning_id' => $learning->id],
+                    ['last_viewed_page' => $viewedPage]
+                );
+            }
+
             return $this->success('Learning fetched successfully.', [
                 'learning' => $data,
                 'quiz'   => $quiz ? [

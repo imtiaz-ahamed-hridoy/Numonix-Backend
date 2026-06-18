@@ -17,10 +17,12 @@ class LearningUserProgress extends Model
         'user_id',
         'learning_id',
         'is_completed',
+        'last_viewed_page',
     ];
 
     protected $casts = [
-        'is_completed' => 'boolean',
+        'is_completed'     => 'boolean',
+        'last_viewed_page' => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions

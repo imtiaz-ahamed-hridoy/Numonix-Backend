@@ -74,6 +74,7 @@ class HomeController extends Controller
                 'greeting'          => $greeting,
                 'headline'          => 'Ready to practise?',
                 'continue_learning' => $continueLearning,
+                'modules_label'     => 'Explore Modules',
                 'modules_count'     => $totalModules,
                 'modules'           => $formattedModules,
             ]);
@@ -91,87 +92,10 @@ class HomeController extends Controller
      */
     private function buildContinueLearning($user): ?array
     {
-        // Find the latest learning with progress that is NOT completed
-        $latestProgress = LearningUserProgress::where('user_id', $user->id)
-            ->where('is_completed', false)
-            ->latest('updated_at')
-            ->first();
+        // Get all user progress records
+        $allProgress = LearningUserProgress::where('user_id', $user->id)->get()->keyBy('learning_id');
+        $completedLearningIds = $allProgress->filter(fn($p) => $p->is_completed)->keys()->toArray();
 
-        if (!$latestProgress) {
-            // Check if user has started any lesson at all — if not,
-            // show the first available lesson as a "start" prompt
-            $firstLesson = Learning::where('category', 'lesson')
-                ->where('is_published', true)
-                ->where('status', 'active')
-                ->orderBy('sort_order', 'ASC')
-                ->orderBy('id', 'ASC')
-                ->first();
-
-            if (!$firstLesson) {
-                return null;
-            }
-
-            // Check if user already completed ALL lessons
-            $completedCount = LearningUserProgress::where('user_id', $user->id)
-                ->where('is_completed', true)
-                ->whereHas('learning', fn($q) => $q->where('category', 'lesson'))
-                ->count();
-
-            $totalLessons = Learning::where('category', 'lesson')
-                ->where('is_published', true)
-                ->where('status', 'active')
-                ->count();
-
-            if ($completedCount >= $totalLessons && $totalLessons > 0) {
-                return null; // All done
-            }
-
-            return [
-                'learning_id'      => $firstLesson->id,
-                'title'            => 'Learn Lesson',
-                'subtitle'         => 'Lesson 1 of ' . $totalLessons,
-                'progress_percent' => 0,
-                'accent_color'     => '#2457E6',
-                'module_key'       => 'lesson',
-            ];
-        }
-
-        // Load the learning with progress
-        $learning = Learning::find($latestProgress->learning_id);
-        if (!$learning || !$learning->is_published) {
-            return null;
-        }
-
-        // Calculate position and total in category
-        $category = $learning->category;
-        $totalInCategory = Learning::where('category', $category)
-            ->where('is_published', true)
-            ->whereIn('status', ['active', 'coming_soon'])
-            ->count();
-
-        $positionInCategory = Learning::where('category', $category)
-            ->where('is_published', true)
-            ->whereIn('status', ['active', 'coming_soon'])
-            ->where(function ($q) use ($learning) {
-                $q->where('sort_order', '<', $learning->sort_order)
-                    ->orWhere(function ($q2) use ($learning) {
-                        $q2->where('sort_order', $learning->sort_order)
-                            ->where('id', '<=', $learning->id);
-                    });
-            })
-            ->count();
-
-        // Completed in category
-        $completedInCategory = LearningUserProgress::where('user_id', $user->id)
-            ->where('is_completed', true)
-            ->whereHas('learning', fn($q) => $q->where('category', $category))
-            ->count();
-
-        $progressPercent = $totalInCategory > 0
-            ? (int) round(($completedInCategory / $totalInCategory) * 100)
-            : 0;
-
-        // Map category to module display label
         $categoryLabels = [
             'lesson'           => 'Learn Lesson',
             'core_theory'      => 'Core Theory',
@@ -188,14 +112,99 @@ class HomeController extends Controller
             'advanced_insight' => '#C40E46',
         ];
 
-        return [
-            'learning_id'      => $learning->id,
-            'title'            => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
-            'subtitle'         => 'Lesson ' . $positionInCategory . ' of ' . $totalInCategory,
-            'progress_percent' => $progressPercent,
-            'accent_color'     => $accentColors[$category] ?? '#2457E6',
-            'module_key'       => $category,
-        ];
+        // ── Priority 1: Find in-progress learning (viewed but NOT completed) ──
+        $inProgressRecord = $allProgress
+            ->filter(fn($p) => !$p->is_completed && $p->last_viewed_page > 0)
+            ->sortByDesc('updated_at')
+            ->first();
+
+        if ($inProgressRecord) {
+            $learning = Learning::find($inProgressRecord->learning_id);
+            if ($learning && $learning->is_published && $learning->status === 'active') {
+                $category = $learning->category;
+                $allInCategory = Learning::where('category', $category)
+                    ->where('is_published', true)->where('status', 'active')
+                    ->orderBy('sort_order')->orderBy('id')->get();
+
+                $totalInCategory = $allInCategory->count();
+                $completedInCategory = $allInCategory->whereIn('id', $completedLearningIds)->count();
+                $position = $allInCategory->search(fn($l) => $l->id === $learning->id) + 1;
+                $progressPercent = $totalInCategory > 0
+                    ? (int) round(($completedInCategory / $totalInCategory) * 100) : 0;
+
+                $totalPages = $learning->pages()->count();
+
+                return [
+                    'label'             => 'CONTINUE LEARNING',
+                    'learning_id'       => $learning->id,
+                    'title'             => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
+                    'subtitle'          => 'Lesson ' . $position . ' of ' . $totalInCategory,
+                    'progress_percent'  => $progressPercent,
+                    'accent_color'      => $accentColors[$category] ?? '#2457E6',
+                    'module_key'        => $category,
+                    'continue_route'    => '/learnings/show/' . $learning->id,
+                    'learning_title'    => $learning->title,
+                    'learning_slug'     => $learning->slug,
+                    'last_viewed_page'  => $inProgressRecord->last_viewed_page,
+                    'total_pages'       => $totalPages,
+                    'all_lessons_route' => $this->categoryRoute($category),
+                ];
+            }
+        }
+
+        // ── Priority 2: Find next uncompleted learning ──────────────────────
+        $categories = ['lesson', 'case_study', 'core_theory', 'fnh_architecture', 'advanced_insight'];
+
+        // If user completed something, prioritize that category
+        $lastCompleted = $allProgress
+            ->filter(fn($p) => $p->is_completed)
+            ->sortByDesc('updated_at')
+            ->first();
+
+        if ($lastCompleted) {
+            $lastLearning = Learning::find($lastCompleted->learning_id);
+            if ($lastLearning) {
+                $categories = array_unique(array_merge([$lastLearning->category], $categories));
+            }
+        }
+
+        foreach ($categories as $category) {
+            $allInCategory = Learning::where('category', $category)
+                ->where('is_published', true)->where('status', 'active')
+                ->orderBy('sort_order')->orderBy('id')->get();
+
+            if ($allInCategory->isEmpty()) continue;
+
+            $totalInCategory = $allInCategory->count();
+            $completedInCategory = $allInCategory->whereIn('id', $completedLearningIds)->count();
+
+            $nextLearning = $allInCategory->first(fn($l) => !in_array($l->id, $completedLearningIds));
+            if (!$nextLearning) continue;
+
+            $position = $allInCategory->search(fn($l) => $l->id === $nextLearning->id) + 1;
+            $progressPercent = $totalInCategory > 0
+                ? (int) round(($completedInCategory / $totalInCategory) * 100) : 0;
+
+            $totalPages = $nextLearning->pages()->count();
+
+            return [
+                'label'             => $completedInCategory > 0 ? 'CONTINUE LEARNING' : 'START LEARNING',
+                'learning_id'       => $nextLearning->id,
+                'title'             => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
+                'subtitle'          => 'Lesson ' . $position . ' of ' . $totalInCategory,
+                'progress_percent'  => $progressPercent,
+                'accent_color'      => $accentColors[$category] ?? '#2457E6',
+                'module_key'        => $category,
+                'continue_route'    => '/learnings/show/' . $nextLearning->id,
+                'learning_title'    => $nextLearning->title,
+                'learning_slug'     => $nextLearning->slug,
+                'last_viewed_page'  => 1,
+                'total_pages'       => $totalPages,
+                'all_lessons_route' => $this->categoryRoute($category),
+            ];
+        }
+
+        return null;
     }
 
     /* ------------------------------------------------------------------
@@ -245,6 +254,8 @@ class HomeController extends Controller
             'is_locked'    => $isLocked,
             'lock_reason'  => $lockReason,
             'sort_order'   => $module->sort_order,
+            // Navigation route for CTA button
+            'route'        => $this->moduleRoute($module),
         ];
     }
 
@@ -283,5 +294,38 @@ class HomeController extends Controller
         $label = $categoryLabels[$categoryKey] ?? 'Item';
 
         return $label . ' ' . $currentPosition . ' of ' . $totalInCategory;
+    }
+
+    /**
+     * Map a learning category key to its API listing route.
+     */
+    private function categoryRoute(string $category): string
+    {
+        $routes = [
+            'lesson'           => '/learnings/lessons',
+            'core_theory'      => '/learnings/core-theory',
+            'case_study'       => '/learnings/case-studies',
+            'fnh_architecture' => '/learnings/fnh-architecture',
+            'advanced_insight' => '/learnings/advanced-insights',
+        ];
+
+        return $routes[$category] ?? '/learnings';
+    }
+
+    /**
+     * Determine the navigation route for a home module's CTA button.
+     */
+    private function moduleRoute(HomeModule $module): ?string
+    {
+        if ($module->module_type === 'learning_category') {
+            return $this->categoryRoute($module->module_key);
+        }
+
+        if ($module->module_type === 'ear_training') {
+            return '/ear-training/levels';
+        }
+
+        // External modules have no in-app route
+        return null;
     }
 }
