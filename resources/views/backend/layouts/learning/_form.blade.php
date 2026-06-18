@@ -582,8 +582,17 @@
 
     // CSS for the grid
     $('<style>').html(`
-        .table-grid-container { overflow-x:auto; max-width:100%; padding:4px 0; -webkit-overflow-scrolling:touch; }
-        .tbl-grid { border-collapse:collapse; width:max-content; min-width:100%; }
+        .page-block { overflow:hidden; }
+        .element-block { min-width:0; overflow:clip; }
+        .table-grid-container {
+            overflow-x:auto; max-width:100%; padding:4px 0;
+            -webkit-overflow-scrolling:touch;
+            scrollbar-width:thin; scrollbar-color:#adb5bd transparent;
+        }
+        .table-grid-container::-webkit-scrollbar { height:6px; }
+        .table-grid-container::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }
+        .table-grid-container::-webkit-scrollbar-track { background:transparent; }
+        .tbl-grid { border-collapse:collapse; width:max-content; }
         .tbl-grid th, .tbl-grid td { padding:2px; vertical-align:middle; white-space:nowrap; }
         .tbl-grid .cell-wrap {
             border:1px solid #dee2e6; border-radius:4px; padding:3px 5px;
@@ -788,6 +797,22 @@
         renderTableGrid(t);
     });
 
+    // ─── Focus Scroll Fix: scroll table container instead of page ──────────
+    $(document).on('focus', '.tbl-grid input, .tbl-grid .cell-bold-btn', function() {
+        const $container = $(this).closest('.table-grid-container');
+        if (!$container.length) return;
+        const el = $(this).closest('td')[0] || this;
+        const containerRect = $container[0].getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        // If element is to the right of the visible area, scroll right
+        if (elRect.right > containerRect.right) {
+            $container[0].scrollLeft += (elRect.right - containerRect.right + 20);
+        }
+        // If element is to the left of the visible area, scroll left
+        if (elRect.left < containerRect.left) {
+            $container[0].scrollLeft -= (containerRect.left - elRect.left + 20);
+        }
+    });
     /* ─── Init table grids after element is added to DOM ─────────────────── */
     function initPendingTableGrids() {
         const pending = window._pendingTableGrids || {};
