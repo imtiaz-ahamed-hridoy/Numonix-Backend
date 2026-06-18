@@ -23,7 +23,7 @@
                         <div class="tab-menu-heading">
                             <div class="tabs-menu1">
                                 <ul class="nav panel-tabs main-nav-line">
-                                    <li><a href="#welcome" class="nav-link active" data-bs-toggle="tab">Welcome</a></li>
+                                    <li><a href="#welcome" class="nav-link active" data-bs-toggle="tab">Getting Started</a></li>
                                     <li><a href="#harmonic_builder" class="nav-link" data-bs-toggle="tab">Harmonic Builder</a></li>
                                 </ul>
                             </div>

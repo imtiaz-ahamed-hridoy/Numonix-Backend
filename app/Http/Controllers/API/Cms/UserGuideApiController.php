@@ -30,7 +30,7 @@ class UserGuideApiController extends Controller
 
                 return [
                     'tab'        => $tab->tab,
-                    'label'      => 'Welcome',
+                    'label'      => 'Getting Started',
                     'heading'    => $tab->heading,
                     'intro_text' => $tab->intro_text,
                     'sections'   => $tab->sections->map(function ($section) {
