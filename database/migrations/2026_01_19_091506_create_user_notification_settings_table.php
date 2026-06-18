@@ -17,6 +17,8 @@ return new class extends Migration
 
             $table->boolean('email_notifications')->default(true);
             $table->boolean('push_notifications')->default(true);
+            $table->boolean('lesson_updates')->default(true);
+            $table->boolean('practice_reminders')->default(false);
 
             $table->timestamps();
         });

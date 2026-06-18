@@ -10,10 +10,9 @@ return new class extends Migration
     {
         Schema::create('cms_user_guides', function (Blueprint $table) {
             $table->id();
-            $table->enum('tab', ['welcome', 'harmonic_builder'])->unique();
+            $table->enum('tab', ['getting_started', 'harmonic_builder'])->unique();
             $table->string('heading')->nullable();
             $table->text('intro_text')->nullable();
-            $table->string('section_heading')->nullable(); // e.g. "How to Approach Learning FNH"
             $table->timestamps();
         });
     }

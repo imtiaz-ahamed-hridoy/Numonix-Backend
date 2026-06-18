@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('cms_about_numonix', function (Blueprint $table) {
             $table->id();
+            $table->string('title')->nullable();
             $table->string('heading');
             $table->text('intro_text')->nullable();
             $table->timestamps();

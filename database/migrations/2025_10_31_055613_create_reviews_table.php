@@ -19,6 +19,7 @@ return new class extends Migration
 
             // 1..5 stars
             $table->tinyInteger('ratings');
+            $table->text('comment')->nullable();
 
             $table->enum('status', ['Active', 'Inactive'])->default('Active');
             $table->timestamps();

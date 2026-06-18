@@ -28,12 +28,23 @@ return new class extends Migration
             $table->boolean('is_agree')->default(true);
             $table->enum('role', ['Admin', 'User'])->default('User');
             $table->enum('status', ['active', 'inactive'])->default('active');
+            $table->boolean('is_subscribed')->default(false);
+            $table->enum('subscription_tier', ['free', 'tier_1', 'tier_2'])->default('free');
+            $table->string('rc_customer_id')->nullable();
+            $table->string('rc_entitlement')->nullable();
+            $table->string('plan_name')->nullable()->default('Tier 1');
+            $table->date('next_billing_date')->nullable();
             $table->boolean('is_online')->default(false);
             $table->timestamp('email_verified_at')->nullable();
             $table->string('reset_code')->nullable();
             $table->timestamp('reset_code_expires_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
+
+            $table->index('email', 'users_email_index');
+            $table->index(['role', 'status'], 'users_role_status_index');
+            $table->index('subscription_tier', 'users_subscription_tier_index');
+            $table->index('created_at', 'users_created_at_index');
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {

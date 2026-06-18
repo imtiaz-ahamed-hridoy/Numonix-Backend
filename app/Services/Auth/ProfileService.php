@@ -115,18 +115,18 @@ class ProfileService
 
             // If avatar uploaded, replace it
             if ($avatar) {
-                // 1) delete old avatar file (if DB had full URL)
-                $this->deletePublicFileFromFullUrl($user->avatar);
+                // 1) delete old avatar file
+                $this->deleteOldAvatar($user->avatar);
 
-                // 2) store new avatar to public disk (storage/app/public/uploads/avatar)
+                // 2) store new avatar to public disk
                 $ext = strtolower($avatar->getClientOriginalExtension() ?: 'png');
                 $filename = time() . '_' . Str::random(16) . '.' . $ext;
 
                 // storeAs returns relative path like: uploads/avatar/xxx.png
                 $relativePath = $avatar->storeAs('uploads/avatar', $filename, ['disk' => 'public', 'visibility' => 'public']);
 
-                // 3) save FULL URL in DB
-                $user->avatar = url('storage/' . ltrim($relativePath, '/'));
+                // 3) save RELATIVE PATH in DB (full URL built dynamically by accessor)
+                $user->avatar = $relativePath;
                 $user->save();
             }
 
@@ -177,7 +177,7 @@ class ProfileService
 
         try {
             // delete avatar file if exists
-            $this->deletePublicFileFromFullUrl($user->avatar);
+            $this->deleteOldAvatar($user->avatar);
 
             // revoke tokens
             if (method_exists($user, 'tokens')) {
@@ -207,25 +207,30 @@ class ProfileService
     }
 
     /* ------------------------------------------------------------------
-     * Helper — delete a file from storage/app/public by its full URL
+     * Helper — delete an old avatar from the public disk.
+     * Handles both relative paths (new) and full URLs (legacy).
      * ----------------------------------------------------------------*/
-    private function deletePublicFileFromFullUrl(?string $fullUrl): void
+    private function deleteOldAvatar(?string $avatar): void
     {
-        if (!$fullUrl) return;
+        if (!$avatar) return;
 
-        // Only delete if it's a /storage/ URL we control
-        $path = parse_url($fullUrl, PHP_URL_PATH) ?: '';
-        $path = ltrim($path, '/'); // storage/uploads/avatar/x.png
-
-        if (!str_starts_with($path, 'storage/')) {
+        // If it's a relative path (new format), delete directly
+        if (!str_starts_with($avatar, 'http')) {
+            if (Storage::disk('public')->exists($avatar)) {
+                Storage::disk('public')->delete($avatar);
+            }
             return;
         }
 
-        // Convert to disk path: uploads/avatar/x.png
-        $diskPath = substr($path, strlen('storage/'));
+        // Legacy: full URL — extract disk path from /storage/ prefix
+        $path = parse_url($avatar, PHP_URL_PATH) ?: '';
+        $path = ltrim($path, '/');
 
-        if ($diskPath) {
-            Storage::disk('public')->delete($diskPath);
+        if (str_starts_with($path, 'storage/')) {
+            $diskPath = substr($path, strlen('storage/'));
+            if ($diskPath && Storage::disk('public')->exists($diskPath)) {
+                Storage::disk('public')->delete($diskPath);
+            }
         }
     }
 }

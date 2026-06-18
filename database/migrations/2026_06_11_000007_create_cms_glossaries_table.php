@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('cms_glossaries', function (Blueprint $table) {
             $table->id();
+            $table->string('title')->nullable();
             $table->timestamps();
         });
     }

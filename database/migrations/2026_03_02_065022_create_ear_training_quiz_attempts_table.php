@@ -16,12 +16,16 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('ear_training_quiz_id')->constrained('ear_training_quizzes')->cascadeOnDelete();
             $table->json('answered_question_ids')->nullable();
+            $table->json('hint_used_question_ids')->nullable();
             $table->integer('total_questions')->default(0);
             $table->integer('correct_answers')->default(0);
+            $table->integer('total_hints_used')->default(0);
             $table->integer('current_question_index')->default(0);
             $table->integer('score')->default(0);
             $table->enum('status', ['in_progress', 'completed'])->default('in_progress');
             $table->timestamps();
+
+            $table->unique(['user_id', 'ear_training_quiz_id'], 'et_attempts_user_quiz_unique');
         });
     }
 

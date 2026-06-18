@@ -15,8 +15,16 @@ return new class extends Migration
             $table->id();
             $table->enum('level', ['beginner', 'intermediate', 'advance']);
             $table->text('description')->nullable();
+            $table->string('completion_title')->nullable()->default('Level complete');
+            $table->text('completion_description')->nullable();
+            $table->string('motivational_quote')->nullable();
+            $table->string('short_description', 255)->nullable();
+            $table->boolean('is_premium')->default(false);
+            $table->boolean('guest_accessible')->default(false);
             $table->enum('status', ['draft', 'published'])->default('published');
             $table->timestamps();
+
+            $table->index(['status', 'level'], 'ear_training_levels_status_level_index');
         });
     }
 

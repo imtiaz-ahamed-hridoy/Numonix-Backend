@@ -10,6 +10,7 @@ return new class extends Migration
     {
         Schema::create('cms_privacy_policies', function (Blueprint $table) {
             $table->id();
+            $table->string('title')->nullable();
             $table->string('last_updated_label')->default('January 2025');
             $table->timestamps();
         });

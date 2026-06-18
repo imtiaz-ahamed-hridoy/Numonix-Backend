@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('learnings', function (Blueprint $table) {
             $table->id();
-            $table->enum('category', ['lesson', 'core_theory', 'advanced_insight'])->default('lesson');
+            $table->enum('category', ['lesson', 'core_theory', 'advanced_insight', 'case_study', 'fnh_architecture'])->default('lesson');
             $table->string('title');
             $table->string('subtitle')->nullable();
             $table->string('slug')->unique();
@@ -22,10 +22,15 @@ return new class extends Migration
             $table->unsignedInteger('sort_order')->nullable();
             $table->string('thumbnail_image_url')->nullable();
             $table->boolean('is_published')->default(false);
+            $table->boolean('is_premium')->default(false);
+            $table->boolean('guest_accessible')->default(false);
             $table->enum('status', ['active', 'coming_soon', 'inactive'])->default('active');
             $table->timestamps();
 
-            $table->index(['status', 'is_published', 'category']);
+            $table->index(
+                ['is_published', 'status', 'category', 'sort_order'],
+                'learnings_published_status_category_sort_index'
+            );
         });
 
         Schema::create('learning_pages', function (Blueprint $table) {
@@ -54,7 +59,13 @@ return new class extends Migration
                 'audio',
                 'cycle_player',
                 'tabs',
-                'button'
+                'button',
+                'sentence_visual',
+                'quote',
+                'divider',
+                'exercise',
+                'progress_check',
+                'navigation',
             ]);
             $table->json('data')->nullable();
             $table->string('file_url')->nullable();

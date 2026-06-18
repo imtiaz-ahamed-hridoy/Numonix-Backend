@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('faqs', function (Blueprint $table) {
             $table->id();
+            $table->string('section', 255)->nullable();
             $table->text('question');
             $table->text('answer');
             $table->enum('status', ['Active','Inactive'])->default('Active');

@@ -26,6 +26,7 @@ return new class extends Migration
             $table->index(['created_at']);
             $table->index(['content_type', 'content_id']);
             $table->index(['is_authenticated', 'created_at']);
+            $table->index('was_locked', 'guest_activity_logs_was_locked_index');
         });
     }
 
