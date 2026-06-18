@@ -60,10 +60,10 @@ Route::get('/db-tables', function () {
     return response()->json($tableNames);
 });
 
-Route::middleware('auth')->get('/storage-link', function () {
-    Artisan::call('storage:link');
-    return 'Storage link created successfully!';
-});
+// Route::middleware('auth')->get('/storage-link', function () {
+//     Artisan::call('storage:link');
+//     return 'Storage link created successfully!';
+// });
 
 Route::get('/fix-server-issues', function () {
     $results = [];
