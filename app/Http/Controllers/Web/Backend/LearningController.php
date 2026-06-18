@@ -326,7 +326,7 @@ class LearningController extends Controller
 
                     if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
                         $file = $request->file("pages.{$pIndex}.elements.{$eIndex}.file");
-                        $folder = in_array($elementData['type'], ['audio', 'cycle_player'], true) ? 'audio' : 'images';
+                        $folder = $elementData['type'] === 'audio' ? 'audio' : 'images';
                         $fileUrl = $this->storePublicFile($file, "learnings/elements/{$folder}");
                     }
 

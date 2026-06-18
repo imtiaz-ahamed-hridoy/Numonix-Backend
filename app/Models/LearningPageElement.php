@@ -22,15 +22,8 @@ class LearningPageElement extends Model
         'image',
         'transparent_image',
         'audio',
-        'cycle_player',
-        'tabs',
-        'button',
         'sentence_visual',
-        'quote',
         'divider',
-        'exercise',
-        'progress_check',
-        'navigation',
     ];
 
     use LogsActivity;

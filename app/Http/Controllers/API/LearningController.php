@@ -4,16 +4,18 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\Learning;
+use App\Models\LearningChecklistProgress;
+use App\Models\LearningPageElement;
 use App\Models\LearningUserProgress;
 use App\Models\Quiz;
 use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
-use App\Traits\BuildsTabs;
+
 use Illuminate\Http\Request;
 
 class LearningController extends Controller
 {
-    use ApiResponse, BuildsTabs;
+    use ApiResponse;
 
     /**
      * Cached category metadata — computed once per request.
@@ -554,34 +556,67 @@ class LearningController extends Controller
             $paginatedPages = $allPages;
         }
 
+        // Collect all checklist element IDs for batch-loading user progress
+        $checklistProgressMap = [];
+        if ($user) {
+            $allElementIds = $paginatedPages->flatMap(function ($page) {
+                $elements = $page->relationLoaded('elements') ? $page->elements : $page->elements()->get();
+                return $elements->where('type', 'checklist')->pluck('id');
+            });
+
+            if ($allElementIds->isNotEmpty()) {
+                $checklistProgressMap = LearningChecklistProgress::where('user_id', $user->id)
+                    ->whereIn('element_id', $allElementIds)
+                    ->get()
+                    ->keyBy('element_id');
+            }
+        }
+
         // Format pages with elements
-        $formattedPages = $paginatedPages->map(function ($page) {
+        $formattedPages = $paginatedPages->map(function ($page) use ($checklistProgressMap) {
             // Load elements if not already loaded
             $elements = ($page->relationLoaded('elements') ? $page->elements : $page->elements()->get())
-                ->values()->map(function ($element) {
+                ->values()->map(function ($element) use ($checklistProgressMap) {
+                    $data = $element->data ?? new \stdClass();
+
+                    // Merge user's checked state for checklist elements
+                    if ($element->type === 'checklist' && is_array($data) && isset($data['items'])) {
+                        $progress = $checklistProgressMap[$element->id] ?? null;
+                        $checkedIndexes = $progress
+                            ? array_map('intval', $progress->checked_items ?? [])
+                            : [];
+
+                        $data['items'] = collect($data['items'])->map(function ($item, $index) use ($checkedIndexes) {
+                            if (is_array($item)) {
+                                $item['checked'] = in_array((int) $index, $checkedIndexes, true);
+                            }
+                            return $item;
+                        })->all();
+
+                        // Add completion stats
+                        $totalItems = count($data['items']);
+                        $checkedCount = count($checkedIndexes);
+                        $data['completed_count'] = $checkedCount;
+                        $data['total_count'] = $totalItems;
+
+                        // Remove footer (no longer used)
+                        unset($data['footer']);
+                    }
+
                     return [
                         'id' => $element->id,
                         'type' => $element->type,
-                        'data' => $element->data ?? new \stdClass(),
+                        'data' => $data,
                         'file_url' => $element->file_url,
                         'sort_order' => $element->sort_order,
                     ];
                 })->all();
 
-            $tabs = $this->buildTabsForCollection($elements, 'tabs', 'elements');
-            $hasTabs = !is_null($tabs);
-
-            $cleanElements = $hasTabs
-                ? collect($elements)->filter(fn($e) => $e['type'] !== 'tabs')->values()->all()
-                : $elements;
-
             return [
                 'id' => $page->id,
                 'page_number' => $page->page_number,
                 'title' => $page->title,
-                'elements' => $cleanElements,
-                'tabs' => $tabs,
-                'has_tabs' => $hasTabs,
+                'elements' => $elements,
             ];
         })->all();
 
@@ -662,5 +697,96 @@ class LearningController extends Controller
                 'accent_color' => '#F59E0B',
             ],
         ];
+    }
+
+    /* ------------------------------------------------------------------
+     * Checklist Progress
+     * ----------------------------------------------------------------*/
+
+    /**
+     * POST /api/v1/learnings/checklist/update
+     *
+     * Update the checked state of a checklist element's items for the
+     * authenticated user.
+     *
+     * Request body:
+     *   learning_id: int (required) - the learning ID this checklist belongs to
+     *   element_id: int (required) - the checklist element ID
+     *   checked_items: array (required) - index => 0|1 map (0 = unchecked, 1 = checked)
+     *
+     * Example form-data:
+     *   checked_items[0] = 0   (item 0 unchecked)
+     *   checked_items[1] = 1   (item 1 checked)
+     *   checked_items[2] = 0   (item 2 unchecked)
+     *   checked_items[3] = 1   (item 3 checked)
+     */
+    public function updateChecklist(Request $request)
+    {
+        $validated = $request->validate([
+            'learning_id'     => 'required|integer|exists:learnings,id',
+            'element_id'      => 'required|integer|exists:learning_page_elements,id',
+            'checked_items'   => 'required|array',
+            'checked_items.*' => 'integer|in:0,1',
+        ]);
+
+        try {
+            $element = LearningPageElement::findOrFail($validated['element_id']);
+
+            if ($element->type !== 'checklist') {
+                return $this->error('Element is not a checklist.', 422);
+            }
+
+            // Verify the element belongs to the specified learning
+            $belongsToLearning = $element->page
+                && $element->page->learning_id === (int) $validated['learning_id'];
+
+            if (!$belongsToLearning) {
+                return $this->error('Element does not belong to the specified learning.', 422);
+            }
+
+            $data = $element->data ?? [];
+            $totalItems = count($data['items'] ?? []);
+
+            // Convert boolean map (index => 0|1) to array of checked indexes
+            $checkedIndexes = [];
+            foreach ($validated['checked_items'] as $index => $value) {
+                $idx = (int) $index;
+                if ((int) $value === 1 && $idx >= 0 && $idx < $totalItems) {
+                    $checkedIndexes[] = $idx;
+                }
+            }
+            $checkedIndexes = array_values(array_unique($checkedIndexes));
+
+            /** @var \App\Models\User $user */
+            $user = auth()->user();
+
+            LearningChecklistProgress::updateOrCreate(
+                [
+                    'user_id'    => $user->id,
+                    'element_id' => $element->id,
+                ],
+                [
+                    'checked_items' => $checkedIndexes,
+                ]
+            );
+
+            // Build response with merged checked state
+            $items = collect($data['items'] ?? [])->map(function ($item, $index) use ($checkedIndexes) {
+                if (is_array($item)) {
+                    $item['checked'] = in_array((int) $index, $checkedIndexes, true);
+                }
+                return $item;
+            })->all();
+
+            return $this->success('Checklist updated successfully.', [
+                'learning_id'     => (int) $validated['learning_id'],
+                'element_id'      => $element->id,
+                'items'           => $items,
+                'completed_count' => count($checkedIndexes),
+                'total_count'     => $totalItems,
+            ]);
+        } catch (\Exception $e) {
+            return $this->error('Failed to update checklist.', 400);
+        }
     }
 }

@@ -76,6 +76,8 @@ Route::post('/stripe/update', [StripeKeyController::class, 'update'])->name('str
 
 
 
+use App\Http\Controllers\Web\Backend\HomeModuleController;
+
 //Learning
 Route::get('/learning', [LearningController::class, 'index'])->name('learning.index');
 Route::get('/learning/create', [LearningController::class, 'create'])->name('learning.create');
@@ -84,6 +86,14 @@ Route::get('/learning/{id}', [LearningController::class, 'show'])->name('learnin
 Route::get('/learning/edit/{id}', [LearningController::class, 'edit'])->name('learning.edit');
 Route::post('/learning/update/{id}', [LearningController::class, 'update'])->name('learning.update');
 Route::delete('/learning/delete/{id}', [LearningController::class, 'destroy'])->name('learning.destroy');
+
+// Home Modules
+Route::get('/home-module', [HomeModuleController::class, 'index'])->name('home-module.index');
+Route::get('/home-module/create', [HomeModuleController::class, 'create'])->name('home-module.create');
+Route::post('/home-module/store', [HomeModuleController::class, 'store'])->name('home-module.store');
+Route::get('/home-module/edit/{id}', [HomeModuleController::class, 'edit'])->name('home-module.edit');
+Route::post('/home-module/update/{id}', [HomeModuleController::class, 'update'])->name('home-module.update');
+Route::delete('/home-module/delete/{id}', [HomeModuleController::class, 'destroy'])->name('home-module.destroy');
 
 //Quiz
 Route::get('/quiz', [QuizController::class, 'index'])->name('quiz.index');

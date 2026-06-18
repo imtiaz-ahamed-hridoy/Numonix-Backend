@@ -71,9 +71,6 @@ class LearningSeeder extends Seeder
             ['learning_page_id' => $p2->id, 'type' => 'section_label', 'data' => json_encode(['text' => 'Foundation Rules']), 'sort_order' => 1, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p2->id, 'type' => 'bullet_list',   'data' => json_encode(['items' => ['Every chord belongs to one function family.', 'A chord can move between T → S → D → T.', 'The resolution always returns to T.']]), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p2->id, 'type' => 'checklist',     'data' => json_encode(['items' => [['text' => 'I understand what T, S, D mean.', 'checked' => false], ['text' => 'I know the core notes for each function.', 'checked' => false], ['text' => 'I understand how functions relate to movement.', 'checked' => false]]]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p2->id, 'type' => 'exercise',      'data' => json_encode(['text' => 'Identify the function of the following chords based on their core notes.', 'cards' => [['title' => 'a)', 'body' => 'Core: 3 → Function: T'], ['title' => 'b)', 'body' => 'Core: 5 → Function: D'], ['title' => 'c)', 'body' => 'Core: 6 → Function: S']]]), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p2->id, 'type' => 'button',        'data' => json_encode(['text' => 'Take the Quiz', 'action' => 'quiz']), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p2->id, 'type' => 'navigation',    'data' => json_encode(['previous_label' => 'The Three Families', 'next_label' => 'Core Rules']), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 
@@ -100,7 +97,7 @@ class LearningSeeder extends Seeder
             ['learning_page_id' => $p1->id, 'type' => 'title',         'data' => json_encode(['text' => 'The 12 Notes of FNH']), 'sort_order' => 1, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'text',          'data' => json_encode(['text' => 'FNH uses a fixed, unambiguous numeric row from 1 to 7#. Unlike traditional note names, every pitch has exactly one name — no enharmonics.']), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'bullet_list',   'data' => json_encode(['items' => ['12 fixed positions — each unique.', 'No enharmonic equivalents (no B# = C).', 'Works the same in every key.']]), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'progress_check', 'data' => json_encode(['items' => ['I can name all 12 positions in order.', 'I understand why there are no enharmonics.', 'I know which numbers are the core notes of T, S, D.'], 'footer' => 'Check all to continue']), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['learning_page_id' => $p1->id, 'type' => 'checklist',     'data' => json_encode(['items' => [['text' => 'I can name all 12 positions in order.', 'checked' => false], ['text' => 'I understand why there are no enharmonics.', 'checked' => false], ['text' => 'I know which numbers are the core notes of T, S, D.', 'checked' => false]]]), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 
@@ -145,7 +142,6 @@ class LearningSeeder extends Seeder
             ['learning_page_id' => $p2->id, 'type' => 'subtitle',     'data' => json_encode(['text' => 'Dominant – The Tension']), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p2->id, 'type' => 'text',         'data' => json_encode(['text' => 'D creates tension that drives back to T. Its core note is 5. Foundation chords: 5-7-2 and 7-2-4.']), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p2->id, 'type' => 'table',        'data' => json_encode(['headers' => ['Family', 'Core Note', 'Foundation Chords'], 'rows' => [['T (Tonic)', '3', '1-3-5 · 3-5-7'], ['S (Subdominant)', '6', '4-6-1 · 6-1-3'], ['D (Dominant)', '5', '5-7-2 · 7-2-4']]]), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p2->id, 'type' => 'navigation',   'data' => json_encode(['previous_label' => 'Tonic (T)', 'next_label' => 'Subdominant & Dominant']), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 
@@ -173,8 +169,8 @@ class LearningSeeder extends Seeder
             ['learning_page_id' => $p1->id, 'type' => 'text',           'data' => json_encode(['text' => 'Most music follows predictable functional patterns. Understanding these patterns lets you analyze and compose with confidence.']), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'sentence_visual', 'data' => json_encode(['title' => 'Standard Cadence Pattern', 'playback_label' => 'Play Example', 'sentence' => ['rows' => [['Beat', '1', '2', '3', '4'], ['Function', 'T', 'S', 'D', 'T'], ['Core Note', '3', '6', '5', '3']]]]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'sentence_visual', 'data' => json_encode(['title' => 'Extended Four-Bar Pattern', 'playback_label' => 'Play Example', 'sentence' => ['rows' => [['Beat', '1', '2', '3', '4', '5', '6', '7', '8'], ['Function', 'T', 'T', 'S', 'S', 'D', 'D', 'T', 'T'], ['Core', '3', '3', '6', '6', '5', '5', '3', '3']]]]), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'quote',          'data' => json_encode(['text' => 'Harmony is not about what notes you play — it is about how those notes move.', 'attribution' => 'FNH Core Principle']), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'progress_check', 'data' => json_encode(['items' => ['I can read a sentence visual and identify each function.', 'I understand why T resolves tension.', 'I can predict the next function from any point in the pattern.'], 'footer' => 'Confirm you understand before proceeding']), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['learning_page_id' => $p1->id, 'type' => 'text',          'data' => json_encode(['text' => 'Harmony is not about what notes you play — it is about how those notes move.']), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['learning_page_id' => $p1->id, 'type' => 'checklist',     'data' => json_encode(['items' => [['text' => 'I can read a sentence visual and identify each function.', 'checked' => false], ['text' => 'I understand why T resolves tension.', 'checked' => false], ['text' => 'I can predict the next function from any point in the pattern.', 'checked' => false]]]), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 
@@ -206,7 +202,7 @@ class LearningSeeder extends Seeder
             ['learning_page_id' => $p1->id, 'type' => 'text',           'data' => json_encode(['text' => 'A sentence skeleton is a grid that maps functions across beats. Each column is a beat, each row is a layer of information (label, core note, function).']), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'sentence_visual', 'data' => json_encode(['title' => 'Two cycles — sequential playback', 'playback_label' => 'Play', 'sentence' => ['rows' => [['Label', '1', '2', '3', '4', '1', '2', '3', '4'], ['Core Flow', '3', '6', '2', '5', '3', '6', '2', '5'], ['Function', 'T', 'S', 'D', 'D', 'T', 'S', 'D', 'D']]]]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'key_insight',    'data' => json_encode(['title' => 'Why Two Cycles?', 'text' => 'Most music patterns repeat. Showing two cycles helps you see how a pattern locks into a loop and where the resolution points are.']), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'progress_check', 'data' => json_encode(['items' => ['I understand the difference between T, S, and D.', 'I can read a sentence skeleton.', 'I know how to identify the core note of a chord.'], 'footer' => 'Check all to continue']), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['learning_page_id' => $p1->id, 'type' => 'checklist',     'data' => json_encode(['items' => [['text' => 'I understand the difference between T, S, and D.', 'checked' => false], ['text' => 'I can read a sentence skeleton.', 'checked' => false], ['text' => 'I know how to identify the core note of a chord.', 'checked' => false]]]), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 
@@ -233,8 +229,6 @@ class LearningSeeder extends Seeder
             ['learning_page_id' => $p1->id, 'type' => 'title',       'data' => json_encode(['text' => 'Extending the Triads']), 'sort_order' => 1, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'text',        'data' => json_encode(['text' => 'Foundation chords are triads — three-note structures. But functional harmony allows extension by adding notes from the same family.']), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'table',       'data' => json_encode(['headers' => ['Function', 'Triad', '7th Extension', '9th Extension'], 'rows' => [['T', '1-3-5', '1-3-5-7', '1-3-5-7-2'], ['S', '4-6-1', '4-6-1-3', '4-6-1-3-5'], ['D', '5-7-2', '5-7-2-4', '5-7-2-4-6']]]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-
-            ['learning_page_id' => $p1->id, 'type' => 'button',      'data' => json_encode(['text' => 'Continue to Practice', 'action' => 'next']), 'sort_order' => 6, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 
@@ -394,19 +388,7 @@ class LearningSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-            // 13. quote
-            [
-                'learning_page_id' => $p1->id,
-                'type'       => 'quote',
-                'data'       => json_encode([
-                    'text'        => 'Harmony is not about what notes you play — it is about how those notes move.',
-                    'attribution' => 'FNH Core Principle',
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
+
         ]);
 
         // ─── PAGE 2: Media & Interactive Elements ─────────────────────────
@@ -458,56 +440,7 @@ class LearningSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-            // 17. cycle_player
-            [
-                'learning_page_id' => $p2->id,
-                'type'       => 'cycle_player',
-                'data'       => json_encode([
-                    'title'       => 'Functional Cycle Player',
-                    'description' => 'Tap play to hear the functional cycle in action.',
-                    'steps'       => [
-                        ['label' => 'T', 'note' => '3', 'color' => '#2457E6'],
-                        ['label' => 'S', 'note' => '6', 'color' => '#0877B8'],
-                        ['label' => 'D', 'note' => '5', 'color' => '#C40E46'],
-                        ['label' => 'T', 'note' => '3', 'color' => '#2457E6'],
-                    ],
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            // 18. tabs
-            [
-                'learning_page_id' => $p2->id,
-                'type'       => 'tabs',
-                'data'       => json_encode([
-                    'tabs' => [
-                        [
-                            'label' => 'Tonic',
-                            'content' => [
-                                ['type' => 'text', 'data' => ['text' => 'The Tonic (T) family represents stability and rest. Its core note is 3.']],
-                            ],
-                        ],
-                        [
-                            'label' => 'Subdominant',
-                            'content' => [
-                                ['type' => 'text', 'data' => ['text' => 'The Subdominant (S) family bridges T and D. Its core note is 6.']],
-                            ],
-                        ],
-                        [
-                            'label' => 'Dominant',
-                            'content' => [
-                                ['type' => 'text', 'data' => ['text' => 'The Dominant (D) family creates tension. Its core note is 5.']],
-                            ],
-                        ],
-                    ],
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
+
             // 19. divider
             [
                 'learning_page_id' => $p2->id,
@@ -539,61 +472,18 @@ class LearningSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-            // 23. exercise
+
+            // 24. checklist (merged from progress_check)
             [
                 'learning_page_id' => $p2->id,
-                'type'       => 'exercise',
-                'data'       => json_encode([
-                    'text'  => 'Identify the function of each chord based on its core note:',
-                    'cards' => [
-                        ['title' => 'Question 1', 'body' => 'Core Note: 3 → Function: ?'],
-                        ['title' => 'Question 2', 'body' => 'Core Note: 5 → Function: ?'],
-                        ['title' => 'Question 3', 'body' => 'Core Note: 6 → Function: ?'],
-                    ],
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            // 24. progress_check
-            [
-                'learning_page_id' => $p2->id,
-                'type'       => 'progress_check',
+                'type'       => 'checklist',
                 'data'       => json_encode([
                     'items'  => [
-                        'I can name all 12 notes of the numeric row.',
-                        'I understand the three functional families.',
-                        'I can identify core notes by ear.',
-                        'I can read a sentence visual.',
+                        ['text' => 'I can name all 12 notes of the numeric row.', 'checked' => false],
+                        ['text' => 'I understand the three functional families.', 'checked' => false],
+                        ['text' => 'I can identify core notes by ear.', 'checked' => false],
+                        ['text' => 'I can read a sentence visual.', 'checked' => false],
                     ],
-                    'footer' => 'Check all items to continue',
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            // 25. button
-            [
-                'learning_page_id' => $p2->id,
-                'type'       => 'button',
-                'data'       => json_encode([
-                    'text'    => 'Take the Quiz',
-                    'action'  => 'quiz',
-                ]),
-                'sort_order' => $order++,
-                'file_url'   => null,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ],
-            // 26. navigation
-            [
-                'learning_page_id' => $p2->id,
-                'type'       => 'navigation',
-                'data'       => json_encode([
-                    'previous_label' => 'Text & Info Elements',
-                    'next_label'     => 'Lesson Summary',
                 ]),
                 'sort_order' => $order++,
                 'file_url'   => null,

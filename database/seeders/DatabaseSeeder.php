@@ -36,6 +36,7 @@ class DatabaseSeeder extends Seeder
             QuizSeeder::class,
             EarTrainingSeeder::class,
             CmsSeeder::class,
+            HomeModuleSeeder::class,
         ]);
     }
 }

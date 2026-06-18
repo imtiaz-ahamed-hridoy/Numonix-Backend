@@ -15,7 +15,6 @@
         'title'            => 'H1 Title',
         'subtitle'         => 'H2 Subtitle',
         'text'             => 'Paragraph',
-        'quote'            => 'Quote',
         // ── Lists & Cards ────────────────────────────────────────────────
         'bullet_list'      => 'Bullet List',
         'checklist'        => 'Checklist',
@@ -29,13 +28,6 @@
         'image'            => 'Image',
         'transparent_image'=> 'Transparent Image',
         'audio'            => 'Audio',
-        'cycle_player'     => 'Cycle Player',
-        // ── Interactive ──────────────────────────────────────────────────
-        'button'           => 'Button / CTA',
-        'navigation'       => 'Prev / Next Navigation',
-        'tabs'             => 'Inline Tabs',
-        'exercise'         => 'Exercise Block',
-        'progress_check'   => 'Understanding Check',
     ];
 
     $initialPages = $learning
@@ -223,13 +215,10 @@
     const typeColors = {
         section_label:'secondary', divider:'light',
         title:'primary', subtitle:'info', text:'dark',
-        quote:'secondary',
         bullet_list:'success', checklist:'success',
         info_box:'warning', key_insight:'danger',
         table:'info', sentence_visual:'info',
-        image:'primary', transparent_image:'primary', audio:'primary', cycle_player:'primary',
-        button:'danger', navigation:'secondary', tabs:'info',
-        exercise:'success', progress_check:'success',
+        image:'primary', transparent_image:'primary', audio:'primary',
     };
 
     // ─── (Variant / Accent / Layout fields removed) ───────────────────────────
@@ -250,16 +239,6 @@
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (type === 'quote') {
-            return `
-                <label class="form-label fw-semibold">Quote Text</label>
-                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2" rows="3">${escapeHtml(data.text)}</textarea>
-                <label class="form-label fw-semibold">Attribution</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][attribution]"
-                    class="form-control mb-2" value="${escapeHtml(data.attribution)}" placeholder="— Author Name">
-                ${commonFields(pId, eId, data)}`;
-        }
-
         if (['info_box','key_insight'].includes(type)) {
             return `
                 <div class="row">
@@ -276,7 +255,7 @@
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (['bullet_list','checklist','tabs'].includes(type)) {
+        if (type === 'bullet_list') {
             return `
                 <label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— one item per line</small></label>
                 <textarea name="pages[${pId}][elements][${eId}][data][items_text]" class="form-control mb-2"
@@ -284,16 +263,11 @@
                 ${commonFields(pId, eId, data)}`;
         }
 
-
-
-        if (type === 'progress_check') {
+        if (type === 'checklist') {
             return `
                 <label class="form-label fw-semibold">Checklist Items <small class="text-muted fw-normal">— one item per line</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][checks_text]" class="form-control mb-2"
+                <textarea name="pages[${pId}][elements][${eId}][data][items_text]" class="form-control mb-2"
                     rows="6" placeholder="I understand X&#10;I can do Y">${escapeHtml(itemsToText(data.items))}</textarea>
-                <label class="form-label fw-semibold">Footer Text</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][footer]"
-                    class="form-control mb-2" value="${escapeHtml(data.footer)}" placeholder="e.g. Check all to continue">
                 ${commonFields(pId, eId, data)}`;
         }
 
@@ -332,8 +306,8 @@
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (['image','transparent_image','audio','cycle_player'].includes(type)) {
-            const accept  = ['audio','cycle_player'].includes(type) ? 'audio/*' : 'image/*';
+        if (['image','transparent_image','audio'].includes(type)) {
+            const accept  = type === 'audio' ? 'audio/*' : 'image/*';
             const current = element.public_file_url
                 ? `<div class="mb-2"><a href="${element.public_file_url}" target="_blank">📎 View current file</a></div>`
                 : '';
@@ -351,50 +325,6 @@
                 ${commonFields(pId, eId, data)}`;
         }
 
-        if (type === 'button') {
-            return `
-                <div class="row">
-                    <div class="col-md-6 mb-2">
-                        <label class="form-label fw-semibold">Button Text</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][text]"
-                            class="form-control" value="${escapeHtml(data.text)}" placeholder="Start Quiz, Learn More…">
-                    </div>
-                    <div class="col-md-6 mb-2">
-                        <label class="form-label fw-semibold">Action / URL</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][action]"
-                            class="form-control" value="${escapeHtml(data.action)}" placeholder="next, quiz, /route">
-                    </div>
-                </div>
-                ${commonFields(pId, eId, data)}`;
-        }
-
-        if (type === 'navigation') {
-            return `
-                <div class="row">
-                    <div class="col-md-6 mb-2">
-                        <label class="form-label fw-semibold">Previous Label</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][previous_label]"
-                            class="form-control" value="${escapeHtml(data.previous_label)}" placeholder="← Previous">
-                    </div>
-                    <div class="col-md-6 mb-2">
-                        <label class="form-label fw-semibold">Next Label</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][next_label]"
-                            class="form-control" value="${escapeHtml(data.next_label)}" placeholder="Next →">
-                    </div>
-                </div>
-                ${commonFields(pId, eId, data)}`;
-        }
-
-        if (type === 'exercise') {
-            return `
-                <label class="form-label fw-semibold">Instructions</label>
-                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2"
-                    rows="3" placeholder="Identify the function of…">${escapeHtml(data.text)}</textarea>
-                <label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— Label | Content, one per line</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][cards_text]" class="form-control mb-2"
-                    rows="5" placeholder="a) | Core: 3&#10;b) | Core: 5">${escapeHtml(cardsToText(data.cards||data.items))}</textarea>
-                ${commonFields(pId, eId, data)}`;
-        }
 
         return commonFields(pId, eId, data);
     }

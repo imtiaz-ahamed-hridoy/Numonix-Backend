@@ -134,6 +134,18 @@
                     </a>
                 </li>
 
+                <li class="slide {{ request()->routeIs('home-module.*') ? 'active' : '' }}">
+                    <a class="side-menu__item has-link {{ request()->routeIs('home-module.*') ? 'active' : '' }}" data-bs-toggle="slide" href="{{ route('home-module.index') }}">
+                        <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        <span class="side-menu__label"> Home Modules </span>
+                    </a>
+                </li>
+
                 <li class="slide {{ request()->routeIs('learning.*') ? 'active' : '' }}">
                     <a class="side-menu__item has-link {{ request()->routeIs('learning.*') ? 'active' : '' }}" data-bs-toggle="slide" href="{{ route('learning.index') }}">
                         <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">

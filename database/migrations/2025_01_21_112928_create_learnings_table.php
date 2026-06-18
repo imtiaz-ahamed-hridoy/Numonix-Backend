@@ -57,15 +57,8 @@ return new class extends Migration
                 'image',
                 'transparent_image',
                 'audio',
-                'cycle_player',
-                'tabs',
-                'button',
                 'sentence_visual',
-                'quote',
                 'divider',
-                'exercise',
-                'progress_check',
-                'navigation',
             ]);
             $table->json('data')->nullable();
             $table->string('file_url')->nullable();

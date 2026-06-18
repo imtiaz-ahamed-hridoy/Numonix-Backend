@@ -64,11 +64,16 @@ Route::prefix('cms')->group(function () {
     Route::get('/about-numonix', [AboutNumoniXApiController::class, 'index']);
 });
 
+use App\Http\Controllers\API\HomeController;
+
 /* --------------------------------------------------------------------------
  * LEARNING, EAR TRAINING & QUIZ — Tracked for analytics
  * Controllers use optional auth: auth('sanctum')->user() may return null
  * -------------------------------------------------------------------------- */
 Route::middleware('track.guest.activity')->group(function () {
+
+    // Home — Aggregated home page with modules
+    Route::get('/home', [HomeController::class, 'index']);
 
     // Learning — Guest-accessible listing & detail routes
     Route::get('/learnings', [LearningController::class, 'index']);
@@ -138,6 +143,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/learnings/completed', [LearningController::class, 'complete']);
     Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
     Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
+    Route::post('/learnings/checklist/update', [LearningController::class, 'updateChecklist']);
 
     // ─── Ear Training Progress (auth-only: saves to DB) ────────────────
     Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
