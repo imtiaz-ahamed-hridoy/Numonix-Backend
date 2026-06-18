@@ -2,17 +2,68 @@
     "info": {
         "_postman_id": "3e68fc8d-3047-416a-a794-7313bd397b1f",
         "name": "Leemcwest Complete API",
+        "description": "Complete API collection for the Leemcwest (NumoniX) backend.\n\n**Setup:**\n1. Import this collection into Postman.\n2. The `base_url` variable is pre-configured. Update it if your local URL differs.\n3. Hit **Login** or **Register** → the Bearer token is auto-saved to the `token` collection variable.\n4. All authenticated endpoints automatically use `{{token}}` via collection-level Bearer auth.\n\n**Variables:**\n- `base_url` — API base URL (default: `https://leemcwest-backend.test/api`)\n- `token` — Bearer token (auto-populated on login/register/verify/social-login)",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-        "_exporter_id": "52645059",
-        "_collection_link": "https://go.postman.co/collection/52645059-3e68fc8d-3047-416a-a794-7313bd397b1f?source=collection_link"
+        "_exporter_id": "52645059"
     },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "event": [
+        {
+            "listen": "prerequest",
+            "script": {
+                "type": "text/javascript",
+                "exec": [
+                    "// Global pre-request: ensure Accept header is set",
+                    "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });"
+                ]
+            }
+        }
+    ],
     "item": [
         {
             "name": "1. Authentication & Social",
             "item": [
                 {
                     "name": "Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var rs = pm.response.json();",
+                                    "var token = null;",
+                                    "if (rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if (token) {",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('✅ Token saved from Login');",
+                                    "}",
+                                    "",
+                                    "pm.test('Login returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "pm.test('Response has token', function () {",
+                                    "    pm.expect(token).to.not.be.null;",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -20,15 +71,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/login",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "login"
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -43,32 +85,47 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "login"
+                            ]
                         }
                     },
-                    "response": [],
+                    "response": []
+                },
+                {
+                    "name": "Register",
                     "event": [
                         {
                             "listen": "test",
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "const rs = pm.response.json();",
-                                    "let token = null;",
-                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "var rs = pm.response.json();",
+                                    "var token = null;",
+                                    "if (rs && rs.data && rs.data.token) { token = rs.data.token; }",
                                     "else if (rs && rs.token) { token = rs.token; }",
-                                    "if(token) {",
-                                    "    pm.environment.set('token', token);",
+                                    "if (token) {",
                                     "    pm.collectionVariables.set('token', token);",
-                                    "    console.log('Token automatically saved to variables!');",
-                                    "}"
+                                    "    console.log('✅ Token saved from Register');",
+                                    "}",
+                                    "",
+                                    "pm.test('Register returns 200 or 201', function () {",
+                                    "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                                    "});"
                                 ]
                             }
                         }
-                    ]
-                },
-                {
-                    "name": "Register",
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -76,15 +133,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/register",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "register"
-                            ]
-                        },
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"name\": \"Test User\",\n    \"email\": \"test@gmail.com\",\n    \"password\": \"password\",\n    \"password_confirmation\": \"password\",\n    \"is_age_verified\": 1,\n    \"guest_data\": {\n        \"learning_progress\": [\n            {\n                \"learning_id\": 1,\n                \"is_completed\": true\n            }\n        ],\n        \"preferences\": {\n            \"theme\": \"dark\",\n            \"bpm\": \"120\"\n        }\n    }\n}",
@@ -93,13 +141,47 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/register",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "register"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Verify Email (OTP)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var rs = pm.response.json();",
+                                    "var token = null;",
+                                    "if (rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if (token) {",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('✅ Token saved from Email Verify');",
+                                    "}",
+                                    "",
+                                    "pm.test('Verify Email returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -107,16 +189,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/email/verify",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "email",
-                                "verify"
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -131,32 +203,39 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/email/verify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "email",
+                                "verify"
+                            ]
                         }
                     },
-                    "response": [],
+                    "response": []
+                },
+                {
+                    "name": "Resend Email OTP",
                     "event": [
                         {
                             "listen": "test",
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "const rs = pm.response.json();",
-                                    "let token = null;",
-                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
-                                    "else if (rs && rs.token) { token = rs.token; }",
-                                    "if(token) {",
-                                    "    pm.environment.set('token', token);",
-                                    "    pm.collectionVariables.set('token', token);",
-                                    "    console.log('Token automatically saved to variables!');",
-                                    "}"
+                                    "pm.test('Resend OTP returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
                                 ]
                             }
                         }
-                    ]
-                },
-                {
-                    "name": "Resend Email OTP",
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -164,6 +243,16 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "email",
+                                    "value": "test@gmail.com",
+                                    "type": "text"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/email/verify/resend",
                             "host": [
@@ -174,7 +263,36 @@
                                 "verify",
                                 "resend"
                             ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Forgot Password",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Forgot Password returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "noauth"
                         },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -184,20 +302,7 @@
                                     "type": "text"
                                 }
                             ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Forgot Password",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json"
-                            }
-                        ],
+                        },
                         "url": {
                             "raw": "{{base_url}}/password/forgot",
                             "host": [
@@ -207,23 +312,38 @@
                                 "password",
                                 "forgot"
                             ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "email",
-                                    "value": "test@gmail.com",
-                                    "type": "text"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Verify Forgot Password OTP",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var rs = pm.response.json();",
+                                    "var token = null;",
+                                    "if (rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if (token) {",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('✅ Token saved from Forgot Password Verify');",
+                                    "}",
+                                    "",
+                                    "pm.test('Verify Forgot Password OTP returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -231,17 +351,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/password/forgot/verify",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "password",
-                                "forgot",
-                                "verify"
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -256,32 +365,40 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/password/forgot/verify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "password",
+                                "forgot",
+                                "verify"
+                            ]
                         }
                     },
-                    "response": [],
+                    "response": []
+                },
+                {
+                    "name": "Reset Password",
                     "event": [
                         {
                             "listen": "test",
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "const rs = pm.response.json();",
-                                    "let token = null;",
-                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
-                                    "else if (rs && rs.token) { token = rs.token; }",
-                                    "if(token) {",
-                                    "    pm.environment.set('token', token);",
-                                    "    pm.collectionVariables.set('token', token);",
-                                    "    console.log('Token automatically saved to variables!');",
-                                    "}"
+                                    "pm.test('Reset Password returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
                                 ]
                             }
                         }
-                    ]
-                },
-                {
-                    "name": "Reset Password",
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -289,16 +406,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/password/reset",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "password",
-                                "reset"
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -319,17 +426,52 @@
                                 },
                                 {
                                     "key": "token",
-                                    "value": "reset-token",
+                                    "value": "reset-token-from-otp-verify",
                                     "type": "text"
                                 }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/password/reset",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "password",
+                                "reset"
                             ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Social Login (Google/Apple)",
+                    "name": "Social Login (Google)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var rs = pm.response.json();",
+                                    "var token = null;",
+                                    "if (rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "else if (rs && rs.token) { token = rs.token; }",
+                                    "if (token) {",
+                                    "    pm.collectionVariables.set('token', token);",
+                                    "    console.log('✅ Token saved from Social Login');",
+                                    "}",
+                                    "",
+                                    "pm.test('Social Login returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -337,6 +479,15 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"provider\": \"google\",\n    \"token\": \"YOUR_GOOGLE_OAUTH_ACCESS_TOKEN\",\n    \"guest_data\": {\n        \"learning_progress\": [\n            {\n                \"learning_id\": 1,\n                \"is_completed\": true\n            }\n        ],\n        \"preferences\": {\n            \"theme\": \"dark\",\n            \"bpm\": \"120\"\n        }\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
                         "url": {
                             "raw": "{{base_url}}/social/login",
                             "host": [
@@ -346,40 +497,131 @@
                                 "social",
                                 "login"
                             ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"provider\": \"google\",\n    \"provider_id\": 123456789,\n    \"email\": \"social@gmail.com\",\n    \"name\": \"Social User\",\n    \"guest_data\": {\n        \"learning_progress\": [\n            {\n                \"learning_id\": 1,\n                \"is_completed\": true\n            }\n        ]\n    }\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
                         }
                     },
-                    "response": [],
+                    "response": []
+                },
+                {
+                    "name": "Social Login (Apple)",
                     "event": [
                         {
                             "listen": "test",
                             "script": {
                                 "type": "text/javascript",
                                 "exec": [
-                                    "const rs = pm.response.json();",
-                                    "let token = null;",
-                                    "if(rs && rs.data && rs.data.token) { token = rs.data.token; }",
+                                    "var rs = pm.response.json();",
+                                    "var token = null;",
+                                    "if (rs && rs.data && rs.data.token) { token = rs.data.token; }",
                                     "else if (rs && rs.token) { token = rs.token; }",
-                                    "if(token) {",
-                                    "    pm.environment.set('token', token);",
+                                    "if (token) {",
                                     "    pm.collectionVariables.set('token', token);",
-                                    "    console.log('Token automatically saved to variables!');",
-                                    "}"
+                                    "    console.log('✅ Token saved from Apple Login');",
+                                    "}",
+                                    "",
+                                    "pm.test('Apple Social Login returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
                                 ]
                             }
                         }
-                    ]
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"provider\": \"apple\",\n    \"token\": \"YOUR_APPLE_IDENTITY_TOKEN_JWT\",\n    \"guest_data\": null\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/social/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "social",
+                                "login"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Social Apple Callback",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Apple Callback returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/social/apple/callback",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "social",
+                                "apple",
+                                "callback"
+                            ]
+                        }
+                    },
+                    "response": []
                 },
                 {
                     "name": "Logout",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Logout returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -396,22 +638,25 @@
                             "path": [
                                 "logout"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Logout All Devices",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Logout All returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -429,16 +674,6 @@
                                 "logout",
                                 "all"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
@@ -450,6 +685,24 @@
             "item": [
                 {
                     "name": "Get Profile",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Get Profile returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "pm.test('Response has data object', function () {",
+                                    "    var rs = pm.response.json();",
+                                    "    pm.expect(rs).to.have.property('data');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -466,22 +719,25 @@
                             "path": [
                                 "profile"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Manage Account Options",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Manage Account returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -499,22 +755,25 @@
                                 "profile",
                                 "manage-account"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Update Details",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Update Details returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -523,26 +782,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/profile/details",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "profile",
-                                "details"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -557,12 +796,35 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/profile/details",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "details"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Change Password",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Change Password returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -571,26 +833,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/profile/change-password",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "profile",
-                                "change-password"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -610,12 +852,35 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/profile/change-password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "change-password"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Delete Account",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Delete Account returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -624,26 +889,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/profile/delete-account",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "profile",
-                                "delete-account"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -658,12 +903,35 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/profile/delete-account",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "profile",
+                                "delete-account"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Download My Data",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Download My Data returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -681,22 +949,25 @@
                                 "profile",
                                 "download-my-data"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Get Preferences",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Get Preferences returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -713,22 +984,25 @@
                             "path": [
                                 "preferences"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Save Preferences",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Save Preferences returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -737,25 +1011,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/preferences",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "preferences"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "raw",
                             "raw": "{\n    \"preferences\": {\n        \"bpm\": \"140\",\n        \"theme\": \"light\"\n    }\n}",
@@ -764,12 +1019,34 @@
                                     "language": "json"
                                 }
                             }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/preferences",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "preferences"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Get Notification Settings",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Get Notification Settings returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -786,22 +1063,25 @@
                             "path": [
                                 "notification-settings-show"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Update Notification Settings",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Update Notification Settings returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -810,25 +1090,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/notification-settings-update",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "notification-settings-update"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -848,12 +1109,34 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/notification-settings-update",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notification-settings-update"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Get Cookie Settings",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Get Cookie Settings returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -870,22 +1153,25 @@
                             "path": [
                                 "cookie-settings-show"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Update Cookie Settings",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Update Cookie Settings returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -894,25 +1180,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/cookie-settings-update",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "cookie-settings-update"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -927,6 +1194,15 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/cookie-settings-update",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cookie-settings-update"
+                            ]
                         }
                     },
                     "response": []
@@ -938,6 +1214,19 @@
             "item": [
                 {
                     "name": "Get User Progress Summary",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('User Progress returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -955,16 +1244,6 @@
                                 "user",
                                 "progress"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
@@ -976,7 +1255,23 @@
             "item": [
                 {
                     "name": "List All Categories",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List All Categories returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -998,7 +1293,23 @@
                 },
                 {
                     "name": "List Lessons",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List Lessons returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1021,7 +1332,23 @@
                 },
                 {
                     "name": "List Core Theory",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List Core Theory returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1044,7 +1371,23 @@
                 },
                 {
                     "name": "List Advanced Insights",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List Advanced Insights returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1067,7 +1410,23 @@
                 },
                 {
                     "name": "List Case Studies",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List Case Studies returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1090,7 +1449,23 @@
                 },
                 {
                     "name": "List FNH Architecture",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List FNH Architecture returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1113,7 +1488,23 @@
                 },
                 {
                     "name": "Show Learning Detail",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Show Learning returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1137,7 +1528,23 @@
                 },
                 {
                     "name": "Learning Summary",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Learning Summary returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1160,7 +1567,20 @@
                     "response": []
                 },
                 {
-                    "name": "Mark Learning Completed",
+                    "name": "Mark Learning Completed (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Mark Learning Completed returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1169,6 +1589,16 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "learning_id",
+                                    "value": "1",
+                                    "type": "text"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/learnings/completed",
                             "host": [
@@ -1178,17 +1608,33 @@
                                 "learnings",
                                 "completed"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Next Learning (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Next Learning returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -1198,20 +1644,7 @@
                                     "type": "text"
                                 }
                             ]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Next Learning",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json"
-                            }
-                        ],
+                        },
                         "url": {
                             "raw": "{{base_url}}/learnings/next",
                             "host": [
@@ -1221,32 +1654,25 @@
                                 "learnings",
                                 "next"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "learning_id",
-                                    "value": "1",
-                                    "type": "text"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Previous Learning",
+                    "name": "Previous Learning (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Previous Learning returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1255,26 +1681,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/learnings/previous",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "learnings",
-                                "previous"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -1283,6 +1689,16 @@
                                     "value": "1",
                                     "type": "text"
                                 }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/learnings/previous",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "learnings",
+                                "previous"
                             ]
                         }
                     },
@@ -1295,7 +1711,23 @@
             "item": [
                 {
                     "name": "List Ear Training Levels",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List ET Levels returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1318,7 +1750,23 @@
                 },
                 {
                     "name": "ET Quizzes by Level",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('ET Quizzes by Level returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1343,7 +1791,23 @@
                 },
                 {
                     "name": "ET Questions by Quiz",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('ET Questions by Quiz returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1367,8 +1831,24 @@
                     "response": []
                 },
                 {
-                    "name": "Stateless Check Answer",
+                    "name": "ET Stateless Check Answer",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('ET Check Answer returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -1376,6 +1856,15 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"question_id\": 1,\n    \"selected_option\": \"A\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
                         "url": {
                             "raw": "{{base_url}}/ear-training/check-answer",
                             "host": [
@@ -1385,21 +1874,25 @@
                                 "ear-training",
                                 "check-answer"
                             ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"question_id\": 1,\n    \"selected_option\": \"A\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Tonic Root Hint",
+                    "name": "Tonic Root Hint (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Tonic Root Hint returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -1418,22 +1911,25 @@
                                 "tonic-root-hint",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Next Question (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('ET Next Question returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1442,26 +1938,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/ear-training/next-question",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "ear-training",
-                                "next-question"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -1486,12 +1962,35 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/next-question",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "next-question"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Previous Question (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('ET Previous Question returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1500,26 +1999,6 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/ear-training/previous-question",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "ear-training",
-                                "previous-question"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
@@ -1534,12 +2013,35 @@
                                     "type": "text"
                                 }
                             ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/previous-question",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "previous-question"
+                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Level Complete",
+                    "name": "Level Complete (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Level Complete returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -1558,16 +2060,6 @@
                                 "level-complete",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
@@ -1578,8 +2070,24 @@
             "name": "6. Quizzes",
             "item": [
                 {
-                    "name": "Quiz by Learning",
+                    "name": "Quiz by Learning (Guest)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Quiz by Learning returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -1602,8 +2110,24 @@
                     "response": []
                 },
                 {
-                    "name": "Stateless Check Answer",
+                    "name": "Quiz Stateless Check Answer (Guest)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Quiz Check Answer returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -1611,6 +2135,15 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"question_id\": 1,\n    \"selected_option\": \"B\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
                         "url": {
                             "raw": "{{base_url}}/quiz/check-answer",
                             "host": [
@@ -1620,21 +2153,25 @@
                                 "quiz",
                                 "check-answer"
                             ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"question_id\": 1,\n    \"selected_option\": \"B\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Get Quiz Questions",
+                    "name": "Get Quiz Questions (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Get Quiz Questions returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -1650,16 +2187,12 @@
                             ],
                             "path": [
                                 "quiz",
-                                "questions?quiz_id=1"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
+                                "questions"
+                            ],
+                            "query": [
                                 {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
+                                    "key": "quiz_id",
+                                    "value": "1"
                                 }
                             ]
                         }
@@ -1667,7 +2200,20 @@
                     "response": []
                 },
                 {
-                    "name": "Submit Quiz",
+                    "name": "Submit Quiz (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Submit Quiz returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1676,6 +2222,15 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"answers\": [\n        {\n            \"question_id\": 1,\n            \"selected_option\": \"B\"\n        },\n        {\n            \"question_id\": 2,\n            \"selected_option\": \"A\"\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
                         "url": {
                             "raw": "{{base_url}}/quiz/submit/1",
                             "host": [
@@ -1686,31 +2241,25 @@
                                 "submit",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"answers\": [\n        {\n            \"question_id\": 1,\n            \"selected_option\": \"B\"\n        }\n    ]\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Retry Quiz",
+                    "name": "Retry Quiz (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Retry Quiz returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1729,26 +2278,25 @@
                                 "retry",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": []
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Review Quiz by Attempt ID",
+                    "name": "Review Quiz by Attempt ID (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Review Quiz by Attempt returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -1767,22 +2315,25 @@
                                 "review",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Review Quiz by Learning",
+                    "name": "Review Quiz by Learning (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Review Quiz by Learning returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -1801,22 +2352,25 @@
                                 "review-by-learning",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Attempt Details",
+                    "name": "Attempt Details (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Attempt Details returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -1835,16 +2389,6 @@
                                 "attempt-details",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
@@ -1855,7 +2399,26 @@
             "name": "7. Subscriptions (RevenueCat)",
             "item": [
                 {
-                    "name": "Get Subscription Status",
+                    "name": "Get Subscription Status (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Subscription Status returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "pm.test('Response has subscription data', function () {",
+                                    "    var rs = pm.response.json();",
+                                    "    pm.expect(rs.data).to.have.property('subscription_tier');",
+                                    "    pm.expect(rs.data).to.have.property('is_subscribed');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -1873,22 +2436,25 @@
                                 "subscription",
                                 "status"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Verify RevenueCat Purchase",
+                    "name": "Verify RevenueCat Purchase (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Verify Purchase returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -1897,6 +2463,15 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"rc_customer_id\": \"$RCAnonymousID:abcd-1234-efgh-5678\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
                         "url": {
                             "raw": "{{base_url}}/subscription/verify",
                             "host": [
@@ -1906,39 +2481,50 @@
                                 "subscription",
                                 "verify"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"rc_customer_id\": \"$RCAnonymousID:abcd-1234\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "RevenueCat Webhook",
+                    "name": "RevenueCat Webhook (Server-to-Server)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Webhook returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer YOUR_REVENUECAT_WEBHOOK_SECRET",
+                                "description": "Replace with your RevenueCat webhook secret from config"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"event\": {\n        \"type\": \"INITIAL_PURCHASE\",\n        \"app_user_id\": \"1\",\n        \"entitlement_ids\": [\"tier_1_access\"],\n        \"product_id\": \"com.numonix.tier1.monthly\",\n        \"expiration_at_ms\": 1750000000000\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
                         "url": {
                             "raw": "{{base_url}}/webhooks/revenuecat",
                             "host": [
@@ -1948,15 +2534,6 @@
                                 "webhooks",
                                 "revenuecat"
                             ]
-                        },
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"event\": {\n        \"type\": \"INITIAL_PURCHASE\"\n    }\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
                         }
                     },
                     "response": []
@@ -1968,7 +2545,23 @@
             "item": [
                 {
                     "name": "Contact Support",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Contact Support returns 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -1976,22 +2569,12 @@
                                 "value": "application/json"
                             }
                         ],
-                        "url": {
-                            "raw": "{{base_url}}/support/contact",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "support",
-                                "contact"
-                            ]
-                        },
                         "body": {
                             "mode": "formdata",
                             "formdata": [
                                 {
                                     "key": "name",
-                                    "value": "User",
+                                    "value": "Test User",
                                     "type": "text"
                                 },
                                 {
@@ -2001,9 +2584,19 @@
                                 },
                                 {
                                     "key": "message",
-                                    "value": "Help",
+                                    "value": "I need help with my account settings. The notification preferences are not saving properly.",
                                     "type": "text"
                                 }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/support/contact",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "support",
+                                "contact"
                             ]
                         }
                     },
@@ -2011,7 +2604,23 @@
                 },
                 {
                     "name": "Report Bug",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Report Bug returns 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -2019,6 +2628,32 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "title",
+                                    "value": "App crashes on quiz submit",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description",
+                                    "value": "The app crashes when I try to submit a quiz with more than 10 questions on iOS 16.",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "reporter@mail.com",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "screenshot",
+                                    "type": "file",
+                                    "src": "",
+                                    "description": "Optional: attach a screenshot image (png, jpg, jpeg, gif)"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/support/bug-report",
                             "host": [
@@ -2028,28 +2663,29 @@
                                 "support",
                                 "bug-report"
                             ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "description",
-                                    "value": "It crashed",
-                                    "type": "text"
-                                },
-                                {
-                                    "key": "device_info",
-                                    "value": "iOS 16",
-                                    "type": "text"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
                     "name": "Suggest Feature",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Suggest Feature returns 201', function () {",
+                                    "    pm.response.to.have.status(201);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "POST",
                         "header": [
                             {
@@ -2057,6 +2693,26 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "title",
+                                    "value": "Dark mode for ear training",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "description",
+                                    "value": "It would be great to have a dark mode option specifically for the ear training section to reduce eye strain during night practice.",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "suggester@mail.com",
+                                    "type": "text"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/support/feature-suggestion",
                             "host": [
@@ -2066,28 +2722,29 @@
                                 "support",
                                 "feature-suggestion"
                             ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "title",
-                                    "value": "New idea",
-                                    "type": "text"
-                                },
-                                {
-                                    "key": "description",
-                                    "value": "Details",
-                                    "type": "text"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "List Reviews",
+                    "name": "List Reviews (Public)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List Reviews returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2108,7 +2765,20 @@
                     "response": []
                 },
                 {
-                    "name": "Submit Review",
+                    "name": "Submit Review (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Submit Review returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2117,6 +2787,29 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "user_id",
+                                    "value": "1",
+                                    "type": "text",
+                                    "description": "ID of the authenticated user"
+                                },
+                                {
+                                    "key": "ratings",
+                                    "value": "5",
+                                    "type": "text",
+                                    "description": "Rating from 1-5"
+                                },
+                                {
+                                    "key": "comment",
+                                    "value": "Great app for learning music theory!",
+                                    "type": "text",
+                                    "description": "Optional review comment (max 1000 chars)"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/reviews-store",
                             "host": [
@@ -2125,37 +2818,25 @@
                             "path": [
                                 "reviews-store"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "rating",
-                                    "value": "5",
-                                    "type": "text"
-                                },
-                                {
-                                    "key": "comment",
-                                    "value": "Great app",
-                                    "type": "text"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Update Review",
+                    "name": "Update Review (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Update Review returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2164,6 +2845,34 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "user_id",
+                                    "value": "1",
+                                    "type": "text",
+                                    "description": "Must match the review owner's user_id"
+                                },
+                                {
+                                    "key": "ratings",
+                                    "value": "4",
+                                    "type": "text",
+                                    "description": "Updated rating from 1-5"
+                                },
+                                {
+                                    "key": "comment",
+                                    "value": "Good app, could use more content",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "status",
+                                    "value": "Active",
+                                    "type": "text",
+                                    "description": "Optional: Active or Inactive"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/reviews-update/1",
                             "host": [
@@ -2173,37 +2882,25 @@
                                 "reviews-update",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "rating",
-                                    "value": "4",
-                                    "type": "text"
-                                },
-                                {
-                                    "key": "comment",
-                                    "value": "Good app",
-                                    "type": "text"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Delete Review",
+                    "name": "Delete Review (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Delete Review returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "DELETE",
                         "header": [
@@ -2221,16 +2918,6 @@
                                 "reviews-delete",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
@@ -2238,10 +2925,28 @@
             ]
         },
         {
-            "name": "9. Notifications",
+            "name": "9. Notifications & Firebase",
             "item": [
                 {
-                    "name": "List Notifications",
+                    "name": "List Notifications (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('List Notifications returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});",
+                                    "",
+                                    "pm.test('Response has unread_count', function () {",
+                                    "    var rs = pm.response.json();",
+                                    "    pm.expect(rs.data).to.have.property('unread_count');",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [
@@ -2258,22 +2963,25 @@
                             "path": [
                                 "notifications"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Mark Notification as Read",
+                    "name": "Mark Notification as Read (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Mark as Read returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2292,22 +3000,25 @@
                                 "read",
                                 "1"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Mark All as Read",
+                    "name": "Mark All as Read (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Mark All Read returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2325,22 +3036,25 @@
                                 "notifications",
                                 "read-all"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Add Firebase Token",
+                    "name": "Send Custom Notification (Admin Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Send Custom Notification returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2349,6 +3063,68 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"user_id\": 1,\n    \"title\": \"New Content Available\",\n    \"body\": \"Check out the new ear training exercises we just added!\",\n    \"data\": {\n        \"type\": \"new_content\",\n        \"screen\": \"ear_training\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/notifications/send",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "notifications",
+                                "send"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Add Firebase Token (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Add Firebase Token returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "token",
+                                    "value": "fcm-device-token-string-here",
+                                    "type": "text",
+                                    "description": "Firebase Cloud Messaging device token"
+                                },
+                                {
+                                    "key": "device_id",
+                                    "value": "unique-device-id-12345",
+                                    "type": "text",
+                                    "description": "Unique device identifier"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/firebase-token/add",
                             "host": [
@@ -2358,37 +3134,25 @@
                                 "firebase-token",
                                 "add"
                             ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "device_token",
-                                    "value": "fcm-token",
-                                    "type": "text"
-                                },
-                                {
-                                    "key": "device_type",
-                                    "value": "ios",
-                                    "type": "text"
-                                }
-                            ]
                         }
                     },
                     "response": []
                 },
                 {
-                    "name": "Remove Firebase Token",
+                    "name": "Remove Firebase Token (Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Remove Firebase Token returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2397,6 +3161,17 @@
                                 "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "device_id",
+                                    "value": "unique-device-id-12345",
+                                    "type": "text",
+                                    "description": "The device_id to remove"
+                                }
+                            ]
+                        },
                         "url": {
                             "raw": "{{base_url}}/firebase-token/delete",
                             "host": [
@@ -2405,26 +3180,6 @@
                             "path": [
                                 "firebase-token",
                                 "delete"
-                            ]
-                        },
-                        "auth": {
-                            "type": "bearer",
-                            "bearer": [
-                                {
-                                    "key": "token",
-                                    "value": "{{token}}",
-                                    "type": "string"
-                                }
-                            ]
-                        },
-                        "body": {
-                            "mode": "formdata",
-                            "formdata": [
-                                {
-                                    "key": "device_token",
-                                    "value": "fcm-token",
-                                    "type": "text"
-                                }
                             ]
                         }
                     },
@@ -2437,7 +3192,23 @@
             "item": [
                 {
                     "name": "System Settings",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('System Settings returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2459,7 +3230,23 @@
                 },
                 {
                     "name": "FAQ List",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('FAQ returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2481,7 +3268,23 @@
                 },
                 {
                     "name": "User Guide",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('User Guide returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2504,7 +3307,23 @@
                 },
                 {
                     "name": "Terms & Conditions",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Terms returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2527,7 +3346,23 @@
                 },
                 {
                     "name": "Privacy Policy",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Privacy Policy returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2550,7 +3385,23 @@
                 },
                 {
                     "name": "Glossary",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Glossary returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2573,7 +3424,23 @@
                 },
                 {
                     "name": "Complete Glossary",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Complete Glossary returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2596,7 +3463,23 @@
                 },
                 {
                     "name": "About NumoniX",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('About NumoniX returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
                     "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
                         "method": "GET",
                         "header": [
                             {
@@ -2623,7 +3506,7 @@
     "variable": [
         {
             "key": "base_url",
-            "value": "http://localhost/api",
+            "value": "https://leemcwest-backend.test/api",
             "type": "string"
         },
         {
