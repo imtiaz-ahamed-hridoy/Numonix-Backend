@@ -37,6 +37,11 @@ Route::get('/run-seed', function () {
     return 'Database seeding completed successfully!';
 });
 
+// Create Storage Symlink Route
+Route::get('/storage-link', function () {
+    Artisan::call('storage:link');
+    return 'Storage link created successfully!';
+});
 
 // Clear Config Cache Route
 Route::get('/clear-config', function () {
