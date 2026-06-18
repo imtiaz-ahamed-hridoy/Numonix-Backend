@@ -103,12 +103,12 @@ class LearningController extends Controller
 
     public function caseStudies()
     {
-        return $this->fetchByCategory('case_study');
+        return $this->fetchGroupedCategory('case_study');
     }
 
     public function fnhArchitecture()
     {
-        return $this->fetchByCategory('fnh_architecture');
+        return $this->fetchGroupedCategory('fnh_architecture');
     }
 
     private function fetchByCategory($category)
@@ -159,6 +159,124 @@ class LearningController extends Controller
                 'is_hidden'     => false,
                 'learnings'     => $result,
             ]);
+        } catch (\Exception $e) {
+            return $this->error('Learnings not found.', 404);
+        }
+    }
+
+    /**
+     * Fetch learnings for a category that uses group_label grouping.
+     * Returns learnings organised into expandable groups.
+     */
+    private function fetchGroupedCategory(string $category)
+    {
+        try {
+            $user = auth('sanctum')->user();
+            $meta = $this->categoryMeta();
+            $tier = ContentAccessConfig::resolveUserTier($user);
+
+            $learnings = Learning::query()
+                ->where('is_published', true)
+                ->where('category', $category)
+                ->whereIn('status', ['active', 'coming_soon'])
+                ->orderBy('group_order', 'ASC')
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get();
+
+            // Batch-load user progress
+            $progressMap = [];
+            if ($user) {
+                $progressMap = LearningUserProgress::where('user_id', $user->id)
+                    ->whereIn('learning_id', $learnings->pluck('id'))
+                    ->get()
+                    ->keyBy('learning_id');
+            }
+
+            // Group learnings by group_label
+            $grouped = $learnings->groupBy('group_label');
+
+            $isFnh = $category === 'fnh_architecture';
+            $groups = [];
+            $groupCounts = [];
+
+            foreach ($grouped as $groupLabel => $items) {
+                $first = $items->first();
+                $groupOrder = $first->group_order ?? 0;
+                $count = $items->count();
+                $groupCounts[$groupLabel] = $count;
+
+                // Lock check: if the group is premium and user is free
+                $isLocked = false;
+                $lockReason = null;
+                if ($tier === 'free' && $first->is_premium) {
+                    $isLocked = true;
+                    $lockReason = 'subscription_required';
+                }
+
+                $lessonNum = 1;
+                $formattedLearnings = $items->values()->map(function (Learning $learning) use ($user, $progressMap, $meta, $isFnh, $groupOrder, &$lessonNum) {
+                    $isCompleted = false;
+                    $completedAt = null;
+                    if ($user) {
+                        $progress = $progressMap[$learning->id] ?? null;
+                        if ($progress && $progress->is_completed) {
+                            $isCompleted = true;
+                            $completedAt = $progress->updated_at?->toIso8601String();
+                        }
+                    }
+
+                    $payload = [
+                        'id'           => $learning->id,
+                        'title'        => $learning->title,
+                        'subtitle'     => $learning->subtitle,
+                        'slug'         => $learning->slug,
+                        'read_time'    => $learning->read_time,
+                        'is_completed' => $isCompleted,
+                        'completed_at' => $completedAt,
+                        'sort_order'   => $learning->sort_order,
+                    ];
+
+                    // FNH: add numbered label like "1.1", "1.2"
+                    if ($isFnh) {
+                        $payload['number'] = $groupOrder . '.' . $lessonNum;
+                        $lessonNum++;
+                    }
+
+                    return $payload;
+                })->all();
+
+                $group = [
+                    'label'       => $groupLabel,
+                    'description' => $first->group_description,
+                    'color'       => $first->group_color,
+                    'count'       => $count,
+                    'is_locked'   => $isLocked,
+                    'lock_reason' => $lockReason,
+                    'learnings'   => $formattedLearnings,
+                ];
+
+                // FNH: add module number
+                if ($isFnh) {
+                    $group['number'] = $groupOrder;
+                    $group['lessons_label'] = $count . ' ' . ($count === 1 ? 'lesson' : 'lessons');
+                }
+
+                $groups[] = $group;
+            }
+
+            $responseData = [
+                'category_info' => $meta[$category] ?? null,
+                'groups'        => $groups,
+                'group_counts'  => $groupCounts,
+            ];
+
+            // FNH: add section label
+            if ($isFnh) {
+                $responseData['section_label'] = 'MODULES';
+            }
+
+            return $this->success('Learnings fetched successfully.', $responseData);
         } catch (\Exception $e) {
             return $this->error('Learnings not found.', 404);
         }
@@ -612,6 +730,39 @@ class LearningController extends Controller
                         unset($data['footer']);
                     }
 
+                    // Normalize table cells: every cell becomes a consistent object
+                    // Structure: rows (horizontal) → columns (cells across each row)
+                    if ($element->type === 'table' && is_array($data) && isset($data['rows'])) {
+                        // First normalize all cells
+                        $normalizedRows = collect($data['rows'])->map(function ($row) {
+                            if (!is_array($row)) return [$this->normalizeTableCell($row)];
+                            return collect($row)->map(fn ($cell) => $this->normalizeTableCell($cell))->all();
+                        })->all();
+
+                        $numCols = !empty($normalizedRows[0]) ? count($normalizedRows[0]) : 0;
+                        $numRows = count($normalizedRows);
+
+                        // Build labeled rows (horizontal) with labeled columns (cells across)
+                        $rows = [];
+                        for ($r = 0; $r < $numRows; $r++) {
+                            $columns = [];
+                            for ($c = 0; $c < $numCols; $c++) {
+                                $cell = $normalizedRows[$r][$c] ?? $this->normalizeTableCell('');
+                                $cell['column'] = $c + 1;
+                                $columns[] = $cell;
+                            }
+                            $rows[] = [
+                                'row'     => $r + 1,
+                                'columns' => $columns,
+                            ];
+                        }
+
+                        // Replace raw rows with organized structure
+                        $data['rows']          = $rows;
+                        $data['total_rows']    = $numRows;
+                        $data['total_columns'] = $numCols;
+                    }
+
                     return [
                         'id' => $element->id,
                         'type' => $element->type,
@@ -696,13 +847,13 @@ class LearningController extends Controller
                 'accent_color' => '#C40E46',
             ],
             'case_study' => [
-                'label' => 'Case Study Analysis',
-                'subtitle' => 'Real-world functional numeric harmony case studies',
+                'label' => 'Case Studies',
+                'subtitle' => 'Recognise the harmonic logic behind real music.',
                 'accent_color' => '#8B5CF6',
             ],
             'fnh_architecture' => [
                 'label' => 'FNH Architecture',
-                'subtitle' => 'Detailed technical breakdown of the FNH system',
+                'subtitle' => 'Where FNH theory becomes music. Principles, templates, creative freedom.',
                 'accent_color' => '#F59E0B',
             ],
         ];
@@ -797,5 +948,31 @@ class LearningController extends Controller
         } catch (\Exception $e) {
             return $this->error('Failed to update checklist.', 400);
         }
+    }
+
+    /**
+     * Normalize a single table cell to a consistent API format.
+     * Every cell is always: { text, bold, bg_color }
+     *
+     * Input can be:
+     *  - A plain string: "hello"
+     *  - An object: {"text":"hello", "color":"#fff", "bold":true, "bg_color":"#000"}
+     *  - null or empty
+     */
+    private function normalizeTableCell($cell): array
+    {
+        if (is_array($cell)) {
+            return [
+                'text'     => $cell['text'] ?? '',
+                'bold'     => (bool) ($cell['bold'] ?? false),
+                'bg_color' => $cell['bg_color'] ?? null,
+            ];
+        }
+
+        return [
+            'text'     => is_string($cell) ? $cell : '',
+            'bold'     => false,
+            'bg_color' => null,
+        ];
     }
 }

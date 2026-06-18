@@ -45,6 +45,15 @@ trait ElementDataNormalizer
             unset($clean['checks_text']);
         }
 
+        // ── Enhanced Table: if table_json is provided, use it as the full data ──
+        if ($type === 'table' && isset($clean['table_json'])) {
+            $decoded = json_decode($clean['table_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+            unset($clean['table_json']);
+        }
+
         if (isset($clean['headers_text'])) {
             $clean['headers'] = $this->splitRow($clean['headers_text']);
             unset($clean['headers_text']);
@@ -75,6 +84,15 @@ trait ElementDataNormalizer
                 ->map(fn ($item) => ['text' => $item, 'checked' => false])
                 ->values()
                 ->all();
+        }
+
+        // Preserve table style booleans
+        if ($type === 'table') {
+            if (isset($clean['rounded'])) {
+                $clean['rounded'] = filter_var($clean['rounded'], FILTER_VALIDATE_BOOLEAN);
+            }
+            // Remove deprecated header fields
+            unset($clean['show_header'], $clean['headers'], $clean['headers_text']);
         }
 
         // Remove deprecated visual styling fields

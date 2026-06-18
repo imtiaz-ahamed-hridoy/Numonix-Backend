@@ -27,6 +27,10 @@ class Learning extends Model
         'is_guest_accessible',
         'status',
         'sort_order',
+        'group_label',
+        'group_order',
+        'group_description',
+        'group_color',
     ];
 
     protected $casts = [
@@ -34,6 +38,7 @@ class Learning extends Model
         'sort_order'          => 'integer',
         'is_premium'          => 'boolean',
         'is_guest_accessible' => 'boolean',
+        'group_order'         => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions

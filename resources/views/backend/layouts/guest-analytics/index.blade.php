@@ -23,48 +23,90 @@
         <div class="col-xl-2 col-lg-4 col-md-6 col-sm-6">
             <div class="card overflow-hidden">
                 <div class="card-body p-3">
-                    <h4 class="mb-1 fw-semibold text-primary">{{ $overview['guest_sessions_today'] }}</h4>
-                    <p class="text-muted fs-12 mb-0">Guest Sessions Today</p>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:rgba(36,87,230,0.1)">
+                            <i class="fa fa-eye" style="color:#2457E6;font-size:14px"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold text-primary">{{ $overview['guest_sessions_today'] }}</h4>
+                            <p class="text-muted fs-12 mb-0">Guest Sessions Today</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6 col-sm-6">
             <div class="card overflow-hidden">
                 <div class="card-body p-3">
-                    <h4 class="mb-1 fw-semibold text-info">{{ $overview['guest_sessions_week'] }}</h4>
-                    <p class="text-muted fs-12 mb-0">Guest Sessions This Week</p>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:rgba(23,162,184,0.1)">
+                            <i class="fa fa-calendar" style="color:#17a2b8;font-size:14px"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold text-info">{{ $overview['guest_sessions_week'] }}</h4>
+                            <p class="text-muted fs-12 mb-0">Guest Sessions This Week</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6 col-sm-6">
             <div class="card overflow-hidden">
                 <div class="card-body p-3">
-                    <h4 class="mb-1 fw-semibold text-success">{{ $overview['guest_sessions_month'] }}</h4>
-                    <p class="text-muted fs-12 mb-0">Guest Sessions This Month</p>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:rgba(40,167,69,0.1)">
+                            <i class="fa fa-chart-bar" style="color:#28a745;font-size:14px"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold text-success">{{ $overview['guest_sessions_month'] }}</h4>
+                            <p class="text-muted fs-12 mb-0">Guest Sessions This Month</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6 col-sm-6">
             <div class="card overflow-hidden">
                 <div class="card-body p-3">
-                    <h4 class="mb-1 fw-semibold text-warning">{{ $overview['unique_visitors_today'] }}</h4>
-                    <p class="text-muted fs-12 mb-0">Unique Visitors Today</p>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:rgba(255,165,2,0.1)">
+                            <i class="fa fa-users" style="color:#ffa502;font-size:14px"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold text-warning">{{ $overview['unique_visitors_today'] }}</h4>
+                            <p class="text-muted fs-12 mb-0">Unique Visitors Today</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6 col-sm-6">
             <div class="card overflow-hidden">
                 <div class="card-body p-3">
-                    <h4 class="mb-1 fw-semibold text-purple">{{ $overview['avg_pages_per_session'] }}</h4>
-                    <p class="text-muted fs-12 mb-0">Avg Pages/Session</p>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:rgba(108,92,231,0.1)">
+                            <i class="fa fa-file" style="color:#6c5ce7;font-size:14px"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold" style="color:#6c5ce7">{{ $overview['avg_pages_per_session'] }}</h4>
+                            <p class="text-muted fs-12 mb-0">Avg Pages/Session</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-xl-2 col-lg-4 col-md-6 col-sm-6">
             <div class="card overflow-hidden">
                 <div class="card-body p-3">
-                    <h4 class="mb-1 fw-semibold text-danger">{{ $overview['lock_hit_rate'] }}%</h4>
-                    <p class="text-muted fs-12 mb-0">Lock Hit Rate</p>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:36px;height:36px;background:rgba(220,53,69,0.1)">
+                            <i class="fa fa-lock" style="color:#dc3545;font-size:14px"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-semibold text-danger">{{ $overview['lock_hit_rate'] }}%</h4>
+                            <p class="text-muted fs-12 mb-0">Lock Hit Rate</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -157,7 +199,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($activityByTier as $tier)
+                                @forelse($activityByTier as $tier)
                                     <tr>
                                         <td>
                                             <span class="badge bg-{{ match($tier['tier']) {
@@ -174,12 +216,13 @@
                                         <td>{{ number_format($tier['unique_sessions']) }}</td>
                                         <td>{{ $tier['unique_sessions'] > 0 ? round($tier['total_requests'] / $tier['unique_sessions'], 1) : 0 }}</td>
                                     </tr>
-                                @endforeach
-                                @if(empty($activityByTier))
+                                @empty
                                     <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">No activity data yet. Data will appear as users access the API.</td>
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            <i class="fa fa-info-circle me-1"></i>No activity data yet. Data will appear as users access the API.
+                                        </td>
                                     </tr>
-                                @endif
+                                @endforelse
                             </tbody>
                         </table>
                     </div>
@@ -239,7 +282,9 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="text-center text-muted py-4">No engagement data yet</td>
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            <i class="fa fa-info-circle me-1"></i>No engagement data yet. Data will appear once users start viewing content via the API.
+                                        </td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -286,7 +331,9 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center text-muted py-4">No locked content hits yet</td>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="fa fa-info-circle me-1"></i>No locked content hits yet.
+                                        </td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -300,16 +347,27 @@
 
 @push('scripts')
 <script>
+    // Wait for DOM + all scripts to be fully loaded
     $(document).ready(function() {
+        // Safety check: ensure ApexCharts is available
+        if (typeof ApexCharts === 'undefined') {
+            console.error('ApexCharts is not loaded');
+            return;
+        }
+
         // ---------- Daily Sessions Chart ----------
         var dailySessionsData = @json($dailySessions);
+
+        var hasSessionData = dailySessionsData.guest_sessions.some(function(v) { return v > 0; }) ||
+                             dailySessionsData.auth_sessions.some(function(v) { return v > 0; });
 
         var dailySessionsOptions = {
             chart: {
                 type: 'area',
                 height: 320,
                 toolbar: { show: true },
-                zoom: { enabled: true }
+                zoom: { enabled: true },
+                fontFamily: 'inherit'
             },
             series: [
                 { name: 'Guest Sessions', data: dailySessionsData.guest_sessions },
@@ -321,19 +379,39 @@
                     rotate: -45,
                     formatter: function(val) {
                         if (!val) return '';
-                        var d = new Date(val);
+                        var d = new Date(val + 'T00:00:00');
                         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     }
                 },
                 tickAmount: 10
             },
-            yaxis: { title: { text: 'Sessions' }, min: 0 },
+            yaxis: {
+                title: { text: 'Sessions' },
+                min: 0,
+                forceNiceScale: true,
+                labels: { formatter: function(val) { return Math.floor(val); } }
+            },
             colors: ['#6c5ce7', '#00b894'],
             fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.1 } },
             stroke: { curve: 'smooth', width: 2 },
-            tooltip: { x: { format: 'MMM dd, yyyy' } },
+            tooltip: {
+                x: {
+                    formatter: function(val, opts) {
+                        var date = dailySessionsData.dates[opts.dataPointIndex];
+                        if (!date) return '';
+                        var d = new Date(date + 'T00:00:00');
+                        return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                    }
+                }
+            },
             dataLabels: { enabled: false },
-            legend: { position: 'top' }
+            legend: { position: 'top' },
+            noData: {
+                text: 'No session data yet',
+                align: 'center',
+                verticalAlign: 'middle',
+                style: { color: '#6c757d', fontSize: '14px' }
+            }
         };
 
         var dailySessionsChart = new ApexCharts(document.querySelector("#dailySessionsChart"), dailySessionsOptions);
@@ -341,12 +419,13 @@
 
         // ---------- User Tier Distribution Chart ----------
         var tierData = @json($tierDistribution);
+        var totalTierUsers = tierData.free + tierData.tier_1 + tierData.tier_2;
 
         var tierOptions = {
-            chart: { type: 'donut', height: 320 },
-            series: [tierData.free, tierData.tier_1, tierData.tier_2],
-            labels: ['Free Tier', 'Tier 1 (Subscribed)', 'Tier 2 (Premium)'],
-            colors: ['#ffa502', '#2ed573', '#3742fa'],
+            chart: { type: 'donut', height: 320, fontFamily: 'inherit' },
+            series: totalTierUsers > 0 ? [tierData.free, tierData.tier_1, tierData.tier_2] : [1],
+            labels: totalTierUsers > 0 ? ['Free Tier', 'Tier 1 (Subscribed)', 'Tier 2 (Premium)'] : ['No Users Yet'],
+            colors: totalTierUsers > 0 ? ['#ffa502', '#2ed573', '#3742fa'] : ['#e9ecef'],
             plotOptions: {
                 pie: {
                     donut: {
@@ -358,6 +437,7 @@
                                 label: 'Total Users',
                                 fontSize: '14px',
                                 fontWeight: 600,
+                                formatter: function() { return totalTierUsers; }
                             }
                         }
                     }
@@ -374,18 +454,19 @@
         var funnelData = @json($funnel);
 
         var funnelOptions = {
-            chart: { type: 'bar', height: 250, toolbar: { show: false } },
+            chart: { type: 'bar', height: 250, toolbar: { show: false }, fontFamily: 'inherit' },
             series: [{
                 name: 'Users',
                 data: [funnelData.guest_sessions, funnelData.total_registered, funnelData.subscribed_users]
             }],
-            xaxis: { categories: ['Guest Sessions', 'Registered Users', 'Subscribed Users'] },
-            colors: ['#6c5ce7'],
+            xaxis: { categories: ['Guest Sessions', 'Registered', 'Subscribed'] },
+            colors: ['#6c5ce7', '#00b894', '#fdcb6e'],
             plotOptions: {
                 bar: {
                     borderRadius: 6,
                     distributed: true,
                     horizontal: false,
+                    columnWidth: '60%',
                 }
             },
             fill: {
@@ -398,6 +479,17 @@
                 style: { fontSize: '13px', fontWeight: 600 }
             },
             legend: { show: false },
+            yaxis: {
+                min: 0,
+                forceNiceScale: true,
+                labels: { formatter: function(val) { return Math.floor(val); } }
+            },
+            noData: {
+                text: 'No data yet',
+                align: 'center',
+                verticalAlign: 'middle',
+                style: { color: '#6c757d', fontSize: '14px' }
+            }
         };
 
         var funnelChart = new ApexCharts(document.querySelector("#conversionFunnelChart"), funnelOptions);
@@ -407,7 +499,7 @@
         var regData = @json($registrationTrend);
 
         var regOptions = {
-            chart: { type: 'bar', height: 300, toolbar: { show: true } },
+            chart: { type: 'bar', height: 300, toolbar: { show: true }, fontFamily: 'inherit' },
             series: [{ name: 'New Registrations', data: regData.counts }],
             xaxis: {
                 categories: regData.dates,
@@ -415,16 +507,27 @@
                     rotate: -45,
                     formatter: function(val) {
                         if (!val) return '';
-                        var d = new Date(val);
+                        var d = new Date(val + 'T00:00:00');
                         return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
                     }
                 },
                 tickAmount: 10
             },
-            yaxis: { title: { text: 'Registrations' }, min: 0 },
+            yaxis: {
+                title: { text: 'Registrations' },
+                min: 0,
+                forceNiceScale: true,
+                labels: { formatter: function(val) { return Math.floor(val); } }
+            },
             colors: ['#00b894'],
-            plotOptions: { bar: { borderRadius: 4 } },
+            plotOptions: { bar: { borderRadius: 4, columnWidth: '60%' } },
             dataLabels: { enabled: false },
+            noData: {
+                text: 'No registrations yet',
+                align: 'center',
+                verticalAlign: 'middle',
+                style: { color: '#6c757d', fontSize: '14px' }
+            }
         };
 
         var regChart = new ApexCharts(document.querySelector("#registrationTrendChart"), regOptions);
@@ -458,28 +561,38 @@
                     regChart.updateSeries([{ name: 'New Registrations', data: resp.registration_trend.counts }]);
 
                     // Update tier distribution
-                    tierChart.updateSeries([resp.tier_distribution.free, resp.tier_distribution.tier_1, resp.tier_distribution.tier_2]);
+                    var newTotal = resp.tier_distribution.free + resp.tier_distribution.tier_1 + resp.tier_distribution.tier_2;
+                    if (newTotal > 0) {
+                        tierChart.updateOptions({ labels: ['Free Tier', 'Tier 1 (Subscribed)', 'Tier 2 (Premium)'], colors: ['#ffa502', '#2ed573', '#3742fa'] });
+                        tierChart.updateSeries([resp.tier_distribution.free, resp.tier_distribution.tier_1, resp.tier_distribution.tier_2]);
+                    }
                 },
                 error: function() {
-                    toastr.error('Failed to load chart data');
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error('Failed to load chart data');
+                    }
                 }
             });
         });
 
-        // ---------- Initialize DataTables ----------
-        if ($('#engagementTable tbody tr').length > 1 || ($('#engagementTable tbody tr').length === 1 && !$('#engagementTable tbody tr td[colspan]').length)) {
+        // ---------- Initialize DataTables (only if there's real data) ----------
+        var engagementHasData = $('#engagementTable tbody tr').length > 0 && !$('#engagementTable tbody tr td[colspan]').length;
+        if (engagementHasData) {
             $('#engagementTable').DataTable({
                 order: [[3, 'desc']],
                 pageLength: 10,
                 responsive: true,
+                language: { emptyTable: 'No engagement data available' }
             });
         }
 
-        if ($('#lockedTable tbody tr').length > 1 || ($('#lockedTable tbody tr').length === 1 && !$('#lockedTable tbody tr td[colspan]').length)) {
+        var lockedHasData = $('#lockedTable tbody tr').length > 0 && !$('#lockedTable tbody tr td[colspan]').length;
+        if (lockedHasData) {
             $('#lockedTable').DataTable({
                 order: [[3, 'desc']],
                 pageLength: 10,
                 responsive: true,
+                language: { emptyTable: 'No locked content data available' }
             });
         }
     });

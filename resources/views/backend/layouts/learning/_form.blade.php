@@ -186,6 +186,7 @@
     const initialPages  = @json($initialPages);
     const elementLabels = @json($elementLabels);
     let pageIndex = 0;
+    const tableGrids = {};  // Table grid data store (must be at top for hoisted functions)
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
     function escapeHtml(v) {
@@ -196,9 +197,29 @@
         if (!Array.isArray(items)) return '';
         return items.map(i => typeof i === 'string' ? i : (i.text || '')).join('\n');
     }
-    function tableRowsToText(rows) {
-        if (!Array.isArray(rows)) return '';
-        return rows.map(r => Array.isArray(r) ? r.join(' | ') : r).join('\n');
+    /* ─── Table Grid Builder Helpers ───────────────────────────────────────── */
+    function cellText(cell) {
+        if (cell === null || cell === undefined) return '';
+        return typeof cell === 'object' ? (cell.text || '') : String(cell);
+    }
+    function cellProp(cell, prop, fallback) {
+        if (typeof cell === 'object' && cell !== null) return cell[prop] || fallback;
+        return fallback;
+    }
+    function parseTableRows(data) {
+        // Merge headers (if any) into rows as first row for unified grid
+        let rows = [];
+        if (Array.isArray(data.headers) && data.headers.length > 0) {
+            rows.push(data.headers);
+        }
+        if (Array.isArray(data.rows)) {
+            rows = rows.concat(data.rows);
+        }
+        if (rows.length === 0) rows = [['', '', '']]; // default 1x3
+        return rows;
+    }
+    function getMaxCols(rows) {
+        return rows.reduce((max, r) => Array.isArray(r) ? Math.max(max, r.length) : max, 1);
     }
     function cardsToText(cards) {
         if (!Array.isArray(cards)) return '';
@@ -272,14 +293,47 @@
         }
 
         if (type === 'table') {
+            const tableId = `tbl_${pId}_${eId}`;
+            const rows = parseTableRows(data);
+            const numCols = getMaxCols(rows);
+            const numRows = rows.length;
+            // Queue data for grid init after DOM insert
+            window._pendingTableGrids = window._pendingTableGrids || {};
+            window._pendingTableGrids[tableId] = rows;
             return `
-                <label class="form-label fw-semibold">Headers <small class="text-muted fw-normal">— separate with |</small></label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][headers_text]"
-                    class="form-control mb-2" value="${escapeHtml((data.headers||[]).join(' | '))}"
-                    placeholder="Column A | Column B | Column C">
-                <label class="form-label fw-semibold">Rows <small class="text-muted fw-normal">— one row per line, cells with |</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][rows_text]" class="form-control mb-2"
-                    rows="6" placeholder="Row 1 A | Row 1 B&#10;Row 2 A | Row 2 B">${escapeHtml(tableRowsToText(data.rows))}</textarea>
+                <div class="row mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Table Title <small class="text-muted fw-normal">(optional)</small></label>
+                        <input type="text" class="form-control tbl-title" data-tbl="${tableId}"
+                            value="${escapeHtml(data.title || '')}" placeholder="e.g. The Primary Cycle, Functional View">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Rounded Corners</label>
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input tbl-rounded" type="checkbox" id="r_${tableId}"
+                                data-tbl="${tableId}" ${data.rounded ? 'checked' : ''}>
+                            <label class="form-check-label" for="r_${tableId}">Enable</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <label class="form-label fw-semibold">Grid Size</label>
+                        <div class="d-flex gap-2 justify-content-end align-items-center">
+                            <span class="text-muted" style="font-size:12px">Cols</span>
+                            <input type="number" min="1" max="20" value="${numCols}" class="form-control form-control-sm tbl-cols" data-tbl="${tableId}" style="width:60px">
+                            <span class="text-muted">×</span>
+                            <span class="text-muted" style="font-size:12px">Rows</span>
+                            <input type="number" min="1" max="50" value="${numRows}" class="form-control form-control-sm tbl-rows" data-tbl="${tableId}" style="width:60px">
+                        </div>
+                    </div>
+                </div>
+                <div id="grid_${tableId}" class="table-grid-container mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][table_json]" class="d-none tbl-json" id="json_${tableId}"></textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm tbl-add-row" data-tbl="${tableId}">＋ Add Row</button>
+                    <button type="button" class="btn btn-outline-success btn-sm tbl-add-col" data-tbl="${tableId}">＋ Add Column</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm tbl-del-row" data-tbl="${tableId}">− Remove Row</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm tbl-del-col" data-tbl="${tableId}">− Remove Column</button>
+                </div>
                 ${commonFields(pId, eId, data)}`;
         }
 
@@ -356,6 +410,16 @@
             </div>`;
 
         $(`#elements-container-${pId}`).append(elementHtml);
+
+        // Initialize table grid if this element is a table
+        if (window._pendingTableGrids) {
+            Object.entries(window._pendingTableGrids).forEach(([tableId, rows]) => {
+                if (document.getElementById(`grid_${tableId}`)) {
+                    initTableGrid(tableId, rows);
+                    delete window._pendingTableGrids[tableId];
+                }
+            });
+        }
     }
 
     // ─── Add Page ─────────────────────────────────────────────────────────────
@@ -425,6 +489,14 @@
         addPage(); // start with one empty page
     }
     refreshEmptyState();
+
+    // Initialize any pending table grids (queued during elementFields for 'table' type)
+    if (window._pendingTableGrids) {
+        Object.entries(window._pendingTableGrids).forEach(([tableId, rows]) => {
+            initTableGrid(tableId, rows);
+        });
+        delete window._pendingTableGrids;
+    }
 
     // ─── Key Takeaways List Builder ──────────────────────────────────────────
     (function() {
@@ -504,5 +576,240 @@
             syncHidden();
         });
     })();
+    /* ═══════════════════════════════════════════════════════════════════════
+     * TABLE GRID BUILDER — Visual spreadsheet-like editor
+     * ═══════════════════════════════════════════════════════════════════════ */
+
+    // CSS for the grid
+    $('<style>').html(`
+        .table-grid-container { overflow-x:auto; max-width:100%; padding:4px 0; -webkit-overflow-scrolling:touch; }
+        .tbl-grid { border-collapse:collapse; width:max-content; min-width:100%; }
+        .tbl-grid th, .tbl-grid td { padding:2px; vertical-align:middle; white-space:nowrap; }
+        .tbl-grid .cell-wrap {
+            border:1px solid #dee2e6; border-radius:4px; padding:3px 5px;
+            display:flex; align-items:center; gap:3px; background:#fff;
+            min-width:90px; transition: box-shadow .15s;
+        }
+        .tbl-grid .cell-wrap:focus-within { box-shadow:0 0 0 2px rgba(36,87,230,.2); border-color:#2457E6; }
+        .tbl-grid .cell-text {
+            border:none; outline:none; flex:1; min-width:40px; width:70px;
+            font-size:12px; background:transparent; padding:2px 0;
+        }
+        .tbl-grid .cell-color-input { position:absolute; opacity:0; width:14px; height:14px; cursor:pointer; top:0; left:0; }
+        .tbl-grid .cell-bg-btn {
+            width:14px; height:14px; border-radius:2px; border:1.5px solid #ccc;
+            cursor:pointer; padding:0; flex-shrink:0; position:relative; background:transparent;
+        }
+        .tbl-grid .cell-bg-btn:hover { border-color:#666; }
+        .tbl-grid .cell-bold-btn {
+            width:18px; height:18px; border:1px solid #ccc; border-radius:3px;
+            font-weight:900; font-size:10px; cursor:pointer; display:flex;
+            align-items:center; justify-content:center; flex-shrink:0;
+            background:#fff; color:#999; line-height:1;
+        }
+        .tbl-grid .cell-bold-btn.active { background:#2457E6; color:#fff; border-color:#2457E6; }
+        .tbl-grid .col-head { text-align:center; font-size:9px; color:#aaa; padding:1px 3px; font-weight:600; white-space:nowrap; }
+        .tbl-grid .row-head { text-align:center; font-size:9px; color:#aaa; padding:1px 4px; font-weight:600; vertical-align:middle; width:24px; }
+    `).appendTo('head');
+
+
+
+
+    function initTableGrid(tableId, rows) {
+        const numCols = getMaxCols(rows);
+        const numRows = rows.length;
+        // Normalise all cells to objects
+        const grid = rows.map(row => {
+            const r = Array.isArray(row) ? row : [row];
+            const out = [];
+            for (let c = 0; c < numCols; c++) {
+                const cell = r[c];
+                if (typeof cell === 'object' && cell !== null) {
+                    out.push({ text: cell.text || '', bg_color: cell.bg_color || '', bold: !!cell.bold });
+                } else {
+                    out.push({ text: cell != null ? String(cell) : '', bg_color: '', bold: false });
+                }
+            }
+            return out;
+        });
+        tableGrids[tableId] = grid;
+        renderTableGrid(tableId);
+    }
+
+    function renderTableGrid(tableId) {
+        const grid = tableGrids[tableId];
+        if (!grid || !grid.length) return;
+        const numRows = grid.length;
+        const numCols = grid[0].length;
+
+        let html = '<table class="tbl-grid"><thead><tr><th></th>';
+        for (let c = 0; c < numCols; c++) {
+            html += `<th class="col-head">C${c+1}</th>`;
+        }
+        html += '</tr></thead><tbody>';
+
+        for (let r = 0; r < numRows; r++) {
+            html += `<tr><td class="row-head">R${r+1}</td>`;
+            for (let c = 0; c < numCols; c++) {
+                const cell = grid[r][c];
+                const bgStyle = cell.bg_color ? `background:${cell.bg_color}; border-color:${cell.bg_color}` : '';
+                const boldClass = cell.bold ? ' active' : '';
+                const wrapBg = cell.bg_color ? `background:${cell.bg_color}20` : '';
+                html += `<td>
+                    <div class="cell-wrap" style="${wrapBg}">
+                        <input type="text" class="cell-text" data-tbl="${tableId}" data-r="${r}" data-c="${c}"
+                            value="${escapeHtml(cell.text)}" placeholder="..." style="${cell.bold ? 'font-weight:700' : ''}">
+                        <span class="cell-bg-btn" title="Cell background" style="${bgStyle}">
+                            <input type="color" class="cell-color-input" data-tbl="${tableId}" data-r="${r}" data-c="${c}" data-prop="bg_color"
+                                value="${cell.bg_color || '#ffffff'}">
+                        </span>
+                        <span class="cell-bold-btn${boldClass}" title="Bold" data-tbl="${tableId}" data-r="${r}" data-c="${c}">B</span>
+                    </div>
+                </td>`;
+            }
+            html += '</tr>';
+        }
+        html += '</tbody></table>';
+        $(`#grid_${tableId}`).html(html);
+        serializeTableGrid(tableId);
+    }
+
+    function serializeTableGrid(tableId) {
+        const grid = tableGrids[tableId];
+        if (!grid) return;
+        const title = $(`.tbl-title[data-tbl="${tableId}"]`).val() || '';
+        const rounded = $(`.tbl-rounded[data-tbl="${tableId}"]`).is(':checked');
+        const rows = grid.map(row => row.map(cell => {
+            // If cell has no styling, return plain string
+            if (!cell.bg_color && !cell.bold) return cell.text;
+            const obj = { text: cell.text };
+            if (cell.bg_color) obj.bg_color = cell.bg_color;
+            if (cell.bold) obj.bold = true;
+            return obj;
+        }));
+        const payload = { rows };
+        if (title) payload.title = title;
+        if (rounded) payload.rounded = true;
+        $(`#json_${tableId}`).val(JSON.stringify(payload));
+    }
+
+    function resizeGrid(tableId, newCols, newRows) {
+        const grid = tableGrids[tableId] || [[]];
+        const result = [];
+        for (let r = 0; r < newRows; r++) {
+            const row = [];
+            for (let c = 0; c < newCols; c++) {
+                if (grid[r] && grid[r][c]) {
+                    row.push({...grid[r][c]});
+                } else {
+                    row.push({ text: '', bg_color: '', bold: false });
+                }
+            }
+            result.push(row);
+        }
+        tableGrids[tableId] = result;
+        renderTableGrid(tableId);
+    }
+
+    // ─── Event Delegation for Table Grid ───────────────────────────────────
+    // Cell text change
+    $(document).on('input', '.cell-text', function() {
+        const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
+        if (tableGrids[t]) { tableGrids[t][r][c].text = $(this).val(); serializeTableGrid(t); }
+    });
+    // Background color picker change
+    $(document).on('input', '.cell-color-input', function() {
+        const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
+        const val = $(this).val();
+        if (tableGrids[t]) {
+            tableGrids[t][r][c].bg_color = val;
+            $(this).parent().css({background: val, borderColor: val});
+            $(this).closest('.cell-wrap').css('background', val + '20');
+            serializeTableGrid(t);
+        }
+    });
+    // Double-click background to clear it
+    $(document).on('dblclick', '.cell-bg-btn', function(e) {
+        e.preventDefault();
+        const $input = $(this).find('.cell-color-input');
+        const t = $input.data('tbl'), r = $input.data('r'), c = $input.data('c');
+        if (tableGrids[t]) {
+            tableGrids[t][r][c].bg_color = '';
+            $(this).css({background: 'transparent', borderColor: '#ccc'});
+            $(this).closest('.cell-wrap').css('background', '');
+            serializeTableGrid(t);
+        }
+    });
+    // Bold toggle
+    $(document).on('click', '.cell-bold-btn', function() {
+        const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
+        if (tableGrids[t]) {
+            tableGrids[t][r][c].bold = !tableGrids[t][r][c].bold;
+            $(this).toggleClass('active');
+            $(this).closest('.cell-wrap').find('.cell-text').css('font-weight', tableGrids[t][r][c].bold ? 700 : '');
+            serializeTableGrid(t);
+        }
+    });
+    // Title / Rounded change
+    $(document).on('input change', '.tbl-title, .tbl-rounded', function() {
+        serializeTableGrid($(this).data('tbl'));
+    });
+    // Grid size change
+    $(document).on('change', '.tbl-cols, .tbl-rows', function() {
+        const t = $(this).data('tbl');
+        const cols = parseInt($(`.tbl-cols[data-tbl="${t}"]`).val()) || 1;
+        const rows = parseInt($(`.tbl-rows[data-tbl="${t}"]`).val()) || 1;
+        resizeGrid(t, cols, rows);
+    });
+    // Add/Remove row/col buttons
+    $(document).on('click', '.tbl-add-row', function() {
+        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g) return;
+        const cols = g[0]?.length || 3;
+        g.push(Array.from({length: cols}, () => ({text:'',color:'',bg_color:'',bold:false})));
+        $(`.tbl-rows[data-tbl="${t}"]`).val(g.length);
+        renderTableGrid(t);
+    });
+    $(document).on('click', '.tbl-add-col', function() {
+        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g) return;
+        g.forEach(row => row.push({text:'',color:'',bg_color:'',bold:false}));
+        $(`.tbl-cols[data-tbl="${t}"]`).val(g[0].length);
+        renderTableGrid(t);
+    });
+    $(document).on('click', '.tbl-del-row', function() {
+        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g || g.length <= 1) return;
+        g.pop();
+        $(`.tbl-rows[data-tbl="${t}"]`).val(g.length);
+        renderTableGrid(t);
+    });
+    $(document).on('click', '.tbl-del-col', function() {
+        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g || g[0].length <= 1) return;
+        g.forEach(row => row.pop());
+        $(`.tbl-cols[data-tbl="${t}"]`).val(g[0].length);
+        renderTableGrid(t);
+    });
+
+    /* ─── Init table grids after element is added to DOM ─────────────────── */
+    function initPendingTableGrids() {
+        const pending = window._pendingTableGrids || {};
+        Object.keys(pending).forEach(function(tableId) {
+            if ($(`#grid_${tableId}`).length && !tableGrids[tableId]) {
+                initTableGrid(tableId, pending[tableId]);
+                delete pending[tableId];
+            }
+        });
+    }
+
+    // Hook into addElement: after DOM insert, init any table grids
+    const _origAddElement = addElement;
+    window.addElement = function() {
+        _origAddElement.apply(this, arguments);
+        setTimeout(initPendingTableGrids, 10);
+    };
+    // Also re-assign the local reference
+    // (the addPage function uses the global addElement which we just wrapped)
+
+    // Init any grids from existing pages loaded on edit
+    setTimeout(initPendingTableGrids, 100);
+
 </script>
 @endpush

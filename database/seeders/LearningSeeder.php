@@ -27,6 +27,8 @@ class LearningSeeder extends Seeder
         $this->seedAdvancedInsight();
         $this->seedAdvancedInsight2();
         $this->seedAllElementsDemo();
+        $this->seedCaseStudies();
+        $this->seedFnhArchitecture();
     }
 
     // -------------------------------------------------------------------------
@@ -56,7 +58,16 @@ class LearningSeeder extends Seeder
         LearningPageElement::insert([
             ['learning_page_id' => $p1->id, 'type' => 'title',       'data' => json_encode(['text' => 'What is a Function?']), 'sort_order' => 1, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'text',        'data' => json_encode(['text' => 'In FNH every sound serves a specific function. We classify these into three main families: Tonic (T), Subdominant (S), and Dominant (D).']), 'sort_order' => 2, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['learning_page_id' => $p1->id, 'type' => 'table',       'data' => json_encode(['headers' => ['Family', 'Core Note', 'Feel'], 'rows' => [['Tonic (T)', '3', 'Stable, at rest'], ['Subdominant (S)', '6', 'Moving away or towards'], ['Dominant (D)', '5', 'Tension, needing resolution']]]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
+            ['learning_page_id' => $p1->id, 'type' => 'table',       'data' => json_encode([
+                'title' => 'The Three Families',
+                'rounded' => true,
+                'rows' => [
+                    [['text' => 'Family', 'bold' => true], ['text' => 'Core Note', 'bold' => true], ['text' => 'Feel', 'bold' => true]],
+                    [['text' => 'Tonic (T)', 'bold' => true], ['text' => '3', 'bold' => true], 'Stable, at rest'],
+                    [['text' => 'Subdominant (S)', 'bold' => true], ['text' => '6', 'bold' => true], 'Moving away or towards'],
+                    [['text' => 'Dominant (D)', 'bold' => true], ['text' => '5', 'bold' => true], 'Tension, needing resolution'],
+                ],
+            ]), 'sort_order' => 3, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'info_box',    'data' => json_encode(['title' => 'Remember', 'text' => 'Functions describe the role of a sound in harmony — not its absolute pitch. T feels stable, S feels like motion, D feels like tension.']), 'sort_order' => 4, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
             ['learning_page_id' => $p1->id, 'type' => 'key_insight',  'data' => json_encode(['title' => 'Key Insight', 'text' => 'The core note of T is always 3, S is always 6, and D is always 5, regardless of key.']), 'sort_order' => 5, 'file_url' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);
@@ -345,16 +356,183 @@ class LearningSeeder extends Seeder
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
-            // 10. table
+            // ══ TABLE VARIANT 1: "The Primary Cycle" ══════════════════════
+            // Compact 2-row grid. No title needed? Actually has title per image.
+            // Row 1: scale degrees 1-8,1
+            // Row 2: functions T – S D – – – – T (blue)
             [
                 'learning_page_id' => $p1->id,
                 'type'       => 'table',
                 'data'       => json_encode([
-                    'headers' => ['Function', 'Core Note', 'Foundation Chords', 'Feel'],
+                    'title'   => 'The Primary Cycle',
+                    'rounded' => true,
                     'rows'    => [
-                        ['Tonic (T)', '3', '1-3-5 · 3-5-7', 'Stable, at rest'],
-                        ['Subdominant (S)', '6', '4-6-1 · 6-1-3', 'Moving, away'],
-                        ['Dominant (D)', '5', '5-7-2 · 7-2-4', 'Tension, pull'],
+                        ['1', '2', '3', '4', '5', '6', '7', '8', '1'],
+                        [
+                            ['text' => 'T', 'bold' => true],
+                            ['text' => '–', ],
+                            ['text' => 'S', 'bold' => true],
+                            ['text' => 'D', 'bold' => true],
+                            ['text' => '–', ],
+                            ['text' => '–', ],
+                            ['text' => '–', ],
+                            ['text' => '–', ],
+                            ['text' => 'T', 'bold' => true],
+                        ],
+                    ],
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // ══ TABLE VARIANT 2: "Key Map" ═══════════════════════════════
+            // 5 rows × 4 cols. No title. Rounded. Row 2 highlighted blue.
+            [
+                'learning_page_id' => $p1->id,
+                'type'       => 'table',
+                'data'       => json_encode([
+                    'rounded' => true,
+                    'rows'    => [
+                        ['1', '=', 't', 'tonic neighbour'],
+                        [
+                            ['text' => '3', 'bold' => true],
+                            ['text' => '=', ],
+                            ['text' => 'T', 'bold' => true, 'bg_color' => '#EBF0FF'],
+                            ['text' => 'tonic CORE', 'bold' => true],
+                        ],
+                        ['4', '=', 's/d', 'motion tone'],
+                        ['5', '=', 't', 'tonic neighbour'],
+                        ['7', '=', 't', 'tonic neighbour'],
+                    ],
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // ══ TABLE VARIANT 3: "Functional View" ═══════════════════════
+            // 3 rows × 3 cols. Title. Rounded. Visible borders. Colored.
+            [
+                'learning_page_id' => $p1->id,
+                'type'       => 'table',
+                'data'       => json_encode([
+                    'title'   => 'Functional View',
+                    'rounded' => true,
+                    'rows'    => [
+                        [
+                            ['text' => 'T', 'bold' => true],
+                            ['text' => '→', ],
+                            ['text' => 'T#', 'bold' => true],
+                        ],
+                        [
+                            ['text' => 'S', 'bold' => true],
+                            ['text' => '→', ],
+                            ['text' => 'S#', 'bold' => true],
+                        ],
+                        [
+                            ['text' => 'D', ],
+                            ['text' => '→', ],
+                            ['text' => 'D#', ],
+                        ],
+                    ],
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // ══ TABLE VARIANT 4: "NOTES REFRAMED" ════════════════════════
+            // 3 rows × 3 cols. Title uppercase. Rounded. Compact.
+            [
+                'learning_page_id' => $p1->id,
+                'type'       => 'table',
+                'data'       => json_encode([
+                    'title'   => 'NOTES REFRAMED',
+                    'rounded' => true,
+                    'rows'    => [
+                        ['1', ['text' => '>', ], ['text' => '3', 'bold' => true]],
+                        ['3#', ['text' => '>', ], ['text' => '5', 'bold' => true]],
+                        ['5', ['text' => '>', ], ['text' => '7', 'bold' => true]],
+                    ],
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // ══ TABLE VARIANT 5: "Extended 12-beat example" ══════════════
+            // 3 rows × 9+ cols. Title. Rounded. Horizontally scrollable.
+            // Row 1: beat numbers
+            // Row 2: functions (colored)
+            // Row 3: FNH notes (colored)
+            [
+                'learning_page_id' => $p1->id,
+                'type'       => 'table',
+                'data'       => json_encode([
+                    'title'   => 'Extended 12-beat example',
+                    'rounded' => true,
+                    'rows'    => [
+                        ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
+                        [
+                            ['text' => 'T', 'bold' => true],
+                            ['text' => '–', ],
+                            ['text' => 'S', 'bold' => true],
+                            ['text' => '–', ],
+                            ['text' => 'D', 'bold' => true],
+                            ['text' => '–', ],
+                            ['text' => 'T#', 'bold' => true],
+                            ['text' => '–', ],
+                            ['text' => 'S', 'bold' => true],
+                        ],
+                        [
+                            ['text' => '135', ],
+                            ['text' => '461', ],
+                            ['text' => '572', ],
+                            '',
+                            ['text' => '3#51', ],
+                            ['text' => '6#14', ],
+                            '', '', '',
+                        ],
+                    ],
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // ══ TABLE VARIANT 6: "Dense input example" ═══════════════════
+            // 3 rows with row labels. Scrollable. Mixed colored text.
+            // Row 1: Beats | 1 | 2 | 3 | 4 | 5 | 6
+            // Row 2: Function | d#D | ~ | ~ | ~ | D# |
+            // Row 3: FNH Notes | 57#2 | | | | 34#7 |
+            [
+                'learning_page_id' => $p1->id,
+                'type'       => 'table',
+                'data'       => json_encode([
+                    'title'   => 'Dense input example',
+                    'rounded' => true,
+                    'rows'    => [
+                        [
+                            ['text' => 'Beats', 'bold' => true],
+                            '1', '2', '3', '4', '5', '6',
+                        ],
+                        [
+                            ['text' => 'Function', 'bold' => true],
+                            ['text' => 'd#D', ],
+                            ['text' => '~', ],
+                            ['text' => '~', ],
+                            ['text' => '~', ],
+                            ['text' => 'D#', 'bold' => true],
+                            '',
+                        ],
+                        [
+                            ['text' => 'FNH Notes', 'bold' => true],
+                            ['text' => '57#2', ],
+                            '', '', '',
+                            ['text' => '34#7', ],
+                            '',
+                        ],
                     ],
                 ]),
                 'sort_order' => $order++,
@@ -491,5 +669,219 @@ class LearningSeeder extends Seeder
                 'updated_at' => now(),
             ],
         ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // CASE STUDIES — 3 difficulty groups × 5 learnings each
+    // -------------------------------------------------------------------------
+
+    private function seedCaseStudies(): void
+    {
+        $groups = [
+            [
+                'label'       => 'Foundation',
+                'description' => 'Clear functional movement. Familiar songs.',
+                'color'       => '#059669',
+                'order'       => 1,
+                'is_premium'  => false,
+                'songs'       => [
+                    ['Shape of You', 'Ed Sheeran'],
+                    ['Superstition', 'Stevie Wonder'],
+                    ['Bad Guy', 'Billie Eilish'],
+                    ['Someone Like You', 'Adele'],
+                    ['Prelude in C Major', 'J.S. Bach'],
+                ],
+            ],
+            [
+                'label'       => 'Intermediate',
+                'description' => 'Richer movement, multiple sections.',
+                'color'       => '#2457E6',
+                'order'       => 2,
+                'is_premium'  => false,
+                'songs'       => [
+                    ['Bohemian Rhapsody', 'Queen'],
+                    ['Hotel California', 'Eagles'],
+                    ['Stairway to Heaven', 'Led Zeppelin'],
+                    ['Billie Jean', 'Michael Jackson'],
+                    ['Yesterday', 'The Beatles'],
+                ],
+            ],
+            [
+                'label'       => 'Advanced',
+                'description' => 'Complex harmonic works. Deep FNH analysis.',
+                'color'       => '#DC2626',
+                'order'       => 3,
+                'is_premium'  => true,
+                'songs'       => [
+                    ['Giant Steps', 'John Coltrane'],
+                    ['Watermelon Man', 'Herbie Hancock'],
+                    ['Clair de Lune', 'Claude Debussy'],
+                    ['Take Five', 'Dave Brubeck'],
+                    ['Rhapsody in Blue', 'George Gershwin'],
+                ],
+            ],
+        ];
+
+        $sortOrder = 1;
+        foreach ($groups as $group) {
+            foreach ($group['songs'] as $song) {
+                $learning = Learning::create([
+                    'title'             => $song[0],
+                    'subtitle'          => $song[1],
+                    'slug'              => Str::slug($song[0] . ' case study'),
+                    'category'          => 'case_study',
+                    'status'            => 'active',
+                    'is_published'      => true,
+                    'is_premium'        => $group['is_premium'],
+                    'sort_order'        => $sortOrder++,
+                    'read_time'         => rand(8, 20) . ' min read',
+                    'summary'           => 'FNH analysis of ' . $song[0] . ' by ' . $song[1],
+                    'group_label'       => $group['label'],
+                    'group_order'       => $group['order'],
+                    'group_description' => $group['description'],
+                    'group_color'       => $group['color'],
+                ]);
+
+                // Add a simple page so total_pages > 0
+                $page = LearningPage::create([
+                    'learning_id' => $learning->id,
+                    'page_number' => 1,
+                    'title'       => 'Analysis',
+                ]);
+                LearningPageElement::create([
+                    'learning_page_id' => $page->id,
+                    'type'             => 'title',
+                    'data'             => json_encode(['text' => $song[0] . ' — FNH Case Study']),
+                    'sort_order'       => 1,
+                ]);
+                LearningPageElement::create([
+                    'learning_page_id' => $page->id,
+                    'type'             => 'text',
+                    'data'             => json_encode(['text' => 'A functional numeric harmony analysis of "' . $song[0] . '" by ' . $song[1] . '.']),
+                    'sort_order'       => 2,
+                ]);
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // FNH ARCHITECTURE — 5 numbered modules
+    // -------------------------------------------------------------------------
+
+    private function seedFnhArchitecture(): void
+    {
+        $modules = [
+            [
+                'label'       => 'Section Types',
+                'description' => 'What Song Parts Actually Do',
+                'color'       => '#2457E6',
+                'order'       => 1,
+                'lessons'     => [
+                    'What Makes a Section',
+                    'T vs T#: Two Starting Points',
+                    'Beyond T and T#: Six Centres',
+                    'The Verse',
+                    'The Chorus',
+                    'The Pre-Chorus',
+                    'The Bridge',
+                    'Intro, Outro and Instrumental',
+                ],
+            ],
+            [
+                'label'       => 'Song Structure',
+                'description' => 'How Sections Talk to Each Other',
+                'color'       => '#059669',
+                'order'       => 2,
+                'lessons'     => [
+                    'Structural Archetypes',
+                    'Verse-Chorus vs Through-Composed',
+                    'Transitions and Pivots',
+                    'Dynamic Contrast Between Sections',
+                    'Building the Arc of a Song',
+                ],
+            ],
+            [
+                'label'       => 'Repetition and Cycle of 4',
+                'description' => 'Pattern and Variation',
+                'color'       => '#F59E0B',
+                'order'       => 3,
+                'lessons'     => [
+                    'The Cycle of 4 Explained',
+                    'Repetition as a Compositional Tool',
+                    'Variation Within Repetition',
+                    'Modulation Through the Cycle',
+                    'Breaking the Cycle',
+                ],
+            ],
+            [
+                'label'       => 'Emotional Mapping',
+                'description' => 'How Movement Creates Feeling',
+                'color'       => '#DC2626',
+                'order'       => 4,
+                'lessons'     => [
+                    'Tension and Release Patterns',
+                    'Mapping Emotion to Function',
+                    'Colour Tones and Mood',
+                    'Building Emotional Journeys',
+                    'Case Studies in Emotional Design',
+                ],
+            ],
+            [
+                'label'       => 'Reframing in Songs',
+                'description' => 'Centre Shifts and New Orientations',
+                'color'       => '#7C3AED',
+                'order'       => 5,
+                'lessons'     => [
+                    'What Is Reframing?',
+                    'Centre Shifts Explained',
+                    'Modal Reframing',
+                    'Reframing in Popular Music',
+                    'Advanced Reframing Techniques',
+                ],
+            ],
+        ];
+
+        $sortOrder = 1;
+        foreach ($modules as $module) {
+            $lessonNum = 1;
+            foreach ($module['lessons'] as $lessonTitle) {
+                $learning = Learning::create([
+                    'title'             => $lessonTitle,
+                    'subtitle'          => $module['label'] . ' · ' . $module['description'],
+                    'slug'              => Str::slug($lessonTitle . ' fnh architecture'),
+                    'category'          => 'fnh_architecture',
+                    'status'            => 'active',
+                    'is_published'      => true,
+                    'is_premium'        => true,
+                    'sort_order'        => $sortOrder++,
+                    'read_time'         => rand(5, 15) . ' min read',
+                    'summary'           => $lessonTitle . ' — Part of ' . $module['label'],
+                    'group_label'       => $module['label'],
+                    'group_order'       => $module['order'],
+                    'group_description' => $module['description'],
+                    'group_color'       => $module['color'],
+                ]);
+
+                $page = LearningPage::create([
+                    'learning_id' => $learning->id,
+                    'page_number' => 1,
+                    'title'       => $lessonTitle,
+                ]);
+                LearningPageElement::create([
+                    'learning_page_id' => $page->id,
+                    'type'             => 'title',
+                    'data'             => json_encode(['text' => $module['order'] . '.' . $lessonNum . ' ' . $lessonTitle]),
+                    'sort_order'       => 1,
+                ]);
+                LearningPageElement::create([
+                    'learning_page_id' => $page->id,
+                    'type'             => 'text',
+                    'data'             => json_encode(['text' => 'Content for ' . $lessonTitle . ' in the ' . $module['label'] . ' module.']),
+                    'sort_order'       => 2,
+                ]);
+
+                $lessonNum++;
+            }
+        }
     }
 }
