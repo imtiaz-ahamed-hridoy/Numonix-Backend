@@ -63,6 +63,107 @@ trait ElementDataNormalizer
             unset($clean['sentence_json']);
         }
 
+        // ═══════════════════════════════════════════════════════════════════
+        // FNH Architecture & Case Study element types
+        // ═══════════════════════════════════════════════════════════════════
+
+        // ── what_fnh_reveals: "WHAT FNH REVEALS" callout box ──
+        if ($type === 'what_fnh_reveals') {
+            return [
+                'label'       => $clean['label'] ?? 'WHAT FNH REVEALS',
+                'text'        => $clean['text'] ?? '',
+                'label_color' => $clean['label_color'] ?? '#7C3AED',
+            ];
+        }
+
+        // ── template_form_table: TEMPLATE / T FORM / T# FORM table ──
+        if ($type === 'template_form_table' && isset($clean['template_form_table_json'])) {
+            $decoded = json_decode($clean['template_form_table_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        // ── defining_behaviours_card: DEFINING BEHAVIOURS card ──
+        if ($type === 'defining_behaviours_card') {
+            $bullets = [];
+            if (isset($clean['bullets_text'])) {
+                $bullets = $this->linesToArray($clean['bullets_text']);
+                unset($clean['bullets_text']);
+            } elseif (isset($clean['bullets']) && is_array($clean['bullets'])) {
+                $bullets = $clean['bullets'];
+            }
+
+            return [
+                'number'        => $clean['number'] ?? '',
+                'title'         => $clean['title'] ?? '',
+                'section_label' => $clean['section_label'] ?? 'DEFINING BEHAVIOURS',
+                'bullets'       => $bullets,
+                'best_for'      => [
+                    'label' => $clean['best_for_label'] ?? 'Best for:',
+                    'text'  => $clean['best_for_text'] ?? '',
+                ],
+            ];
+        }
+
+        // ── movement_quality_table: MOVEMENT / EMOTIONAL QUALITY table ──
+        if ($type === 'movement_quality_table' && isset($clean['movement_quality_table_json'])) {
+            $decoded = json_decode($clean['movement_quality_table_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        // ── centre_character_table: CENTRE / CHARACTER table ──
+        if ($type === 'centre_character_table' && isset($clean['centre_character_table_json'])) {
+            $decoded = json_decode($clean['centre_character_table_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        // ── functional_flow: FUNCTIONAL FLOW chain ──
+        if ($type === 'functional_flow' && isset($clean['functional_flow_json'])) {
+            $decoded = json_decode($clean['functional_flow_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        // ── developer_note: Developer/info note text ──
+        if ($type === 'developer_note') {
+            return ['text' => $clean['text'] ?? ''];
+        }
+
+        // ── section_heading: Section heading text ──
+        if ($type === 'section_heading') {
+            return ['text' => $clean['text'] ?? ''];
+        }
+
+        // ── exploring_section: Exploring section with formula tags ──
+        if ($type === 'exploring_section' && isset($clean['exploring_section_json'])) {
+            $decoded = json_decode($clean['exploring_section_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        // ── centre_identity_card: Centre identity card(s) ──
+        if ($type === 'centre_identity_card' && isset($clean['centre_identity_card_json'])) {
+            $decoded = json_decode($clean['centre_identity_card_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
+        // ── form_identity_card: Form identity card(s) ──
+        if ($type === 'form_identity_card' && isset($clean['form_identity_card_json'])) {
+            $decoded = json_decode($clean['form_identity_card_json'], true);
+            if (is_array($decoded)) {
+                return $decoded;
+            }
+        }
+
         if (isset($clean['headers_text'])) {
             $clean['headers'] = $this->splitRow($clean['headers_text']);
             unset($clean['headers_text']);

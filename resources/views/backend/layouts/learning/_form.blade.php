@@ -7,7 +7,8 @@
         'advanced_insight' => 'Advanced Insights',
     ];
 
-    $elementLabels = [
+    // Standard element labels (lesson, core_theory, advanced_insight)
+    $standardElementLabels = [
         // ── Structure / Layout ───────────────────────────────────────────
         'section_label'    => '🏷️ Section Label',
         'divider'          => '➖ Section Divider',
@@ -29,6 +30,27 @@
         'transparent_image'=> 'Transparent Image',
         'audio'            => 'Audio',
     ];
+
+    // FNH Architecture & Case Study element labels (fnh_architecture, case_study)
+    $fnhElementLabels = [
+        'what_fnh_reveals'          => '🟣 What FNH Reveals',
+        'template_form_table'       => '📊 Template / T Form / T# Form Table',
+        'defining_behaviours_card'  => '📋 Defining Behaviours Card',
+        'movement_quality_table'    => '📊 Movement / Emotional Quality Table',
+        'centre_character_table'    => '📊 Centre / Character / Home Table',
+        'functional_flow'           => '🔗 Functional Flow Chain',
+        'developer_note'            => '📝 Developer Note',
+        'section_heading'           => '📌 Section Heading',
+        'exploring_section'         => '🔍 Exploring Section (with Formulas)',
+        'centre_identity_card'      => '🎯 Centre Identity Card(s)',
+        'form_identity_card'        => '🎵 Form Identity Card(s)',
+    ];
+
+    // Combined labels for JS
+    $elementLabels = array_merge($standardElementLabels, $fnhElementLabels);
+
+    // FNH categories for JS filtering
+    $fnhCategories = ['fnh_architecture', 'case_study'];
 
     $initialPages = $learning
         ? $learning->pages->map(function ($page) {
@@ -66,7 +88,7 @@
           <div class="row">
             <div class="col-md-4 mb-3">
               <label class="form-label fw-semibold">Learning Type <span class="text-danger">*</span></label>
-              <select name="category" class="form-select" required>
+              <select name="category" id="category" class="form-select" required>
                 @foreach($categoryLabels as $value => $label)
                   <option value="{{ $value }}" @selected(old('category', $learning?->category ?? 'lesson') === $value)>
                     {{ $label }}
@@ -184,13 +206,43 @@
 @push('scripts')
 <script>
     const initialPages  = @json($initialPages);
-    const elementLabels = @json($elementLabels);
+    const allElementLabels = @json($elementLabels);
+    const standardElementLabels = @json($standardElementLabels);
+    const fnhElementLabels = @json($fnhElementLabels);
+    const fnhCategories = @json($fnhCategories);
+    let elementLabels = allElementLabels; // Will be swapped based on category
     let pageIndex = 0;
     const tableGrids = {};  // Table grid data store (must be at top for hoisted functions)
     const tableRowColors = {};  // tableId -> array of color strings (one per row)
     const tableColColors = {};  // tableId -> array of color strings (one per col)
     const beatGrids = {};       // Beat grid data store for sentence_visual
     const FUNC_COLORS = { T: '#2457E6', S: '#16A34A', D: '#DC2626' };
+
+    // ─── FNH Data Stores ─────────────────────────────────────────────────────
+    const fnhData = {};  // Stores builder data keyed by gridId
+
+    // ─── Category-based Element Type Filtering ──────────────────────────────
+    function getCurrentCategory() {
+        return $('#category').val() || '';
+    }
+    function getActiveLabels() {
+        const cat = getCurrentCategory();
+        return fnhCategories.includes(cat) ? fnhElementLabels : standardElementLabels;
+    }
+    function refreshElementTypeDropdowns() {
+        const labels = getActiveLabels();
+        elementLabels = labels;
+        $('select[id^="element-type-"]').each(function() {
+            const $sel = $(this);
+            const curVal = $sel.val();
+            $sel.empty();
+            Object.keys(labels).forEach(t => {
+                $sel.append(`<option value="${t}">${labels[t]}</option>`);
+            });
+            if (labels[curVal]) $sel.val(curVal);
+        });
+    }
+    $(document).on('change', '#category', refreshElementTypeDropdowns);
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
     function escapeHtml(v) {
@@ -252,6 +304,13 @@
         info_box:'warning', key_insight:'danger',
         table:'info', sentence_visual:'info',
         image:'primary', transparent_image:'primary', audio:'primary',
+        // FNH types
+        what_fnh_reveals:'primary', template_form_table:'info',
+        defining_behaviours_card:'success', movement_quality_table:'info',
+        centre_character_table:'info', functional_flow:'warning',
+        developer_note:'dark', section_heading:'primary',
+        exploring_section:'success', centre_identity_card:'danger',
+        form_identity_card:'danger',
     };
 
     // ─── (Variant / Accent / Layout fields removed) ───────────────────────────
@@ -416,6 +475,229 @@
         }
 
 
+        // ═══════════════════════════════════════════════════════════════════
+        // FNH Architecture & Case Study element fields
+        // ═══════════════════════════════════════════════════════════════════
+
+        // ── what_fnh_reveals: Purple callout box ──
+        if (type === 'what_fnh_reveals') {
+            return `
+                <div class="row">
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label fw-semibold">Label Text</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][label]"
+                            class="form-control" value="${escapeHtml(data.label || 'WHAT FNH REVEALS')}" placeholder="WHAT FNH REVEALS">
+                    </div>
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label fw-semibold">Label Color</label>
+                        <input type="color" name="pages[${pId}][elements][${eId}][data][label_color]"
+                            class="form-control form-control-color" value="${data.label_color || '#7C3AED'}">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Body Text</label>
+                        <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control" rows="4"
+                            placeholder="The chord's function in context is...">${escapeHtml(data.text)}</textarea>
+                    </div>
+                </div>`;
+        }
+
+        // ── template_form_table: TEMPLATE / T FORM / T# FORM table ──
+        if (type === 'template_form_table') {
+            const gridId = `tft_${pId}_${eId}`;
+            const existing = data.rows ? JSON.stringify(data) : '';
+            window._pendingFnhGrids = window._pendingFnhGrids || {};
+            window._pendingFnhGrids[gridId] = { type: 'template_form_table', data: data };
+            return `
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">T Form Color</label>
+                        <input type="color" class="form-control form-control-color fnh-tft-t-color" data-grid="${gridId}"
+                            value="${data.t_form_color || '#2457E6'}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">T# Form Color</label>
+                        <input type="color" class="form-control form-control-color fnh-tft-ts-color" data-grid="${gridId}"
+                            value="${data.t_sharp_form_color || '#E97B00'}">
+                    </div>
+                </div>
+                <div id="grid_${gridId}" class="fnh-tft-grid mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][template_form_table_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm fnh-tft-add-row" data-grid="${gridId}">＋ Add Row</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm fnh-tft-del-row" data-grid="${gridId}">− Remove Row</button>
+                </div>
+                <small class="text-muted mt-1 d-block">Each row: Template Name | T Form formula | T# Form formula</small>`;
+        }
+
+        // ── defining_behaviours_card: Behaviours with bullets ──
+        if (type === 'defining_behaviours_card') {
+            const bulletsText = Array.isArray(data.bullets) ? data.bullets.join('\n') : '';
+            return `
+                <div class="row">
+                    <div class="col-md-2 mb-2">
+                        <label class="form-label fw-semibold">Number</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][number]"
+                            class="form-control" value="${escapeHtml(data.number)}" placeholder="6.3">
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label fw-semibold">Title</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][title]"
+                            class="form-control" value="${escapeHtml(data.title)}" placeholder="Tension Climb">
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold">Section Label</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][section_label]"
+                            class="form-control" value="${escapeHtml(data.section_label || 'DEFINING BEHAVIOURS')}">
+                    </div>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label fw-semibold">Bullet Points <small class="text-muted fw-normal">— one per line</small></label>
+                    <textarea name="pages[${pId}][elements][${eId}][data][bullets_text]" class="form-control" rows="5"
+                        placeholder="Primary movements: EXPANSION, PRESSURE...">${escapeHtml(bulletsText)}</textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label fw-semibold">Best For Label</label>
+                        <input type="text" name="pages[${pId}][elements][${eId}][data][best_for_label]"
+                            class="form-control" value="${escapeHtml((data.best_for||{}).label || 'Best for:')}">
+                    </div>
+                    <div class="col-md-9 mb-2">
+                        <label class="form-label fw-semibold">Best For Text</label>
+                        <textarea name="pages[${pId}][elements][${eId}][data][best_for_text]" class="form-control" rows="2"
+                            placeholder="Pre-choruses. Cinematic builds...">${escapeHtml((data.best_for||{}).text)}</textarea>
+                    </div>
+                </div>`;
+        }
+
+        // ── movement_quality_table: MOVEMENT / EMOTIONAL QUALITY / FROM T / FROM T# ──
+        if (type === 'movement_quality_table') {
+            const gridId = `mqt_${pId}_${eId}`;
+            const existing = data.rows ? JSON.stringify(data) : '';
+            window._pendingFnhGrids = window._pendingFnhGrids || {};
+            window._pendingFnhGrids[gridId] = { type: 'movement_quality_table', data: data };
+            return `
+                <div id="grid_${gridId}" class="fnh-mqt-grid mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][movement_quality_table_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm fnh-mqt-add-row" data-grid="${gridId}">＋ Add Row</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm fnh-mqt-del-row" data-grid="${gridId}">− Remove Row</button>
+                </div>
+                <small class="text-muted mt-1 d-block">Each row: Movement name (with color) | Emotional Quality | From T | From T#</small>`;
+        }
+
+        // ── centre_character_table: CENTRE / CHARACTER / WHAT HOME FEELS LIKE ──
+        if (type === 'centre_character_table') {
+            const gridId = `cct_${pId}_${eId}`;
+            const existing = data.rows ? JSON.stringify(data) : '';
+            window._pendingFnhGrids = window._pendingFnhGrids || {};
+            window._pendingFnhGrids[gridId] = { type: 'centre_character_table', data: data };
+            return `
+                <div id="grid_${gridId}" class="fnh-cct-grid mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][centre_character_table_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm fnh-cct-add-row" data-grid="${gridId}">＋ Add Row</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm fnh-cct-del-row" data-grid="${gridId}">− Remove Row</button>
+                </div>
+                <small class="text-muted mt-1 d-block">Each row: Centre (with color) | Character | What Home Feels Like</small>`;
+        }
+
+        // ── functional_flow: FUNCTIONAL FLOW chain ──
+        if (type === 'functional_flow') {
+            const gridId = `ff_${pId}_${eId}`;
+            const existing = data.steps ? JSON.stringify(data) : '';
+            window._pendingFnhGrids = window._pendingFnhGrids || {};
+            window._pendingFnhGrids[gridId] = { type: 'functional_flow', data: data };
+            return `
+                <div class="mb-2">
+                    <label class="form-label fw-semibold">Flow Title</label>
+                    <input type="text" class="form-control fnh-ff-title" data-grid="${gridId}"
+                        value="${escapeHtml(data.title)}" placeholder="FUNCTIONAL FLOW — EXTENDED WITH OPEN ENDING">
+                </div>
+                <div id="grid_${gridId}" class="fnh-ff-grid d-flex flex-wrap gap-2 align-items-center mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][functional_flow_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm fnh-ff-add-step" data-grid="${gridId}">＋ Add Step</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm fnh-ff-del-step" data-grid="${gridId}">− Remove Step</button>
+                </div>
+                <small class="text-muted mt-1 d-block">Each step: Label + Color (e.g. T#, S#, D, D#, Db, (open))</small>`;
+        }
+
+        // ── developer_note: Simple text ──
+        if (type === 'developer_note') {
+            return `
+                <label class="form-label fw-semibold">Note Text</label>
+                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control" rows="4"
+                    placeholder="This tab shows every content block available...">${escapeHtml(data.text)}</textarea>`;
+        }
+
+        // ── section_heading: Simple heading ──
+        if (type === 'section_heading') {
+            return `
+                <label class="form-label fw-semibold">Heading Text</label>
+                <input type="text" name="pages[${pId}][elements][${eId}][data][text]"
+                    class="form-control" value="${escapeHtml(data.text)}" placeholder="Developer Reference — All Element Types">`;
+        }
+
+        // ── exploring_section: Section with formula tags ──
+        if (type === 'exploring_section') {
+            const gridId = `es_${pId}_${eId}`;
+            const existing = data.formulas ? JSON.stringify(data) : '';
+            window._pendingFnhGrids = window._pendingFnhGrids || {};
+            window._pendingFnhGrids[gridId] = { type: 'exploring_section', data: data };
+            return `
+                <div class="row mb-2">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Title</label>
+                        <input type="text" class="form-control fnh-es-title" data-grid="${gridId}"
+                            value="${escapeHtml(data.title)}" placeholder="Exploring Verse">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Subtitle</label>
+                        <input type="text" class="form-control fnh-es-subtitle" data-grid="${gridId}"
+                            value="${escapeHtml(data.subtitle)}" placeholder="Verse">
+                    </div>
+                </div>
+                <label class="form-label fw-semibold">Formula Tags</label>
+                <div id="grid_${gridId}" class="fnh-es-grid mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][exploring_section_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm fnh-es-add" data-grid="${gridId}">＋ Add Formula</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm fnh-es-del" data-grid="${gridId}">− Remove Formula</button>
+                </div>`;
+        }
+
+        // ── centre_identity_card: Centre card(s) — single or grid ──
+        if (type === 'centre_identity_card') {
+            const gridId = `cic_${pId}_${eId}`;
+            const existing = data.centres ? JSON.stringify(data) : '';
+            window._pendingFnhGrids = window._pendingFnhGrids || {};
+            window._pendingFnhGrids[gridId] = { type: 'centre_identity_card', data: data };
+            return `
+                <label class="form-label fw-semibold">Centre Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2+ = grid</small></label>
+                <div id="grid_${gridId}" class="fnh-cic-grid mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][centre_identity_card_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm fnh-cic-add" data-grid="${gridId}">＋ Add Centre Card</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm fnh-cic-del" data-grid="${gridId}">− Remove Card</button>
+                </div>`;
+        }
+
+        // ── form_identity_card: Form card(s) — single or pair ──
+        if (type === 'form_identity_card') {
+            const gridId = `fic_${pId}_${eId}`;
+            const existing = data.cards ? JSON.stringify(data) : '';
+            window._pendingFnhGrids = window._pendingFnhGrids || {};
+            window._pendingFnhGrids[gridId] = { type: 'form_identity_card', data: data };
+            return `
+                <label class="form-label fw-semibold">Form Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2 = pair</small></label>
+                <div id="grid_${gridId}" class="fnh-fic-grid mb-2"></div>
+                <textarea name="pages[${pId}][elements][${eId}][data][form_identity_card_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm fnh-fic-add" data-grid="${gridId}">＋ Add Form Card</button>
+                    <button type="button" class="btn btn-outline-danger btn-sm fnh-fic-del" data-grid="${gridId}">− Remove Card</button>
+                </div>`;
+        }
+
         return commonFields(pId, eId, data);
     }
 
@@ -485,8 +767,8 @@
                 <div class="elements-container mb-3" id="elements-container-${pId}"></div>
                 <div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">
                     <select class="form-select w-auto" id="element-type-${pId}">
-                        ${Object.keys(elementLabels).map(t =>
-                            `<option value="${t}">${elementLabels[t]}</option>`).join('')}
+                        ${Object.keys(getActiveLabels()).map(t =>
+                            `<option value="${t}">${getActiveLabels()[t]}</option>`).join('')}
                     </select>
                     <button type="button" class="btn btn-secondary add-element-btn" data-page-id="${pId}">+ Add Element</button>
                 </div>
@@ -1274,7 +1556,297 @@
             $container[0].scrollLeft -= (containerRect.left - elRect.left + 20);
         }
     });
-    /* ─── Init table/beat grids after element is added to DOM ───────────── */
+    /* ═══════════════════════════════════════════════════════════════════════
+     * FNH ELEMENT BUILDERS — Init / Render / Serialize / Event Handlers
+     * ═══════════════════════════════════════════════════════════════════════ */
+
+    // ── template_form_table ──────────────────────────────────────────────
+    function initTft(gridId, data) {
+        fnhData[gridId] = {
+            t_form_color: data.t_form_color || '#2457E6',
+            t_sharp_form_color: data.t_sharp_form_color || '#E97B00',
+            rows: Array.isArray(data.rows) && data.rows.length > 0
+                ? data.rows.map(r => ({template: r.template||'', t_form: r.t_form||'', t_sharp_form: r.t_sharp_form||''}))
+                : [{template:'', t_form:'', t_sharp_form:''}]
+        };
+        renderTft(gridId);
+    }
+    function renderTft(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th>TEMPLATE</th><th>T FORM</th><th>T# FORM</th></tr></thead><tbody>';
+        d.rows.forEach((r, i) => {
+            html += `<tr>
+                <td><input type="text" class="form-control form-control-sm fnh-tft-tmpl" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.template)}" placeholder="Template name"></td>
+                <td><input type="text" class="form-control form-control-sm fnh-tft-tf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_form)}" placeholder="T->S->D->D#" style="color:${d.t_form_color}"></td>
+                <td><input type="text" class="form-control form-control-sm fnh-tft-tsf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_sharp_form)}" placeholder="T#->S#->D->D#" style="color:${d.t_sharp_form_color}"></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        $(`#grid_${gridId}`).html(html);
+        serializeTft(gridId);
+    }
+    function serializeTft(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        d.t_form_color = $(`.fnh-tft-t-color[data-grid="${gridId}"]`).val() || d.t_form_color;
+        d.t_sharp_form_color = $(`.fnh-tft-ts-color[data-grid="${gridId}"]`).val() || d.t_sharp_form_color;
+        $(`#json_${gridId}`).val(JSON.stringify(d));
+    }
+    $(document).on('input', '.fnh-tft-tmpl', function() {
+        const g = $(this).data('grid'), r = $(this).data('r');
+        if(fnhData[g]) { fnhData[g].rows[r].template = $(this).val(); serializeTft(g); }
+    });
+    $(document).on('input', '.fnh-tft-tf', function() {
+        const g = $(this).data('grid'), r = $(this).data('r');
+        if(fnhData[g]) { fnhData[g].rows[r].t_form = $(this).val(); serializeTft(g); }
+    });
+    $(document).on('input', '.fnh-tft-tsf', function() {
+        const g = $(this).data('grid'), r = $(this).data('r');
+        if(fnhData[g]) { fnhData[g].rows[r].t_sharp_form = $(this).val(); serializeTft(g); }
+    });
+    $(document).on('input', '.fnh-tft-t-color, .fnh-tft-ts-color', function() {
+        const g = $(this).data('grid');
+        if(fnhData[g]) { serializeTft(g); renderTft(g); }
+    });
+    $(document).on('click', '.fnh-tft-add-row', function() {
+        const g = $(this).data('grid');
+        if(fnhData[g]) { fnhData[g].rows.push({template:'', t_form:'', t_sharp_form:''}); renderTft(g); }
+    });
+    $(document).on('click', '.fnh-tft-del-row', function() {
+        const g = $(this).data('grid');
+        if(fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderTft(g); }
+    });
+
+    // ── movement_quality_table ───────────────────────────────────────────
+    function initMqt(gridId, data) {
+        fnhData[gridId] = {
+            rows: Array.isArray(data.rows) && data.rows.length > 0
+                ? data.rows.map(r => ({movement: r.movement||'', movement_color: r.movement_color||'#16A34A', emotional_quality: r.emotional_quality||'', from_t: r.from_t||'', from_t_sharp: r.from_t_sharp||''}))
+                : [{movement:'', movement_color:'#16A34A', emotional_quality:'', from_t:'', from_t_sharp:''}]
+        };
+        renderMqt(gridId);
+    }
+    function renderMqt(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th style="width:20%">MOVEMENT</th><th>EMOTIONAL QUALITY</th><th>FROM T</th><th>FROM T#</th></tr></thead><tbody>';
+        d.rows.forEach((r, i) => {
+            html += `<tr>
+                <td><div class="d-flex gap-1 align-items-center">
+                    <input type="color" class="form-control form-control-color form-control-sm fnh-mqt-color" data-grid="${gridId}" data-r="${i}" value="${r.movement_color}" style="width:30px;height:30px;padding:1px">
+                    <input type="text" class="form-control form-control-sm fnh-mqt-name" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.movement)}" placeholder="EXPANSION" style="color:${r.movement_color};font-weight:700">
+                </div></td>
+                <td><input type="text" class="form-control form-control-sm fnh-mqt-eq" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.emotional_quality)}" placeholder="Opening up, possibility"></td>
+                <td><input type="text" class="form-control form-control-sm fnh-mqt-ft" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.from_t)}" placeholder="Introspective widening"></td>
+                <td><input type="text" class="form-control form-control-sm fnh-mqt-fts" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.from_t_sharp)}" placeholder="Hopeful widening"></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        $(`#grid_${gridId}`).html(html);
+        serializeMqt(gridId);
+    }
+    function serializeMqt(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        $(`#json_${gridId}`).val(JSON.stringify(d));
+    }
+    $(document).on('input', '.fnh-mqt-name', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].movement=$(this).val();serializeMqt(g);} });
+    $(document).on('input', '.fnh-mqt-color', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].movement_color=$(this).val();renderMqt(g);} });
+    $(document).on('input', '.fnh-mqt-eq', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].emotional_quality=$(this).val();serializeMqt(g);} });
+    $(document).on('input', '.fnh-mqt-ft', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].from_t=$(this).val();serializeMqt(g);} });
+    $(document).on('input', '.fnh-mqt-fts', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].from_t_sharp=$(this).val();serializeMqt(g);} });
+    $(document).on('click', '.fnh-mqt-add-row', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].rows.push({movement:'',movement_color:'#16A34A',emotional_quality:'',from_t:'',from_t_sharp:''});renderMqt(g);} });
+    $(document).on('click', '.fnh-mqt-del-row', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].rows.length>1){fnhData[g].rows.pop();renderMqt(g);} });
+
+    // ── centre_character_table ───────────────────────────────────────────
+    function initCct(gridId, data) {
+        fnhData[gridId] = {
+            rows: Array.isArray(data.rows) && data.rows.length > 0
+                ? data.rows.map(r => ({centre: r.centre||'', centre_color: r.centre_color||'#2457E6', character: r.character||'', what_home_feels_like: r.what_home_feels_like||''}))
+                : [{centre:'', centre_color:'#2457E6', character:'', what_home_feels_like:''}]
+        };
+        renderCct(gridId);
+    }
+    function renderCct(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th style="width:15%">CENTRE</th><th style="width:25%">CHARACTER</th><th>WHAT HOME FEELS LIKE</th></tr></thead><tbody>';
+        d.rows.forEach((r, i) => {
+            html += `<tr>
+                <td><div class="d-flex gap-1 align-items-center">
+                    <input type="color" class="form-control form-control-color form-control-sm fnh-cct-color" data-grid="${gridId}" data-r="${i}" value="${r.centre_color}" style="width:30px;height:30px;padding:1px">
+                    <input type="text" class="form-control form-control-sm fnh-cct-name" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.centre)}" placeholder="T" style="color:${r.centre_color};font-weight:700">
+                </div></td>
+                <td><input type="text" class="form-control form-control-sm fnh-cct-char" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.character)}" placeholder="Deep, grounded"></td>
+                <td><input type="text" class="form-control form-control-sm fnh-cct-home" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.what_home_feels_like)}" placeholder="Resting in depth"></td>
+            </tr>`;
+        });
+        html += '</tbody></table>';
+        $(`#grid_${gridId}`).html(html);
+        serializeCct(gridId);
+    }
+    function serializeCct(gridId) { const d=fnhData[gridId]; if(!d)return; $(`#json_${gridId}`).val(JSON.stringify(d)); }
+    $(document).on('input', '.fnh-cct-name', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].centre=$(this).val();serializeCct(g);} });
+    $(document).on('input', '.fnh-cct-color', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].centre_color=$(this).val();renderCct(g);} });
+    $(document).on('input', '.fnh-cct-char', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].character=$(this).val();serializeCct(g);} });
+    $(document).on('input', '.fnh-cct-home', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].what_home_feels_like=$(this).val();serializeCct(g);} });
+    $(document).on('click', '.fnh-cct-add-row', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].rows.push({centre:'',centre_color:'#2457E6',character:'',what_home_feels_like:''});renderCct(g);} });
+    $(document).on('click', '.fnh-cct-del-row', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].rows.length>1){fnhData[g].rows.pop();renderCct(g);} });
+
+    // ── functional_flow ──────────────────────────────────────────────────
+    function initFf(gridId, data) {
+        fnhData[gridId] = {
+            title: data.title || '',
+            steps: Array.isArray(data.steps) && data.steps.length > 0
+                ? data.steps.map(s => ({label: s.label||'', color: s.color||'#94A3B8'}))
+                : [{label:'T#', color:'#DC2626'}]
+        };
+        renderFf(gridId);
+    }
+    function renderFf(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        let html = '';
+        d.steps.forEach((s, i) => {
+            if (i > 0) html += '<span class="text-muted fw-bold" style="font-size:18px">›</span>';
+            html += `<div class="d-flex gap-1 align-items-center border rounded px-2 py-1">
+                <input type="color" class="form-control form-control-color form-control-sm fnh-ff-color" data-grid="${gridId}" data-i="${i}" value="${s.color}" style="width:24px;height:24px;padding:0;border:0">
+                <input type="text" class="form-control form-control-sm fnh-ff-label" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(s.label)}" placeholder="T#" style="width:60px;color:${s.color};font-weight:700">
+            </div>`;
+        });
+        $(`#grid_${gridId}`).html(html);
+        serializeFf(gridId);
+    }
+    function serializeFf(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        d.title = $(`.fnh-ff-title[data-grid="${gridId}"]`).val() || d.title;
+        $(`#json_${gridId}`).val(JSON.stringify(d));
+    }
+    $(document).on('input', '.fnh-ff-label', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].steps[i].label=$(this).val();serializeFf(g);} });
+    $(document).on('input', '.fnh-ff-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].steps[i].color=$(this).val();renderFf(g);} });
+    $(document).on('input', '.fnh-ff-title', function() { const g=$(this).data('grid'); if(fnhData[g]) serializeFf(g); });
+    $(document).on('click', '.fnh-ff-add-step', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].steps.push({label:'',color:'#94A3B8'});renderFf(g);} });
+    $(document).on('click', '.fnh-ff-del-step', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].steps.length>1){fnhData[g].steps.pop();renderFf(g);} });
+
+    // ── exploring_section ────────────────────────────────────────────────
+    function initEs(gridId, data) {
+        fnhData[gridId] = {
+            title: data.title || '',
+            subtitle: data.subtitle || '',
+            formulas: Array.isArray(data.formulas) && data.formulas.length > 0
+                ? data.formulas.map(f => ({label: f.label||'', formula: f.formula||'', color: f.color||'#2457E6'}))
+                : [{label:'T', formula:'', color:'#2457E6'}]
+        };
+        renderEs(gridId);
+    }
+    function renderEs(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        let html = '';
+        d.formulas.forEach((f, i) => {
+            html += `<div class="d-flex gap-2 align-items-center mb-2 border rounded p-2">
+                <input type="color" class="form-control form-control-color form-control-sm fnh-es-color" data-grid="${gridId}" data-i="${i}" value="${f.color}" style="width:30px;height:30px;padding:1px">
+                <input type="text" class="form-control form-control-sm fnh-es-label" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(f.label)}" placeholder="T" style="width:50px;font-weight:700;color:${f.color}">
+                <span class="text-muted">:</span>
+                <input type="text" class="form-control form-control-sm fnh-es-formula" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(f.formula)}" placeholder="T->S->D->(open)">
+            </div>`;
+        });
+        $(`#grid_${gridId}`).html(html);
+        serializeEs(gridId);
+    }
+    function serializeEs(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        d.title = $(`.fnh-es-title[data-grid="${gridId}"]`).val() || d.title;
+        d.subtitle = $(`.fnh-es-subtitle[data-grid="${gridId}"]`).val() || d.subtitle;
+        $(`#json_${gridId}`).val(JSON.stringify(d));
+    }
+    $(document).on('input', '.fnh-es-label', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].formulas[i].label=$(this).val();serializeEs(g);} });
+    $(document).on('input', '.fnh-es-formula', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].formulas[i].formula=$(this).val();serializeEs(g);} });
+    $(document).on('input', '.fnh-es-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].formulas[i].color=$(this).val();renderEs(g);} });
+    $(document).on('input', '.fnh-es-title, .fnh-es-subtitle', function() { const g=$(this).data('grid'); if(fnhData[g]) serializeEs(g); });
+    $(document).on('click', '.fnh-es-add', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].formulas.push({label:'',formula:'',color:'#2457E6'});renderEs(g);} });
+    $(document).on('click', '.fnh-es-del', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].formulas.length>1){fnhData[g].formulas.pop();renderEs(g);} });
+
+    // ── centre_identity_card ─────────────────────────────────────────────
+    function initCic(gridId, data) {
+        fnhData[gridId] = {
+            centres: Array.isArray(data.centres) && data.centres.length > 0
+                ? data.centres.map(c => ({centre: c.centre||'', character: c.character||'', description: c.description||'', colour: c.colour||'#2457E6'}))
+                : [{centre:'', character:'', description:'', colour:'#2457E6'}]
+        };
+        renderCic(gridId);
+    }
+    function renderCic(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        let html = '<div class="row g-2">';
+        d.centres.forEach((c, i) => {
+            html += `<div class="col-md-6">
+                <div class="border rounded p-2 bg-white">
+                    <div class="d-flex gap-1 align-items-center mb-1">
+                        <input type="color" class="form-control form-control-color form-control-sm fnh-cic-color" data-grid="${gridId}" data-i="${i}" value="${c.colour}" style="width:28px;height:28px;padding:1px">
+                        <input type="text" class="form-control form-control-sm fnh-cic-centre" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.centre)}" placeholder="T" style="font-weight:700;color:${c.colour}">
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-1 fnh-cic-char" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.character)}" placeholder="Deep, grounded">
+                    <input type="text" class="form-control form-control-sm fnh-cic-desc" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.description)}" placeholder="Resting in depth">
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        $(`#grid_${gridId}`).html(html);
+        serializeCic(gridId);
+    }
+    function serializeCic(gridId) { const d=fnhData[gridId]; if(!d)return; $(`#json_${gridId}`).val(JSON.stringify(d)); }
+    $(document).on('input', '.fnh-cic-centre', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].centre=$(this).val();serializeCic(g);} });
+    $(document).on('input', '.fnh-cic-char', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].character=$(this).val();serializeCic(g);} });
+    $(document).on('input', '.fnh-cic-desc', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].description=$(this).val();serializeCic(g);} });
+    $(document).on('input', '.fnh-cic-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].colour=$(this).val();renderCic(g);} });
+    $(document).on('click', '.fnh-cic-add', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].centres.push({centre:'',character:'',description:'',colour:'#2457E6'});renderCic(g);} });
+    $(document).on('click', '.fnh-cic-del', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].centres.length>1){fnhData[g].centres.pop();renderCic(g);} });
+
+    // ── form_identity_card ───────────────────────────────────────────────
+    function initFic(gridId, data) {
+        fnhData[gridId] = {
+            cards: Array.isArray(data.cards) && data.cards.length > 0
+                ? data.cards.map(c => ({label: c.label||'', character: c.character||'', description: c.description||'', colour: c.colour||'#2457E6'}))
+                : [{label:'', character:'', description:'', colour:'#2457E6'}]
+        };
+        renderFic(gridId);
+    }
+    function renderFic(gridId) {
+        const d = fnhData[gridId]; if(!d) return;
+        let html = '<div class="row g-2">';
+        d.cards.forEach((c, i) => {
+            html += `<div class="col-md-6">
+                <div class="border rounded p-2 bg-white">
+                    <div class="d-flex gap-1 align-items-center mb-1">
+                        <input type="color" class="form-control form-control-color form-control-sm fnh-fic-color" data-grid="${gridId}" data-i="${i}" value="${c.colour}" style="width:28px;height:28px;padding:1px">
+                        <input type="text" class="form-control form-control-sm fnh-fic-label" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.label)}" placeholder="T Form (Minor)" style="font-weight:700;color:${c.colour}">
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-1 fnh-fic-char" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.character)}" placeholder="Darker, introspective">
+                    <input type="text" class="form-control form-control-sm fnh-fic-desc" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.description)}" placeholder="Tension is closer to home">
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        $(`#grid_${gridId}`).html(html);
+        serializeFic(gridId);
+    }
+    function serializeFic(gridId) { const d=fnhData[gridId]; if(!d)return; $(`#json_${gridId}`).val(JSON.stringify(d)); }
+    $(document).on('input', '.fnh-fic-label', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].label=$(this).val();serializeFic(g);} });
+    $(document).on('input', '.fnh-fic-char', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].character=$(this).val();serializeFic(g);} });
+    $(document).on('input', '.fnh-fic-desc', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].description=$(this).val();serializeFic(g);} });
+    $(document).on('input', '.fnh-fic-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].colour=$(this).val();renderFic(g);} });
+    $(document).on('click', '.fnh-fic-add', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].cards.length<2){fnhData[g].cards.push({label:'',character:'',description:'',colour:'#DC2626'});renderFic(g);} });
+    $(document).on('click', '.fnh-fic-del', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].cards.length>1){fnhData[g].cards.pop();renderFic(g);} });
+
+    // ── FNH Grid Initializer (routes pending grids to correct init function) ──
+    function initFnhGrid(gridId, info) {
+        switch(info.type) {
+            case 'template_form_table': initTft(gridId, info.data); break;
+            case 'movement_quality_table': initMqt(gridId, info.data); break;
+            case 'centre_character_table': initCct(gridId, info.data); break;
+            case 'functional_flow': initFf(gridId, info.data); break;
+            case 'exploring_section': initEs(gridId, info.data); break;
+            case 'centre_identity_card': initCic(gridId, info.data); break;
+            case 'form_identity_card': initFic(gridId, info.data); break;
+        }
+    }
+
+    /* ─── Init table/beat/fnh grids after element is added to DOM ───────── */
     function initPendingGrids() {
         const tblPending = window._pendingTableGrids || {};
         Object.keys(tblPending).forEach(function(tableId) {
@@ -1291,6 +1863,14 @@
                 delete bgPending[gridId];
             }
         });
+        // FNH grids
+        const fnhPending = window._pendingFnhGrids || {};
+        Object.keys(fnhPending).forEach(function(gridId) {
+            if ($(`#grid_${gridId}`).length && !fnhData[gridId]) {
+                initFnhGrid(gridId, fnhPending[gridId]);
+                delete fnhPending[gridId];
+            }
+        });
     }
 
     // Hook into addElement: after DOM insert, init any pending grids
@@ -1302,6 +1882,9 @@
 
     // Init any grids from existing pages loaded on edit
     setTimeout(initPendingGrids, 100);
+
+    // Initial category-based dropdown filter
+    setTimeout(refreshElementTypeDropdowns, 150);
 
 </script>
 @endpush

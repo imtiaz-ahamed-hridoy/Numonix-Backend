@@ -806,6 +806,150 @@ class LearningController extends Controller
                         $data['playback_label']   = $data['playback_label'] ?? null;
                     }
 
+                    // ═══════════════════════════════════════════════════════════
+                    // FNH Architecture & Case Study element normalization
+                    // ═══════════════════════════════════════════════════════════
+
+                    // ── what_fnh_reveals ──
+                    if ($element->type === 'what_fnh_reveals' && is_array($data)) {
+                        $data['label']       = $data['label'] ?? 'WHAT FNH REVEALS';
+                        $data['text']        = $data['text'] ?? '';
+                        $data['label_color'] = $data['label_color'] ?? '#7C3AED';
+                    }
+
+                    // ── template_form_table ──
+                    if ($element->type === 'template_form_table' && is_array($data)) {
+                        $data['t_form_color']       = $data['t_form_color'] ?? '#2457E6';
+                        $data['t_sharp_form_color'] = $data['t_sharp_form_color'] ?? '#E97B00';
+                        $rows = $data['rows'] ?? [];
+                        $data['rows'] = collect($rows)->map(function ($row, $index) {
+                            return [
+                                'row'           => $index + 1,
+                                'template'      => $row['template'] ?? '',
+                                't_form'        => $row['t_form'] ?? '',
+                                't_sharp_form'  => $row['t_sharp_form'] ?? '',
+                            ];
+                        })->values()->all();
+                        $data['total_rows'] = count($data['rows']);
+                    }
+
+                    // ── defining_behaviours_card ──
+                    if ($element->type === 'defining_behaviours_card' && is_array($data)) {
+                        $data['number']        = $data['number'] ?? '';
+                        $data['title']         = $data['title'] ?? '';
+                        $data['section_label'] = $data['section_label'] ?? 'DEFINING BEHAVIOURS';
+                        $data['bullets']       = is_array($data['bullets'] ?? null) ? array_values($data['bullets']) : [];
+                        $data['total_bullets'] = count($data['bullets']);
+                        $bestFor = $data['best_for'] ?? [];
+                        $data['best_for'] = [
+                            'label' => $bestFor['label'] ?? 'Best for:',
+                            'text'  => $bestFor['text'] ?? '',
+                        ];
+                    }
+
+                    // ── movement_quality_table ──
+                    if ($element->type === 'movement_quality_table' && is_array($data)) {
+                        $rows = $data['rows'] ?? [];
+                        $data['rows'] = collect($rows)->map(function ($row, $index) {
+                            return [
+                                'row'               => $index + 1,
+                                'movement'          => $row['movement'] ?? '',
+                                'movement_color'    => $row['movement_color'] ?? '#16A34A',
+                                'emotional_quality' => $row['emotional_quality'] ?? '',
+                                'from_t'            => $row['from_t'] ?? '',
+                                'from_t_sharp'      => $row['from_t_sharp'] ?? '',
+                            ];
+                        })->values()->all();
+                        $data['total_rows'] = count($data['rows']);
+                    }
+
+                    // ── centre_character_table ──
+                    if ($element->type === 'centre_character_table' && is_array($data)) {
+                        $rows = $data['rows'] ?? [];
+                        $data['rows'] = collect($rows)->map(function ($row, $index) {
+                            return [
+                                'row'                  => $index + 1,
+                                'centre'               => $row['centre'] ?? '',
+                                'centre_color'         => $row['centre_color'] ?? '#2457E6',
+                                'character'            => $row['character'] ?? '',
+                                'what_home_feels_like' => $row['what_home_feels_like'] ?? '',
+                            ];
+                        })->values()->all();
+                        $data['total_rows'] = count($data['rows']);
+                    }
+
+                    // ── functional_flow ──
+                    if ($element->type === 'functional_flow' && is_array($data)) {
+                        $data['title'] = $data['title'] ?? '';
+                        $steps = $data['steps'] ?? [];
+                        $data['steps'] = collect($steps)->map(function ($step, $index) {
+                            return [
+                                'position' => $index + 1,
+                                'label'    => $step['label'] ?? '',
+                                'color'    => $step['color'] ?? '#94A3B8',
+                            ];
+                        })->values()->all();
+                        $data['total_steps'] = count($data['steps']);
+                    }
+
+                    // ── developer_note ──
+                    if ($element->type === 'developer_note' && is_array($data)) {
+                        $data['text'] = $data['text'] ?? '';
+                    }
+
+                    // ── section_heading ──
+                    if ($element->type === 'section_heading' && is_array($data)) {
+                        $data['text'] = $data['text'] ?? '';
+                    }
+
+                    // ── exploring_section ──
+                    if ($element->type === 'exploring_section' && is_array($data)) {
+                        $data['title']    = $data['title'] ?? '';
+                        $data['subtitle'] = $data['subtitle'] ?? '';
+                        $formulas = $data['formulas'] ?? [];
+                        $data['formulas'] = collect($formulas)->map(function ($formula, $index) {
+                            return [
+                                'position' => $index + 1,
+                                'label'    => $formula['label'] ?? '',
+                                'formula'  => $formula['formula'] ?? '',
+                                'color'    => $formula['color'] ?? '#2457E6',
+                            ];
+                        })->values()->all();
+                        $data['total_formulas'] = count($data['formulas']);
+                    }
+
+                    // ── centre_identity_card ──
+                    if ($element->type === 'centre_identity_card' && is_array($data)) {
+                        $centres = $data['centres'] ?? [];
+                        $data['layout'] = count($centres) > 1 ? 'grid' : 'single';
+                        $data['centres'] = collect($centres)->map(function ($centre, $index) {
+                            return [
+                                'position'    => $index + 1,
+                                'centre'      => $centre['centre'] ?? '',
+                                'character'   => $centre['character'] ?? '',
+                                'description' => $centre['description'] ?? '',
+                                'colour'      => $centre['colour'] ?? '#2457E6',
+                            ];
+                        })->values()->all();
+                        $data['total_centres'] = count($data['centres']);
+                    }
+
+                    // ── form_identity_card ──
+                    if ($element->type === 'form_identity_card' && is_array($data)) {
+                        $cards = $data['cards'] ?? [];
+                        $data['layout'] = count($cards) > 1 ? 'pair' : 'single';
+                        $data['cards'] = collect($cards)->map(function ($card, $index) {
+                            return [
+                                'position'    => $index + 1,
+                                'label'       => $card['label'] ?? '',
+                                'character'   => $card['character'] ?? '',
+                                'description' => $card['description'] ?? '',
+                                'colour'      => $card['colour'] ?? '#2457E6',
+                            ];
+                        })->values()->all();
+                        $data['total_cards'] = count($data['cards']);
+                    }
+
                     return [
                         'id' => $element->id,
                         'type' => $element->type,

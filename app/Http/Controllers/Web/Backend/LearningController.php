@@ -322,6 +322,16 @@ class LearningController extends Controller
                         continue;
                     }
 
+                    // Hard-block: FNH types only for FNH/Case Study categories, standard types only for standard categories
+                    $isFnhCategory = in_array($learning->category, LearningPageElement::FNH_CATEGORIES, true);
+                    $isFnhType = in_array($elementData['type'], LearningPageElement::FNH_CASE_STUDY_TYPES, true);
+                    if ($isFnhCategory && !$isFnhType) {
+                        continue; // Skip standard types in FNH categories
+                    }
+                    if (!$isFnhCategory && $isFnhType) {
+                        continue; // Skip FNH types in standard categories
+                    }
+
                     $fileUrl = $elementData['existing_file_url'] ?? null;
 
                     if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
