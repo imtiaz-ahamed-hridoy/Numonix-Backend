@@ -221,8 +221,9 @@ class HomeController extends Controller
                 $isLocked = true;
                 $lockReason = 'subscription_required';
             }
+        }
         $badgeText = $module->badge_text;
-        if ($module->module_type === 'learning_category' && $user) {
+        if ($module->module_type === 'learning_category') {
             $dynamicBadge = $this->dynamicBadgeText($module, $user);
             if ($dynamicBadge) {
                 $badgeText = $dynamicBadge;
@@ -247,14 +248,13 @@ class HomeController extends Controller
     }
 
     /**
-     * Generate dynamic badge text like "Lesson 4 of 29" based on user progress.
+     * Generate dynamic badge text based on user progress (or 1 for guests).
      */
     private function dynamicBadgeText(HomeModule $module, $user): ?string
     {
         $categoryKey = $module->module_key;
 
         // ONLY append the dynamic progress count for the 'lesson' category.
-        // Other categories like case_study, core_theory should stay static as set in the admin dashboard.
         if ($categoryKey !== 'lesson') {
             return null;
         }
@@ -269,10 +269,13 @@ class HomeController extends Controller
             return null;
         }
 
-        $completedCount = LearningUserProgress::where('user_id', $user->id)
-            ->where('is_completed', true)
-            ->whereHas('learning', fn($q) => $q->where('category', $categoryKey))
-            ->count();
+        $completedCount = 0;
+        if ($user) {
+            $completedCount = LearningUserProgress::where('user_id', $user->id)
+                ->where('is_completed', true)
+                ->whereHas('learning', fn($q) => $q->where('category', $categoryKey))
+                ->count();
+        }
 
         $currentPosition = $completedCount + 1;
         if ($currentPosition > $totalInCategory) {
