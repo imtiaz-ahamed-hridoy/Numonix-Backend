@@ -669,6 +669,162 @@ class LearningSeeder extends Seeder
                 'updated_at' => now(),
             ],
         ]);
+
+        // ─── PAGE 3: FNH & Case Study Elements ────────────────────────────
+        $p3 = LearningPage::create([
+            'learning_id' => $learning->id,
+            'page_number' => 3,
+            'title'       => 'FNH & Case Study Elements',
+        ]);
+
+        $order = 1;
+        LearningPageElement::insert([
+            // 1. what_fnh_reveals
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'what_fnh_reveals',
+                'data'       => json_encode([
+                    'label'       => 'WHAT FNH REVEALS',
+                    'text'        => 'FNH reveals the underlying skeleton of the track without relying on absolute pitch. Notice how the core notes define the harmonic gravity.',
+                    'label_color' => '#7C3AED',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 2. movement_quality_table
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'movement_quality_table',
+                'data'       => json_encode([
+                    'rows' => [
+                        [['text' => 'Movement'], ['text' => 'Quality']],
+                        [['text' => 'T → S'], ['text' => 'Opening up, leaving home']],
+                        [['text' => 'S → D'], ['text' => 'Building tension, expectation']],
+                        [['text' => 'D → T'], ['text' => 'Resolving, returning home']],
+                    ]
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 3. centre_character_table
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'centre_character_table',
+                'data'       => json_encode([
+                    'rows' => [
+                        [['text' => 'Centre'], ['text' => 'Character']],
+                        [['text' => 'T (Tonic)'], ['text' => 'Stable, Grounded, Rest']],
+                        [['text' => 'S (Subdominant)'], ['text' => 'Motion, Floating, Transitional']],
+                        [['text' => 'D (Dominant)'], ['text' => 'Tense, Active, Unresolved']],
+                    ]
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 4. exploring_section
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'exploring_section',
+                'data'       => json_encode([
+                    'title' => 'Exploring the Chorus',
+                    'content' => 'The chorus provides the emotional peak of the song.',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 5. exploring_element
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'exploring_element',
+                'data'       => json_encode([
+                    'text' => 'Notice the repetitive D → T motion that anchors the hook.',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 6. case_study_header
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'case_study_header',
+                'data'       => json_encode([
+                    'text' => 'Bohemian Rhapsody — Queen',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 7. quick_stats
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'quick_stats',
+                'data'       => json_encode([
+                    'text' => 'Tempo: 72 BPM | Year: 1975 | Key: B♭ Major',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 8. track_structure
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'track_structure',
+                'data'       => json_encode([
+                    'text' => 'Intro (A Cappella) → Ballad → Guitar Solo → Opera → Hard Rock → Outro',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 9. song_parts
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'song_parts',
+                'data'       => json_encode([
+                    'text' => 'Verse 1, Verse 2, Pre-Chorus, Chorus',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 10. functional_analysis
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'functional_analysis',
+                'data'       => json_encode([
+                    'text' => 'The piece consistently defies expectation by avoiding direct T resolutions during the operatic section.',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            // 11. takeaway_box
+            [
+                'learning_page_id' => $p3->id,
+                'type'       => 'takeaway_box',
+                'data'       => json_encode([
+                    'text' => 'Through-composed structures can maintain unity by reusing core FNH motivic cells.',
+                ]),
+                'sort_order' => $order++,
+                'file_url'   => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
     }
 
     // -------------------------------------------------------------------------
