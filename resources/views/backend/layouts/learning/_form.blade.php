@@ -451,7 +451,7 @@
                     <button type="button" class="btn btn-outline-success btn-sm bg-add-beat" data-bg="${gridId}">＋ Add Beat</button>
                     <button type="button" class="btn btn-outline-danger btn-sm bg-del-beat" data-bg="${gridId}">− Remove Beat</button>
                 </div>
-                <small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong> (with function T/S/D, notes), <strong>Empty</strong> (–), or <strong>Arrow</strong> (>). Notes are space-separated (e.g. "1 3 5 7"). Use Highlight indexes to color specific notes (0-based, comma-separated).</small>
+                <small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong> (with function T/S/D, notes), <strong>Empty</strong> (–), or <strong>Pair</strong> (Chord > Chord). Notes are space-separated (e.g. "1 3 5 7"). Use Highlight indexes to color specific notes (0-based, comma-separated).</small>
                 ${commonFields(pId, eId, data)}`;
         }
 
@@ -988,7 +988,6 @@
             background:#f8fafc; position:relative;
         }
         .beat-preview.is-empty { border-style:dashed; border-color:#cbd5e1; }
-        .beat-preview.is-arrow { border-style:dashed; border-color:#cbd5e1; min-height:50px; }
         .beat-func { font-weight:700; font-size:14px; line-height:1.2; }
         .beat-func sup { font-size:9px; vertical-align:super; }
         .beat-notes-row { font-size:12px; color:#334155; letter-spacing:.5px; }
@@ -996,7 +995,6 @@
         .beat-note.hi { font-weight:800; }
         .beat-bar { height:4px; width:85%; border-radius:2px; margin-top:3px; }
         .beat-dash { font-size:18px; color:#cbd5e1; font-weight:300; }
-        .beat-arrow-sym { font-size:20px; color:#94a3b8; font-weight:700; }
         .beat-ann { font-size:8px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; font-weight:600;
             position:absolute; top:2px; left:50%; transform:translateX(-50%); white-space:nowrap; }
         .beat-fields { display:flex; flex-direction:column; gap:2px; }

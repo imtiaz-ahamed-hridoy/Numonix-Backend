@@ -630,7 +630,7 @@ class LearningSeeder extends Seeder
                 'updated_at' => now(),
             ],
 
-            // 22. sentence_visual (with chord pairs: chord→arrow→chord grouped)
+            // 22. sentence_visual (with native chord pair)
             [
                 'learning_page_id' => $p2->id,
                 'type'       => 'sentence_visual',
