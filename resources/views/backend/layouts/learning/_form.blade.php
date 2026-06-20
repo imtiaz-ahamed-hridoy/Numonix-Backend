@@ -1366,9 +1366,15 @@
         h += `<input type="text" class="form-control form-control-sm mt-1 bg-pair-super" data-bg="${gridId}" data-idx="${beatIdx}" data-side="${side}" value="${escapeHtml(chord.superscript)}" placeholder="#" title="Superscript">`;
         h += `<input type="text" class="form-control form-control-sm mt-1 bg-pair-notes" data-bg="${gridId}" data-idx="${beatIdx}" data-side="${side}" value="${escapeHtml(chord.notes)}" placeholder="1 3 5" title="Notes">`;
         h += `<input type="text" class="form-control form-control-sm mt-1 bg-pair-ann" data-bg="${gridId}" data-idx="${beatIdx}" data-side="${side}" value="${escapeHtml(chord.annotation)}" placeholder="Ann" title="Annotation e.g. OLD/NEW">`;
-        h += `<span class="bg-swatch mt-1" title="Bar color" style="background:${chord.bottom_bar_color || fc}">`;
+        h += `<div class="d-flex gap-1 mt-1 align-items-center">`;
+        h += `<input type="text" class="form-control form-control-sm bg-pair-hi-idx-in" data-bg="${gridId}" data-idx="${beatIdx}" data-side="${side}" value="${escapeHtml(chord.highlighted_notes)}" placeholder="Hi" style="width:36px" title="Highlight note indexes">`;
+        h += `<span class="bg-swatch" title="Highlight color" style="background:${chord.highlight_color || '#DC2626'}">`;
+        h += `<input type="color" class="bg-pair-hi-color-in" data-bg="${gridId}" data-idx="${beatIdx}" data-side="${side}" value="${chord.highlight_color || '#DC2626'}">`;
+        h += `</span>`;
+        h += `<span class="bg-swatch" title="Bar color" style="background:${chord.bottom_bar_color || fc}">`;
         h += `<input type="color" class="bg-pair-bar-color" data-bg="${gridId}" data-idx="${beatIdx}" data-side="${side}" value="${chord.bottom_bar_color || fc}">`;
         h += `</span>`;
+        h += `</div>`;
         h += `</div>`;
         h += `</div>`; // close pair-side
         return h;
@@ -1482,6 +1488,12 @@
             };
             if (chord.superscript) o.superscript = chord.superscript;
             if (chord.annotation)  o.annotation  = chord.annotation;
+            if (chord.highlighted_notes) {
+                const idxs = chord.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+                if (idxs.length > 0) {
+                    o.highlighted_notes = idxs.map(idx => ({ index: idx, color: chord.highlight_color || '#DC2626' }));
+                }
+            }
             return o;
         };
 
@@ -1570,6 +1582,21 @@
         beatGrids[g].beats[i][side].bottom_bar_color = $(this).val();
         $(this).parent().css('background', $(this).val());
         renderBeatGrid(g);
+    });
+    // Pair sub-beat: highlight indexes
+    $(document).on('input', '.bg-pair-hi-idx-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || beatGrids[g].beats[i].type !== 'pair') return;
+        beatGrids[g].beats[i][side].highlighted_notes = $(this).val();
+        renderBeatGrid(g); // render inline preview
+    });
+    // Pair sub-beat: highlight color
+    $(document).on('input', '.bg-pair-hi-color-in', function() {
+        const g = $(this).data('bg'), i = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || beatGrids[g].beats[i].type !== 'pair') return;
+        beatGrids[g].beats[i][side].highlight_color = $(this).val();
+        $(this).parent().css('background', $(this).val());
+        renderBeatGrid(g); // render inline preview
     });
     // Function change → re-render (updates preview color)
     $(document).on('change', '.bg-func-sel', function() {

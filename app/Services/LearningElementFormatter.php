@@ -99,13 +99,35 @@ class LearningElementFormatter
 
         $normalizeChord = function ($beat) use ($funcColors) {
             $func = $beat['function'] ?? 'T';
+
+            // Normalize highlighted_notes to always be [{index, color}]
+            $rawHi = $beat['highlighted_notes'] ?? [];
+            $highlightedNotes = [];
+            if (is_array($rawHi) && count($rawHi) > 0) {
+                foreach ($rawHi as $hi) {
+                    if (is_array($hi) && isset($hi['index'])) {
+                        // Stored as [{index, color}] — pass through
+                        $highlightedNotes[] = [
+                            'index' => (int) $hi['index'],
+                            'color' => $hi['color'] ?? '#DC2626',
+                        ];
+                    } elseif (is_int($hi) || is_numeric($hi)) {
+                        // Legacy: stored as plain index integers
+                        $highlightedNotes[] = [
+                            'index' => (int) $hi,
+                            'color' => '#DC2626',
+                        ];
+                    }
+                }
+            }
+
             return [
-                'function'         => $func,
-                'superscript'      => $beat['superscript'] ?? null,
-                'notes'            => is_array($beat['notes'] ?? null) ? $beat['notes'] : [],
-                'highlighted_notes' => is_array($beat['highlighted_notes'] ?? null) ? $beat['highlighted_notes'] : [],
-                'bottom_bar_color' => $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
-                'annotation'       => $beat['annotation'] ?? null,
+                'function'          => $func,
+                'superscript'       => $beat['superscript'] ?? null,
+                'notes'             => is_array($beat['notes'] ?? null) ? $beat['notes'] : [],
+                'highlighted_notes' => $highlightedNotes,
+                'bottom_bar_color'  => $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
+                'annotation'        => $beat['annotation'] ?? null,
             ];
         };
 

@@ -318,7 +318,7 @@ class LearningController extends Controller
             $pageNum = $request->integer('page', 0);   // 0 = all pages
             $perPage = $request->integer('per_page', 0); // 0 = all pages
 
-            $data = $this->learningDetailPayload($learning, $user, $pageNum, $perPage);
+            $data = $this->learningDetailPayload($learning, $user, $pageNum, $perPage, $access['is_guest_accessible']);
 
             // Track which page the user is viewing (for "Continue Learning" resume)
             if ($user) {
@@ -583,13 +583,6 @@ class LearningController extends Controller
     /**
      * Build a learning list item payload with content gating flags.
      *
-     * @param Learning     $learning
-     * @param \App\Models\User|null $user
-     * @param int|null     $position  1-based position in category (if known)
-     */
-    /**
-     * Build a learning list item payload with content gating flags.
-     *
      * @param Learning               $learning
      * @param \App\Models\User|null  $user
      * @param int|null               $position     1-based position in category (if known)
@@ -660,7 +653,7 @@ class LearningController extends Controller
      * @param int      $pageNum   0 = all pages (default for backward compat)
      * @param int      $perPage   Items per page (0 = all)
      */
-    private function learningDetailPayload(Learning $learning, $user = null, int $pageNum = 0, int $perPage = 0): array
+    private function learningDetailPayload(Learning $learning, $user = null, int $pageNum = 0, int $perPage = 0, ?bool $isGuestAccessible = null): array
     {
         // Load pages with elements in optimized query (if not already loaded)
         if (!$learning->relationLoaded('pages')) {
@@ -729,8 +722,12 @@ class LearningController extends Controller
             ];
         })->all();
 
-        $position = $this->getPositionInCategory($learning);
-        $access = ContentAccessConfig::isLearningAccessible($learning, $user, $position);
+        // Use the pre-computed guest access flag if provided, otherwise compute it once
+        if ($isGuestAccessible === null) {
+            $position = $this->getPositionInCategory($learning);
+            $access = ContentAccessConfig::isLearningAccessible($learning, $user, $position);
+            $isGuestAccessible = $access['is_guest_accessible'];
+        }
 
         $result = [
             'id'                  => $learning->id,
@@ -738,7 +735,7 @@ class LearningController extends Controller
             'subtitle'            => $learning->subtitle,
             'read_time'           => $learning->read_time,
             'status'              => $learning->status,
-            'is_guest_accessible' => $access['is_guest_accessible'],
+            'is_guest_accessible' => $isGuestAccessible,
             'tabs'                => $pageTabs,
             'pages'               => $formattedPages,
         ];
