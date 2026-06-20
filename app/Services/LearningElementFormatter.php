@@ -197,9 +197,11 @@ class LearningElementFormatter
             unset($data['sentence']);
         }
 
-        $data['title']            = $data['title'] ?? null;
-        $data['show_root_button'] = (bool) ($data['show_root_button'] ?? false);
-        $data['playback_label']   = $data['playback_label'] ?? null;
+        $data['title']               = $data['title'] ?? null;
+        $data['example_title']       = $data['example_title'] ?? null;
+        $data['example_description'] = $data['example_description'] ?? null;
+        $data['show_root_button']    = (bool) ($data['show_root_button'] ?? false);
+        $data['playback_label']      = $data['playback_label'] ?? null;
 
         return $data;
     }

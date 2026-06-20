@@ -422,6 +422,19 @@
                         <input type="text" class="form-control bg-title" data-bg="${gridId}"
                             value="${escapeHtml(data.title || '')}" placeholder="EXTENDED CYCLE · 16 BEATS">
                     </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Example Title <small class="text-muted fw-normal">(optional)</small></label>
+                        <input type="text" class="form-control bg-example-title" data-bg="${gridId}"
+                            value="${escapeHtml(data.example_title || '')}" placeholder="Example 2 -- T# reframed as T">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Example Description <small class="text-muted fw-normal">(optional)</small></label>
+                        <textarea class="form-control bg-example-desc" data-bg="${gridId}" rows="1"
+                            placeholder="The same T# chord is reframed as natural...">${escapeHtml(data.example_description || '')}</textarea>
+                    </div>
+
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Show Root</label>
                         <div class="form-check form-switch mt-1">
@@ -1465,6 +1478,8 @@
         const grid = beatGrids[gridId];
         if (!grid) return;
         const title = $(`.bg-title[data-bg="${gridId}"]`).val() || '';
+        const exampleTitle = $(`.bg-example-title[data-bg="${gridId}"]`).val() || '';
+        const exampleDesc = $(`.bg-example-desc[data-bg="${gridId}"]`).val() || '';
         const showRoot = $(`.bg-show-root[data-bg="${gridId}"]`).is(':checked');
         const playbackLabel = $(`.bg-playback[data-bg="${gridId}"]`).val() || '';
 
@@ -1515,7 +1530,7 @@
         });
 
         $(`#json_${gridId}`).val(JSON.stringify({
-            title, show_root_button: showRoot, playback_label: playbackLabel, beats
+            title, example_title: exampleTitle, example_description: exampleDesc, show_root_button: showRoot, playback_label: playbackLabel, beats
         }));
     }
 
@@ -1586,6 +1601,11 @@
         beatGrids[g].beats[i][side].highlight_color = $(this).val();
         $(this).parent().css('background', $(this).val());
         renderBeatGrid(g); // render inline preview
+    });
+    // Title / Show Root / Playback Label changes just serialize
+    $(document).on('input change', '.bg-title, .bg-example-title, .bg-example-desc, .bg-show-root, .bg-playback', function() {
+        const g = $(this).data('bg');
+        if (g && beatGrids[g]) serializeBeatGrid(g);
     });
     // Function change → re-render (updates preview color)
     $(document).on('change', '.bg-func-sel', function() {
@@ -1663,7 +1683,7 @@
         serializeBeatGrid(g);
     });
     // Title / Show Root / Playback Label changes → just serialize
-    $(document).on('input change', '.bg-title, .bg-show-root, .bg-playback', function() {
+    $(document).on('input change', '.bg-title, .bg-example-title, .bg-example-desc, .bg-show-root, .bg-playback', function() {
         const g = $(this).data('bg');
         if (g && beatGrids[g]) serializeBeatGrid(g);
     });
