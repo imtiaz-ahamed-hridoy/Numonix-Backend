@@ -149,7 +149,61 @@ class LearningElementFormatter
             ];
         };
 
-        if (isset($data['beats']) && is_array($data['beats'])) {
+        if (isset($data['rows']) && is_array($data['rows'])) {
+            $formattedRows = [];
+            foreach ($data['rows'] as $row) {
+                $grouped = [];
+                $beatNum = 1;
+                $rawBeats = is_array($row['beats'] ?? null) ? array_values($row['beats']) : [];
+                foreach ($rawBeats as $current) {
+                    $currentType = $current['type'] ?? 'chord';
+
+                    if ($currentType === 'pair') {
+                        $grouped[] = [
+                            'beat'  => $beatNum++,
+                            'type'  => 'pair',
+                            'left'  => $normalizeChord($current['left'] ?? []),
+                            'right' => $normalizeChord($current['right'] ?? []),
+                        ];
+                        continue;
+                    }
+
+                    if ($currentType === 'chord') {
+                        $normalized = [
+                            'beat' => $beatNum++,
+                            'type' => 'chord',
+                        ];
+                        $normalized = array_merge($normalized, $normalizeChord($current));
+                        $grouped[] = $normalized;
+                        continue;
+                    }
+
+                    if ($currentType === 'empty') {
+                        $grouped[] = [
+                            'beat'       => $beatNum++,
+                            'type'       => 'empty',
+                            'annotation' => $current['annotation'] ?? null,
+                        ];
+                        continue;
+                    }
+                }
+                $formattedRows[] = [
+                    'title' => $row['title'] ?? '',
+                    'beats' => $grouped,
+                    'total_beats' => count($grouped)
+                ];
+            }
+            $data['rows'] = $formattedRows;
+            
+            // For backward compatibility, expose the first row's beats at the top level
+            if (count($formattedRows) > 0) {
+                $data['beats'] = $formattedRows[0]['beats'];
+                $data['total_beats'] = $formattedRows[0]['total_beats'];
+            } else {
+                $data['beats'] = [];
+                $data['total_beats'] = 0;
+            }
+        } elseif (isset($data['beats']) && is_array($data['beats'])) {
             $rawBeats = array_values($data['beats']);
             $grouped = [];
             $beatNum = 1;
@@ -188,6 +242,14 @@ class LearningElementFormatter
 
             $data['beats'] = $grouped;
             $data['total_beats'] = count($grouped);
+            // Migrate to rows structure
+            $data['rows'] = [
+                [
+                    'title' => 'Row 1',
+                    'beats' => $grouped,
+                    'total_beats' => count($grouped)
+                ]
+            ];
         }
 
         if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
