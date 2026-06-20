@@ -221,12 +221,9 @@ class HomeController extends Controller
                 $isLocked = true;
                 $lockReason = 'subscription_required';
             }
-        }
-
-        // Dynamic badge text for learning_category modules
         $badgeText = $module->badge_text;
         if ($module->module_type === 'learning_category' && $user) {
-            $dynamicBadge = $this->dynamicBadgeText($module->module_key, $user);
+            $dynamicBadge = $this->dynamicBadgeText($module, $user);
             if ($dynamicBadge) {
                 $badgeText = $dynamicBadge;
             }
@@ -252,13 +249,22 @@ class HomeController extends Controller
     /**
      * Generate dynamic badge text like "Lesson 4 of 29" based on user progress.
      */
-    private function dynamicBadgeText(string $categoryKey, $user): ?string
+    private function dynamicBadgeText(HomeModule $module, $user): ?string
     {
+        $categoryKey = $module->module_key;
+
+        // ONLY append the dynamic progress count for the 'lesson' category.
+        // Other categories like case_study, core_theory should stay static as set in the admin dashboard.
+        if ($categoryKey !== 'lesson') {
+            return null;
+        }
+
         $totalInCategory = Learning::where('category', $categoryKey)
             ->where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
             ->count();
 
+        // If no published items, just return null so it falls back to the static badge text
         if ($totalInCategory === 0) {
             return null;
         }
@@ -273,18 +279,13 @@ class HomeController extends Controller
             $currentPosition = $totalInCategory; // All done
         }
 
-        $categoryLabels = [
-            'lesson'           => 'Lesson',
-            'core_theory'      => 'Theory',
-            'case_study'       => 'Study',
-            'fnh_architecture' => 'Module',
-            'advanced_insight' => 'Insight',
-        ];
-
-        $label = $categoryLabels[$categoryKey] ?? 'Item';
+        // Use the badge_text from the database (editable in Admin Dashboard)
+        $label = $module->badge_text ?: 'Lesson';
 
         return $label . ' ' . $currentPosition . ' of ' . $totalInCategory;
     }
+
+
 
     /**
      * Map a learning category key to its API listing route.
