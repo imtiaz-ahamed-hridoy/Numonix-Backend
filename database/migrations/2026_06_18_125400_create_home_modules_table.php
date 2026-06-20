@@ -14,9 +14,7 @@ return new class extends Migration
             $table->text('description');
             $table->string('icon', 255)->nullable();
             $table->string('badge_text', 50)->nullable();
-            $table->string('badge_color', 20)->default('#2457E6');
             $table->string('cta_text', 50)->default('Start');
-            $table->string('accent_color', 20)->default('#2457E6');
             $table->enum('module_type', ['learning_category', 'ear_training', 'external'])->default('learning_category');
             $table->string('module_key', 100);
             $table->boolean('is_premium')->default(false);

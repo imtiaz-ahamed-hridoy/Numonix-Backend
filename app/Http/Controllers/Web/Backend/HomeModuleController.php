@@ -37,8 +37,7 @@ class HomeModuleController extends Controller
                 })
                 ->editColumn('badge_text', function (HomeModule $module) {
                     if (!$module->badge_text) return '-';
-                    $color = $module->badge_color ?? '#6B7280';
-                    return "<span class='badge' style='background:{$color};color:#fff'>{$module->badge_text}</span>";
+                    return "<span class='badge' style='background:#6B7280;color:#fff'>{$module->badge_text}</span>";
                 })
                 ->addColumn('action', function (HomeModule $module) {
                     return '
@@ -65,9 +64,7 @@ class HomeModuleController extends Controller
             'description'  => 'required|string',
             'icon'         => 'nullable|file|max:512',
             'badge_text'   => 'nullable|string|max:50',
-            'badge_color'  => 'nullable|string|max:20',
             'cta_text'     => 'required|string|max:50',
-            'accent_color' => 'nullable|string|max:20',
             'is_premium'   => 'nullable|boolean',
             'is_active'    => 'nullable|boolean',
             'sort_order'   => 'nullable|integer|min:0',
@@ -109,9 +106,7 @@ class HomeModuleController extends Controller
             'description'  => 'required|string',
             'icon'         => 'nullable|file|max:512',
             'badge_text'   => 'nullable|string|max:50',
-            'badge_color'  => 'nullable|string|max:20',
             'cta_text'     => 'required|string|max:50',
-            'accent_color' => 'nullable|string|max:20',
             'is_premium'   => 'nullable|boolean',
             'is_active'    => 'nullable|boolean',
             'sort_order'   => 'nullable|integer|min:0',

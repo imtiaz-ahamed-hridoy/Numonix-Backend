@@ -78,16 +78,7 @@
                             <input type="text" name="badge_text" class="form-control" placeholder="e.g. Lesson, Analysis"
                                 value="{{ old('badge_text', $module->badge_text ?? '') }}">
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label fw-bold">Badge Color</label>
-                            <div class="input-group">
-                                <input type="color" name="badge_color" class="form-control form-control-color" style="max-width:42px;padding:4px"
-                                    value="{{ old('badge_color', $module->badge_color ?? '#2457E6') }}">
-                                <input type="text" class="form-control" id="badge_color_text"
-                                    value="{{ old('badge_color', $module->badge_color ?? '#2457E6') }}" readonly>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
+                        <div class="col-md-8">
                             <label class="form-label fw-bold">CTA Button Text <span class="text-danger">*</span></label>
                             <input type="text" name="cta_text" class="form-control" placeholder="e.g. Start, Explore"
                                 value="{{ old('cta_text', $module->cta_text ?? 'Start') }}" required>
@@ -96,17 +87,7 @@
 
                     {{-- ── Accent, Sort, Toggles ──────────────────────── --}}
                     <div class="row mb-4">
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold">Accent Color</label>
-                            <div class="input-group">
-                                <input type="color" name="accent_color" class="form-control form-control-color" style="max-width:42px;padding:4px"
-                                    value="{{ old('accent_color', $module->accent_color ?? '#2457E6') }}">
-                                <input type="text" class="form-control" id="accent_color_text"
-                                    value="{{ old('accent_color', $module->accent_color ?? '#2457E6') }}" readonly>
-                            </div>
-                            <small class="text-muted">Card border color</small>
-                        </div>
-                        <div class="col-md-3">
+                        <div class="col-md-6">
                             <label class="form-label fw-bold">Sort Order</label>
                             <input type="number" name="sort_order" class="form-control" min="0"
                                 value="{{ old('sort_order', $module->sort_order ?? 0) }}">
@@ -132,7 +113,7 @@
                     {{-- ── Preview Card ───────────────────────────────── --}}
                     <div class="mb-4">
                         <label class="form-label fw-bold">Live Preview</label>
-                        <div id="modulePreview" class="border rounded p-3" style="max-width:420px;border-left:4px solid {{ $module->accent_color ?? '#2457E6' }}!important">
+                        <div id="modulePreview" class="border rounded p-3" style="max-width:420px;">
                             <div class="d-flex align-items-start gap-2">
                                 <div id="preview-icon-wrap" style="width:32px;height:32px;flex-shrink:0;display:flex;align-items:center;justify-content:center">
                                     @if($hasIcon)
@@ -145,7 +126,7 @@
                                 <div class="flex-grow-1">
                                     <div class="d-flex justify-content-between align-items-center mb-1">
                                         <strong id="preview-title" style="font-size:14px">{{ $module->title ?? 'Module Title' }}</strong>
-                                        <span id="preview-badge" class="badge" style="background:{{ $module->badge_color ?? '#2457E6' }};font-size:10px">{{ $module->badge_text ?? 'Badge' }}</span>
+                                        <span id="preview-badge" class="badge" style="background:#6B7280;font-size:10px">{{ $module->badge_text ?? 'Badge' }}</span>
                                     </div>
                                     <p class="text-muted mb-2" id="preview-desc" style="font-size:12px;line-height:1.4">{{ \Illuminate\Support\Str::limit($module->description ?? 'Description goes here...', 100) }}</p>
                                     <button type="button" class="btn btn-sm btn-primary" id="preview-cta" style="border-radius:16px;font-size:11px;padding:3px 14px">{{ $module->cta_text ?? 'Start' }}</button>
@@ -231,31 +212,18 @@
         if (placeholder) placeholder.style.display = '';
     });
 
-    // ── Color Pickers ────────────────────────────────────────────
-    document.querySelector('input[name="badge_color"]')?.addEventListener('input', function() {
-        document.getElementById('badge_color_text').value = this.value;
-        updatePreview();
-    });
-    document.querySelector('input[name="accent_color"]')?.addEventListener('input', function() {
-        document.getElementById('accent_color_text').value = this.value;
-        updatePreview();
-    });
 
-    // ── Live Preview ─────────────────────────────────────────────
+
     function updatePreview() {
         const title = document.querySelector('input[name="title"]')?.value || 'Module Title';
         const desc = document.querySelector('textarea[name="description"]')?.value || 'Description...';
         const badge = document.querySelector('input[name="badge_text"]')?.value || '';
-        const badgeColor = document.querySelector('input[name="badge_color"]')?.value || '#2457E6';
         const cta = document.querySelector('input[name="cta_text"]')?.value || 'Start';
-        const accent = document.querySelector('input[name="accent_color"]')?.value || '#2457E6';
 
         document.getElementById('preview-title').textContent = title;
         document.getElementById('preview-desc').textContent = desc.substring(0, 100) + (desc.length > 100 ? '...' : '');
         document.getElementById('preview-badge').textContent = badge;
-        document.getElementById('preview-badge').style.background = badgeColor;
         document.getElementById('preview-cta').textContent = cta;
-        document.getElementById('modulePreview').style.borderLeft = '4px solid ' + accent;
     }
 
     document.querySelectorAll('input[type="text"], input[type="number"], input[type="color"], textarea').forEach(el => {

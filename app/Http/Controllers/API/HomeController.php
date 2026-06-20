@@ -54,14 +54,6 @@ class HomeController extends Controller
             $modules = HomeModule::active()->ordered()->get();
 
             $formattedModules = $modules
-                ->filter(function (HomeModule $module) use ($continueLearningModuleKey) {
-                    // Exclude the module that's shown in continue_learning hero
-                    if ($continueLearningModuleKey && $module->module_key === $continueLearningModuleKey) {
-                        return false;
-                    }
-                    return true;
-                })
-                ->values()
                 ->map(function (HomeModule $module) use ($user, $tier) {
                     return $this->formatModule($module, $user, $tier);
                 })
@@ -246,9 +238,7 @@ class HomeController extends Controller
             'description'  => $module->description,
             'icon'         => $module->icon_url,
             'badge_text'   => $badgeText,
-            'badge_color'  => $module->badge_color,
             'cta_text'     => $isLocked ? 'Unlock Membership' : $module->cta_text,
-            'accent_color' => $module->accent_color,
             'module_type'  => $module->module_type,
             'module_key'   => $module->module_key,
             'is_locked'    => $isLocked,
