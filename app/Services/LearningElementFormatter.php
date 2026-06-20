@@ -71,6 +71,8 @@ class LearningElementFormatter
 
             $numCols = !empty($normalizedRows[0]) ? count($normalizedRows[0]) : 0;
             $numRows = count($normalizedRows);
+            $rowColors = $data['row_colors'] ?? [];
+            $colColors = $data['col_colors'] ?? [];
 
             $rows = [];
             for ($r = 0; $r < $numRows; $r++) {
@@ -78,17 +80,33 @@ class LearningElementFormatter
                 for ($c = 0; $c < $numCols; $c++) {
                     $cell = $normalizedRows[$r][$c] ?? self::normalizeTableCell('');
                     $cell['column'] = $c + 1;
+                    
+                    // Apply column color if cell doesn't have its own color AND row doesn't have a color
+                    if (empty($cell['bg_color']) && empty($rowColors[$r]) && !empty($colColors[$c])) {
+                        $cell['bg_color'] = $colColors[$c];
+                    }
+                    
                     $columns[] = $cell;
                 }
-                $rows[] = [
+                
+                $rowPayload = [
                     'row'     => $r + 1,
-                    'columns' => $columns,
                 ];
+                
+                // Apply row color
+                if (!empty($rowColors[$r])) {
+                    $rowPayload['bg_color'] = $rowColors[$r];
+                }
+                
+                $rowPayload['columns'] = $columns;
+                $rows[] = $rowPayload;
             }
 
             $data['rows']          = $rows;
             $data['total_rows']    = $numRows;
             $data['total_columns'] = $numCols;
+            
+            unset($data['row_colors'], $data['col_colors']);
         }
         return $data;
     }

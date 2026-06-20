@@ -1085,9 +1085,12 @@
             </td>`;
             for (let c = 0; c < numCols; c++) {
                 const cell = grid[r][c];
-                const bgStyle = cell.bg_color ? `background:${cell.bg_color}; border-color:${cell.bg_color}` : '';
+                // Priority: individual cell bg_color > row color > column color
+                // If the row has a color, column color is ignored for this row
+                const effectiveBg = cell.bg_color || (rc ? rc : (cColors[c] || ''));
+                const bgStyle = effectiveBg ? `background:${effectiveBg}; border-color:${effectiveBg}` : '';
                 const boldClass = cell.bold ? ' active' : '';
-                const wrapBg = cell.bg_color ? `background:${cell.bg_color}20` : '';
+                const wrapBg = effectiveBg ? `background:${effectiveBg}20` : '';
                 html += `<td>
                     <div class="cell-wrap" style="${wrapBg}">
                         <input type="text" class="cell-text" data-tbl="${tableId}" data-r="${r}" data-c="${c}"
@@ -1218,13 +1221,9 @@
         const t = $(this).data('tbl'), r = $(this).data('r');
         const color = $(this).val();
         if (!tableGrids[t]) return;
-        // Store in row colors
+        // Only store in row colors — do NOT write to individual cell.bg_color
         tableRowColors[t][r] = color;
-        // Apply to all cells in this row
-        const numCols = tableGrids[t][r].length;
-        for (let c = 0; c < numCols; c++) {
-            tableGrids[t][r][c].bg_color = color;
-        }
+        serializeTableGrid(t);
         renderTableGrid(t);
     });
     // Double-click row color to clear
@@ -1233,10 +1232,7 @@
         const t = $(this).data('tbl'), r = $(this).data('r');
         if (!tableGrids[t]) return;
         tableRowColors[t][r] = '';
-        const numCols = tableGrids[t][r].length;
-        for (let c = 0; c < numCols; c++) {
-            tableGrids[t][r][c].bg_color = '';
-        }
+        serializeTableGrid(t);
         renderTableGrid(t);
     });
 
@@ -1245,13 +1241,9 @@
         const t = $(this).data('tbl'), c = $(this).data('c');
         const color = $(this).val();
         if (!tableGrids[t]) return;
-        // Store in col colors
+        // Only store in col colors — do NOT write to individual cell.bg_color
         tableColColors[t][c] = color;
-        // Apply to all cells in this column
-        const numRows = tableGrids[t].length;
-        for (let r = 0; r < numRows; r++) {
-            tableGrids[t][r][c].bg_color = color;
-        }
+        serializeTableGrid(t);
         renderTableGrid(t);
     });
     // Double-click col color to clear
@@ -1260,10 +1252,7 @@
         const t = $(this).data('tbl'), c = $(this).data('c');
         if (!tableGrids[t]) return;
         tableColColors[t][c] = '';
-        const numRows = tableGrids[t].length;
-        for (let r = 0; r < numRows; r++) {
-            tableGrids[t][r][c].bg_color = '';
-        }
+        serializeTableGrid(t);
         renderTableGrid(t);
     });
 
