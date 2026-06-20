@@ -630,19 +630,37 @@ class LearningSeeder extends Seeder
                 'updated_at' => now(),
             ],
 
-            // 22. sentence_visual
+            // 22. sentence_visual (with chord pairs: chord→arrow→chord grouped)
             [
                 'learning_page_id' => $p2->id,
                 'type'       => 'sentence_visual',
                 'data'       => json_encode([
-                    'title'          => 'Standard Cadence Pattern',
-                    'playback_label' => 'Play Example',
-                    'sentence'       => [
-                        'rows' => [
-                            ['Beat', '1', '2', '3', '4'],
-                            ['Function', 'T', 'S', 'D', 'T'],
-                            ['Core Note', '3', '6', '5', '3'],
+                    'title'            => 'REFRAME ON BEAT 7 · LATE REFRAME',
+                    'playback_label'   => '', // no text shown on button in image
+                    'show_root_button' => true,
+                    'beats'            => [
+                        // Beat 1: single chord T
+                        ['type' => 'chord', 'function' => 'T', 'notes' => ['1', '3', '5'], 'bottom_bar_color' => '#2457E6'],
+                        // Beat 2: empty
+                        ['type' => 'empty'],
+                        // Beat 3: single chord S
+                        ['type' => 'chord', 'function' => 'S', 'notes' => ['4', '6', '1'], 'bottom_bar_color' => '#16A34A'],
+                        // Beat 4: empty
+                        ['type' => 'empty'],
+                        // Beat 5: single chord D
+                        ['type' => 'chord', 'function' => 'D', 'notes' => ['7', '2', '4'], 'bottom_bar_color' => '#DC2626'],
+                        // Beat 6: empty
+                        ['type' => 'empty'],
+                        // Beat 7: PAIR → T# > D (single grouped beat)
+                        [
+                            'type'  => 'pair',
+                            'left'  => ['function' => 'T', 'superscript' => '#', 'notes' => ['1', '3#', '5'], 'bottom_bar_color' => '#2457E6', 'annotation' => 'OLD'],
+                            'right' => ['function' => 'D', 'notes' => ['5', '7#', '2'], 'bottom_bar_color' => '#DC2626', 'annotation' => 'NEW'],
                         ],
+                        // Beat 8: empty
+                        ['type' => 'empty'],
+                        // Beat 1 (of next cycle): single chord D
+                        ['type' => 'chord', 'function' => 'D', 'notes' => ['5', '7', '2'], 'bottom_bar_color' => '#DC2626'],
                     ],
                 ]),
                 'sort_order' => $order++,

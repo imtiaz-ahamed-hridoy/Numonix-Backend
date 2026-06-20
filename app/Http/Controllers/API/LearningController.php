@@ -767,29 +767,62 @@ class LearningController extends Controller
                     if ($element->type === 'sentence_visual' && is_array($data)) {
                         $funcColors = ['T' => '#2457E6', 'S' => '#16A34A', 'D' => '#DC2626'];
 
+                        // Helper to normalize a single chord beat
+                        $normalizeChord = function ($beat) use ($funcColors) {
+                            $func = $beat['function'] ?? 'T';
+                            return [
+                                'function'         => $func,
+                                'superscript'      => $beat['superscript'] ?? null,
+                                'notes'            => is_array($beat['notes'] ?? null) ? $beat['notes'] : [],
+                                'highlighted_notes' => is_array($beat['highlighted_notes'] ?? null) ? $beat['highlighted_notes'] : [],
+                                'bottom_bar_color' => $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
+                                'annotation'       => $beat['annotation'] ?? null,
+                            ];
+                        };
+
                         // New format: data.beats array
                         if (isset($data['beats']) && is_array($data['beats'])) {
-                            $data['beats'] = collect($data['beats'])->map(function ($beat, $index) use ($funcColors) {
-                                $type = $beat['type'] ?? 'chord';
-                                $normalized = [
-                                    'beat'   => $index + 1,
-                                    'type'   => $type,
-                                ];
-                                if ($type === 'chord') {
-                                    $func = $beat['function'] ?? 'T';
-                                    $normalized['function']         = $func;
-                                    $normalized['superscript']      = $beat['superscript'] ?? null;
-                                    $normalized['notes']            = is_array($beat['notes'] ?? null) ? $beat['notes'] : [];
-                                    $normalized['highlighted_notes'] = is_array($beat['highlighted_notes'] ?? null) ? $beat['highlighted_notes'] : [];
-                                    $normalized['bottom_bar_color'] = $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6');
-                                    $normalized['annotation']       = $beat['annotation'] ?? null;
-                                } elseif ($type === 'empty') {
-                                    $normalized['annotation'] = $beat['annotation'] ?? null;
+                            $rawBeats = array_values($data['beats']);
+                            $grouped = [];
+                            $beatNum = 1;
+                            foreach ($rawBeats as $current) {
+                                $currentType = $current['type'] ?? 'chord';
+
+                                // Native Pair
+                                if ($currentType === 'pair') {
+                                    $grouped[] = [
+                                        'beat'  => $beatNum++,
+                                        'type'  => 'pair',
+                                        'left'  => $normalizeChord($current['left'] ?? []),
+                                        'right' => $normalizeChord($current['right'] ?? []),
+                                    ];
+                                    continue;
                                 }
-                                // arrow type has no extra fields
-                                return $normalized;
-                            })->values()->all();
-                            $data['total_beats'] = count($data['beats']);
+
+                                // Single chord
+                                if ($currentType === 'chord') {
+                                    $normalized = [
+                                        'beat' => $beatNum++,
+                                        'type' => 'chord',
+                                    ];
+                                    $normalized = array_merge($normalized, $normalizeChord($current));
+                                    $grouped[] = $normalized;
+                                    continue;
+                                }
+
+                                // Empty beat
+                                if ($currentType === 'empty') {
+                                    $grouped[] = [
+                                        'beat'       => $beatNum++,
+                                        'type'       => 'empty',
+                                        'annotation' => $current['annotation'] ?? null,
+                                    ];
+                                    continue;
+                                }
+                            }
+
+                            $data['beats'] = $grouped;
+                            $data['total_beats'] = count($grouped);
                         }
 
                         // Backward compat: old format has sentence.rows
