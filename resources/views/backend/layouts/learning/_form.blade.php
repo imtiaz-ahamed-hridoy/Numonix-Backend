@@ -418,13 +418,6 @@
             return `
                 <div class="row mb-3">
                     <div class="col-md-4">
-                        <label class="form-label fw-semibold">Visual Title</label>
-                        <input type="text" class="form-control bg-title" data-bg="${gridId}"
-                            value="${escapeHtml(data.title || '')}" placeholder="EXTENDED CYCLE · 16 BEATS">
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
                         <label class="form-label fw-semibold">Example Title <small class="text-muted fw-normal">(optional)</small></label>
                         <input type="text" class="form-control bg-example-title" data-bg="${gridId}"
                             value="${escapeHtml(data.example_title || '')}" placeholder="Example 2 -- T# reframed as T">
@@ -434,7 +427,13 @@
                         <textarea class="form-control bg-example-desc" data-bg="${gridId}" rows="1"
                             placeholder="The same T# chord is reframed as natural...">${escapeHtml(data.example_description || '')}</textarea>
                     </div>
-
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Visual Title</label>
+                        <input type="text" class="form-control bg-title" data-bg="${gridId}"
+                            value="${escapeHtml(data.title || '')}" placeholder="EXTENDED CYCLE · 16 BEATS">
+                    </div>
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Show Root</label>
                         <div class="form-check form-switch mt-1">
