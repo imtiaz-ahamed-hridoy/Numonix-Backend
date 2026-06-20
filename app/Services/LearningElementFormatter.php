@@ -9,11 +9,11 @@ class LearningElementFormatter
      *
      * @param string $type The element type
      * @param mixed $data The raw JSON data of the element
-     * @param array $checklistProgressMap Any user progress associated with checklist elements
+     * @param iterable|null $checklistProgressMap Any user progress associated with checklist elements
      * @param int $elementId The ID of the element (needed for checklist progress)
      * @return array The formatted data array
      */
-    public static function format(string $type, $data, array $checklistProgressMap = [], int $elementId = 0): array
+    public static function format(string $type, $data, $checklistProgressMap = [], int $elementId = 0): array
     {
         $data = is_array($data) ? $data : (array) ($data ?? []);
 
@@ -36,7 +36,7 @@ class LearningElementFormatter
         };
     }
 
-    private static function formatChecklist(array $data, int $elementId, array $checklistProgressMap): array
+    private static function formatChecklist(array $data, int $elementId, $checklistProgressMap): array
     {
         if (isset($data['items'])) {
             $progress = $checklistProgressMap[$elementId] ?? null;
