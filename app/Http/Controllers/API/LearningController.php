@@ -9,6 +9,7 @@ use App\Models\LearningPageElement;
 use App\Models\LearningUserProgress;
 use App\Models\Quiz;
 use App\Services\ContentAccessConfig;
+use App\Services\LearningElementFormatter;
 use App\Traits\ApiResponse;
 
 use Illuminate\Http\Request;
@@ -704,289 +705,17 @@ class LearningController extends Controller
             // Load elements if not already loaded
             $elements = ($page->relationLoaded('elements') ? $page->elements : $page->elements()->get())
                 ->values()->map(function ($element) use ($checklistProgressMap) {
-                    $data = $element->data ?? new \stdClass();
-
-                    // Merge user's checked state for checklist elements
-                    if ($element->type === 'checklist' && is_array($data) && isset($data['items'])) {
-                        $progress = $checklistProgressMap[$element->id] ?? null;
-                        $checkedIndexes = $progress
-                            ? array_map('intval', $progress->checked_items ?? [])
-                            : [];
-
-                        $data['items'] = collect($data['items'])->map(function ($item, $index) use ($checkedIndexes) {
-                            if (is_array($item)) {
-                                $item['checked'] = in_array((int) $index, $checkedIndexes, true);
-                            }
-                            return $item;
-                        })->all();
-
-                        // Add completion stats
-                        $totalItems = count($data['items']);
-                        $checkedCount = count($checkedIndexes);
-                        $data['completed_count'] = $checkedCount;
-                        $data['total_count'] = $totalItems;
-
-                        // Remove footer (no longer used)
-                        unset($data['footer']);
-                    }
-
-                    // Normalize table cells: every cell becomes a consistent object
-                    // Structure: rows (horizontal) → columns (cells across each row)
-                    if ($element->type === 'table' && is_array($data) && isset($data['rows'])) {
-                        // First normalize all cells
-                        $normalizedRows = collect($data['rows'])->map(function ($row) {
-                            if (!is_array($row)) return [$this->normalizeTableCell($row)];
-                            return collect($row)->map(fn ($cell) => $this->normalizeTableCell($cell))->all();
-                        })->all();
-
-                        $numCols = !empty($normalizedRows[0]) ? count($normalizedRows[0]) : 0;
-                        $numRows = count($normalizedRows);
-
-                        // Build labeled rows (horizontal) with labeled columns (cells across)
-                        $rows = [];
-                        for ($r = 0; $r < $numRows; $r++) {
-                            $columns = [];
-                            for ($c = 0; $c < $numCols; $c++) {
-                                $cell = $normalizedRows[$r][$c] ?? $this->normalizeTableCell('');
-                                $cell['column'] = $c + 1;
-                                $columns[] = $cell;
-                            }
-                            $rows[] = [
-                                'row'     => $r + 1,
-                                'columns' => $columns,
-                            ];
-                        }
-
-                        // Replace raw rows with organized structure
-                        $data['rows']          = $rows;
-                        $data['total_rows']    = $numRows;
-                        $data['total_columns'] = $numCols;
-                    }
-
-                    // Normalize sentence_visual beats to consistent API format
-                    if ($element->type === 'sentence_visual' && is_array($data)) {
-                        $funcColors = ['T' => '#2457E6', 'S' => '#16A34A', 'D' => '#DC2626'];
-
-                        // Helper to normalize a single chord beat
-                        $normalizeChord = function ($beat) use ($funcColors) {
-                            $func = $beat['function'] ?? 'T';
-                            return [
-                                'function'         => $func,
-                                'superscript'      => $beat['superscript'] ?? null,
-                                'notes'            => is_array($beat['notes'] ?? null) ? $beat['notes'] : [],
-                                'highlighted_notes' => is_array($beat['highlighted_notes'] ?? null) ? $beat['highlighted_notes'] : [],
-                                'bottom_bar_color' => $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
-                                'annotation'       => $beat['annotation'] ?? null,
-                            ];
-                        };
-
-                        // New format: data.beats array
-                        if (isset($data['beats']) && is_array($data['beats'])) {
-                            $rawBeats = array_values($data['beats']);
-                            $grouped = [];
-                            $beatNum = 1;
-                            foreach ($rawBeats as $current) {
-                                $currentType = $current['type'] ?? 'chord';
-
-                                // Native Pair
-                                if ($currentType === 'pair') {
-                                    $grouped[] = [
-                                        'beat'  => $beatNum++,
-                                        'type'  => 'pair',
-                                        'left'  => $normalizeChord($current['left'] ?? []),
-                                        'right' => $normalizeChord($current['right'] ?? []),
-                                    ];
-                                    continue;
-                                }
-
-                                // Single chord
-                                if ($currentType === 'chord') {
-                                    $normalized = [
-                                        'beat' => $beatNum++,
-                                        'type' => 'chord',
-                                    ];
-                                    $normalized = array_merge($normalized, $normalizeChord($current));
-                                    $grouped[] = $normalized;
-                                    continue;
-                                }
-
-                                // Empty beat
-                                if ($currentType === 'empty') {
-                                    $grouped[] = [
-                                        'beat'       => $beatNum++,
-                                        'type'       => 'empty',
-                                        'annotation' => $current['annotation'] ?? null,
-                                    ];
-                                    continue;
-                                }
-                            }
-
-                            $data['beats'] = $grouped;
-                            $data['total_beats'] = count($grouped);
-                        }
-
-                        // Backward compat: old format has sentence.rows
-                        if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
-                            $data['beats'] = [];
-                            $data['total_beats'] = 0;
-                            $data['_legacy_sentence'] = $data['sentence'];
-                            unset($data['sentence']);
-                        }
-
-                        // Ensure standard fields exist
-                        $data['title']            = $data['title'] ?? null;
-                        $data['show_root_button'] = (bool) ($data['show_root_button'] ?? false);
-                        $data['playback_label']   = $data['playback_label'] ?? null;
-                    }
-
-                    // ═══════════════════════════════════════════════════════════
-                    // FNH Architecture & Case Study element normalization
-                    // ═══════════════════════════════════════════════════════════
-
-                    // ── what_fnh_reveals ──
-                    if ($element->type === 'what_fnh_reveals' && is_array($data)) {
-                        $data['label']       = $data['label'] ?? 'WHAT FNH REVEALS';
-                        $data['text']        = $data['text'] ?? '';
-                        $data['label_color'] = $data['label_color'] ?? '#7C3AED';
-                    }
-
-                    // ── template_form_table ──
-                    if ($element->type === 'template_form_table' && is_array($data)) {
-                        $data['t_form_color']       = $data['t_form_color'] ?? '#2457E6';
-                        $data['t_sharp_form_color'] = $data['t_sharp_form_color'] ?? '#E97B00';
-                        $rows = $data['rows'] ?? [];
-                        $data['rows'] = collect($rows)->map(function ($row, $index) {
-                            return [
-                                'row'           => $index + 1,
-                                'template'      => $row['template'] ?? '',
-                                't_form'        => $row['t_form'] ?? '',
-                                't_sharp_form'  => $row['t_sharp_form'] ?? '',
-                            ];
-                        })->values()->all();
-                        $data['total_rows'] = count($data['rows']);
-                    }
-
-                    // ── defining_behaviours_card ──
-                    if ($element->type === 'defining_behaviours_card' && is_array($data)) {
-                        $data['number']        = $data['number'] ?? '';
-                        $data['title']         = $data['title'] ?? '';
-                        $data['section_label'] = $data['section_label'] ?? 'DEFINING BEHAVIOURS';
-                        $data['bullets']       = is_array($data['bullets'] ?? null) ? array_values($data['bullets']) : [];
-                        $data['total_bullets'] = count($data['bullets']);
-                        $bestFor = $data['best_for'] ?? [];
-                        $data['best_for'] = [
-                            'label' => $bestFor['label'] ?? 'Best for:',
-                            'text'  => $bestFor['text'] ?? '',
-                        ];
-                    }
-
-                    // ── movement_quality_table ──
-                    if ($element->type === 'movement_quality_table' && is_array($data)) {
-                        $rows = $data['rows'] ?? [];
-                        $data['rows'] = collect($rows)->map(function ($row, $index) {
-                            return [
-                                'row'               => $index + 1,
-                                'movement'          => $row['movement'] ?? '',
-                                'movement_color'    => $row['movement_color'] ?? '#16A34A',
-                                'emotional_quality' => $row['emotional_quality'] ?? '',
-                                'from_t'            => $row['from_t'] ?? '',
-                                'from_t_sharp'      => $row['from_t_sharp'] ?? '',
-                            ];
-                        })->values()->all();
-                        $data['total_rows'] = count($data['rows']);
-                    }
-
-                    // ── centre_character_table ──
-                    if ($element->type === 'centre_character_table' && is_array($data)) {
-                        $rows = $data['rows'] ?? [];
-                        $data['rows'] = collect($rows)->map(function ($row, $index) {
-                            return [
-                                'row'                  => $index + 1,
-                                'centre'               => $row['centre'] ?? '',
-                                'centre_color'         => $row['centre_color'] ?? '#2457E6',
-                                'character'            => $row['character'] ?? '',
-                                'what_home_feels_like' => $row['what_home_feels_like'] ?? '',
-                            ];
-                        })->values()->all();
-                        $data['total_rows'] = count($data['rows']);
-                    }
-
-                    // ── functional_flow ──
-                    if ($element->type === 'functional_flow' && is_array($data)) {
-                        $data['title'] = $data['title'] ?? '';
-                        $steps = $data['steps'] ?? [];
-                        $data['steps'] = collect($steps)->map(function ($step, $index) {
-                            return [
-                                'position' => $index + 1,
-                                'label'    => $step['label'] ?? '',
-                                'color'    => $step['color'] ?? '#94A3B8',
-                            ];
-                        })->values()->all();
-                        $data['total_steps'] = count($data['steps']);
-                    }
-
-                    // ── developer_note ──
-                    if ($element->type === 'developer_note' && is_array($data)) {
-                        $data['text'] = $data['text'] ?? '';
-                    }
-
-                    // ── section_heading ──
-                    if ($element->type === 'section_heading' && is_array($data)) {
-                        $data['text'] = $data['text'] ?? '';
-                    }
-
-                    // ── exploring_section ──
-                    if ($element->type === 'exploring_section' && is_array($data)) {
-                        $data['title']    = $data['title'] ?? '';
-                        $data['subtitle'] = $data['subtitle'] ?? '';
-                        $formulas = $data['formulas'] ?? [];
-                        $data['formulas'] = collect($formulas)->map(function ($formula, $index) {
-                            return [
-                                'position' => $index + 1,
-                                'label'    => $formula['label'] ?? '',
-                                'formula'  => $formula['formula'] ?? '',
-                                'color'    => $formula['color'] ?? '#2457E6',
-                            ];
-                        })->values()->all();
-                        $data['total_formulas'] = count($data['formulas']);
-                    }
-
-                    // ── centre_identity_card ──
-                    if ($element->type === 'centre_identity_card' && is_array($data)) {
-                        $centres = $data['centres'] ?? [];
-                        $data['layout'] = count($centres) > 1 ? 'grid' : 'single';
-                        $data['centres'] = collect($centres)->map(function ($centre, $index) {
-                            return [
-                                'position'    => $index + 1,
-                                'centre'      => $centre['centre'] ?? '',
-                                'character'   => $centre['character'] ?? '',
-                                'description' => $centre['description'] ?? '',
-                                'colour'      => $centre['colour'] ?? '#2457E6',
-                            ];
-                        })->values()->all();
-                        $data['total_centres'] = count($data['centres']);
-                    }
-
-                    // ── form_identity_card ──
-                    if ($element->type === 'form_identity_card' && is_array($data)) {
-                        $cards = $data['cards'] ?? [];
-                        $data['layout'] = count($cards) > 1 ? 'pair' : 'single';
-                        $data['cards'] = collect($cards)->map(function ($card, $index) {
-                            return [
-                                'position'    => $index + 1,
-                                'label'       => $card['label'] ?? '',
-                                'character'   => $card['character'] ?? '',
-                                'description' => $card['description'] ?? '',
-                                'colour'      => $card['colour'] ?? '#2457E6',
-                            ];
-                        })->values()->all();
-                        $data['total_cards'] = count($data['cards']);
-                    }
+                    $formattedData = LearningElementFormatter::format(
+                        $element->type,
+                        $element->data ?? new \stdClass(),
+                        $checklistProgressMap,
+                        $element->id
+                    );
 
                     return [
                         'id' => $element->id,
                         'type' => $element->type,
-                        'data' => $data,
+                        'data' => $formattedData,
                         'file_url' => $element->file_url,
                         'sort_order' => $element->sort_order,
                     ];
@@ -1000,13 +729,19 @@ class LearningController extends Controller
             ];
         })->all();
 
-        $basePayload = $this->learningListPayload($learning, $user);
+        $position = $this->getPositionInCategory($learning);
+        $access = ContentAccessConfig::isLearningAccessible($learning, $user, $position);
 
-        $result = array_merge($basePayload, [
-            'pages_count' => $totalPages,
-            'tabs'        => $pageTabs,
-            'pages'       => $formattedPages,
-        ]);
+        $result = [
+            'id'                  => $learning->id,
+            'title'               => $learning->title,
+            'subtitle'            => $learning->subtitle,
+            'read_time'           => $learning->read_time,
+            'status'              => $learning->status,
+            'is_guest_accessible' => $access['is_guest_accessible'],
+            'tabs'                => $pageTabs,
+            'pages'               => $formattedPages,
+        ];
 
         // Add pagination metadata when paginating
         if ($pageNum > 0 && $perPage > 0) {
@@ -1170,29 +905,5 @@ class LearningController extends Controller
         }
     }
 
-    /**
-     * Normalize a single table cell to a consistent API format.
-     * Every cell is always: { text, bold, bg_color }
-     *
-     * Input can be:
-     *  - A plain string: "hello"
-     *  - An object: {"text":"hello", "color":"#fff", "bold":true, "bg_color":"#000"}
-     *  - null or empty
-     */
-    private function normalizeTableCell($cell): array
-    {
-        if (is_array($cell)) {
-            return [
-                'text'     => $cell['text'] ?? '',
-                'bold'     => (bool) ($cell['bold'] ?? false),
-                'bg_color' => $cell['bg_color'] ?? null,
-            ];
-        }
 
-        return [
-            'text'     => is_string($cell) ? $cell : '',
-            'bold'     => false,
-            'bg_color' => null,
-        ];
-    }
 }

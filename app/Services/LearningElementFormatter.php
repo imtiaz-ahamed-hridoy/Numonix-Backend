@@ -1,0 +1,334 @@
+<?php
+
+namespace App\Services;
+
+class LearningElementFormatter
+{
+    /**
+     * Format a learning element's data payload based on its type.
+     *
+     * @param string $type The element type
+     * @param mixed $data The raw JSON data of the element
+     * @param array $checklistProgressMap Any user progress associated with checklist elements
+     * @param int $elementId The ID of the element (needed for checklist progress)
+     * @return array The formatted data array
+     */
+    public static function format(string $type, $data, array $checklistProgressMap = [], int $elementId = 0): array
+    {
+        $data = is_array($data) ? $data : (array) ($data ?? []);
+
+        return match ($type) {
+            'checklist' => self::formatChecklist($data, $elementId, $checklistProgressMap),
+            'table' => self::formatTable($data),
+            'sentence_visual' => self::formatSentenceVisual($data),
+            'what_fnh_reveals' => self::formatWhatFnhReveals($data),
+            'template_form_table' => self::formatTemplateFormTable($data),
+            'defining_behaviours_card' => self::formatDefiningBehavioursCard($data),
+            'movement_quality_table' => self::formatMovementQualityTable($data),
+            'centre_character_table' => self::formatCentreCharacterTable($data),
+            'functional_flow' => self::formatFunctionalFlow($data),
+            'developer_note' => self::formatDeveloperNote($data),
+            'section_heading' => self::formatSectionHeading($data),
+            'exploring_section' => self::formatExploringSection($data),
+            'centre_identity_card' => self::formatCentreIdentityCard($data),
+            'form_identity_card' => self::formatFormIdentityCard($data),
+            default => $data,
+        };
+    }
+
+    private static function formatChecklist(array $data, int $elementId, array $checklistProgressMap): array
+    {
+        if (isset($data['items'])) {
+            $progress = $checklistProgressMap[$elementId] ?? null;
+            $checkedIndexes = $progress
+                ? array_map('intval', $progress->checked_items ?? [])
+                : [];
+
+            $data['items'] = collect($data['items'])->map(function ($item, $index) use ($checkedIndexes) {
+                if (is_array($item)) {
+                    $item['checked'] = in_array((int) $index, $checkedIndexes, true);
+                }
+                return $item;
+            })->all();
+
+            $totalItems = count($data['items']);
+            $checkedCount = count($checkedIndexes);
+            $data['completed_count'] = $checkedCount;
+            $data['total_count'] = $totalItems;
+
+            unset($data['footer']);
+        }
+        return $data;
+    }
+
+    private static function formatTable(array $data): array
+    {
+        if (isset($data['rows'])) {
+            $normalizedRows = collect($data['rows'])->map(function ($row) {
+                if (!is_array($row)) return [self::normalizeTableCell($row)];
+                return collect($row)->map(fn ($cell) => self::normalizeTableCell($cell))->all();
+            })->all();
+
+            $numCols = !empty($normalizedRows[0]) ? count($normalizedRows[0]) : 0;
+            $numRows = count($normalizedRows);
+
+            $rows = [];
+            for ($r = 0; $r < $numRows; $r++) {
+                $columns = [];
+                for ($c = 0; $c < $numCols; $c++) {
+                    $cell = $normalizedRows[$r][$c] ?? self::normalizeTableCell('');
+                    $cell['column'] = $c + 1;
+                    $columns[] = $cell;
+                }
+                $rows[] = [
+                    'row'     => $r + 1,
+                    'columns' => $columns,
+                ];
+            }
+
+            $data['rows']          = $rows;
+            $data['total_rows']    = $numRows;
+            $data['total_columns'] = $numCols;
+        }
+        return $data;
+    }
+
+    private static function formatSentenceVisual(array $data): array
+    {
+        $funcColors = ['T' => '#2457E6', 'S' => '#16A34A', 'D' => '#DC2626'];
+
+        $normalizeChord = function ($beat) use ($funcColors) {
+            $func = $beat['function'] ?? 'T';
+            return [
+                'function'         => $func,
+                'superscript'      => $beat['superscript'] ?? null,
+                'notes'            => is_array($beat['notes'] ?? null) ? $beat['notes'] : [],
+                'highlighted_notes' => is_array($beat['highlighted_notes'] ?? null) ? $beat['highlighted_notes'] : [],
+                'bottom_bar_color' => $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
+                'annotation'       => $beat['annotation'] ?? null,
+            ];
+        };
+
+        if (isset($data['beats']) && is_array($data['beats'])) {
+            $rawBeats = array_values($data['beats']);
+            $grouped = [];
+            $beatNum = 1;
+            foreach ($rawBeats as $current) {
+                $currentType = $current['type'] ?? 'chord';
+
+                if ($currentType === 'pair') {
+                    $grouped[] = [
+                        'beat'  => $beatNum++,
+                        'type'  => 'pair',
+                        'left'  => $normalizeChord($current['left'] ?? []),
+                        'right' => $normalizeChord($current['right'] ?? []),
+                    ];
+                    continue;
+                }
+
+                if ($currentType === 'chord') {
+                    $normalized = [
+                        'beat' => $beatNum++,
+                        'type' => 'chord',
+                    ];
+                    $normalized = array_merge($normalized, $normalizeChord($current));
+                    $grouped[] = $normalized;
+                    continue;
+                }
+
+                if ($currentType === 'empty') {
+                    $grouped[] = [
+                        'beat'       => $beatNum++,
+                        'type'       => 'empty',
+                        'annotation' => $current['annotation'] ?? null,
+                    ];
+                    continue;
+                }
+            }
+
+            $data['beats'] = $grouped;
+            $data['total_beats'] = count($grouped);
+        }
+
+        if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
+            $data['beats'] = [];
+            $data['total_beats'] = 0;
+            $data['_legacy_sentence'] = $data['sentence'];
+            unset($data['sentence']);
+        }
+
+        $data['title']            = $data['title'] ?? null;
+        $data['show_root_button'] = (bool) ($data['show_root_button'] ?? false);
+        $data['playback_label']   = $data['playback_label'] ?? null;
+
+        return $data;
+    }
+
+    private static function formatWhatFnhReveals(array $data): array
+    {
+        $data['label']       = $data['label'] ?? 'WHAT FNH REVEALS';
+        $data['text']        = $data['text'] ?? '';
+        $data['label_color'] = $data['label_color'] ?? '#7C3AED';
+        return $data;
+    }
+
+    private static function formatTemplateFormTable(array $data): array
+    {
+        $data['t_form_color']       = $data['t_form_color'] ?? '#2457E6';
+        $data['t_sharp_form_color'] = $data['t_sharp_form_color'] ?? '#E97B00';
+        $rows = $data['rows'] ?? [];
+        $data['rows'] = collect($rows)->map(function ($row, $index) {
+            return [
+                'row'           => $index + 1,
+                'template'      => $row['template'] ?? '',
+                't_form'        => $row['t_form'] ?? '',
+                't_sharp_form'  => $row['t_sharp_form'] ?? '',
+            ];
+        })->values()->all();
+        $data['total_rows'] = count($data['rows']);
+        return $data;
+    }
+
+    private static function formatDefiningBehavioursCard(array $data): array
+    {
+        $data['number']        = $data['number'] ?? '';
+        $data['title']         = $data['title'] ?? '';
+        $data['section_label'] = $data['section_label'] ?? 'DEFINING BEHAVIOURS';
+        $data['bullets']       = is_array($data['bullets'] ?? null) ? array_values($data['bullets']) : [];
+        $data['total_bullets'] = count($data['bullets']);
+        $bestFor = $data['best_for'] ?? [];
+        $data['best_for'] = [
+            'label' => $bestFor['label'] ?? 'Best for:',
+            'text'  => $bestFor['text'] ?? '',
+        ];
+        return $data;
+    }
+
+    private static function formatMovementQualityTable(array $data): array
+    {
+        $rows = $data['rows'] ?? [];
+        $data['rows'] = collect($rows)->map(function ($row, $index) {
+            return [
+                'row'               => $index + 1,
+                'movement'          => $row['movement'] ?? '',
+                'movement_color'    => $row['movement_color'] ?? '#16A34A',
+                'emotional_quality' => $row['emotional_quality'] ?? '',
+                'from_t'            => $row['from_t'] ?? '',
+                'from_t_sharp'      => $row['from_t_sharp'] ?? '',
+            ];
+        })->values()->all();
+        $data['total_rows'] = count($data['rows']);
+        return $data;
+    }
+
+    private static function formatCentreCharacterTable(array $data): array
+    {
+        $rows = $data['rows'] ?? [];
+        $data['rows'] = collect($rows)->map(function ($row, $index) {
+            return [
+                'row'                  => $index + 1,
+                'centre'               => $row['centre'] ?? '',
+                'centre_color'         => $row['centre_color'] ?? '#2457E6',
+                'character'            => $row['character'] ?? '',
+                'what_home_feels_like' => $row['what_home_feels_like'] ?? '',
+            ];
+        })->values()->all();
+        $data['total_rows'] = count($data['rows']);
+        return $data;
+    }
+
+    private static function formatFunctionalFlow(array $data): array
+    {
+        $data['title'] = $data['title'] ?? '';
+        $steps = $data['steps'] ?? [];
+        $data['steps'] = collect($steps)->map(function ($step, $index) {
+            return [
+                'position' => $index + 1,
+                'label'    => $step['label'] ?? '',
+                'color'    => $step['color'] ?? '#94A3B8',
+            ];
+        })->values()->all();
+        $data['total_steps'] = count($data['steps']);
+        return $data;
+    }
+
+    private static function formatDeveloperNote(array $data): array
+    {
+        $data['text'] = $data['text'] ?? '';
+        return $data;
+    }
+
+    private static function formatSectionHeading(array $data): array
+    {
+        $data['text'] = $data['text'] ?? '';
+        return $data;
+    }
+
+    private static function formatExploringSection(array $data): array
+    {
+        $data['title']    = $data['title'] ?? '';
+        $data['subtitle'] = $data['subtitle'] ?? '';
+        $formulas = $data['formulas'] ?? [];
+        $data['formulas'] = collect($formulas)->map(function ($formula, $index) {
+            return [
+                'position' => $index + 1,
+                'label'    => $formula['label'] ?? '',
+                'formula'  => $formula['formula'] ?? '',
+                'color'    => $formula['color'] ?? '#2457E6',
+            ];
+        })->values()->all();
+        $data['total_formulas'] = count($data['formulas']);
+        return $data;
+    }
+
+    private static function formatCentreIdentityCard(array $data): array
+    {
+        $centres = $data['centres'] ?? [];
+        $data['layout'] = count($centres) > 1 ? 'grid' : 'single';
+        $data['centres'] = collect($centres)->map(function ($centre, $index) {
+            return [
+                'position'    => $index + 1,
+                'centre'      => $centre['centre'] ?? '',
+                'character'   => $centre['character'] ?? '',
+                'description' => $centre['description'] ?? '',
+                'colour'      => $centre['colour'] ?? '#2457E6',
+            ];
+        })->values()->all();
+        $data['total_centres'] = count($data['centres']);
+        return $data;
+    }
+
+    private static function formatFormIdentityCard(array $data): array
+    {
+        $cards = $data['cards'] ?? [];
+        $data['layout'] = count($cards) > 1 ? 'pair' : 'single';
+        $data['cards'] = collect($cards)->map(function ($card, $index) {
+            return [
+                'position'    => $index + 1,
+                'label'       => $card['label'] ?? '',
+                'character'   => $card['character'] ?? '',
+                'description' => $card['description'] ?? '',
+                'colour'      => $card['colour'] ?? '#2457E6',
+            ];
+        })->values()->all();
+        $data['total_cards'] = count($data['cards']);
+        return $data;
+    }
+
+    private static function normalizeTableCell($cell): array
+    {
+        if (is_array($cell)) {
+            return [
+                'text'     => $cell['text'] ?? '',
+                'bold'     => (bool) ($cell['bold'] ?? false),
+                'bg_color' => $cell['bg_color'] ?? null,
+            ];
+        }
+
+        return [
+            'text'     => is_string($cell) ? $cell : '',
+            'bold'     => false,
+            'bg_color' => null,
+        ];
+    }
+}
