@@ -41,6 +41,8 @@ class CookieSettingsController extends Controller
 
     /**
      * GET /api/cookie-settings-show
+     *
+     * Works for both guests (no token) and authenticated users.
      */
     public function show(Request $request): JsonResponse
     {
@@ -64,6 +66,8 @@ class CookieSettingsController extends Controller
      *   { "analytics_cookies": true }
      *   { "preset": "essential_only" }
      *   { "preset": "accept_all" }
+     *
+     * Works for both guests (no token) and authenticated users.
      */
     public function update(Request $request): JsonResponse
     {
@@ -96,13 +100,34 @@ class CookieSettingsController extends Controller
     }
 
     /**
-     * Get or create the cookie settings row for the authenticated user.
+     * Get or create the cookie settings row for the current user or guest.
+     *
+     * - Authenticated user  → keyed by user_id
+     * - Guest (no token)    → keyed by guest_fingerprint (SHA-256 of IP + User-Agent)
      */
     private function getOrCreateSettings(Request $request): UserCookieSetting
     {
+        // Try optional Sanctum auth — returns null for guests
+        $user = auth('sanctum')->user();
+
+        if ($user) {
+            // Authenticated user: find/create by user_id
+            return UserCookieSetting::firstOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'essential_cookies' => true,
+                    'analytics_cookies' => true,
+                ]
+            );
+        }
+
+        // Guest: find/create by fingerprint (IP + User-Agent hash)
+        $fingerprint = hash('sha256', $request->ip() . '|' . $request->userAgent());
+
         return UserCookieSetting::firstOrCreate(
-            ['user_id' => $request->user()->id],
+            ['guest_fingerprint' => $fingerprint],
             [
+                'user_id'           => null,
                 'essential_cookies' => true,
                 'analytics_cookies' => true,
             ]

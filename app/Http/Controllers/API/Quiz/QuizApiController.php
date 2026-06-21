@@ -160,10 +160,15 @@ class QuizApiController extends Controller
             ? (int) round(($correctAnswersCount / $totalQuestions) * 100)
             : 0;
 
-        // Create the attempt record
+        // Use optional auth — guests get null user_id (DB column is nullable)
+        /** @var \App\Models\User|null $user */
+        $user   = auth('sanctum')->user();
+        $userId = $user?->id;
+
+        // Create the attempt record (user_id is nullable for guests)
         $attempt = QuizAttempt::create([
             'quiz_id'             => $quiz->id,
-            'user_id'             => Auth::id(),
+            'user_id'             => $userId,
             'total_questions'     => $totalQuestions,
             'attempted_questions' => $attemptedQuestionsCount,
             'correct_answers'     => $correctAnswersCount,
@@ -171,9 +176,7 @@ class QuizApiController extends Controller
             'answers_data'        => $answersData,
         ]);
 
-        // Send notification
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
+        // Send notification only for authenticated users
         if ($user) {
             $user->notify(new \App\Notifications\AppNotification(
                 'Quiz Completed!',
@@ -186,15 +189,10 @@ class QuizApiController extends Controller
         // Determine result title
         $resultTitle = $correctAnswersCount === $totalQuestions ? 'Perfect!' : 'Results';
 
-        // Build actions for the results modal
+        // Build actions for the results modal.
+        // Auth-only actions (review, retry) are only meaningful for registered users
+        // because they require a persisted attempt linked to a user account.
         $actions = [
-            [
-                'key'          => 'review_answers',
-                'label'        => 'Review Answers',
-                'style'        => 'primary',
-                'api_endpoint' => '/quiz/review/' . $attempt->attempt_id,
-                'method'       => 'GET',
-            ],
             [
                 'key'          => 'lesson_summary',
                 'label'        => 'Lesson Summary',
@@ -202,21 +200,34 @@ class QuizApiController extends Controller
                 'api_endpoint' => '/learnings/summary/' . $learningId,
                 'method'       => 'GET',
             ],
-            [
+        ];
+
+        if ($user) {
+            // Prepend review_answers as the primary action for authenticated users
+            array_unshift($actions, [
+                'key'          => 'review_answers',
+                'label'        => 'Review Answers',
+                'style'        => 'primary',
+                'api_endpoint' => '/quiz/review/' . $attempt->attempt_id,
+                'method'       => 'GET',
+            ]);
+
+            $actions[] = [
                 'key'          => 'retry_quiz',
                 'label'        => 'Retry Quiz',
                 'style'        => 'outline',
                 'api_endpoint' => '/quiz/retry/' . $learningId,
                 'method'       => 'POST',
-            ],
-            [
+            ];
+
+            $actions[] = [
                 'key'          => 'continue',
                 'label'        => 'Continue →',
                 'style'        => 'outline',
                 'api_endpoint' => '/learnings/next',
                 'method'       => 'POST',
-            ],
-        ];
+            ];
+        }
 
         return $this->success('Quiz submitted successfully.', [
             'result' => [
@@ -227,6 +238,7 @@ class QuizApiController extends Controller
                 'total_questions'     => $totalQuestions,
                 'attempted_questions' => $attemptedQuestionsCount,
                 'summary_text'        => 'You answered ' . $correctAnswersCount . ' out of ' . $totalQuestions . ' correctly',
+                'is_guest'            => $user === null,
             ],
             'actions' => $actions,
         ]);

@@ -91,11 +91,19 @@ Route::middleware('track.guest.activity')->group(function () {
     Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
     Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
 
-    // Quiz — Guest-accessible listing & stateless answer check
+    // Quiz — Guest-accessible listing, stateless answer check, AND full submit
+    // submit() uses optional auth: guests get null user_id (DB column is nullable)
     Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
     Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
+    Route::post('/quiz/submit/{learning_id}', [QuizApiController::class, 'submit']);
 
 });
+
+/* --------------------------------------------------------------------------
+ * COOKIE SETTINGS — Optional auth (guests use fingerprint, users use user_id)
+ * -------------------------------------------------------------------------- */
+Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
+Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
 
 /* --------------------------------------------------------------------------
  * REVENUECAT WEBHOOK — Server-to-server (no user auth)
@@ -135,9 +143,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
     Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
 
-    // ─── Cookie settings ───────────────────────────────────────────────
-    Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
-    Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
+    // ─── Cookie settings (moved to optional-auth section above) ──────────
 
     // ─── Learning Progress (auth-only: saves to DB) ────────────────────
     Route::post('/learnings/completed', [LearningController::class, 'complete']);
@@ -161,9 +167,9 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']);
     Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']);
 
-    // ─── Quiz Progress (auth-only: saves attempts) ─────────────────────
+    // ─── Quiz Progress (auth-only: review/retry/details require a user account) ─
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
-    Route::post('/quiz/submit/{learning_id}', [QuizApiController::class, 'submit']);
+    // /quiz/submit is now in the optional-auth group (supports guests)
     Route::get('/quiz/review/{attempt_id}', [QuizApiController::class, 'review']);
     Route::get('/quiz/review-by-learning/{learning_id}', [QuizApiController::class, 'reviewByLearning']);
     Route::post('/quiz/retry/{learning_id}', [QuizApiController::class, 'retry']);
