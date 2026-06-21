@@ -104,12 +104,12 @@ class LearningController extends Controller
 
     public function caseStudies()
     {
-        return $this->fetchGroupedCategory('case_study');
+        return $this->fetchGroupedCategory('case_study', compact: true, stripGroupMeta: true);
     }
 
     public function fnhArchitecture()
     {
-        return $this->fetchGroupedCategory('fnh_architecture');
+        return $this->fetchGroupedCategory('fnh_architecture', compact: true);
     }
 
     private function fetchByCategory($category)
@@ -169,7 +169,7 @@ class LearningController extends Controller
      * Fetch learnings for a category that uses group_label grouping.
      * Returns learnings organised into expandable groups.
      */
-    private function fetchGroupedCategory(string $category)
+    private function fetchGroupedCategory(string $category, bool $compact = false, bool $stripGroupMeta = false)
     {
         try {
             $user = auth('sanctum')->user();
@@ -227,16 +227,21 @@ class LearningController extends Controller
                         }
                     }
 
-                    $payload = [
-                        'id'           => $learning->id,
-                        'title'        => $learning->title,
-                        'subtitle'     => $learning->subtitle,
-                        'slug'         => $learning->slug,
-                        'read_time'    => $learning->read_time,
-                        'is_completed' => $isCompleted,
-                        'completed_at' => $completedAt,
-                        'sort_order'   => $learning->sort_order,
-                    ];
+                    $payload = $compact
+                        ? [
+                            'id'    => $learning->id,
+                            'title' => $learning->title,
+                        ]
+                        : [
+                            'id'           => $learning->id,
+                            'title'        => $learning->title,
+                            'subtitle'     => $learning->subtitle,
+                            'slug'         => $learning->slug,
+                            'read_time'    => $learning->read_time,
+                            'is_completed' => $isCompleted,
+                            'completed_at' => $completedAt,
+                            'sort_order'   => $learning->sort_order,
+                        ];
 
                     // FNH: add numbered label like "1.1", "1.2"
                     if ($isFnh) {
@@ -257,6 +262,11 @@ class LearningController extends Controller
                     'learnings'   => $formattedLearnings,
                 ];
 
+                // When stripGroupMeta, remove group-level extra fields
+                if ($stripGroupMeta) {
+                    unset($group['color'], $group['count'], $group['lock_reason']);
+                }
+
                 // FNH: add module number
                 if ($isFnh) {
                     $group['number'] = $groupOrder;
@@ -271,6 +281,14 @@ class LearningController extends Controller
                 'groups'        => $groups,
                 'group_counts'  => $groupCounts,
             ];
+
+            // When stripGroupMeta, remove accent_color from category_info and group_counts
+            if ($stripGroupMeta) {
+                if (isset($responseData['category_info'])) {
+                    unset($responseData['category_info']['accent_color']);
+                }
+                unset($responseData['group_counts']);
+            }
 
             // FNH: add section label
             if ($isFnh) {
