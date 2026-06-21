@@ -127,7 +127,7 @@ class UserProgressController extends Controller
         $levels = EarTrainingLevel::where('status', 'published')
             ->with(['quizzes' => function ($q) {
                 $q->where('status', 'published')
-                  ->withCount('questions');
+                    ->withCount('questions');
             }])
             ->orderBy('id')
             ->get();
@@ -227,18 +227,11 @@ class UserProgressController extends Controller
                     'percentage' => $earTrainingPercent,
                 ],
             ],
-            'learnings' => [
-                'title'      => 'Learnings',
-                'icon'       => 'book',
-                'subtitle'   => $completedLessons . ' of ' . $totalLessons . ' learnings completed',
-                'categories' => $categories,
+            'items' => [
+                'categories' => $categories
             ],
-            'ear_training' => [
-                'title'    => 'Ear Training',
-                'icon'     => 'headphones',
-                'subtitle' => $activeEarTrainingLevel ?? 'Not started',
-                'items'    => $earTrainingItems,
-            ],
+
+
         ]);
     }
 }
