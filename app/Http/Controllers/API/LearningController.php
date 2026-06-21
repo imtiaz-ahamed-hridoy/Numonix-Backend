@@ -216,7 +216,7 @@ class LearningController extends Controller
                 }
 
                 $lessonNum = 1;
-                $formattedLearnings = $items->values()->map(function (Learning $learning) use ($user, $progressMap, $meta, $isFnh, $groupOrder, &$lessonNum) {
+                $formattedLearnings = $items->values()->map(function (Learning $learning) use ($user, $progressMap, $meta, $isFnh, $groupOrder, &$lessonNum, $compact) {
                     $isCompleted = false;
                     $completedAt = null;
                     if ($user) {
