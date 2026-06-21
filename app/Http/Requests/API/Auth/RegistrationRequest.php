@@ -25,6 +25,7 @@ class RegistrationRequest extends FormRequest
         return [
             'name' => 'required|string|min:3|max:50',
             'email' => 'required|string|email|max:80|unique:users,email',
+            'phone' => 'nullable|string|max:20',
             //            'password' => 'required|string|min:8|confirmed|regex:/[a-z]/|regex:/[A-Z]/|regex:/[0-9]/|regex:/[@$!%*?&]/', //for production
             'password' => 'required|string|min:6|confirmed',
             'is_age_verified' => 'required|boolean',
