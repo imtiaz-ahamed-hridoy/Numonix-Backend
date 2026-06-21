@@ -85,6 +85,10 @@ Route::middleware('track.guest.activity')->group(function () {
     Route::get('/learnings/show/{id}', [LearningController::class, 'show']);
     Route::get('/learnings/summary/{id}', [LearningController::class, 'summary']);
 
+    // Learning Progress — Optional auth: authenticated users get DB persistence,
+    // guests receive the same response payload but nothing is saved.
+    Route::post('/learnings/completed', [LearningController::class, 'complete']);
+
     // Ear Training — Guest-accessible listing & stateless quiz routes
     Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
     Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
@@ -146,7 +150,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     // ─── Cookie settings (moved to optional-auth section above) ──────────
 
     // ─── Learning Progress (auth-only: saves to DB) ────────────────────
-    Route::post('/learnings/completed', [LearningController::class, 'complete']);
+    // /learnings/completed is now in the optional-auth group (supports guests)
     Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
     Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
     Route::post('/learnings/checklist/update', [LearningController::class, 'updateChecklist']);

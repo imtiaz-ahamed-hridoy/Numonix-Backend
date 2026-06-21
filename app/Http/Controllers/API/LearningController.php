@@ -409,7 +409,12 @@ class LearningController extends Controller
 
     /**
      * POST /api/v1/learnings/completed
-     * Requires authentication.
+     *
+     * Works for both authenticated users and guests (optional auth).
+     * - Authenticated users: progress is persisted to DB and a notification is sent.
+     * - Guest users: progress is NOT persisted (no token = no account to save to),
+     *   but the same response payload is returned so the Flutter app can still
+     *   display the "next learning" and quiz info correctly.
      */
     public function complete(Request $request)
     {
@@ -418,29 +423,35 @@ class LearningController extends Controller
         ]);
 
         try {
-            /** @var \App\Models\User $user */
-            $user = auth()->user();
+            // Optional auth — guests get null
+            /** @var \App\Models\User|null $user */
+            $user = auth('sanctum')->user();
+
             $learning = Learning::findOrFail($validated['learning_id']);
 
-            $progress = LearningUserProgress::updateOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'learning_id' =>  $learning->id,
-                ],
-                [
-                    'is_completed' => true,
-                ]
-            );
+            // Only persist progress for authenticated users
+            $progress = null;
+            if ($user) {
+                $progress = LearningUserProgress::updateOrCreate(
+                    [
+                        'user_id'     => $user->id,
+                        'learning_id' => $learning->id,
+                    ],
+                    [
+                        'is_completed' => true,
+                    ]
+                );
 
-            // Send notification
-            $user->notify(new \App\Notifications\AppNotification(
-                'Learning Completed!',
-                "You've finished: {$learning->title}",
-                ['learning_id' => $learning->id],
-                'learning_completed'
-            ));
+                // Send notification only to authenticated users
+                $user->notify(new \App\Notifications\AppNotification(
+                    'Learning Completed!',
+                    "You've finished: {$learning->title}",
+                    ['learning_id' => $learning->id],
+                    'learning_completed'
+                ));
+            }
 
-            // Fetch the next learning of the SAME category
+            // Fetch the next learning of the SAME category (works for guests too)
             $nextLearning = Learning::query()
                 ->where('is_published', true)
                 ->where('category', $learning->category)
@@ -459,12 +470,13 @@ class LearningController extends Controller
             $quiz = Quiz::where('learning_id', $learning->id)->first();
 
             return $this->success('Progress updated.', [
-                'progress'    => $progress,
+                'is_guest'      => $user === null,
+                'progress'      => $progress,
                 'next_learning' => $nextLearning ? $this->learningListPayload($nextLearning, $user) : null,
-                'quiz'        => $quiz ? [
-                    'id' => $quiz->id,
+                'quiz'          => $quiz ? [
+                    'id'          => $quiz->id,
                     'learning_id' => $quiz->learning_id,
-                    'status' => $quiz->status,
+                    'status'      => $quiz->status,
                 ] : null,
             ]);
         } catch (\Exception $e) {
