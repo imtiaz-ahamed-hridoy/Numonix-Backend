@@ -47,16 +47,16 @@
     ];
 
     // Shared standard labels that are also available in FNH/Case Study categories
+    // Must match LearningPageElement::FNH_SHARED_STANDARD_TYPES
     $sharedStandardElementLabels = array_intersect_key($standardElementLabels, array_flip([
         'title',
-        'subtitle',
-        'section_label',
         'text',
         'table',
         'info_box',
         'key_insight',
         'image',
         'transparent_image',
+        'divider',
     ]));
 
     // Combined labels for JS
