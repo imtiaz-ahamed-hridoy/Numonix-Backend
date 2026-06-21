@@ -537,7 +537,7 @@
                     <button type="button" class="btn btn-outline-success btn-sm fnh-tft-add-row" data-grid="${gridId}">＋ Add Row</button>
                     <button type="button" class="btn btn-outline-danger btn-sm fnh-tft-del-row" data-grid="${gridId}">− Remove Row</button>
                 </div>
-                <small class="text-muted mt-1 d-block">Each row: Template Name | T Form formula | T# Form formula</small>`;
+                <small class="text-muted mt-1 d-block">Each row: Template Name | T Form formula | T# Form formula | 🎨 Row color (click swatch, double-click to clear)</small>`;
         }
 
         // ── defining_behaviours_card: Behaviours with bullets ──
@@ -1784,19 +1784,22 @@
             t_form_color: data.t_form_color || '#2457E6',
             t_sharp_form_color: data.t_sharp_form_color || '#E97B00',
             rows: Array.isArray(data.rows) && data.rows.length > 0
-                ? data.rows.map(r => ({template: r.template||'', t_form: r.t_form||'', t_sharp_form: r.t_sharp_form||''}))
-                : [{template:'', t_form:'', t_sharp_form:''}]
+                ? data.rows.map(r => ({template: r.template||'', t_form: r.t_form||'', t_sharp_form: r.t_sharp_form||'', row_color: r.row_color||''}))
+                : [{template:'', t_form:'', t_sharp_form:'', row_color:''}]
         };
         renderTft(gridId);
     }
     function renderTft(gridId) {
         const d = fnhData[gridId]; if(!d) return;
-        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th>TEMPLATE</th><th>T FORM</th><th>T# FORM</th></tr></thead><tbody>';
+        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th>TEMPLATE</th><th>T FORM</th><th>T# FORM</th><th>ROW COLOR</th></tr></thead><tbody>';
         d.rows.forEach((r, i) => {
-            html += `<tr>
+            const rc = r.row_color || '';
+            const rcStyle = rc ? ` style="background:${rc}"` : '';
+            html += `<tr${rcStyle}>
                 <td><input type="text" class="form-control form-control-sm fnh-tft-tmpl" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.template)}" placeholder="Template name"></td>
                 <td><input type="text" class="form-control form-control-sm fnh-tft-tf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_form)}" placeholder="T->S->D->D#" style="color:${d.t_form_color}"></td>
                 <td><input type="text" class="form-control form-control-sm fnh-tft-tsf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_sharp_form)}" placeholder="T#->S#->D->D#" style="color:${d.t_sharp_form_color}"></td>
+                <td style="text-align:center"><input type="color" class="form-control form-control-color fnh-tft-row-color" data-grid="${gridId}" data-r="${i}" value="${rc || '#ffffff'}" title="Row color (double-click to clear)" style="width:40px;height:30px;padding:2px;cursor:pointer"></td>
             </tr>`;
         });
         html += '</tbody></table>';
@@ -1807,6 +1810,11 @@
         const d = fnhData[gridId]; if(!d) return;
         d.t_form_color = $(`.fnh-tft-t-color[data-grid="${gridId}"]`).val() || d.t_form_color;
         d.t_sharp_form_color = $(`.fnh-tft-ts-color[data-grid="${gridId}"]`).val() || d.t_sharp_form_color;
+        // Read row colors from pickers
+        $(`.fnh-tft-row-color[data-grid="${gridId}"]`).each(function() {
+            const r = $(this).data('r');
+            if (d.rows[r]) d.rows[r].row_color = $(this).val();
+        });
         $(`#json_${gridId}`).val(JSON.stringify(d));
     }
     $(document).on('input', '.fnh-tft-tmpl', function() {
@@ -1827,7 +1835,17 @@
     });
     $(document).on('click', '.fnh-tft-add-row', function() {
         const g = $(this).data('grid');
-        if(fnhData[g]) { fnhData[g].rows.push({template:'', t_form:'', t_sharp_form:''}); renderTft(g); }
+        if(fnhData[g]) { fnhData[g].rows.push({template:'', t_form:'', t_sharp_form:'', row_color:''}); renderTft(g); }
+    });
+    $(document).on('input', '.fnh-tft-row-color', function() {
+        const g = $(this).data('grid'), r = $(this).data('r');
+        if(fnhData[g] && fnhData[g].rows[r]) { fnhData[g].rows[r].row_color = $(this).val(); serializeTft(g); renderTft(g); }
+    });
+    // Double-click row color to clear
+    $(document).on('dblclick', '.fnh-tft-row-color', function(e) {
+        e.preventDefault(); e.stopPropagation();
+        const g = $(this).data('grid'), r = $(this).data('r');
+        if(fnhData[g] && fnhData[g].rows[r]) { fnhData[g].rows[r].row_color = ''; $(this).val('#ffffff'); serializeTft(g); renderTft(g); }
     });
     $(document).on('click', '.fnh-tft-del-row', function() {
         const g = $(this).data('grid');

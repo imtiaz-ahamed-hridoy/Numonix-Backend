@@ -43,6 +43,11 @@ class ProfileService
                 'avatar_url' => $user->avatar_url,
                 'tier'       => $user->plan_name ?? 'Tier 1',
             ],
+            'membership' => [
+                'current_plan'      => $user->plan_name ?? 'Tier 1',
+                'next_billing_date' => $user->next_billing_date ?? null,
+                'is_subscribed'     => (bool) ($user->is_subscribed ?? false),
+            ],
             'sections' => [
                 [
                     'key'   => 'account',
@@ -84,7 +89,10 @@ class ProfileService
                 'id'         => $user->id,
                 'name'       => $user->name,
                 'email'      => $user->email,
+                'phone'      => $user->phone,
+                'dob'        => $user->dob,
                 'avatar_url' => $user->avatar_url,
+                'tier'       => $user->plan_name ?? 'Tier 1',
                 'actions'    => [
                     ['key' => 'edit_profile',    'label' => 'Edit Profile',    'api_endpoint' => '/profile/details',        'method' => 'POST'],
                     ['key' => 'change_password', 'label' => 'Change Password', 'api_endpoint' => '/profile/change-password', 'method' => 'POST'],

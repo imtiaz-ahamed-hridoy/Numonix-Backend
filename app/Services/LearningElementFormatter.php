@@ -287,6 +287,7 @@ class LearningElementFormatter
                 'template'      => $row['template'] ?? '',
                 't_form'        => $row['t_form'] ?? '',
                 't_sharp_form'  => $row['t_sharp_form'] ?? '',
+                'row_color'     => $row['row_color'] ?? '',
             ];
         })->values()->all();
         $data['total_rows'] = count($data['rows']);
