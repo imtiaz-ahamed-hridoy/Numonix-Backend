@@ -51,7 +51,6 @@ class LearningPageElement extends Model
      */
     public const FNH_SHARED_STANDARD_TYPES = [
         'title',
-        'subtitle',
         'section_label',
         'text',
         'table',
@@ -59,6 +58,7 @@ class LearningPageElement extends Model
         'key_insight',
         'image',
         'transparent_image',
+        'divider',
     ];
 
     /**
