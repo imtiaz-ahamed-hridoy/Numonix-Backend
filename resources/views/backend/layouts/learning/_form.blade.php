@@ -46,6 +46,19 @@
         'form_identity_card'        => '🎵 Form Identity Card(s)',
     ];
 
+    // Shared standard labels that are also available in FNH/Case Study categories
+    $sharedStandardElementLabels = array_intersect_key($standardElementLabels, array_flip([
+        'title',
+        'subtitle',
+        'section_label',
+        'text',
+        'table',
+        'info_box',
+        'key_insight',
+        'image',
+        'transparent_image',
+    ]));
+
     // Combined labels for JS
     $elementLabels = array_merge($standardElementLabels, $fnhElementLabels);
 
@@ -209,6 +222,7 @@
     const allElementLabels = @json($elementLabels);
     const standardElementLabels = @json($standardElementLabels);
     const fnhElementLabels = @json($fnhElementLabels);
+    const sharedStandardElementLabels = @json($sharedStandardElementLabels);
     const fnhCategories = @json($fnhCategories);
     let elementLabels = allElementLabels; // Will be swapped based on category
     let pageIndex = 0;
@@ -227,7 +241,11 @@
     }
     function getActiveLabels() {
         const cat = getCurrentCategory();
-        return fnhCategories.includes(cat) ? fnhElementLabels : standardElementLabels;
+        if (fnhCategories.includes(cat)) {
+            // Merge shared standard labels into FNH labels so both appear in the dropdown
+            return {...fnhElementLabels, ...sharedStandardElementLabels};
+        }
+        return standardElementLabels;
     }
     function refreshElementTypeDropdowns() {
         const labels = getActiveLabels();

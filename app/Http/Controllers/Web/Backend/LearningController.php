@@ -323,10 +323,12 @@ class LearningController extends Controller
                     }
 
                     // Hard-block: FNH types only for FNH/Case Study categories, standard types only for standard categories
+                    // Standard types in FNH_SHARED_STANDARD_TYPES are allowed in both.
                     $isFnhCategory = in_array($learning->category, LearningPageElement::FNH_CATEGORIES, true);
                     $isFnhType = in_array($elementData['type'], LearningPageElement::FNH_CASE_STUDY_TYPES, true);
-                    if ($isFnhCategory && !$isFnhType) {
-                        continue; // Skip standard types in FNH categories
+                    $isSharedStandard = in_array($elementData['type'], LearningPageElement::FNH_SHARED_STANDARD_TYPES, true);
+                    if ($isFnhCategory && !$isFnhType && !$isSharedStandard) {
+                        continue; // Skip non-shared standard types in FNH categories
                     }
                     if (!$isFnhCategory && $isFnhType) {
                         continue; // Skip FNH types in standard categories

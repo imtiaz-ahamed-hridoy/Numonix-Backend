@@ -47,6 +47,21 @@ class LearningPageElement extends Model
     ];
 
     /**
+     * Standard element types that should ALSO be available in FNH/Case Study categories.
+     */
+    public const FNH_SHARED_STANDARD_TYPES = [
+        'title',
+        'subtitle',
+        'section_label',
+        'text',
+        'table',
+        'info_box',
+        'key_insight',
+        'image',
+        'transparent_image',
+    ];
+
+    /**
      * Categories that use FNH-specific element types.
      */
     public const FNH_CATEGORIES = ['fnh_architecture', 'case_study'];
