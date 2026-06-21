@@ -6,12 +6,14 @@ use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Services\Auth\EmailVerificationService;
 use App\Services\GuestDataMigrationService;
 use App\Traits\ApiResponse;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class RegistrationService
 {
     use ApiResponse;
+    use GeneratesGuestFingerprint;
 
     protected UserRepositoryInterface $userRepository;
 
@@ -51,7 +53,11 @@ class RegistrationService
 
             // Migrate guest data if provided (one-way, runs only on registration)
             if (!empty($guestData) && is_array($guestData)) {
-                $this->guestMigrationService->migrate($user, $guestData);
+                // Compute guest fingerprint from the current request so we can
+                // reassign any server-side ear training attempts created by
+                // this device during the guest session.
+                $fingerprint = $this->getGuestFingerprint();
+                $this->guestMigrationService->migrate($user, $guestData, $fingerprint);
             }
 
             // Commit transaction
@@ -66,4 +72,6 @@ class RegistrationService
             throw $e;
         }
     }
+
+
 }

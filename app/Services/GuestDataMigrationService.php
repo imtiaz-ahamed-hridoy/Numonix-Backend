@@ -61,14 +61,27 @@ class GuestDataMigrationService
      *     ...
      *   }
      * }
+     *
+     * If $fingerprint is provided, any server-side EarTrainingQuizAttempt and
+     * QuizAttempt records created by this guest device (via quiz submit, retry,
+     * nextQuestion, tonicRootHint) that still have user_id = null will be
+     * reassigned to the new user.
      */
-    public function migrate(User $user, array $guestData): void
+    public function migrate(User $user, array $guestData, ?string $fingerprint = null): void
     {
-        DB::transaction(function () use ($user, $guestData) {
+        DB::transaction(function () use ($user, $guestData, $fingerprint) {
             $this->migrateLearningProgress($user, $guestData['learning_progress'] ?? []);
             $this->migrateQuizAttempts($user, $guestData['quiz_attempts'] ?? []);
             $this->migrateEarTrainingProgress($user, $guestData['ear_training_progress'] ?? []);
             $this->migratePreferences($user, $guestData['preferences'] ?? []);
+
+            // Second pass: reassign any server-side attempts that were created
+            // by this guest device via quiz submit, nextQuestion, tonicRootHint
+            // but are not yet linked to a user account.
+            if ($fingerprint !== null) {
+                $this->reassignAttemptsByFingerprint($user, $fingerprint);
+                $this->reassignQuizAttemptsByFingerprint($user, $fingerprint);
+            }
         });
 
         Log::info('Guest data migrated for user', ['user_id' => $user->id]);
@@ -178,6 +191,42 @@ class GuestDataMigrationService
                     'value' => is_array($value) ? json_encode($value) : (string) $value,
                 ]
             );
+        }
+    }
+
+    /* ------------------------------------------------------------------
+     * Reassign server-side EarTraining attempts by guest fingerprint
+     * ----------------------------------------------------------------*/
+    private function reassignAttemptsByFingerprint(User $user, string $fingerprint): void
+    {
+        $updated = EarTrainingQuizAttempt::where('guest_fingerprint', $fingerprint)
+            ->whereNull('user_id')
+            ->update(['user_id' => $user->id]);
+
+        if ($updated > 0) {
+            Log::info('Ear training attempts reassigned by fingerprint', [
+                'user_id'    => $user->id,
+                'fingerprint' => substr($fingerprint, 0, 12) . '...',
+                'count'      => $updated,
+            ]);
+        }
+    }
+
+    /* ------------------------------------------------------------------
+     * Reassign server-side Quiz attempts by guest fingerprint
+     * ----------------------------------------------------------------*/
+    private function reassignQuizAttemptsByFingerprint(User $user, string $fingerprint): void
+    {
+        $updated = QuizAttempt::where('guest_fingerprint', $fingerprint)
+            ->whereNull('user_id')
+            ->update(['user_id' => $user->id]);
+
+        if ($updated > 0) {
+            Log::info('Quiz attempts reassigned by fingerprint', [
+                'user_id'    => $user->id,
+                'fingerprint' => substr($fingerprint, 0, 12) . '...',
+                'count'      => $updated,
+            ]);
         }
     }
 }

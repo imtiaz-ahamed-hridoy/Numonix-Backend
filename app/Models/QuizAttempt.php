@@ -22,11 +22,16 @@ class QuizAttempt extends Model
     protected $fillable = [
         'quiz_id',
         'user_id',
+        'guest_fingerprint',
         'total_questions',
         'attempted_questions',
         'correct_answers',
         'score',
         'answers_data',
+    ];
+
+    protected $hidden = [
+        'guest_fingerprint',
     ];
 
     public function getActivitylogOptions(): LogOptions

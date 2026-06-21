@@ -13,6 +13,7 @@ class EarTrainingQuizAttempt extends Model
 
     protected $fillable = [
         'user_id',
+        'guest_fingerprint',
         'ear_training_quiz_id',
         'total_questions',
         'correct_answers',
@@ -22,6 +23,10 @@ class EarTrainingQuizAttempt extends Model
         'answered_question_ids',
         'hint_used_question_ids',
         'total_hints_used',
+    ];
+
+    protected $hidden = [
+        'guest_fingerprint',
     ];
 
     public function getActivitylogOptions(): LogOptions

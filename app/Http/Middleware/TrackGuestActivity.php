@@ -95,8 +95,23 @@ class TrackGuestActivity
         }
 
         // Match: api/ear-training/levels
-        if (preg_match('#ear-training/levels#', $path)) {
+        if (preg_match('#ear-training/levels$#', $path)) {
             return ['ear_training', null];
+        }
+
+        // Match: api/ear-training/next-question or previous-question
+        if (preg_match('#ear-training/(next|previous)-question#', $path)) {
+            return ['ear_training', null];
+        }
+
+        // Match: api/ear-training/tonic-root-hint/{questionId}
+        if (preg_match('#ear-training/tonic-root-hint/(\d+)#', $path, $m)) {
+            return ['ear_training', (int) $m[1]];
+        }
+
+        // Match: api/ear-training/level-complete/{levelId}
+        if (preg_match('#ear-training/level-complete/(\d+)#', $path, $m)) {
+            return ['ear_training', (int) $m[1]];
         }
 
         // Match: api/quiz/by-learning/{learning_id}
@@ -107,6 +122,31 @@ class TrackGuestActivity
         // Match: api/quiz/check-answer or api/ear-training/check-answer
         if (preg_match('#(quiz|ear-training)/check-answer#', $path)) {
             return ['quiz', null];
+        }
+
+        // Match: api/quiz/review/{attempt_id}
+        if (preg_match('#quiz/review/(\d+)#', $path, $m)) {
+            return ['quiz', (int) $m[1]];
+        }
+
+        // Match: api/quiz/review-by-learning/{learning_id}
+        if (preg_match('#quiz/review-by-learning/(\d+)#', $path, $m)) {
+            return ['quiz', (int) $m[1]];
+        }
+
+        // Match: api/quiz/attempt-details/{id}
+        if (preg_match('#quiz/attempt-details/(\d+)#', $path, $m)) {
+            return ['quiz', (int) $m[1]];
+        }
+
+        // Match: api/quiz/retry/{learning_id}
+        if (preg_match('#quiz/retry/(\d+)#', $path, $m)) {
+            return ['quiz', (int) $m[1]];
+        }
+
+        // Match: api/quiz/submit/{learning_id}
+        if (preg_match('#quiz/submit/(\d+)#', $path, $m)) {
+            return ['quiz', (int) $m[1]];
         }
 
         return [null, null];

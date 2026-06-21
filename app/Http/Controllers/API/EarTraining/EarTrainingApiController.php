@@ -9,12 +9,13 @@ use App\Models\EarTrainingQuestion;
 use App\Models\EarTrainingQuizAttempt;
 use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class EarTrainingApiController extends Controller
 {
     use ApiResponse;
+    use GeneratesGuestFingerprint;
 
     /**
      * GET /api/ear-training/levels
@@ -23,7 +24,6 @@ class EarTrainingApiController extends Controller
     public function levels()
     {
         $user = auth('sanctum')->user();
-        $userId = $user?->id;
 
         // Eager-load quizzes and question counts in 2 queries (eliminates N+1)
         $levels = EarTrainingLevel::where('status', 'published')
@@ -38,10 +38,8 @@ class EarTrainingApiController extends Controller
             return $level->quizzes->sum('questions_count');
         });
 
-        // Batch-load all user attempts in 1 query
-        $userAttempts = $userId
-            ? EarTrainingQuizAttempt::where('user_id', $userId)->get()
-            : collect();
+        // Batch-load all user/device attempts in 1 query
+        $userAttempts = $this->getAttemptsForUser($user);
 
         $overallCompleted = $userAttempts->sum(function ($attempt) {
             return count($attempt->answered_question_ids ?? []);
@@ -119,7 +117,6 @@ class EarTrainingApiController extends Controller
     public function quizzesByLevel($levelId)
     {
         $user = auth('sanctum')->user();
-        $userId = $user?->id;
 
         $level = EarTrainingLevel::findOrFail($levelId);
 
@@ -139,12 +136,9 @@ class EarTrainingApiController extends Controller
             ->orderBy('order', 'ASC')
             ->get();
 
-        $attempts = $userId
-            ? EarTrainingQuizAttempt::where('user_id', $userId)
-                ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
-                ->get()
-                ->keyBy('ear_training_quiz_id')
-            : collect();
+        $attempts = $this->getAttemptsForUser($user)
+            ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
+            ->keyBy('ear_training_quiz_id');
 
         $isSubscribed = $user ? $user->hasActiveSubscription() : false;
 
@@ -253,7 +247,7 @@ class EarTrainingApiController extends Controller
 
     /**
      * POST /api/ear-training/next-question
-     * Requires authentication (saves progress).
+     * Works for both guests and authenticated users.
      */
     public function nextQuestion(Request $request)
     {
@@ -263,7 +257,7 @@ class EarTrainingApiController extends Controller
             'answer' => 'nullable',
         ]);
 
-        $userId = Auth::id();
+        $user = auth('sanctum')->user();
         $quizId = $validated['quiz_id'];
         $questionId = $validated['question_id'];
         $userAnswer = $validated['answer'];
@@ -271,9 +265,7 @@ class EarTrainingApiController extends Controller
         $question = EarTrainingQuestion::findOrFail($questionId);
         $quiz = $question->quiz;
 
-        $attempt = EarTrainingQuizAttempt::firstOrCreate(
-            ['user_id' => $userId, 'ear_training_quiz_id' => $quizId]
-        );
+        $attempt = $this->firstOrCreateAttempt($user, $request, $quizId);
 
         // Ensure total_questions is updated to the current quiz's count
         $attempt->total_questions = $quiz->questions()->count();
@@ -367,16 +359,14 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/tonic-root-hint/{questionId}
-     * Requires authentication (tracks hint usage).
+     * Works for both guests and authenticated users.
      */
-    public function tonicRootHint($questionId)
+    public function tonicRootHint(Request $request, $questionId)
     {
         $question = EarTrainingQuestion::findOrFail($questionId);
-        $userId = Auth::id();
+        $user = auth('sanctum')->user();
 
-        $attempt = EarTrainingQuizAttempt::firstOrCreate(
-            ['user_id' => $userId, 'ear_training_quiz_id' => $question->ear_training_quiz_id]
-        );
+        $attempt = $this->firstOrCreateAttempt($user, $request, $question->ear_training_quiz_id);
 
         $hintIds = $attempt->hint_used_question_ids ?? [];
         if (!in_array($questionId, $hintIds)) {
@@ -392,11 +382,11 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/level-complete/{levelId}
-     * Requires authentication.
+     * Works for both guests and authenticated users.
      */
-    public function levelComplete($levelId)
+    public function levelComplete(Request $request, $levelId)
     {
-        $userId = Auth::id();
+        $user = auth('sanctum')->user();
         $level = EarTrainingLevel::findOrFail($levelId);
 
         $quizzes = $level->quizzes()->where('status', 'published')
@@ -404,9 +394,8 @@ class EarTrainingApiController extends Controller
             ->get();
         $quizIds = $quizzes->pluck('id')->toArray();
 
-        $attempts = EarTrainingQuizAttempt::where('user_id', $userId)
-            ->whereIn('ear_training_quiz_id', $quizIds)
-            ->get();
+        $attempts = $this->getAttemptsForUser($user)
+            ->whereIn('ear_training_quiz_id', $quizIds);
 
         $totalQuestions = $quizzes->sum('questions_count');
         $totalCorrect = 0;
@@ -498,6 +487,41 @@ class EarTrainingApiController extends Controller
     /* ------------------------------------------------------------------
      * Helpers
      * ----------------------------------------------------------------*/
+
+    /**
+     * Get all attempts for the current user or guest device.
+     *
+     * @return \Illuminate\Support\Collection<int, \App\Models\EarTrainingQuizAttempt>
+     */
+    private function getAttemptsForUser($user): \Illuminate\Support\Collection
+    {
+        if ($user) {
+            return EarTrainingQuizAttempt::where('user_id', $user->id)->get();
+        }
+
+        $fp = $this->getGuestFingerprint(request());
+        if ($fp) {
+            return EarTrainingQuizAttempt::where('guest_fingerprint', $fp)->get();
+        }
+
+        return collect();
+    }
+
+    /**
+     * Find or create an attempt for the current user or guest device.
+     */
+    private function firstOrCreateAttempt($user, Request $request, int $quizId): EarTrainingQuizAttempt
+    {
+        $attrs = ['ear_training_quiz_id' => $quizId];
+
+        if ($user) {
+            $attrs['user_id'] = $user->id;
+        } else {
+            $attrs['guest_fingerprint'] = $this->getGuestFingerprint($request);
+        }
+
+        return EarTrainingQuizAttempt::firstOrCreate($attrs);
+    }
 
     /**
      * Get the 1-based position of a level within its difficulty tier.

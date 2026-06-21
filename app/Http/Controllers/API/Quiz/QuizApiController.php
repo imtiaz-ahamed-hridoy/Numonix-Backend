@@ -8,12 +8,14 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Traits\ApiResponse;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class QuizApiController extends Controller
 {
     use ApiResponse;
+    use GeneratesGuestFingerprint;
 
     /**
      * GET /api/quiz/by-learning/{learningId}
@@ -36,16 +38,18 @@ class QuizApiController extends Controller
             return $this->error('No quiz found for this learning.', 404);
         }
 
-        // Optional auth — guest gets null
-        $userId = auth('sanctum')->id();
+        // Optional auth — check previous attempt by user_id or guest_fingerprint
+        $user = auth('sanctum')->user();
 
-        // Check if user has a previous attempt (only for authenticated users)
-        $lastAttempt = $userId
-            ? QuizAttempt::where('quiz_id', $quiz->id)
-                ->where('user_id', $userId)
-                ->latest()
-                ->first()
-            : null;
+        $lastAttempt = QuizAttempt::where('quiz_id', $quiz->id);
+
+        if ($user) {
+            $lastAttempt->where('user_id', $user->id);
+        } else {
+            $lastAttempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+        }
+
+        $lastAttempt = $lastAttempt->latest()->first();
 
         $questions = $quiz->questions->values()->map(function ($question, $index) {
             $data = [
@@ -69,7 +73,8 @@ class QuizApiController extends Controller
                 'status'          => $quiz->status,
                 'total_questions' => $questions->count(),
                 'has_previous_attempt' => $lastAttempt !== null,
-                'previous_score'  => $lastAttempt?->score,
+                'previous_score'       => $lastAttempt?->score,
+                'is_guest'             => $user === null,
             ],
             'questions' => $questions,
         ]);
@@ -165,16 +170,23 @@ class QuizApiController extends Controller
         $user   = auth('sanctum')->user();
         $userId = $user?->id;
 
-        // Create the attempt record (user_id is nullable for guests)
-        $attempt = QuizAttempt::create([
+        // Build attempt data: authenticated users get user_id, guests get fingerprint
+        $attemptData = [
             'quiz_id'             => $quiz->id,
-            'user_id'             => $userId,
             'total_questions'     => $totalQuestions,
             'attempted_questions' => $attemptedQuestionsCount,
             'correct_answers'     => $correctAnswersCount,
             'score'               => $score,
             'answers_data'        => $answersData,
-        ]);
+        ];
+
+        if ($user) {
+            $attemptData['user_id'] = $userId;
+        } else {
+            $attemptData['guest_fingerprint'] = $this->getGuestFingerprint($request);
+        }
+
+        $attempt = QuizAttempt::create($attemptData);
 
         // Send notification only for authenticated users
         if ($user) {
@@ -190,9 +202,16 @@ class QuizApiController extends Controller
         $resultTitle = $correctAnswersCount === $totalQuestions ? 'Perfect!' : 'Results';
 
         // Build actions for the results modal.
-        // Auth-only actions (review, retry) are only meaningful for registered users
-        // because they require a persisted attempt linked to a user account.
+        // review_answers is now available to guests too (review endpoint supports guests).
+        // retry and continue remain auth-only.
         $actions = [
+            [
+                'key'          => 'review_answers',
+                'label'        => 'Review Answers',
+                'style'        => 'primary',
+                'api_endpoint' => '/quiz/review/' . $attempt->attempt_id,
+                'method'       => 'GET',
+            ],
             [
                 'key'          => 'lesson_summary',
                 'label'        => 'Lesson Summary',
@@ -203,15 +222,6 @@ class QuizApiController extends Controller
         ];
 
         if ($user) {
-            // Prepend review_answers as the primary action for authenticated users
-            array_unshift($actions, [
-                'key'          => 'review_answers',
-                'label'        => 'Review Answers',
-                'style'        => 'primary',
-                'api_endpoint' => '/quiz/review/' . $attempt->attempt_id,
-                'method'       => 'GET',
-            ]);
-
             $actions[] = [
                 'key'          => 'retry_quiz',
                 'label'        => 'Retry Quiz',
@@ -249,12 +259,24 @@ class QuizApiController extends Controller
      *
      * Returns the "Review Answers" screen data matching the Flutter UI:
      * each question with correct/incorrect status, correct answer, and explanation.
+     *
+     * Works for both authenticated and guest users:
+     * - Authenticated users can only access their own attempts.
+     * - Guest users can only access attempts with their own fingerprint.
      */
     public function review($attemptId)
     {
-        $attempt = QuizAttempt::where('attempt_id', $attemptId)
-            ->where('user_id', Auth::id())
-            ->firstOrFail();
+        $user = auth('sanctum')->user();
+
+        $attempt = QuizAttempt::where('attempt_id', $attemptId);
+
+        if ($user) {
+            $attempt->where('user_id', $user->id);
+        } else {
+            $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+        }
+
+        $attempt = $attempt->firstOrFail();
 
         $quiz = Quiz::with(['questions' => function ($q) {
             $q->orderBy('sort_order');
@@ -319,7 +341,8 @@ class QuizApiController extends Controller
      * GET /api/quiz/review-by-learning/{learningId}
      *
      * Returns the "Review Answers" screen using the learning_id.
-     * Finds the latest quiz attempt for the authenticated user and returns the review data.
+     * Finds the latest quiz attempt for the user (authenticated or guest)
+     * and returns the review data.
      */
     public function reviewByLearning($learningId)
     {
@@ -327,10 +350,17 @@ class QuizApiController extends Controller
             ->where('status', 'published')
             ->firstOrFail();
 
-        $attempt = QuizAttempt::where('quiz_id', $quiz->id)
-            ->where('user_id', Auth::id())
-            ->latest()
-            ->first();
+        $user = auth('sanctum')->user();
+
+        $attempt = QuizAttempt::where('quiz_id', $quiz->id);
+
+        if ($user) {
+            $attempt->where('user_id', $user->id);
+        } else {
+            $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+        }
+
+        $attempt = $attempt->latest()->first();
 
         if (!$attempt) {
             return $this->error('No quiz attempt found. Please take the quiz first.', 404);
@@ -351,10 +381,18 @@ class QuizApiController extends Controller
             ->where('status', 'published')
             ->firstOrFail();
 
-        // Delete previous attempts for this user and quiz
-        QuizAttempt::where('quiz_id', $quiz->id)
-            ->where('user_id', Auth::id())
-            ->delete();
+        $user = auth('sanctum')->user();
+
+        // Delete previous attempts for this user/device and quiz
+        $query = QuizAttempt::where('quiz_id', $quiz->id);
+
+        if ($user) {
+            $query->where('user_id', $user->id);
+        } else {
+            $query->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+        }
+
+        $query->delete();
 
         // Return fresh quiz data
         return $this->byLearning($learningId);
@@ -364,13 +402,25 @@ class QuizApiController extends Controller
      * GET /api/quiz/attempt-details/{id}
      *
      * Get a specific quiz attempt's details.
+     *
+     * Works for both authenticated and guest users:
+     * - Authenticated users can only access their own attempts.
+     * - Guest users can only access attempts with their own fingerprint.
      */
     public function attemptDetails($id)
     {
+        $user = auth('sanctum')->user();
+
         $attempt = QuizAttempt::with('quiz.questions')
-            ->where('user_id', Auth::id())
-            ->where('attempt_id', $id)
-            ->first();
+            ->where('attempt_id', $id);
+
+        if ($user) {
+            $attempt->where('user_id', $user->id);
+        } else {
+            $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+        }
+
+        $attempt = $attempt->first();
 
         if (!$attempt) {
             return $this->error('Nothing found.', 404);

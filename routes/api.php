@@ -89,17 +89,28 @@ Route::middleware('track.guest.activity')->group(function () {
     // guests receive the same response payload but nothing is saved.
     Route::post('/learnings/completed', [LearningController::class, 'complete']);
 
-    // Ear Training — Guest-accessible listing & stateless quiz routes
+    // Ear Training — Guest-accessible listing, stateless quiz, and progress routes.
+    // next-question, previous-question, tonic-root-hint, and level-complete all use
+    // optional auth: guests are identified by guest_fingerprint (SHA-256 of IP+UA).
     Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
     Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
     Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
     Route::post('/ear-training/check-answer', [EarTrainingApiController::class, 'checkAnswer']);
+    Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
+    Route::post('/ear-training/previous-question', [EarTrainingApiController::class, 'previousQuestion']);
+    Route::get('/ear-training/tonic-root-hint/{questionId}', [EarTrainingApiController::class, 'tonicRootHint']);
+    Route::get('/ear-training/level-complete/{levelId}', [EarTrainingApiController::class, 'levelComplete']);
 
-    // Quiz — Guest-accessible listing, stateless answer check, AND full submit
-    // submit() uses optional auth: guests get null user_id (DB column is nullable)
+    // Quiz — Guest-accessible listing, stateless answer check, full submit,
+    // review, attempt details, and retry. All use optional auth: guests are
+    // identified by guest_fingerprint, authenticated users by user_id.
     Route::get('/quiz/by-learning/{learning_id}', [QuizApiController::class, 'byLearning']);
     Route::post('/quiz/check-answer', [QuizApiController::class, 'checkAnswer']);
     Route::post('/quiz/submit/{learning_id}', [QuizApiController::class, 'submit']);
+    Route::get('/quiz/review/{attempt_id}', [QuizApiController::class, 'review']);
+    Route::get('/quiz/review-by-learning/{learning_id}', [QuizApiController::class, 'reviewByLearning']);
+    Route::get('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
+    Route::post('/quiz/retry/{learning_id}', [QuizApiController::class, 'retry']);
 
 });
 
@@ -155,11 +166,7 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
     Route::post('/learnings/checklist/update', [LearningController::class, 'updateChecklist']);
 
-    // ─── Ear Training Progress (auth-only: saves to DB) ────────────────
-    Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
-    Route::post('/ear-training/previous-question', [EarTrainingApiController::class, 'previousQuestion']);
-    Route::get('/ear-training/tonic-root-hint/{questionId}', [EarTrainingApiController::class, 'tonicRootHint']);
-    Route::get('/ear-training/level-complete/{levelId}', [EarTrainingApiController::class, 'levelComplete']);
+    // ─── Ear Training (moved to optional-auth group above — now supports guests) ─
 
     // ─── Notifications ─────────────────────────────────────────────────
     Route::get('/notifications', [NotificationController::class, 'index']);
@@ -171,13 +178,8 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']);
     Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']);
 
-    // ─── Quiz Progress (auth-only: review/retry/details require a user account) ─
+    // ─── Quiz (auth-only: questions listing is protected, retry is now in optional-auth) ─
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
-    // /quiz/submit is now in the optional-auth group (supports guests)
-    Route::get('/quiz/review/{attempt_id}', [QuizApiController::class, 'review']);
-    Route::get('/quiz/review-by-learning/{learning_id}', [QuizApiController::class, 'reviewByLearning']);
-    Route::post('/quiz/retry/{learning_id}', [QuizApiController::class, 'retry']);
-    Route::get('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
 
     // ─── User Progress Dashboard ───────────────────────────────────────
     Route::get('/user/progress', UserProgressController::class);

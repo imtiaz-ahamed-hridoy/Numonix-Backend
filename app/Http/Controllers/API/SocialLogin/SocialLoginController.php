@@ -17,10 +17,12 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use App\Http\Controllers\Controller;
 use App\Traits\ApiResponse;
+use App\Traits\GeneratesGuestFingerprint;
 
 class SocialLoginController extends Controller
 {
     use ApiResponse;
+    use GeneratesGuestFingerprint;
 
     public function redirectCallbackApple(): \Illuminate\Http\JsonResponse
     {
@@ -64,7 +66,10 @@ class SocialLoginController extends Controller
 
             // Migrate guest data ONLY for new accounts (client spec rule #1 & #3)
             if ($isNewAccount && !empty($request->guest_data)) {
-                app(GuestDataMigrationService::class)->migrate($user, $request->guest_data);
+                // Compute guest fingerprint for reassigning server-side ear training
+                // attempts created by this device during the guest session.
+                $fingerprint = $this->getGuestFingerprint($request);
+                app(GuestDataMigrationService::class)->migrate($user, $request->guest_data, $fingerprint);
             }
 
             // Generate Sanctum token
