@@ -51,7 +51,6 @@ class LearningPageElement extends Model
      */
     public const FNH_SHARED_STANDARD_TYPES = [
         'title',
-        'section_label',
         'text',
         'table',
         'info_box',
