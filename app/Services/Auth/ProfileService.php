@@ -39,6 +39,7 @@ class ProfileService
                 'name'       => $user->name,
                 'email'      => $user->email,
                 'phone'      => $user->phone,
+                'dob'        => $user->dob,
                 'avatar_url' => $user->avatar_url,
                 'tier'       => $user->plan_name ?? 'Tier 1',
             ],
