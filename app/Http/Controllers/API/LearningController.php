@@ -271,8 +271,11 @@ class LearningController extends Controller
 
                 // Keep group display fields for case-study tabs/cards, but avoid
                 // exposing internal lock details in the compact response.
+                // color and count are already shown in category_count_box.
                 if ($stripGroupMeta) {
                     unset($group['lock_reason']);
+                    unset($group['color']);
+                    unset($group['count']);
                 }
 
                 // FNH: add module number
@@ -284,19 +287,27 @@ class LearningController extends Controller
                 $groups[] = $group;
             }
 
-            $responseData = [
-                'category_info' => $meta[$category] ?? null,
-                'groups'        => $groups,
-                'group_counts'  => $groupCounts,
-            ];
-
-            // When stripGroupMeta, remove accent_color from category_info and group_counts
+            // Build response with correct key order
             if ($stripGroupMeta) {
-                if (isset($responseData['category_info'])) {
-                    unset($responseData['category_info']['accent_color']);
+                // Remove accent_color from category_info
+                if (isset($meta[$category])) {
+                    $catInfo = $meta[$category];
+                    unset($catInfo['accent_color']);
+                } else {
+                    $catInfo = null;
                 }
-                $responseData['category_count_box'] = $categoryCountBox;
-                unset($responseData['group_counts']);
+
+                $responseData = [
+                    'category_info'      => $catInfo,
+                    'category_count_box' => $categoryCountBox,
+                    'groups'             => $groups,
+                ];
+            } else {
+                $responseData = [
+                    'category_info' => $meta[$category] ?? null,
+                    'groups'        => $groups,
+                    'group_counts'  => $groupCounts,
+                ];
             }
 
             // FNH: add section label
