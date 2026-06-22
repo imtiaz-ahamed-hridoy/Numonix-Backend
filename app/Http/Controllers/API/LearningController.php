@@ -200,12 +200,18 @@ class LearningController extends Controller
             $isFnh = $category === 'fnh_architecture';
             $groups = [];
             $groupCounts = [];
+            $categoryCountBox = [];
 
             foreach ($grouped as $groupLabel => $items) {
                 $first = $items->first();
                 $groupOrder = $first->group_order ?? 0;
                 $count = $items->count();
                 $groupCounts[$groupLabel] = $count;
+                $categoryCountBox[] = [
+                    'label' => $groupLabel,
+                    'color' => $first->group_color,
+                    'count' => $count,
+                ];
 
                 // Lock check: if the group is premium and user is free
                 $isLocked = false;
@@ -289,6 +295,7 @@ class LearningController extends Controller
                 if (isset($responseData['category_info'])) {
                     unset($responseData['category_info']['accent_color']);
                 }
+                $responseData['category_count_box'] = $categoryCountBox;
                 unset($responseData['group_counts']);
             }
 

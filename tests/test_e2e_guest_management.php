@@ -186,6 +186,11 @@ $t->check('Guest: case-studies returns with gating', function () {
     foreach (['color', 'count'] as $field) {
         if (!array_key_exists($field, $group)) throw new \Exception("Missing group field: {$field}");
     }
+    $countBox = $r['body']['data']['category_count_box'][0] ?? null;
+    if (!$countBox) throw new \Exception("Expected at least one category count box");
+    foreach (['label', 'color', 'count'] as $field) {
+        if (!array_key_exists($field, $countBox)) throw new \Exception("Missing category count box field: {$field}");
+    }
     return true;
 });
 
