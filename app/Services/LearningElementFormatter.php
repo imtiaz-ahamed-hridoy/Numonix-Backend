@@ -371,6 +371,8 @@ class LearningElementFormatter
 
     private static function formatExploringSection(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'exploring_section_json');
+
         $data['title']    = $data['title'] ?? '';
         $data['subtitle'] = $data['subtitle'] ?? '';
         $formulas = $data['formulas'] ?? [];
@@ -388,6 +390,8 @@ class LearningElementFormatter
 
     private static function formatCentreIdentityCard(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'centre_identity_card_json');
+
         $centres = $data['centres'] ?? [];
         $data['layout'] = count($centres) > 1 ? 'grid' : 'single';
         $data['centres'] = collect($centres)->map(function ($centre, $index) {
@@ -418,6 +422,23 @@ class LearningElementFormatter
         })->values()->all();
         $data['total_cards'] = count($data['cards']);
         return $data;
+    }
+
+    private static function decodeEmbeddedJsonPayload(array $data, string $key): array
+    {
+        if (empty($data[$key]) || !is_string($data[$key])) {
+            return $data;
+        }
+
+        $decoded = json_decode($data[$key], true);
+        if (!is_array($decoded)) {
+            unset($data[$key]);
+            return $data;
+        }
+
+        unset($data[$key]);
+
+        return array_replace($data, $decoded);
     }
 
     private static function normalizeTableCell($cell): array
