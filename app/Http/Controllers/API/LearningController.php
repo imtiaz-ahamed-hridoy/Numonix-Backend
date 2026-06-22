@@ -231,6 +231,7 @@ class LearningController extends Controller
                         ? [
                             'id'    => $learning->id,
                             'title' => $learning->title,
+                            'subtitle' => $learning->subtitle,
                         ]
                         : [
                             'id'           => $learning->id,
@@ -392,7 +393,7 @@ class LearningController extends Controller
                     ? explode('|', $raw)
                     : preg_split('/\r\n|\r|\n/', $raw);
 
-                $lines = array_filter(array_map('trim', $lines), fn ($line) => $line !== '');
+                $lines = array_filter(array_map('trim', $lines), fn($line) => $line !== '');
 
                 $number = 1;
                 foreach ($lines as $line) {
@@ -800,7 +801,7 @@ class LearningController extends Controller
                 $query->where('sort_order', '<', $learning->sort_order)
                     ->orWhere(function ($q) use ($learning) {
                         $q->where('sort_order', $learning->sort_order)
-                          ->where('id', '<=', $learning->id);
+                            ->where('id', '<=', $learning->id);
                     });
             })
             ->count();
@@ -931,6 +932,4 @@ class LearningController extends Controller
             return $this->error('Failed to update checklist.', 400);
         }
     }
-
-
 }
