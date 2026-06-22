@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Learning;
 use App\Models\LearningChecklistProgress;
+use App\Models\LearningGroup;
 use App\Models\LearningPageElement;
 use App\Models\LearningUserProgress;
 use App\Models\Quiz;
@@ -109,7 +110,7 @@ class LearningController extends Controller
 
     public function fnhArchitecture()
     {
-        return $this->fetchGroupedCategory('fnh_architecture', compact: true);
+        return $this->fetchGroupedCategory('fnh_architecture', compact: true, stripGroupMeta: true);
     }
 
     private function fetchByCategory($category)
@@ -166,8 +167,9 @@ class LearningController extends Controller
     }
 
     /**
-     * Fetch learnings for a category that uses group_label grouping.
+     * Fetch learnings for a category that uses group_label / group_id grouping.
      * Returns learnings organised into expandable groups.
+     * Group-level premium (is_premium on learning_groups) controls lock status.
      */
     private function fetchGroupedCategory(string $category, bool $compact = false, bool $stripGroupMeta = false)
     {
@@ -176,6 +178,12 @@ class LearningController extends Controller
             $meta = $this->categoryMeta();
             $tier = ContentAccessConfig::resolveUserTier($user);
 
+            // Load groups from the learning_groups table
+            $learningGroups = LearningGroup::where('category', $category)
+                ->orderBy('group_order')
+                ->get();
+
+            // Fetch all published learnings for this category (including ungrouped)
             $learnings = Learning::query()
                 ->where('is_published', true)
                 ->where('category', $category)
@@ -194,29 +202,60 @@ class LearningController extends Controller
                     ->keyBy('learning_id');
             }
 
-            // Group learnings by group_label
-            $grouped = $learnings->groupBy('group_label');
+            // If no groups defined in the table, fall back to group_label grouping (legacy)
+            if ($learningGroups->isEmpty()) {
+                $grouped = $learnings->groupBy('group_label');
+            } else {
+                // Group by group_id
+                $grouped = $learnings->groupBy(function (Learning $l) {
+                    return $l->group_id ?? '__ungrouped__';
+                });
+            }
 
             $isFnh = $category === 'fnh_architecture';
             $groups = [];
             $groupCounts = [];
             $categoryCountBox = [];
 
-            foreach ($grouped as $groupLabel => $items) {
+            foreach ($grouped as $groupKey => $items) {
                 $first = $items->first();
-                $groupOrder = $first->group_order ?? 0;
                 $count = $items->count();
+
+                // Skip ungrouped learnings (no group_id assigned) — they shouldn't
+                // appear in a grouped endpoint without a proper group.
+                if ($groupKey === '__ungrouped__') {
+                    continue;
+                }
+
+                // Resolve group data from LearningGroup table or fall back to learning fields
+                $groupModel = null;
+                if ($groupKey !== '') {
+                    // Try to find by group_id (int) or group_label (string)
+                    if (is_numeric($groupKey)) {
+                        $groupModel = $learningGroups->firstWhere('id', (int) $groupKey);
+                    }
+                    if (!$groupModel) {
+                        $groupModel = $learningGroups->firstWhere('label', $groupKey);
+                    }
+                }
+
+                $groupLabel       = $groupModel?->label ?? $first->group_label ?? $groupKey;
+                $groupDescription = $groupModel?->description ?? $first->group_description;
+                $groupColor       = $groupModel?->color ?? $first->group_color;
+                $groupOrder       = $groupModel?->group_order ?? $first->group_order ?? 0;
+                $groupIsPremium   = $groupModel?->is_premium ?? $first->is_premium;
+
                 $groupCounts[$groupLabel] = $count;
                 $categoryCountBox[] = [
                     'label' => $groupLabel,
-                    'color' => $first->group_color,
+                    'color' => $groupColor,
                     'count' => $count,
                 ];
 
-                // Lock check: if the group is premium and user is free
+                // Lock check: use GROUP-level premium (from learning_groups table)
                 $isLocked = false;
                 $lockReason = null;
-                if ($tier === 'free' && $first->is_premium) {
+                if ($tier === 'free' && $groupIsPremium) {
                     $isLocked = true;
                     $lockReason = 'subscription_required';
                 }
@@ -261,8 +300,8 @@ class LearningController extends Controller
 
                 $group = [
                     'label'       => $groupLabel,
-                    'description' => $first->group_description,
-                    'color'       => $first->group_color,
+                    'description' => $groupDescription,
+                    'color'       => $groupColor,
                     'count'       => $count,
                     'is_locked'   => $isLocked,
                     'lock_reason' => $lockReason,

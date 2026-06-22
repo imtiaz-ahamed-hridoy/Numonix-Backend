@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web\Backend;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Learning;
+use App\Models\LearningGroup;
 use App\Models\LearningPage;
 use App\Models\LearningPageElement;
 use App\Models\User;
@@ -85,8 +86,9 @@ class LearningController extends Controller
     {
         $learning = null;
         $elementTypes = LearningPageElement::TYPES;
+        $groups = LearningGroup::orderBy('category')->orderBy('group_order')->get();
 
-        return view('backend.layouts.learning.create', compact('learning', 'elementTypes'));
+        return view('backend.layouts.learning.create', compact('learning', 'elementTypes', 'groups'));
     }
 
     public function store(Request $request)
@@ -102,8 +104,20 @@ class LearningController extends Controller
             'status'       => 'required|in:active,coming_soon,inactive',
             'is_published' => 'nullable|boolean',
             'is_premium'   => 'nullable|boolean',
+            'group_id'     => 'nullable|integer|exists:learning_groups,id',
             'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
             'pages'        => 'nullable|array',
+        ]);
+
+        // Validate: group_id is required for case_study / fnh_architecture
+        $request->validate([
+            'category' => [
+                function (string $attribute, mixed $value, $fail) use ($request) {
+                    if (in_array($value, ['case_study', 'fnh_architecture'], true) && !$request->filled('group_id')) {
+                        $fail('A group is required for ' . str_replace('_', ' ', $value) . ' learnings.');
+                    }
+                },
+            ],
         ]);
 
         DB::beginTransaction();
@@ -118,6 +132,7 @@ class LearningController extends Controller
                 'status'       => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
                 'is_premium'   => $request->boolean('is_premium'),
+                'group_id'     => $validated['group_id'] ?? null,
             ];
 
             if (!empty($validated['slug'])) {
@@ -167,8 +182,9 @@ class LearningController extends Controller
     {
         $learning = Learning::with(['pages.elements'])->findOrFail($id);
         $elementTypes = LearningPageElement::TYPES;
+        $groups = LearningGroup::orderBy('category')->orderBy('group_order')->get();
 
-        return view('backend.layouts.learning.edit', compact('learning', 'elementTypes'));
+        return view('backend.layouts.learning.edit', compact('learning', 'elementTypes', 'groups'));
     }
 
     public function show($id)
@@ -192,8 +208,20 @@ class LearningController extends Controller
             'status'       => 'required|in:active,coming_soon,inactive',
             'is_published' => 'nullable|boolean',
             'is_premium'   => 'nullable|boolean',
+            'group_id'     => 'nullable|integer|exists:learning_groups,id',
             'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
             'pages'        => 'nullable|array',
+        ]);
+
+        // Validate: group_id is required for case_study / fnh_architecture
+        $request->validate([
+            'category' => [
+                function (string $attribute, mixed $value, $fail) use ($request) {
+                    if (in_array($value, ['case_study', 'fnh_architecture'], true) && !$request->filled('group_id')) {
+                        $fail('A group is required for ' . str_replace('_', ' ', $value) . ' learnings.');
+                    }
+                },
+            ],
         ]);
 
         DB::beginTransaction();
@@ -208,6 +236,7 @@ class LearningController extends Controller
                 'status'       => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
                 'is_premium'   => $request->boolean('is_premium'),
+                'group_id'     => $validated['group_id'] ?? $learning->group_id,
             ];
 
             if (!empty($validated['slug'])) {

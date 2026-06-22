@@ -134,6 +134,17 @@
               <input type="number" min="0" name="sort_order" class="form-control"
                 value="{{ old('sort_order', $learning?->sort_order) }}">
             </div>
+            <div class="col-md-4 mb-3" id="groupField">
+              <label class="form-label fw-semibold">Group <small class="text-muted fw-normal">(for Case Study / FNH)</small></label>
+              <select name="group_id" class="form-select">
+                <option value="">— None —</option>
+                @foreach($groups as $group)
+                  <option value="{{ $group->id }}" @selected(old('group_id', $learning?->group_id) == $group->id)>
+                    {{ $group->label }} ({{ ucwords(str_replace('_', ' ', $group->category)) }}){{ $group->is_premium ? ' 🔒' : '' }}
+                  </option>
+                @endforeach
+              </select>
+            </div>
             <div class="col-md-4 mb-3">
               <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
               <select name="status" class="form-select" required>
@@ -260,7 +271,26 @@
             if (labels[curVal]) $sel.val(curVal);
         });
     }
-    $(document).on('change', '#category', refreshElementTypeDropdowns);
+    $(document).on('change', '#category', function() {
+        refreshElementTypeDropdowns();
+        // Show/hide group field based on category
+        const val = $('#category').val();
+        if (val === 'case_study' || val === 'fnh_architecture') {
+            $('#groupField').show();
+        } else {
+            $('#groupField').hide();
+        }
+    });
+
+    // Initial state: show group field only if editing a grouped learning
+    $(function() {
+        const val = $('#category').val();
+        if (val === 'case_study' || val === 'fnh_architecture') {
+            $('#groupField').show();
+        } else {
+            $('#groupField').hide();
+        }
+    });
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
     function escapeHtml(v) {

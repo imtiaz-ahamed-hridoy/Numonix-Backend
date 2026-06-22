@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use App\Models\Learning;
+use App\Models\LearningGroup;
+use App\Models\LearningChecklistProgress;
 use App\Models\LearningPage;
 use App\Models\LearningPageElement;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +19,12 @@ class LearningSeeder extends Seeder
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
         LearningPageElement::truncate();
         LearningPage::truncate();
+        LearningChecklistProgress::truncate();
         Learning::truncate();
+        LearningGroup::truncate();
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
+
 
         $this->seedLesson();
         $this->seedLesson2();
@@ -846,12 +852,12 @@ class LearningSeeder extends Seeder
     }
 
     // -------------------------------------------------------------------------
-    // CASE STUDIES — 3 difficulty groups × 5 learnings each
+    // CASE STUDIES — 3 LearningGroups × 5 learnings each
     // -------------------------------------------------------------------------
 
     private function seedCaseStudies(): void
     {
-        $groups = [
+        $groupDefs = [
             [
                 'label'       => 'Foundation',
                 'description' => 'Clear functional movement. Familiar songs.',
@@ -897,23 +903,29 @@ class LearningSeeder extends Seeder
         ];
 
         $sortOrder = 1;
-        foreach ($groups as $group) {
-            foreach ($group['songs'] as $song) {
-                $learning = Learning::create([
+        foreach ($groupDefs as $def) {
+            // Create the LearningGroup first
+            $group = LearningGroup::create([
+                'category'    => 'case_study',
+                'label'       => $def['label'],
+                'color'       => $def['color'],
+                'description' => $def['description'],
+                'group_order' => $def['order'],
+                'is_premium'  => $def['is_premium'],
+            ]);
+
+            foreach ($def['songs'] as $song) {
+                $learning = $group->learnings()->create([
                     'title'             => $song[0],
                     'subtitle'          => $song[1],
                     'slug'              => Str::slug($song[0] . ' case study'),
                     'category'          => 'case_study',
                     'status'            => 'active',
                     'is_published'      => true,
-                    'is_premium'        => $group['is_premium'],
+                    'is_premium'        => false,
                     'sort_order'        => $sortOrder++,
                     'read_time'         => rand(8, 20) . ' min read',
                     'summary'           => 'FNH analysis of ' . $song[0] . ' by ' . $song[1],
-                    'group_label'       => $group['label'],
-                    'group_order'       => $group['order'],
-                    'group_description' => $group['description'],
-                    'group_color'       => $group['color'],
                 ]);
 
                 // Add a simple page so total_pages > 0
@@ -939,17 +951,18 @@ class LearningSeeder extends Seeder
     }
 
     // -------------------------------------------------------------------------
-    // FNH ARCHITECTURE — 5 numbered modules
+    // FNH ARCHITECTURE — 5 LearningGroups × multiple learnings each
     // -------------------------------------------------------------------------
 
     private function seedFnhArchitecture(): void
     {
-        $modules = [
+        $moduleDefs = [
             [
                 'label'       => 'Section Types',
                 'description' => 'What Song Parts Actually Do',
                 'color'       => '#2457E6',
                 'order'       => 1,
+                'is_premium'  => true,
                 'lessons'     => [
                     'What Makes a Section',
                     'T vs T#: Two Starting Points',
@@ -966,6 +979,7 @@ class LearningSeeder extends Seeder
                 'description' => 'How Sections Talk to Each Other',
                 'color'       => '#059669',
                 'order'       => 2,
+                'is_premium'  => true,
                 'lessons'     => [
                     'Structural Archetypes',
                     'Verse-Chorus vs Through-Composed',
@@ -979,6 +993,7 @@ class LearningSeeder extends Seeder
                 'description' => 'Pattern and Variation',
                 'color'       => '#F59E0B',
                 'order'       => 3,
+                'is_premium'  => true,
                 'lessons'     => [
                     'The Cycle of 4 Explained',
                     'Repetition as a Compositional Tool',
@@ -992,6 +1007,7 @@ class LearningSeeder extends Seeder
                 'description' => 'How Movement Creates Feeling',
                 'color'       => '#DC2626',
                 'order'       => 4,
+                'is_premium'  => true,
                 'lessons'     => [
                     'Tension and Release Patterns',
                     'Mapping Emotion to Function',
@@ -1005,6 +1021,7 @@ class LearningSeeder extends Seeder
                 'description' => 'Centre Shifts and New Orientations',
                 'color'       => '#7C3AED',
                 'order'       => 5,
+                'is_premium'  => true,
                 'lessons'     => [
                     'What Is Reframing?',
                     'Centre Shifts Explained',
@@ -1016,24 +1033,30 @@ class LearningSeeder extends Seeder
         ];
 
         $sortOrder = 1;
-        foreach ($modules as $module) {
+        foreach ($moduleDefs as $def) {
+            // Create the LearningGroup first
+            $group = LearningGroup::create([
+                'category'    => 'fnh_architecture',
+                'label'       => $def['label'],
+                'color'       => $def['color'],
+                'description' => $def['description'],
+                'group_order' => $def['order'],
+                'is_premium'  => $def['is_premium'],
+            ]);
+
             $lessonNum = 1;
-            foreach ($module['lessons'] as $lessonTitle) {
-                $learning = Learning::create([
+            foreach ($def['lessons'] as $lessonTitle) {
+                $learning = $group->learnings()->create([
                     'title'             => $lessonTitle,
-                    'subtitle'          => $module['label'] . ' · ' . $module['description'],
+                    'subtitle'          => $def['label'] . ' · ' . $def['description'],
                     'slug'              => Str::slug($lessonTitle . ' fnh architecture'),
                     'category'          => 'fnh_architecture',
                     'status'            => 'active',
                     'is_published'      => true,
-                    'is_premium'        => true,
+                    'is_premium'        => false,
                     'sort_order'        => $sortOrder++,
                     'read_time'         => rand(5, 15) . ' min read',
-                    'summary'           => $lessonTitle . ' — Part of ' . $module['label'],
-                    'group_label'       => $module['label'],
-                    'group_order'       => $module['order'],
-                    'group_description' => $module['description'],
-                    'group_color'       => $module['color'],
+                    'summary'           => $lessonTitle . ' — Part of ' . $def['label'],
                 ]);
 
                 $page = LearningPage::create([
@@ -1044,13 +1067,13 @@ class LearningSeeder extends Seeder
                 LearningPageElement::create([
                     'learning_page_id' => $page->id,
                     'type'             => 'title',
-                    'data'             => json_encode(['text' => $module['order'] . '.' . $lessonNum . ' ' . $lessonTitle]),
+                    'data'             => json_encode(['text' => $def['order'] . '.' . $lessonNum . ' ' . $lessonTitle]),
                     'sort_order'       => 1,
                 ]);
                 LearningPageElement::create([
                     'learning_page_id' => $page->id,
                     'type'             => 'text',
-                    'data'             => json_encode(['text' => 'Content for ' . $lessonTitle . ' in the ' . $module['label'] . ' module.']),
+                    'data'             => json_encode(['text' => 'Content for ' . $lessonTitle . ' in the ' . $def['label'] . ' module.']),
                     'sort_order'       => 2,
                 ]);
 

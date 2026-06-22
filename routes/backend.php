@@ -76,9 +76,7 @@ Route::post('/stripe/update', [StripeKeyController::class, 'update'])->name('str
 
 
 
-use App\Http\Controllers\Web\Backend\HomeModuleController;
-
-//Learning
+use App\Http\Controllers\Web\Backend\HomeModuleController;// Learning
 Route::get('/learning', [LearningController::class, 'index'])->name('learning.index');
 Route::get('/learning/create', [LearningController::class, 'create'])->name('learning.create');
 Route::post('/learning/store', [LearningController::class, 'store'])->name('learning.store');
@@ -86,6 +84,14 @@ Route::get('/learning/{id}', [LearningController::class, 'show'])->name('learnin
 Route::get('/learning/edit/{id}', [LearningController::class, 'edit'])->name('learning.edit');
 Route::post('/learning/update/{id}', [LearningController::class, 'update'])->name('learning.update');
 Route::delete('/learning/delete/{id}', [LearningController::class, 'destroy'])->name('learning.destroy');
+
+// Learning Groups
+Route::get('/learning-groups', [\App\Http\Controllers\Web\Backend\LearningGroupController::class, 'index'])->name('learning-group.index');
+Route::get('/learning-groups/create', [\App\Http\Controllers\Web\Backend\LearningGroupController::class, 'create'])->name('learning-group.create');
+Route::post('/learning-groups/store', [\App\Http\Controllers\Web\Backend\LearningGroupController::class, 'store'])->name('learning-group.store');
+Route::get('/learning-groups/edit/{id}', [\App\Http\Controllers\Web\Backend\LearningGroupController::class, 'edit'])->name('learning-group.edit');
+Route::put('/learning-groups/update/{id}', [\App\Http\Controllers\Web\Backend\LearningGroupController::class, 'update'])->name('learning-group.update');
+Route::delete('/learning-groups/delete/{id}', [\App\Http\Controllers\Web\Backend\LearningGroupController::class, 'destroy'])->name('learning-group.destroy');
 
 // Home Modules
 Route::get('/home-module', [HomeModuleController::class, 'index'])->name('home-module.index');

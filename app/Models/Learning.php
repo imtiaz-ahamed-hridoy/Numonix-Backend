@@ -31,7 +31,13 @@ class Learning extends Model
         'group_order',
         'group_description',
         'group_color',
+        'group_id',
     ];
+
+    public function group(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(LearningGroup::class, 'group_id');
+    }
 
     protected $casts = [
         'is_published'        => 'boolean',

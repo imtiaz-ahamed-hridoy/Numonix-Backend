@@ -28,6 +28,12 @@ class ContentAccessConfig
     private static ?int $freeEarTrainingCache = null;
     private static ?array $hiddenCategoriesCache = null;
 
+    /**
+     * Categories where access is controlled via group-level is_premium
+     * (from learning_groups table) instead of per-item position limits.
+     */
+    private const GROUP_GATED_CATEGORIES = ['case_study', 'fnh_architecture'];
+
     private const DEFAULT_FREE_LIMITS = [
         'lesson'           => 5,
         'core_theory'      => 4,
@@ -146,9 +152,33 @@ class ContentAccessConfig
         $category       = $learning->category;
         $freeLimits     = self::getFreeLimits();
         $hiddenCategories = self::getHiddenCategories();
+        $isHidden = in_array($category, $hiddenCategories, true);
+
+        // Group-gated categories (case_study, fnh_architecture):
+        // Check the learning's group-level is_premium instead of position limit.
+        if (in_array($category, self::GROUP_GATED_CATEGORIES, true)) {
+            $group = $learning->group;
+            $groupIsPremium = $group ? $group->is_premium : false;
+
+            if ($groupIsPremium) {
+                return [
+                    'is_locked'           => true,
+                    'lock_reason'         => 'subscription_required',
+                    'is_guest_accessible' => false,
+                    'is_hidden'           => false,
+                ];
+            }
+
+            // Group is free → accessible
+            return [
+                'is_locked'           => false,
+                'lock_reason'         => null,
+                'is_guest_accessible' => true,
+                'is_hidden'           => false,
+            ];
+        }
 
         $limit    = $freeLimits[$category] ?? 0;
-        $isHidden = in_array($category, $hiddenCategories, true);
 
         // Fully locked categories (limit = 0)
         if ($limit === 0) {

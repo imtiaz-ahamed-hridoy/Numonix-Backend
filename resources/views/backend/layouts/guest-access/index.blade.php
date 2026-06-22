@@ -106,8 +106,6 @@
                             @foreach([
                                 'free_limit_lesson' => ['Lessons', 'lesson'],
                                 'free_limit_core_theory' => ['Core Theory', 'core_theory'],
-                                'free_limit_case_study' => ['Case Studies', 'case_study'],
-                                'free_limit_fnh_architecture' => ['FNH Architecture', 'fnh_architecture'],
                                 'free_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
                             ] as $key => [$label, $category])
                                 <div class="col-md-6 mb-3">
@@ -125,16 +123,146 @@
                                 </div>
                             @endforeach
 
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-semibold">Ear Training Beginner Levels</label>
-                                <div class="input-group">
-                                    <input type="number" class="form-control" name="free_ear_training_beginner_levels"
-                                        value="{{ old('free_ear_training_beginner_levels', $settings['free_ear_training_beginner_levels']) }}" min="0" max="50">
-                                    <span class="input-group-text">levels</span>
+                            {{-- Group-Level Premium Control (Case Studies & FNH Architecture) --}}
+                            <div class="col-12 mb-3">
+                                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+                                    <div>
+                                        <label class="form-label fw-semibold mb-1">Group-Level Premium Control</label>
+                                        <div class="d-flex gap-1">
+                                            <span class="badge bg-light text-dark">case_study</span>
+                                            <span class="badge bg-light text-dark">fnh_architecture</span>
+                                        </div>
+                                    </div>
+                                    <a href="{{ route('learning-group.create') }}" class="btn btn-sm btn-outline-primary">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                        Create Learning Group
+                                    </a>
                                 </div>
-                                @error('free_ear_training_beginner_levels')
-                                    <span class="text-danger fs-12">{{ $message }}</span>
-                                @enderror
+                                <p class="text-muted fs-13 mb-3">Set premium status at the group level. Free users can access all learnings in Free groups. Premium groups require a subscription. Toggle each group below to control access.</p>
+
+                                @if($caseStudyGroups->isEmpty() && $fnhArchitectureGroups->isEmpty())
+                                    <div class="alert alert-warning py-2 mb-0">
+                                        <small>No groups found for Case Studies or FNH Architecture. <a href="{{ route('learning-group.create') }}" class="fw-semibold">Create groups first</a>.</small>
+                                    </div>
+                                @else
+                                    {{-- Case Study groups --}}
+                                    @if(!$caseStudyGroups->isEmpty())
+                                        <h6 class="fw-semibold mb-2 text-primary">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                            Case Studies
+                                        </h6>
+                                        <div class="row g-3 mb-4">
+                                            @foreach($caseStudyGroups as $group)
+                                                <div class="col-md-4 col-lg-3">
+                                                    <div class="card card-border h-100 shadow-none border {{ $group->is_premium ? 'border-danger' : 'border-success' }} mb-0">
+                                                        <div class="card-body p-3">
+                                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                                <h6 class="fw-semibold mb-0">{{ $group->label }}</h6>
+                                                                <span class="text-muted fs-11">{{ $group->learnings()->count() }} learning{{ $group->learnings()->count() !== 1 ? 's' : '' }}</span>
+                                                            </div>
+                                                            <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                                <span class="small fw-semibold">
+                                                                    @if($group->is_premium)
+                                                                        <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
+                                                                    @else
+                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
+                                                                    @endif
+                                                                </span>
+                                                                <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                    <input class="form-check-input" type="checkbox"
+                                                                        name="group_premium[{{ $group->id }}]"
+                                                                        value="1" id="gprem_{{ $group->id }}"
+                                                                        {{ $group->is_premium ? 'checked' : '' }}>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+
+                                    {{-- FNH Architecture groups --}}
+                                    @if(!$fnhArchitectureGroups->isEmpty())
+                                        <h6 class="fw-semibold mb-2 text-warning">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                            FNH Architecture
+                                        </h6>
+                                        <div class="row g-3">
+                                            @foreach($fnhArchitectureGroups as $group)
+                                                <div class="col-md-4 col-lg-3">
+                                                    <div class="card card-border h-100 shadow-none border {{ $group->is_premium ? 'border-danger' : 'border-success' }} mb-0">
+                                                        <div class="card-body p-3">
+                                                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                                                <h6 class="fw-semibold mb-0">{{ $group->label }}</h6>
+                                                                <span class="text-muted fs-11">{{ $group->learnings()->count() }} learning{{ $group->learnings()->count() !== 1 ? 's' : '' }}</span>
+                                                            </div>
+                                                            <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                                <span class="small fw-semibold">
+                                                                    @if($group->is_premium)
+                                                                        <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
+                                                                    @else
+                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
+                                                                    @endif
+                                                                </span>
+                                                                <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                    <input class="form-check-input" type="checkbox"
+                                                                        name="group_premium_fnh[{{ $group->id }}]"
+                                                                        value="1" id="fnhprem_{{ $group->id }}"
+                                                                        {{ $group->is_premium ? 'checked' : '' }}>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                @endif
+
+                                <input type="hidden" name="free_limit_case_study" value="99">
+                                <input type="hidden" name="free_limit_fnh_architecture" value="99">
+                            </div>
+
+                            {{-- Ear Training Beginner Levels --}}
+                            <div class="col-12 mb-3">
+                                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+                                    <div>
+                                        <label class="form-label fw-semibold mb-1">Ear Training Beginner Levels</label>
+                                        <div class="d-flex gap-1">
+                                            <span class="badge bg-light text-dark">ear_training</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="text-muted fs-13 mb-3">Set how many beginner ear training levels are unlocked for free/guest users. Intermediate and Advanced levels always require a subscription.</p>
+
+                                <div class="row g-3">
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border border-info mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">Beginner Levels</h6>
+                                                    <span class="text-muted fs-11">free tier</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold text-info">
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                                        Unlocked levels
+                                                    </span>
+                                                    <div class="d-flex align-items-center" style="gap:6px;">
+                                                        <input type="number" class="form-control form-control-sm" style="width:70px;text-align:center;"
+                                                            name="free_ear_training_beginner_levels"
+                                                            value="{{ old('free_ear_training_beginner_levels', $settings['free_ear_training_beginner_levels']) }}" min="0" max="50">
+                                                        <span class="text-muted small">levels</span>
+                                                    </div>
+                                                </div>
+                                                @error('free_ear_training_beginner_levels')
+                                                    <span class="text-danger fs-12 mt-1 d-block">{{ $message }}</span>
+                                                @enderror
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
