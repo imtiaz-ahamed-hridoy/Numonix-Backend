@@ -53,7 +53,7 @@ class HomeModuleSeeder extends Seeder
                 'cta_text'    => 'Open',
                 'module_type' => 'external',
                 'module_key'  => 'harmonic_builder',
-                'is_premium'  => true,
+                'is_premium'  => false,
                 'is_active'   => true,
             ],
             [
@@ -64,7 +64,7 @@ class HomeModuleSeeder extends Seeder
                 'cta_text'    => 'Begin',
                 'module_type' => 'learning_category',
                 'module_key'  => 'fnh_architecture',
-                'is_premium'  => true,
+                'is_premium'  => false,
                 'is_active'   => true,
             ],
             [
@@ -86,7 +86,7 @@ class HomeModuleSeeder extends Seeder
                 'cta_text'    => 'Discover',
                 'module_type' => 'learning_category',
                 'module_key'  => 'advanced_insight',
-                'is_premium'  => true,
+                'is_premium'  => false,
                 'is_active'   => true,
             ],
         ];

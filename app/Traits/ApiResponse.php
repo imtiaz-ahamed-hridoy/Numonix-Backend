@@ -8,9 +8,9 @@ use Illuminate\Contracts\Pagination\Paginator;
 Trait ApiResponse
 {
 
-    public function ok($message, $data = []): JsonResponse
+    public function ok(string $message, $data = [], int $statusCode = 200): JsonResponse
     {
-        return $this->success($message,$data);
+        return $this->success($message, $data, $statusCode);
     }
 
     public function success($message, $data = [], $statusCode = 200): JsonResponse
