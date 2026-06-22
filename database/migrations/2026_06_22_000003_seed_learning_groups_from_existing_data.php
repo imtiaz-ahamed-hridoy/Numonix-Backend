@@ -11,7 +11,7 @@ return new class extends Migration
     {
         // Find all distinct group_label + category combos from existing learnings
         $grouped = Learning::whereNotNull('group_label')
-            ->select('category', 'group_label', 'group_color', 'group_description', 'group_order')
+            ->select('category', 'group_label', 'group_color', 'group_description')
             ->distinct()
             ->get();
 
@@ -35,7 +35,6 @@ return new class extends Migration
                     'label'       => $item->group_label,
                     'color'       => $item->group_color,
                     'description' => $item->group_description,
-                    'group_order' => $item->group_order ?? 0,
                     'is_premium'  => $anyPremium,
                 ]);
             }

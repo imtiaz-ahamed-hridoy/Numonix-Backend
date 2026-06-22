@@ -85,14 +85,9 @@
                         </div>
                     </div>
 
-                    {{-- ── Accent, Sort, Toggles ──────────────────────── --}}
+                    {{-- ── Toggles ─────────────────────────────────────── --}}
                     <div class="row mb-4">
-                        <div class="col-md-6">
-                            <label class="form-label fw-bold">Sort Order</label>
-                            <input type="number" name="sort_order" class="form-control" min="0"
-                                value="{{ old('sort_order', $module->sort_order ?? 0) }}">
-                        </div>
-                        <div class="col-md-6 d-flex flex-column justify-content-center pt-2">
+                        <div class="col-md-12 d-flex flex-column justify-content-center pt-2">
                             <div class="form-check form-switch mb-2">
                                 <input type="hidden" name="is_premium" value="0">
                                 <input type="checkbox" class="form-check-input" name="is_premium" value="1" id="is_premium"

@@ -129,17 +129,12 @@
               <input type="text" name="read_time" class="form-control"
                 value="{{ old('read_time', $learning?->read_time) }}" placeholder="15 min read">
             </div>
-            <div class="col-md-4 mb-3">
-              <label class="form-label fw-semibold">Sort Order</label>
-              <input type="number" min="0" name="sort_order" class="form-control"
-                value="{{ old('sort_order', $learning?->sort_order) }}">
-            </div>
             <div class="col-md-4 mb-3" id="groupField">
               <label class="form-label fw-semibold">Group <small class="text-muted fw-normal">(for Case Study / FNH)</small></label>
-              <select name="group_id" class="form-select">
+              <select name="group_id" class="form-select" id="groupSelect">
                 <option value="">— None —</option>
                 @foreach($groups as $group)
-                  <option value="{{ $group->id }}" @selected(old('group_id', $learning?->group_id) == $group->id)>
+                  <option value="{{ $group->id }}" data-category="{{ $group->category }}" @selected(old('group_id', $learning?->group_id) == $group->id)>
                     {{ $group->label }} ({{ ucwords(str_replace('_', ' ', $group->category)) }}){{ $group->is_premium ? ' 🔒' : '' }}
                   </option>
                 @endforeach
@@ -271,8 +266,42 @@
             if (labels[curVal]) $sel.val(curVal);
         });
     }
+    /**
+     * Filter the group dropdown to only show groups matching the selected category.
+     */
+    function filterGroupsByCategory() {
+        const cat = $('#category').val();
+        const $select = $('#groupSelect');
+        const currentVal = $select.val();
+
+        // Show/hide options based on data-category
+        $select.find('option').each(function() {
+            const $opt = $(this);
+            const optCat = $opt.data('category');
+            // The "— None —" option has no data-category so it should always show
+            if (!optCat) {
+                $opt.show();
+                return;
+            }
+            if (cat === 'case_study' || cat === 'fnh_architecture') {
+                $opt.toggle(optCat === cat);
+            } else {
+                // For non-grouped categories, hide all group options
+                $opt.hide();
+            }
+        });
+
+        // If the currently selected value doesn't match the new category, reset
+        const selectedOption = $select.find('option:selected');
+        const selectedCat = selectedOption.data('category');
+        if (selectedCat && selectedCat !== cat) {
+            $select.val('');
+        }
+    }
+
     $(document).on('change', '#category', function() {
         refreshElementTypeDropdowns();
+        filterGroupsByCategory();
         // Show/hide group field based on category
         const val = $('#category').val();
         if (val === 'case_study' || val === 'fnh_architecture') {
@@ -282,9 +311,10 @@
         }
     });
 
-    // Initial state: show group field only if editing a grouped learning
+    // Initial state: show group field and filter groups
     $(function() {
         const val = $('#category').val();
+        filterGroupsByCategory();
         if (val === 'case_study' || val === 'fnh_architecture') {
             $('#groupField').show();
         } else {

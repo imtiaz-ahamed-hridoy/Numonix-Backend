@@ -10,7 +10,7 @@ class LearningGroupController extends Controller
 {
     public function index()
     {
-        $groups = LearningGroup::orderBy('category')->orderBy('group_order')->get();
+        $groups = LearningGroup::orderBy('category')->orderBy('id')->get();
         return view('backend.layouts.learning-group.index', compact('groups'));
     }
 
@@ -26,7 +26,6 @@ class LearningGroupController extends Controller
             'label'       => 'required|string|max:255',
             'color'       => 'nullable|string|max:20',
             'description' => 'nullable|string|max:500',
-            'group_order' => 'nullable|integer|min:0',
             'is_premium'  => 'nullable|boolean',
         ]);
 
@@ -35,7 +34,6 @@ class LearningGroupController extends Controller
             'label'       => $validated['label'],
             'color'       => $validated['color'] ?? null,
             'description' => $validated['description'] ?? null,
-            'group_order' => $validated['group_order'] ?? 0,
             'is_premium'  => $request->boolean('is_premium'),
         ]);
 
@@ -58,7 +56,6 @@ class LearningGroupController extends Controller
             'label'       => 'required|string|max:255',
             'color'       => 'nullable|string|max:20',
             'description' => 'nullable|string|max:500',
-            'group_order' => 'nullable|integer|min:0',
             'is_premium'  => 'nullable|boolean',
         ]);
 
@@ -67,7 +64,6 @@ class LearningGroupController extends Controller
             'label'       => $validated['label'],
             'color'       => $validated['color'] ?? null,
             'description' => $validated['description'] ?? null,
-            'group_order' => $validated['group_order'] ?? 0,
             'is_premium'  => $request->boolean('is_premium'),
         ]);
 

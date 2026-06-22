@@ -20,7 +20,6 @@
                                 <th>#</th>
                                 <th>Title</th>
                                 <th>Badge</th>
-                                <th>Order</th>
                                 <th>Premium</th>
                                 <th>Status</th>
                                 <th>Action</th>
@@ -48,7 +47,6 @@
                 { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
                 { data: 'title', name: 'title' },
                 { data: 'badge_text', name: 'badge_text' },
-                { data: 'sort_order', name: 'sort_order' },
                 { data: 'is_premium', name: 'is_premium' },
                 { data: 'is_active', name: 'is_active' },
                 { data: 'action', name: 'action', orderable: false, searchable: false }

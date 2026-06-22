@@ -22,7 +22,6 @@ class HomeModuleSeeder extends Seeder
                 'module_key'  => 'lesson',
                 'is_premium'  => false,
                 'is_active'   => true,
-                'sort_order'  => 1,
             ],
             [
                 'title'       => 'Case Study Analysis',
@@ -34,7 +33,6 @@ class HomeModuleSeeder extends Seeder
                 'module_key'  => 'case_study',
                 'is_premium'  => false,
                 'is_active'   => true,
-                'sort_order'  => 2,
             ],
             [
                 'title'       => 'Core Theory',
@@ -46,7 +44,6 @@ class HomeModuleSeeder extends Seeder
                 'module_key'  => 'core_theory',
                 'is_premium'  => false,
                 'is_active'   => true,
-                'sort_order'  => 3,
             ],
             [
                 'title'       => 'Harmonic Builder',
@@ -58,7 +55,6 @@ class HomeModuleSeeder extends Seeder
                 'module_key'  => 'harmonic_builder',
                 'is_premium'  => true,
                 'is_active'   => true,
-                'sort_order'  => 4,
             ],
             [
                 'title'       => 'FNH Architecture',
@@ -70,7 +66,6 @@ class HomeModuleSeeder extends Seeder
                 'module_key'  => 'fnh_architecture',
                 'is_premium'  => true,
                 'is_active'   => true,
-                'sort_order'  => 5,
             ],
             [
                 'title'       => 'Functional Ear Training',
@@ -82,7 +77,6 @@ class HomeModuleSeeder extends Seeder
                 'module_key'  => 'ear_training',
                 'is_premium'  => false,
                 'is_active'   => true,
-                'sort_order'  => 6,
             ],
             [
                 'title'       => 'Advanced Insights',
@@ -94,7 +88,6 @@ class HomeModuleSeeder extends Seeder
                 'module_key'  => 'advanced_insight',
                 'is_premium'  => true,
                 'is_active'   => true,
-                'sort_order'  => 7,
             ],
         ];
 

@@ -180,7 +180,7 @@ class LearningController extends Controller
 
             // Load groups from the learning_groups table
             $learningGroups = LearningGroup::where('category', $category)
-                ->orderBy('group_order')
+                ->orderBy('id')
                 ->get();
 
             // Fetch all published learnings for this category (including ungrouped)
@@ -188,7 +188,6 @@ class LearningController extends Controller
                 ->where('is_published', true)
                 ->where('category', $category)
                 ->whereIn('status', ['active', 'coming_soon'])
-                ->orderBy('group_order', 'ASC')
                 ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->get();
@@ -216,6 +215,7 @@ class LearningController extends Controller
             $groups = [];
             $groupCounts = [];
             $categoryCountBox = [];
+            $groupNumber = 0;
 
             foreach ($grouped as $groupKey => $items) {
                 $first = $items->first();
@@ -226,6 +226,8 @@ class LearningController extends Controller
                 if ($groupKey === '__ungrouped__') {
                     continue;
                 }
+
+                $groupNumber++;
 
                 // Resolve group data from LearningGroup table or fall back to learning fields
                 $groupModel = null;
@@ -242,7 +244,7 @@ class LearningController extends Controller
                 $groupLabel       = $groupModel?->label ?? $first->group_label ?? $groupKey;
                 $groupDescription = $groupModel?->description ?? $first->group_description;
                 $groupColor       = $groupModel?->color ?? $first->group_color;
-                $groupOrder       = $groupModel?->group_order ?? $first->group_order ?? 0;
+                $groupOrder       = $groupNumber;
                 $groupIsPremium   = $groupModel?->is_premium ?? $first->is_premium;
 
                 $groupCounts[$groupLabel] = $count;

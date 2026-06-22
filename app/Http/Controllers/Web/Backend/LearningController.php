@@ -86,7 +86,7 @@ class LearningController extends Controller
     {
         $learning = null;
         $elementTypes = LearningPageElement::TYPES;
-        $groups = LearningGroup::orderBy('category')->orderBy('group_order')->get();
+        $groups = LearningGroup::orderBy('category')->orderBy('id')->get();
 
         return view('backend.layouts.learning.create', compact('learning', 'elementTypes', 'groups'));
     }
@@ -182,7 +182,7 @@ class LearningController extends Controller
     {
         $learning = Learning::with(['pages.elements'])->findOrFail($id);
         $elementTypes = LearningPageElement::TYPES;
-        $groups = LearningGroup::orderBy('category')->orderBy('group_order')->get();
+        $groups = LearningGroup::orderBy('category')->orderBy('id')->get();
 
         return view('backend.layouts.learning.edit', compact('learning', 'elementTypes', 'groups'));
     }

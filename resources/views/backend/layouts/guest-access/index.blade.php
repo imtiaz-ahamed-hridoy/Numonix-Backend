@@ -133,10 +133,16 @@
                                             <span class="badge bg-light text-dark">fnh_architecture</span>
                                         </div>
                                     </div>
-                                    <a href="{{ route('learning-group.create') }}" class="btn btn-sm btn-outline-primary">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                                        Create Learning Group
-                                    </a>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ route('learning-group.index') }}" class="btn btn-sm btn-outline-secondary">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                            View All Groups
+                                        </a>
+                                        <a href="{{ route('learning-group.create') }}" class="btn btn-sm btn-outline-primary">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                            Create Learning Group
+                                        </a>
+                                    </div>
                                 </div>
                                 <p class="text-muted fs-13 mb-3">Set premium status at the group level. Free users can access all learnings in Free groups. Premium groups require a subscription. Toggle each group below to control access.</p>
 
@@ -234,7 +240,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <p class="text-muted fs-13 mb-3">Set how many levels of each difficulty are unlocked for free/guest users. Set to 0 to lock a tier (locked intermediate and advanced tiers are hidden from guest listings).</p>
+                                <p class="text-muted fs-13 mb-3">Toggle each tier to control guest/free user access. Tiers set to Premium are hidden from guest listings.</p>
 
                                 @php
                                     $beginnerLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'beginner')->count();
@@ -245,7 +251,7 @@
                                 <div class="row g-3">
                                     {{-- Beginner --}}
                                     <div class="col-md-4 col-lg-3">
-                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_beginner_levels'] > 0 ? 'border-success' : 'border-warning' }} mb-0">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_beginner_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
                                             <div class="card-body p-3">
                                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                                     <h6 class="fw-semibold mb-0">
@@ -256,21 +262,18 @@
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
                                                         @if($settings['free_ear_training_beginner_levels'] > 0)
-                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free ({{ $settings['free_ear_training_beginner_levels'] }})</span>
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
                                                         @else
-                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
                                                         @endif
                                                     </span>
-                                                    <div class="d-flex align-items-center" style="gap:6px;">
-                                                        <input type="number" class="form-control form-control-sm" style="width:65px;text-align:center;"
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
                                                             name="free_ear_training_beginner_levels"
-                                                            value="{{ old('free_ear_training_beginner_levels', $settings['free_ear_training_beginner_levels']) }}" min="0" max="50">
-                                                        <span class="text-muted small">levels</span>
+                                                            value="1" id="et_beginner"
+                                                            {{ $settings['free_ear_training_beginner_levels'] > 0 ? 'checked' : '' }}>
                                                     </div>
                                                 </div>
-                                                @error('free_ear_training_beginner_levels')
-                                                    <span class="text-danger fs-12 mt-1 d-block">{{ $message }}</span>
-                                                @enderror
                                             </div>
                                         </div>
                                     </div>
@@ -288,21 +291,18 @@
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
                                                         @if($settings['free_ear_training_intermediate_levels'] > 0)
-                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free ({{ $settings['free_ear_training_intermediate_levels'] }})</span>
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
                                                         @else
-                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
                                                         @endif
                                                     </span>
-                                                    <div class="d-flex align-items-center" style="gap:6px;">
-                                                        <input type="number" class="form-control form-control-sm" style="width:65px;text-align:center;"
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
                                                             name="free_ear_training_intermediate_levels"
-                                                            value="{{ old('free_ear_training_intermediate_levels', $settings['free_ear_training_intermediate_levels']) }}" min="0" max="50">
-                                                        <span class="text-muted small">levels</span>
+                                                            value="1" id="et_intermediate"
+                                                            {{ $settings['free_ear_training_intermediate_levels'] > 0 ? 'checked' : '' }}>
                                                     </div>
                                                 </div>
-                                                @error('free_ear_training_intermediate_levels')
-                                                    <span class="text-danger fs-12 mt-1 d-block">{{ $message }}</span>
-                                                @enderror
                                             </div>
                                         </div>
                                     </div>
@@ -320,21 +320,18 @@
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
                                                         @if($settings['free_ear_training_advanced_levels'] > 0)
-                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free ({{ $settings['free_ear_training_advanced_levels'] }})</span>
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
                                                         @else
-                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
                                                         @endif
                                                     </span>
-                                                    <div class="d-flex align-items-center" style="gap:6px;">
-                                                        <input type="number" class="form-control form-control-sm" style="width:65px;text-align:center;"
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
                                                             name="free_ear_training_advanced_levels"
-                                                            value="{{ old('free_ear_training_advanced_levels', $settings['free_ear_training_advanced_levels']) }}" min="0" max="50">
-                                                        <span class="text-muted small">levels</span>
+                                                            value="1" id="et_advanced"
+                                                            {{ $settings['free_ear_training_advanced_levels'] > 0 ? 'checked' : '' }}>
                                                     </div>
                                                 </div>
-                                                @error('free_ear_training_advanced_levels')
-                                                    <span class="text-danger fs-12 mt-1 d-block">{{ $message }}</span>
-                                                @enderror
                                             </div>
                                         </div>
                                     </div>
@@ -501,7 +498,6 @@
                                     <th>Level</th>
                                     <th>Description</th>
                                     <th>Status</th>
-                                    <th>Premium</th>
                                     <th style="min-width:200px;">Guest Access Override</th>
                                 </tr>
                             </thead>
@@ -524,13 +520,6 @@
                                             <span class="badge bg-{{ $level->status === 'published' ? 'success' : 'warning' }}-transparent">
                                                 {{ ucfirst($level->status) }}
                                             </span>
-                                        </td>
-                                        <td>
-                                            @if($level->is_premium)
-                                                <span class="badge bg-warning-transparent">Premium</span>
-                                            @else
-                                                <span class="badge bg-light text-dark">Free</span>
-                                            @endif
                                         </td>
                                         <td>
                                             <select class="form-select form-select-sm guest-access-toggle"

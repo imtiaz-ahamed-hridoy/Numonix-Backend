@@ -55,10 +55,6 @@
                             <input type="text" name="description" class="form-control" value="{{ old('description', $group->description) }}">
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label fw-semibold">Group Order</label>
-                            <input type="number" min="0" name="group_order" class="form-control" value="{{ old('group_order', $group->group_order) }}">
-                        </div>
-                        <div class="col-md-4 mb-3">
                             <label class="form-label fw-semibold">Is Premium? (Requires Subscription)</label>
                             <select name="is_premium" class="form-select">
                                 <option value="0" @selected(!$group->is_premium)>No (Free)</option>

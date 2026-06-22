@@ -66,12 +66,12 @@ class GuestAccessController extends Controller
 
         // Case Study groups with premium status
         $caseStudyGroups = LearningGroup::where('category', 'case_study')
-            ->orderBy('group_order')
+            ->orderBy('id')
             ->get();
 
         // FNH Architecture groups with premium status
         $fnhArchitectureGroups = LearningGroup::where('category', 'fnh_architecture')
-            ->orderBy('group_order')
+            ->orderBy('id')
             ->get();
 
         // Available categories
@@ -108,9 +108,8 @@ class GuestAccessController extends Controller
             'free_limit_core_theory'            => 'required|integer|min:0|max:100',
 
             'free_limit_advanced_insight'       => 'required|integer|min:0|max:100',
-            'free_ear_training_beginner_levels'     => 'required|integer|min:0|max:50',
-            'free_ear_training_intermediate_levels' => 'required|integer|min:0|max:50',
-            'free_ear_training_advanced_levels'     => 'required|integer|min:0|max:50',
+            // Ear training toggles — validated via has() in the save logic below
+            // (checkboxes are not sent when unchecked)
             'hidden_categories'                 => 'nullable|array',
             'hidden_categories.*'               => 'string|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
             'group_premium'                     => 'nullable|array',
@@ -124,15 +123,16 @@ class GuestAccessController extends Controller
             $limitKeys = [
                 'free_limit_lesson',
                 'free_limit_core_theory',
-
                 'free_limit_advanced_insight',
-                'free_ear_training_beginner_levels',
-                'free_ear_training_intermediate_levels',
-                'free_ear_training_advanced_levels',
             ];
 
             foreach ($limitKeys as $key) {
                 GuestAccessSetting::set($key, (string) $validated[$key]);
+            }
+
+            // Ear training toggle settings (checkboxes — not sent when unchecked → 0)
+            foreach (['free_ear_training_beginner_levels', 'free_ear_training_intermediate_levels', 'free_ear_training_advanced_levels'] as $key) {
+                GuestAccessSetting::set($key, $request->has($key) ? '1' : '0');
             }
 
             // Save case study group-level premium toggles

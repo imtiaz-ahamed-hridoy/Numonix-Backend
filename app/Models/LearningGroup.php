@@ -12,12 +12,10 @@ class LearningGroup extends Model
         'label',
         'color',
         'description',
-        'group_order',
         'is_premium',
     ];
 
     protected $casts = [
-        'group_order' => 'integer',
         'is_premium'  => 'boolean',
     ];
 

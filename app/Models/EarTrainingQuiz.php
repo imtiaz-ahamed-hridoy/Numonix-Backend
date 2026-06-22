@@ -17,12 +17,7 @@ class EarTrainingQuiz extends Model
         'title',
         'description',
         'order',
-        'is_premium',
         'status',
-    ];
-
-    protected $casts = [
-        'is_premium' => 'boolean',
     ];
 
     public function getActivitylogOptions(): LogOptions

@@ -39,7 +39,7 @@ class EarTrainingLevelController extends Controller
             'completion_title' => $request->completion_title ?: 'Level complete',
             'completion_description' => $request->completion_description,
             'motivational_quote' => $request->motivational_quote,
-            'is_premium' => $request->boolean('is_premium'),
+            'is_premium' => $request->boolean('is_premium') ? true : null,
             'status' => $request->status,
         ]);
 
@@ -73,7 +73,7 @@ class EarTrainingLevelController extends Controller
             'completion_title' => $request->completion_title ?: 'Level complete',
             'completion_description' => $request->completion_description,
             'motivational_quote' => $request->motivational_quote,
-            'is_premium' => $request->boolean('is_premium'),
+            'is_premium' => $request->boolean('is_premium') ? true : null,
             'status' => $request->status,
         ]);
 

@@ -24,7 +24,6 @@
                                 <th>Category</th>
                                 <th>Label</th>
                                 <th>Color</th>
-                                <th>Order</th>
                                 <th>Premium</th>
                                 <th>Learnings</th>
                                 <th>Action</th>
@@ -41,7 +40,6 @@
                                     </span>
                                 </td>
                                 <td><code>{{ $group->color }}</code></td>
-                                <td>{{ $group->group_order }}</td>
                                 <td>
                                     @if($group->is_premium)
                                         <span class="badge bg-danger"><i class="fa fa-lock"></i> Premium</span>
@@ -68,7 +66,7 @@
                             @endforeach
                             @if($groups->isEmpty())
                             <tr>
-                                <td colspan="8" class="text-center text-muted py-4">No groups yet. <a href="{{ route('learning-group.create') }}">Create your first group</a>.</td>
+                                <td colspan="7" class="text-center text-muted py-4">No groups yet. <a href="{{ route('learning-group.create') }}">Create your first group</a>.</td>
                             </tr>
                             @endif
                         </tbody>

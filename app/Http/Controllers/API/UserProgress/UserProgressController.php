@@ -191,7 +191,7 @@ class UserProgressController extends Controller
                 'subtitle'            => $subtitle,
                 'progress_percentage' => $progressPercent,
                 'state'               => $state,
-                'is_premium'          => (bool) $level->is_premium,
+                'is_premium'          => $level->is_premium ?? ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
                 'is_locked'           => $access['is_locked'],
                 'lock_reason'         => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'] ?? false,

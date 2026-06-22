@@ -6,11 +6,18 @@ use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\Learning;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class QuizSeeder extends Seeder
 {
     public function run(): void
     {
+        // Clear existing data to prevent duplicates on re-seed
+        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        QuizQuestion::truncate();
+        Quiz::truncate();
+        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
         $learning = Learning::first();
         if (!$learning) return;
 

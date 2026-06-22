@@ -862,7 +862,6 @@ class LearningSeeder extends Seeder
                 'label'       => 'Foundation',
                 'description' => 'Clear functional movement. Familiar songs.',
                 'color'       => '#059669',
-                'order'       => 1,
                 'is_premium'  => false,
                 'songs'       => [
                     ['Shape of You', 'Ed Sheeran'],
@@ -876,7 +875,6 @@ class LearningSeeder extends Seeder
                 'label'       => 'Intermediate',
                 'description' => 'Richer movement, multiple sections.',
                 'color'       => '#2457E6',
-                'order'       => 2,
                 'is_premium'  => false,
                 'songs'       => [
                     ['Bohemian Rhapsody', 'Queen'],
@@ -890,7 +888,6 @@ class LearningSeeder extends Seeder
                 'label'       => 'Advanced',
                 'description' => 'Complex harmonic works. Deep FNH analysis.',
                 'color'       => '#DC2626',
-                'order'       => 3,
                 'is_premium'  => true,
                 'songs'       => [
                     ['Giant Steps', 'John Coltrane'],
@@ -910,7 +907,6 @@ class LearningSeeder extends Seeder
                 'label'       => $def['label'],
                 'color'       => $def['color'],
                 'description' => $def['description'],
-                'group_order' => $def['order'],
                 'is_premium'  => $def['is_premium'],
             ]);
 
@@ -1040,7 +1036,6 @@ class LearningSeeder extends Seeder
                 'label'       => $def['label'],
                 'color'       => $def['color'],
                 'description' => $def['description'],
-                'group_order' => $def['order'],
                 'is_premium'  => $def['is_premium'],
             ]);
 

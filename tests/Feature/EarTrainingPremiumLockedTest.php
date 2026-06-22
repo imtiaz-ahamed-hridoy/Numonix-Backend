@@ -21,7 +21,6 @@ class EarTrainingPremiumLockedTest extends TestCase
             'level' => 'beginner',
             'short_description' => 'Test level',
             'description' => 'Test description',
-            'is_premium' => false,
             'status' => 'published',
         ], $overrides));
     }
@@ -33,7 +32,6 @@ class EarTrainingPremiumLockedTest extends TestCase
             'title' => 'Test Quiz',
             'description' => 'Test quiz description',
             'order' => 1,
-            'is_premium' => false,
             'status' => 'published',
         ], $overrides));
     }
@@ -76,87 +74,14 @@ class EarTrainingPremiumLockedTest extends TestCase
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  LEVELS API – Premium / Locked Logic
+    //  LEVELS API – Structure & Progress
     // ─────────────────────────────────────────────────────────────────────────
 
     /** @test */
-    public function free_level_returns_is_premium_false_and_is_locked_false()
+    public function levels_api_returns_levels_with_structure()
     {
         $this->actingAsUser(false);
-        $this->createLevel(['is_premium' => false]);
-
-        $response = $this->getJson('/api/ear-training/levels');
-        $response->assertStatus(200);
-
-        $level = $response->json('data.levels.0');
-        $this->assertFalse($level['is_premium']);
-        $this->assertFalse($level['is_locked']);
-        $this->assertNull($level['lock_reason']);
-    }
-
-    /** @test */
-    public function premium_level_with_subscribed_user_returns_is_premium_true_but_not_locked()
-    {
-        $this->actingAsUser(true); // subscribed
-        $this->createLevel(['is_premium' => true]);
-
-        $response = $this->getJson('/api/ear-training/levels');
-        $response->assertStatus(200);
-
-        $level = $response->json('data.levels.0');
-        $this->assertTrue($level['is_premium']);
-        $this->assertFalse($level['is_locked']);     // subscribed → not locked
-        $this->assertNull($level['lock_reason']);
-    }
-
-    /** @test */
-    public function premium_level_with_non_subscribed_user_returns_is_premium_true_and_is_locked_true()
-    {
-        $this->actingAsUser(false); // not subscribed
-        $this->createLevel(['is_premium' => true]);
-
-        $response = $this->getJson('/api/ear-training/levels');
-        $response->assertStatus(200);
-
-        $level = $response->json('data.levels.0');
-        $this->assertTrue($level['is_premium']);
-        $this->assertTrue($level['is_locked']);      // not subscribed → locked
-        $this->assertEquals('subscription_required', $level['lock_reason']);
-    }
-
-    /** @test */
-    public function levels_api_returns_correct_premium_status_for_mixed_levels()
-    {
-        $this->actingAsUser(false); // not subscribed
-
-        $this->createLevel(['level' => 'beginner', 'is_premium' => false]);
-        $this->createLevel(['level' => 'intermediate', 'is_premium' => true]);
-        $this->createLevel(['level' => 'advance', 'is_premium' => true]);
-
-        $response = $this->getJson('/api/ear-training/levels');
-        $response->assertStatus(200);
-
-        $levels = $response->json('data.levels');
-        $this->assertCount(3, $levels);
-
-        // Free level
-        $this->assertFalse($levels[0]['is_premium']);
-        $this->assertFalse($levels[0]['is_locked']);
-
-        // Premium level (non-subscribed)
-        $this->assertTrue($levels[1]['is_premium']);
-        $this->assertTrue($levels[1]['is_locked']);
-        $this->assertEquals('subscription_required', $levels[1]['lock_reason']);
-
-        $this->assertTrue($levels[2]['is_premium']);
-        $this->assertTrue($levels[2]['is_locked']);
-    }
-
-    /** @test */
-    public function levels_api_response_structure_includes_premium_and_locked_fields()
-    {
-        $this->actingAsUser(false);
-        $this->createLevel(['is_premium' => true]);
+        $this->createLevel();
 
         $response = $this->getJson('/api/ear-training/levels');
         $response->assertStatus(200)
@@ -169,7 +94,6 @@ class EarTrainingPremiumLockedTest extends TestCase
                             'level',
                             'short_description',
                             'description',
-                            'is_premium',
                             'is_locked',
                             'lock_reason',
                             'accuracy',
@@ -188,8 +112,8 @@ class EarTrainingPremiumLockedTest extends TestCase
     public function draft_level_is_excluded_from_api_response()
     {
         $this->actingAsUser(false);
-        $this->createLevel(['is_premium' => false, 'status' => 'draft']);
-        $this->createLevel(['level' => 'intermediate', 'is_premium' => false, 'status' => 'published']);
+        $this->createLevel(['status' => 'draft']);
+        $this->createLevel(['level' => 'intermediate', 'status' => 'published']);
 
         $response = $this->getJson('/api/ear-training/levels');
         $response->assertStatus(200);
@@ -199,15 +123,11 @@ class EarTrainingPremiumLockedTest extends TestCase
         $this->assertEquals('intermediate', $levels[0]['level']);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  LEVELS API – Progress fields coherence
-    // ─────────────────────────────────────────────────────────────────────────
-
     /** @test */
     public function level_exercises_and_accuracy_are_calculated_correctly()
     {
         $user = $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
+        $level = $this->createLevel();
         $quiz = $this->createQuiz($level);
         $q1 = $this->createQuestion($quiz);
         $q2 = $this->createQuestion($quiz);
@@ -232,64 +152,15 @@ class EarTrainingPremiumLockedTest extends TestCase
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  QUIZZES BY LEVEL API – Premium / Locked Logic
+    //  QUIZZES BY LEVEL API – Structure & State
     // ─────────────────────────────────────────────────────────────────────────
 
     /** @test */
-    public function free_quiz_returns_is_premium_false_and_is_locked_false()
+    public function quizzes_api_returns_quizzes_with_structure()
     {
         $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
-        $this->createQuiz($level, ['is_premium' => false]);
-
-        $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
-        $response->assertStatus(200);
-
-        $quiz = $response->json('quizzes.0');
-        $this->assertFalse($quiz['is_premium']);
-        $this->assertFalse($quiz['is_locked']);
-        $this->assertNull($quiz['lock_reason']);
-    }
-
-    /** @test */
-    public function premium_quiz_with_subscribed_user_returns_is_premium_true_but_not_locked()
-    {
-        $this->actingAsUser(true); // subscribed
-        $level = $this->createLevel(['is_premium' => false]);
-        $this->createQuiz($level, ['is_premium' => true]);
-
-        $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
-        $response->assertStatus(200);
-
-        $quiz = $response->json('quizzes.0');
-        $this->assertTrue($quiz['is_premium']);
-        $this->assertFalse($quiz['is_locked']);      // subscribed → not locked
-        $this->assertNull($quiz['lock_reason']);
-    }
-
-    /** @test */
-    public function premium_quiz_with_non_subscribed_user_returns_locked()
-    {
-        $this->actingAsUser(false); // not subscribed
-        $level = $this->createLevel(['is_premium' => false]);
-        $this->createQuiz($level, ['is_premium' => true]);
-
-        $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
-        $response->assertStatus(200);
-
-        $quiz = $response->json('quizzes.0');
-        $this->assertTrue($quiz['is_premium']);
-        $this->assertTrue($quiz['is_locked']);       // not subscribed → locked
-        $this->assertEquals('subscription_required', $quiz['lock_reason']);
-        $this->assertEquals('locked', $quiz['state']); // state stays locked
-    }
-
-    /** @test */
-    public function quizzes_api_response_structure_includes_premium_and_locked_fields()
-    {
-        $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
-        $this->createQuiz($level, ['is_premium' => false]);
+        $level = $this->createLevel();
+        $this->createQuiz($level);
 
         $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
         $response->assertStatus(200)
@@ -302,7 +173,6 @@ class EarTrainingPremiumLockedTest extends TestCase
                         'title',
                         'description',
                         'order',
-                        'is_premium',
                         'is_locked',
                         'lock_reason',
                         'total_questions',
@@ -317,7 +187,7 @@ class EarTrainingPremiumLockedTest extends TestCase
     public function draft_quiz_is_excluded_from_quizzes_response()
     {
         $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
+        $level = $this->createLevel();
         $this->createQuiz($level, ['title' => 'Published Quiz', 'status' => 'published']);
         $this->createQuiz($level, ['title' => 'Draft Quiz', 'status' => 'draft']);
 
@@ -333,7 +203,7 @@ class EarTrainingPremiumLockedTest extends TestCase
     public function quizzes_are_ordered_by_order_field()
     {
         $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
+        $level = $this->createLevel();
         $this->createQuiz($level, ['title' => 'Second', 'order' => 2]);
         $this->createQuiz($level, ['title' => 'First', 'order' => 1]);
         $this->createQuiz($level, ['title' => 'Third', 'order' => 3]);
@@ -349,15 +219,15 @@ class EarTrainingPremiumLockedTest extends TestCase
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  QUIZZES BY LEVEL – State transitions (not locked scenario)
+    //  QUIZZES BY LEVEL – State transitions
     // ─────────────────────────────────────────────────────────────────────────
 
     /** @test */
-    public function free_quiz_without_attempt_has_state_not_started()
+    public function quiz_without_attempt_has_state_not_started()
     {
         $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
-        $this->createQuiz($level, ['is_premium' => false]);
+        $level = $this->createLevel();
+        $this->createQuiz($level);
 
         $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
         $response->assertStatus(200);
@@ -368,11 +238,11 @@ class EarTrainingPremiumLockedTest extends TestCase
     }
 
     /** @test */
-    public function free_quiz_with_completed_attempt_has_state_completed()
+    public function quiz_with_completed_attempt_has_state_completed()
     {
         $user = $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
-        $quiz = $this->createQuiz($level, ['is_premium' => false]);
+        $level = $this->createLevel();
+        $quiz = $this->createQuiz($level);
 
         $this->createAttempt($user, $quiz, [
             'correct_answers' => 5,
@@ -391,11 +261,11 @@ class EarTrainingPremiumLockedTest extends TestCase
     }
 
     /** @test */
-    public function free_quiz_with_in_progress_attempt_has_state_in_progress()
+    public function quiz_with_in_progress_attempt_has_state_in_progress()
     {
         $user = $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
-        $quiz = $this->createQuiz($level, ['is_premium' => false]);
+        $level = $this->createLevel();
+        $quiz = $this->createQuiz($level);
 
         $this->createAttempt($user, $quiz, [
             'correct_answers' => 2,
@@ -417,7 +287,7 @@ class EarTrainingPremiumLockedTest extends TestCase
     public function level_progress_is_calculated_correctly_for_quizzes()
     {
         $user = $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
+        $level = $this->createLevel();
         $quiz1 = $this->createQuiz($level, ['title' => 'Quiz 1', 'order' => 1]);
         $quiz2 = $this->createQuiz($level, ['title' => 'Quiz 2', 'order' => 2]);
 
@@ -447,7 +317,7 @@ class EarTrainingPremiumLockedTest extends TestCase
     public function questions_by_quiz_returns_questions()
     {
         $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
+        $level = $this->createLevel();
         $quiz = $this->createQuiz($level);
         $this->createQuestion($quiz, ['question_text' => 'Test question?']);
 
@@ -467,7 +337,7 @@ class EarTrainingPremiumLockedTest extends TestCase
     public function overall_progress_is_calculated_correctly()
     {
         $user = $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => false]);
+        $level = $this->createLevel();
         $quiz = $this->createQuiz($level);
         $this->createQuestion($quiz);
         $this->createQuestion($quiz);
@@ -487,23 +357,5 @@ class EarTrainingPremiumLockedTest extends TestCase
         $progress = $response->json('data.overall_progress');
         $this->assertEquals(1, $progress['completed']);
         $this->assertEquals(2, $progress['total']);
-    }
-
-    /** @test */
-    public function quiz_state_is_not_locked_when_level_is_premium_but_quiz_is_free()
-    {
-        $this->actingAsUser(false);
-        $level = $this->createLevel(['is_premium' => true]);
-        $this->createQuiz($level, ['is_premium' => false]); // quiz itself is free, but level is premium
-
-        $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
-        $response->assertStatus(200);
-
-        $quiz = $response->json('quizzes.0');
-        // Quiz is free, so it's not locked by quiz premium logic
-        $this->assertFalse($quiz['is_premium']);
-        $this->assertFalse($quiz['is_locked']);
-        // State should be 'not started' since it's not locked
-        $this->assertEquals('not started', $quiz['state']);
     }
 }

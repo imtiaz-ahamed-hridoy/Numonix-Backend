@@ -13,7 +13,6 @@ class HomeModuleController extends Controller
     {
         if ($request->ajax()) {
             $data = HomeModule::query()
-                ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'ASC');
 
             return DataTables::of($data)
@@ -67,7 +66,6 @@ class HomeModuleController extends Controller
             'cta_text'     => 'required|string|max:50',
             'is_premium'   => 'nullable|boolean',
             'is_active'    => 'nullable|boolean',
-            'sort_order'   => 'nullable|integer|min:0',
         ]);
 
         // Handle SVG upload (optional — seeder provides defaults)
@@ -79,7 +77,6 @@ class HomeModuleController extends Controller
 
         $validated['is_premium'] = $request->boolean('is_premium');
         $validated['is_active']  = $request->boolean('is_active');
-        $validated['sort_order'] = $validated['sort_order'] ?? 0;
 
         // module_type and module_key are managed via seeder only
         $validated['module_type'] = 'external';
@@ -109,7 +106,6 @@ class HomeModuleController extends Controller
             'cta_text'     => 'required|string|max:50',
             'is_premium'   => 'nullable|boolean',
             'is_active'    => 'nullable|boolean',
-            'sort_order'   => 'nullable|integer|min:0',
         ];
 
         $validated = $request->validate($rules);
@@ -127,7 +123,6 @@ class HomeModuleController extends Controller
 
         $validated['is_premium'] = $request->boolean('is_premium');
         $validated['is_active']  = $request->boolean('is_active');
-        $validated['sort_order'] = $validated['sort_order'] ?? 0;
 
         // Don't touch module_type / module_key on update
         $module->update($validated);

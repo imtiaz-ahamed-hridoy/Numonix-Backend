@@ -293,30 +293,20 @@ class ContentAccessConfig
             ];
         }
 
-        // Category-level rules
-        $difficulty = strtolower($level->level ?? '');
-
-        // Determine free limit for this difficulty
-        // Note: DB stores 'advance' (not 'advanced')
-        $freeLimit = match ($difficulty) {
-            'beginner'     => self::getFreeEarTrainingBeginnerLevels(),
-            'intermediate' => self::getFreeEarTrainingIntermediateLevels(),
-            'advance'      => self::getFreeEarTrainingAdvancedLevels(),
-            default        => 0,
-        };
-
-        // Fully locked (limit = 0), hide sublisting for intermediate/advanced
-        if ($freeLimit === 0) {
+        // ─── Per-level is_premium check ────────────────────────────────
+        // If the level is explicitly marked as premium, it's locked.
+        // If the level is explicitly NOT premium (false), it's free — overrides tier toggle.
+        if ($level->is_premium === true) {
             return [
                 'is_locked'           => true,
                 'lock_reason'         => 'subscription_required',
                 'is_guest_accessible' => false,
-                'hide_sublisting'     => !in_array($difficulty, ['beginner'], true),
+                'hide_sublisting'     => true,
             ];
         }
 
-        // Within free limit → accessible
-        if ($positionInDifficulty <= $freeLimit) {
+        if ($level->is_premium === false) {
+            // Explicitly marked as free — overrides tier toggle
             return [
                 'is_locked'           => false,
                 'lock_reason'         => null,
@@ -325,13 +315,54 @@ class ContentAccessConfig
             ];
         }
 
-        // Beyond free limit → locked (but don't hide sublisting)
+        // Category-level rules (is_premium is null — use toggles)
+        $difficulty = strtolower($level->level ?? '');
+
+        // Determine free limit for this difficulty
+        $freeLimit = match ($difficulty) {
+            'beginner'     => self::getFreeEarTrainingBeginnerLevels(),
+            'intermediate' => self::getFreeEarTrainingIntermediateLevels(),
+            'advance'      => self::getFreeEarTrainingAdvancedLevels(),
+            default        => 0,
+        };
+
+        // Toggle-based access: any value > 0 means ALL levels in this tier are unlocked
+        if ($freeLimit > 0) {
+            return [
+                'is_locked'           => false,
+                'lock_reason'         => null,
+                'is_guest_accessible' => true,
+                'hide_sublisting'     => false,
+            ];
+        }
+
+        // Locked tier (limit = 0), hide sublisting for intermediate/advanced
         return [
             'is_locked'           => true,
-            'lock_reason'         => 'free_tier_limit',
+            'lock_reason'         => 'subscription_required',
             'is_guest_accessible' => false,
-            'hide_sublisting'     => false,
+            'hide_sublisting'     => !in_array($difficulty, ['beginner'], true),
         ];
+    }
+
+    /**
+     * Determine whether an ear training difficulty tier is marked as premium.
+     * A tier is premium when its free-limit setting is 0 (locked).
+     *
+     * @param  string $difficulty  'beginner', 'intermediate', or 'advance'
+     * @return bool
+     */
+    public static function isEarTrainingLevelPremium(string $difficulty): bool
+    {
+        $freeLimit = match (strtolower($difficulty)) {
+            'beginner'     => self::getFreeEarTrainingBeginnerLevels(),
+            'intermediate' => self::getFreeEarTrainingIntermediateLevels(),
+            'advance'      => self::getFreeEarTrainingAdvancedLevels(),
+            default        => 0,
+        };
+
+        // A tier is premium when its setting is 0 (locked for free users)
+        return $freeLimit === 0;
     }
 
     /* ------------------------------------------------------------------

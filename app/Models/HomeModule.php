@@ -22,13 +22,11 @@ class HomeModule extends Model
         'module_key',
         'is_premium',
         'is_active',
-        'sort_order',
     ];
 
     protected $casts = [
         'is_premium' => 'boolean',
         'is_active'  => 'boolean',
-        'sort_order' => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -47,11 +45,11 @@ class HomeModule extends Model
     }
 
     /**
-     * Scope: ordered by sort_order.
+     * Scope: ordered by ID (insertion order).
      */
     public function scopeOrdered($query)
     {
-        return $query->orderBy('sort_order', 'ASC')->orderBy('id', 'ASC');
+        return $query->orderBy('id', 'ASC');
     }
 
     /**

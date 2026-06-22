@@ -28,7 +28,6 @@ class Learning extends Model
         'status',
         'sort_order',
         'group_label',
-        'group_order',
         'group_description',
         'group_color',
         'group_id',
@@ -44,7 +43,6 @@ class Learning extends Model
         'sort_order'          => 'integer',
         'is_premium'          => 'boolean',
         'is_guest_accessible' => 'boolean',
-        'group_order'         => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions

@@ -241,7 +241,6 @@ class HomeController extends Controller
             'module_key'   => $module->module_key,
             'is_locked'    => $isLocked,
             'lock_reason'  => $lockReason,
-            'sort_order'   => $module->sort_order,
             // Navigation route for CTA button
             'route'        => $this->moduleRoute($module),
         ];

@@ -151,7 +151,7 @@ $t->check('Guest: learnings have correct gating flags', function () {
     $r = api('GET', 'learnings');
     $learnings = $r['body']['data']['learnings'] ?? [];
     $first = reset($learnings);
-    foreach (['is_locked', 'lock_reason', 'is_guest_accessible', 'is_premium'] as $key) {
+    foreach (['is_locked', 'lock_reason', 'is_guest_accessible'] as $key) {
         if (!array_key_exists($key, $first)) throw new \Exception("Missing: {$key}");
     }
     return true;

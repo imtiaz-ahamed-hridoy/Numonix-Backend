@@ -20,7 +20,6 @@
                                 <th>#</th>
                                 <th>Category</th>
                                 <th>Title</th>
-                                <th>Sort Order</th>
                                 <th>Status</th>
                                 <th>Premium</th>
                                 <th>Published</th>
@@ -49,7 +48,6 @@
                 { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
                 { data: 'category', name: 'category' },
                 { data: 'title', name: 'title' },
-                { data: 'sort_order', name: 'sort_order' },
                 { data: 'status', name: 'status' },
                 { data: 'is_premium', name: 'is_premium' },
                 { data: 'is_published', name: 'is_published' },

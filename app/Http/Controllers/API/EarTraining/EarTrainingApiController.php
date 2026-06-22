@@ -89,7 +89,7 @@ class EarTrainingApiController extends Controller
                 'level'               => $level->level,
                 'short_description'   => $level->short_description,
                 'description'         => $level->description,
-                'is_premium'          => (bool) $level->is_premium,
+                'is_premium'          => $level->is_premium ?? ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
                 'is_locked'           => $access['is_locked'],
                 'lock_reason'         => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
@@ -141,15 +141,16 @@ class EarTrainingApiController extends Controller
             ->keyBy('ear_training_quiz_id');
 
         $isSubscribed = $user ? $user->hasActiveSubscription() : false;
+        $isLevelPremium = (bool) $level->is_premium;
 
-        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $isSubscribed) {
+        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $isSubscribed, $isLevelPremium) {
             $attempt = $attempts->get($quiz->id);
             $totalQuestions = $quiz->questions_count;
 
             $state = 'not started';
             $score = 0;
 
-            $isPremium = (bool) $quiz->is_premium;
+            $isPremium = $isLevelPremium;
 
             $isLocked = false;
             $lockReason = null;
@@ -214,35 +215,166 @@ class EarTrainingApiController extends Controller
     /**
      * POST /api/ear-training/check-answer
      * Stateless answer check — works for guests too.
+     *
+     * Accepts three formats:
+     *
+     * 1. Legacy single (JSON body):
+     *       { "question_id": 1, "answer": 2 }
+     *
+     * 2. Batch JSON:
+     *       { "answers": [{ "question_id": 1, "answer": 2 }, ...] }
+     *
+     * 3. Indexed form-data / URL-encoded:
+     *       question_id[0]=1&answer[0]=2&question_id[1]=3&answer[1]=0
+     *       (Laravel automatically parses these into arrays)
      */
     public function checkAnswer(Request $request)
     {
-        $validated = $request->validate([
-            'question_id' => 'required|exists:ear_training_questions,id',
-            'answer' => 'required',
-        ]);
+        // ── Track input format to choose response style ──────────────
+        $isLegacySingle = false;
 
-        $question = EarTrainingQuestion::findOrFail($validated['question_id']);
+        // ── Detect format ────────────────────────────────────────────
+        $answers = $request->input('answers');
+        $questionIdInput = $request->input('question_id');
 
-        $userAnswer = $validated['answer'];
-        $correctAnswer = $question->correct_answer;
+        // Format 3: Indexed form-data arrays
+        //   question_id[0]=1   → $request->input('question_id') = ['1', '2']
+        //   answer[0]=2        → $request->input('answer')      = ['2', '0']
+        if ($answers === null && is_array($questionIdInput)) {
+            $userAnswers = $request->input('answer');
 
-        $isCorrect = (string)$userAnswer === (string)$correctAnswer;
+            if (!is_array($userAnswers)) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'When question_id is an array, answer must also be an array.',
+                ], 422);
+            }
 
-        if ($isCorrect) {
+            $answers = [];
+            foreach ($questionIdInput as $index => $qId) {
+                $answers[] = [
+                    'question_id' => $qId,
+                    'answer'      => $userAnswers[$index] ?? null,
+                ];
+            }
+        }
+
+        // Format 1: Legacy single
+        if ($answers === null) {
+            $isLegacySingle = true;
+
+            $validated = $request->validate([
+                'question_id' => 'required|exists:ear_training_questions,id',
+                'answer'      => 'required',
+            ]);
+
+            $answers = [
+                ['question_id' => $validated['question_id'], 'answer' => $validated['answer']],
+            ];
+        } else {
+            // Format 2: Batch JSON (or converted from Format 3)
+            if ($request->has('answers')) {
+                $request->validate([
+                    'answers'              => 'required|array|min:1',
+                    'answers.*.question_id' => 'required',
+                    'answers.*.answer'     => 'required',
+                ]);
+            }
+        }
+
+        // ── Fetch all questions in ONE query ─────────────────────────
+        $questionIds = array_column($answers, 'question_id');
+        $questions = EarTrainingQuestion::whereIn('id', $questionIds)->get()->keyBy('id');
+
+        // ── Check each answer ────────────────────────────────────────
+        $results = [];
+        $hasErrors = false;
+        $totalCorrect = 0;
+
+        foreach ($answers as $item) {
+            $qId        = $item['question_id'];
+            $userAnswer = $item['answer'];
+            $question   = $questions->get($qId);
+
+            if (!$question) {
+                $hasErrors = true;
+                $results[] = [
+                    'question_id'    => (int) $qId,
+                    'is_correct'     => false,
+                    'correct_answer' => null,
+                    'error'          => 'Question not found',
+                ];
+                continue;
+            }
+
+            $correctAnswer = $question->correct_answer;
+            $isCorrect     = $this->isAnswerCorrect($userAnswer, $correctAnswer);
+
+            if ($isCorrect) {
+                $totalCorrect++;
+            }
+
+            $results[] = [
+                'question_id'    => (int) $qId,
+                'is_correct'     => $isCorrect,
+                'correct_answer' => $correctAnswer,
+            ];
+        }
+
+        $total    = count($results);
+        $incorrect = $total - $totalCorrect;
+
+        // ── Legacy single response (only when input was Format 1 and no errors) ──
+        if ($isLegacySingle && !$hasErrors) {
+            $single = $results[0];
+
+            if ($single['is_correct']) {
+                return response()->json([
+                    'status'     => 'success',
+                    'message'    => 'Your answer is correct.',
+                    'is_correct' => true,
+                ], 200);
+            }
+
             return response()->json([
-                'status' => 'success',
-                'message' => 'Your answer is correct.',
-                'is_correct' => true,
+                'status'         => 'error',
+                'message'        => 'Your answer is incorrect.',
+                'is_correct'     => false,
+                'correct_answer' => $single['correct_answer'],
             ], 200);
         }
 
+        // ── Always return the full batch response for batch/indexed formats ──
+        $allCorrect = $totalCorrect === $total && !$hasErrors;
+
         return response()->json([
-            'status' => 'error',
-            'message' => 'Your answer is incorrect.',
-            'is_correct' => false,
-            'correct_answer' => $correctAnswer,
+            'status'  => $allCorrect ? 'success' : 'partial',
+            'message' => $hasErrors
+                ? $totalCorrect . ' of ' . $total . ' answers correct (' . $incorrect . ' errors)'
+                : ($allCorrect
+                    ? 'All answers are correct!'
+                    : $totalCorrect . ' of ' . $total . ' answers correct.'),
+            'results' => $results,
+            'summary' => [
+                'total'     => $total,
+                'correct'   => $totalCorrect,
+                'incorrect' => $incorrect,
+            ],
         ], 200);
+    }
+
+    /**
+     * Compare a user answer against the stored correct answer.
+     * Handles both scalar answers (index of options array) and
+     * multi-select answers (array of indexes).
+     */
+    private function isAnswerCorrect($userAnswer, $correctAnswer): bool
+    {
+        if (is_array($correctAnswer)) {
+            return in_array($userAnswer, $correctAnswer, true);
+        }
+
+        return (string) $userAnswer === (string) $correctAnswer;
     }
 
     /**

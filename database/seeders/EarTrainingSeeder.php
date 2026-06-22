@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class EarTrainingSeeder extends Seeder
 {
@@ -12,6 +13,14 @@ class EarTrainingSeeder extends Seeder
      */
     public function run(): void
     {
+        // Clear existing data to prevent duplicates on re-seed
+        DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        \App\Models\EarTrainingQuizAttempt::truncate();
+        \App\Models\EarTrainingQuestion::truncate();
+        \App\Models\EarTrainingQuiz::truncate();
+        \App\Models\EarTrainingLevel::truncate();
+        DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+
         // 1. Create Beginner Level
         $beginner = \App\Models\EarTrainingLevel::create([
             'level' => 'beginner',
@@ -29,31 +38,26 @@ class EarTrainingSeeder extends Seeder
                 'title' => 'Level 1 -- T and S only',
                 'description' => 'Two-function movements. Hear the contrast between home and departure.',
                 'order' => 1,
-                'is_premium' => false,
             ],
             [
                 'title' => 'Level 2 -- T, S and D',
                 'description' => 'Three-function movements. Hear the contrast between home, departure and tension.',
                 'order' => 2,
-                'is_premium' => false,
             ],
             [
                 'title' => 'Level 3 -- Four-step chains',
                 'description' => 'Four-step movements. Hear the contrast between home, departure and tension.',
                 'order' => 3,
-                'is_premium' => false,
             ],
             [
                 'title' => 'Level 4 -- Mixed functions',
                 'description' => 'Mixed movements. Hear the contrast between home, departure and tension.',
                 'order' => 4,
-                'is_premium' => true,
             ],
             [
                 'title' => 'Level 5 -- Speed rounds',
                 'description' => 'Speed rounds. Hear the contrast between home, departure and tension.',
                 'order' => 5,
-                'is_premium' => true,
             ],
         ];
 
@@ -62,7 +66,6 @@ class EarTrainingSeeder extends Seeder
                 'title' => $quizData['title'],
                 'description' => $quizData['description'],
                 'order' => $quizData['order'],
-                'is_premium' => $quizData['is_premium'],
                 'status' => 'published',
             ]);
 
