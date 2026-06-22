@@ -379,8 +379,8 @@ class LearningElementFormatter
         $data['formulas'] = collect($formulas)->map(function ($formula, $index) {
             return [
                 'position' => $index + 1,
-                'label'    => $formula['label'] ?? '',
-                'formula'  => $formula['formula'] ?? '',
+                'label'    => self::valueOrDefault($formula['label'] ?? null, 'T'),
+                'formula'  => self::valueOrDefault($formula['formula'] ?? null, 'T->S->D->(open)'),
                 'color'    => $formula['color'] ?? '#2457E6',
             ];
         })->values()->all();
@@ -397,9 +397,9 @@ class LearningElementFormatter
         $data['centres'] = collect($centres)->map(function ($centre, $index) {
             return [
                 'position'    => $index + 1,
-                'centre'      => $centre['centre'] ?? '',
-                'character'   => $centre['character'] ?? '',
-                'description' => $centre['description'] ?? '',
+                'centre'      => self::valueOrDefault($centre['centre'] ?? null, 'T'),
+                'character'   => self::valueOrDefault($centre['character'] ?? null, 'Deep, grounded'),
+                'description' => self::valueOrDefault($centre['description'] ?? null, 'Resting in depth'),
                 'colour'      => $centre['colour'] ?? '#2457E6',
             ];
         })->values()->all();
@@ -439,6 +439,17 @@ class LearningElementFormatter
         unset($data[$key]);
 
         return array_replace($data, $decoded);
+    }
+
+    private static function valueOrDefault($value, string $default): string
+    {
+        if (!is_string($value)) {
+            return $default;
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? $default : $value;
     }
 
     private static function normalizeTableCell($cell): array
