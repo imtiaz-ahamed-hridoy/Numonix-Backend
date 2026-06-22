@@ -224,39 +224,115 @@
                                 <input type="hidden" name="free_limit_fnh_architecture" value="99">
                             </div>
 
-                            {{-- Ear Training Beginner Levels --}}
+                            {{-- Ear Training Access Control (Beginner / Intermediate / Advanced) --}}
                             <div class="col-12 mb-3">
                                 <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
                                     <div>
-                                        <label class="form-label fw-semibold mb-1">Ear Training Beginner Levels</label>
+                                        <label class="form-label fw-semibold mb-1">Ear Training Access Control</label>
                                         <div class="d-flex gap-1">
                                             <span class="badge bg-light text-dark">ear_training</span>
                                         </div>
                                     </div>
                                 </div>
-                                <p class="text-muted fs-13 mb-3">Set how many beginner ear training levels are unlocked for free/guest users. Intermediate and Advanced levels always require a subscription.</p>
+                                <p class="text-muted fs-13 mb-3">Set how many levels of each difficulty are unlocked for free/guest users. Set to 0 to lock a tier (locked intermediate and advanced tiers are hidden from guest listings).</p>
+
+                                @php
+                                    $beginnerLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'beginner')->count();
+                                    $intermediateLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'intermediate')->count();
+                                    $advancedLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'advance')->count();
+                                @endphp
 
                                 <div class="row g-3">
+                                    {{-- Beginner --}}
                                     <div class="col-md-4 col-lg-3">
-                                        <div class="card card-border h-100 shadow-none border border-info mb-0">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_beginner_levels'] > 0 ? 'border-success' : 'border-warning' }} mb-0">
                                             <div class="card-body p-3">
                                                 <div class="d-flex justify-content-between align-items-start mb-2">
-                                                    <h6 class="fw-semibold mb-0">Beginner Levels</h6>
-                                                    <span class="text-muted fs-11">free tier</span>
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-success-transparent me-1">Beginner</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $beginnerLevelsCount }} level{{ $beginnerLevelsCount !== 1 ? 's' : '' }}</span>
                                                 </div>
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
-                                                    <span class="small fw-semibold text-info">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                                                        Unlocked levels
+                                                    <span class="small fw-semibold">
+                                                        @if($settings['free_ear_training_beginner_levels'] > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free ({{ $settings['free_ear_training_beginner_levels'] }})</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
                                                     </span>
                                                     <div class="d-flex align-items-center" style="gap:6px;">
-                                                        <input type="number" class="form-control form-control-sm" style="width:70px;text-align:center;"
+                                                        <input type="number" class="form-control form-control-sm" style="width:65px;text-align:center;"
                                                             name="free_ear_training_beginner_levels"
                                                             value="{{ old('free_ear_training_beginner_levels', $settings['free_ear_training_beginner_levels']) }}" min="0" max="50">
                                                         <span class="text-muted small">levels</span>
                                                     </div>
                                                 </div>
                                                 @error('free_ear_training_beginner_levels')
+                                                    <span class="text-danger fs-12 mt-1 d-block">{{ $message }}</span>
+                                                @enderror
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Intermediate --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_intermediate_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-warning-transparent me-1">Intermediate</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $intermediateLevelsCount }} level{{ $intermediateLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if($settings['free_ear_training_intermediate_levels'] > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free ({{ $settings['free_ear_training_intermediate_levels'] }})</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="d-flex align-items-center" style="gap:6px;">
+                                                        <input type="number" class="form-control form-control-sm" style="width:65px;text-align:center;"
+                                                            name="free_ear_training_intermediate_levels"
+                                                            value="{{ old('free_ear_training_intermediate_levels', $settings['free_ear_training_intermediate_levels']) }}" min="0" max="50">
+                                                        <span class="text-muted small">levels</span>
+                                                    </div>
+                                                </div>
+                                                @error('free_ear_training_intermediate_levels')
+                                                    <span class="text-danger fs-12 mt-1 d-block">{{ $message }}</span>
+                                                @enderror
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Advanced --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_advanced_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-danger-transparent me-1">Advanced</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $advancedLevelsCount }} level{{ $advancedLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if($settings['free_ear_training_advanced_levels'] > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free ({{ $settings['free_ear_training_advanced_levels'] }})</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="d-flex align-items-center" style="gap:6px;">
+                                                        <input type="number" class="form-control form-control-sm" style="width:65px;text-align:center;"
+                                                            name="free_ear_training_advanced_levels"
+                                                            value="{{ old('free_ear_training_advanced_levels', $settings['free_ear_training_advanced_levels']) }}" min="0" max="50">
+                                                        <span class="text-muted small">levels</span>
+                                                    </div>
+                                                </div>
+                                                @error('free_ear_training_advanced_levels')
                                                     <span class="text-danger fs-12 mt-1 d-block">{{ $message }}</span>
                                                 @enderror
                                             </div>

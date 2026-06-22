@@ -26,6 +26,8 @@ class ContentAccessConfig
      * ----------------------------------------------------------------*/
     private static ?array $freeLimitsCache = null;
     private static ?int $freeEarTrainingCache = null;
+    private static ?int $freeEarTrainingIntermediateCache = null;
+    private static ?int $freeEarTrainingAdvancedCache = null;
     private static ?array $hiddenCategoriesCache = null;
 
     /**
@@ -82,6 +84,36 @@ class ContentAccessConfig
         return self::$freeEarTrainingCache = GuestAccessSetting::getInt(
             'free_ear_training_beginner_levels',
             self::DEFAULT_FREE_EAR_TRAINING_BEGINNER_LEVELS
+        );
+    }
+
+    /**
+     * Get the number of free intermediate ear training levels.
+     */
+    public static function getFreeEarTrainingIntermediateLevels(): int
+    {
+        if (self::$freeEarTrainingIntermediateCache !== null) {
+            return self::$freeEarTrainingIntermediateCache;
+        }
+
+        return self::$freeEarTrainingIntermediateCache = GuestAccessSetting::getInt(
+            'free_ear_training_intermediate_levels',
+            0
+        );
+    }
+
+    /**
+     * Get the number of free advanced ear training levels.
+     */
+    public static function getFreeEarTrainingAdvancedLevels(): int
+    {
+        if (self::$freeEarTrainingAdvancedCache !== null) {
+            return self::$freeEarTrainingAdvancedCache;
+        }
+
+        return self::$freeEarTrainingAdvancedCache = GuestAccessSetting::getInt(
+            'free_ear_training_advanced_levels',
+            0
         );
     }
 
@@ -264,19 +296,27 @@ class ContentAccessConfig
         // Category-level rules
         $difficulty = strtolower($level->level ?? '');
 
-        // Intermediate / Advanced → fully locked, hide their quizzes listing
-        if (in_array($difficulty, ['intermediate', 'advanced'], true)) {
+        // Determine free limit for this difficulty
+        // Note: DB stores 'advance' (not 'advanced')
+        $freeLimit = match ($difficulty) {
+            'beginner'     => self::getFreeEarTrainingBeginnerLevels(),
+            'intermediate' => self::getFreeEarTrainingIntermediateLevels(),
+            'advance'      => self::getFreeEarTrainingAdvancedLevels(),
+            default        => 0,
+        };
+
+        // Fully locked (limit = 0), hide sublisting for intermediate/advanced
+        if ($freeLimit === 0) {
             return [
                 'is_locked'           => true,
                 'lock_reason'         => 'subscription_required',
                 'is_guest_accessible' => false,
-                'hide_sublisting'     => true,
+                'hide_sublisting'     => !in_array($difficulty, ['beginner'], true),
             ];
         }
 
-        // Beginner within free limit
-        $beginnerLimit = self::getFreeEarTrainingBeginnerLevels();
-        if ($positionInDifficulty <= $beginnerLimit) {
+        // Within free limit → accessible
+        if ($positionInDifficulty <= $freeLimit) {
             return [
                 'is_locked'           => false,
                 'lock_reason'         => null,
@@ -285,7 +325,7 @@ class ContentAccessConfig
             ];
         }
 
-        // Beginner beyond free limit
+        // Beyond free limit → locked (but don't hide sublisting)
         return [
             'is_locked'           => true,
             'lock_reason'         => 'free_tier_limit',

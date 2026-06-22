@@ -310,11 +310,10 @@ class LearningController extends Controller
 
                 // Keep group display fields for case-study tabs/cards, but avoid
                 // exposing internal lock details in the compact response.
-                // color and count are already shown in category_count_box.
                 if ($stripGroupMeta) {
                     unset($group['lock_reason']);
-                    unset($group['color']);
                     unset($group['count']);
+                    // color is intentionally kept so the Flutter app can use it.
                 }
 
                 // FNH: add module number
@@ -336,11 +335,19 @@ class LearningController extends Controller
                     $catInfo = null;
                 }
 
-                $responseData = [
-                    'category_info'      => $catInfo,
-                    'category_count_box' => $categoryCountBox,
-                    'groups'             => $groups,
-                ];
+                // category_count_box is only included for case studies and
+                // placed right after category_info (before groups).
+                // FNH doesn't need it since color is now on each group object.
+                $responseData = $category === 'case_study'
+                    ? [
+                        'category_info'      => $catInfo,
+                        'category_count_box' => $categoryCountBox,
+                        'groups'             => $groups,
+                    ]
+                    : [
+                        'category_info'      => $catInfo,
+                        'groups'             => $groups,
+                    ];
             } else {
                 $responseData = [
                     'category_info' => $meta[$category] ?? null,

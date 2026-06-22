@@ -28,7 +28,9 @@ class GuestAccessController extends Controller
             'free_limit_core_theory'            => GuestAccessSetting::getInt('free_limit_core_theory', 4),
             'free_limit_fnh_architecture'       => GuestAccessSetting::getInt('free_limit_fnh_architecture', 1),
             'free_limit_advanced_insight'       => GuestAccessSetting::getInt('free_limit_advanced_insight', 0),
-            'free_ear_training_beginner_levels' => GuestAccessSetting::getInt('free_ear_training_beginner_levels', 2),
+            'free_ear_training_beginner_levels'     => GuestAccessSetting::getInt('free_ear_training_beginner_levels', 2),
+            'free_ear_training_intermediate_levels' => GuestAccessSetting::getInt('free_ear_training_intermediate_levels', 0),
+            'free_ear_training_advanced_levels'     => GuestAccessSetting::getInt('free_ear_training_advanced_levels', 0),
             'hidden_categories'                 => GuestAccessSetting::getArray('hidden_categories', ['advanced_insight']),
         ];
 
@@ -106,7 +108,9 @@ class GuestAccessController extends Controller
             'free_limit_core_theory'            => 'required|integer|min:0|max:100',
 
             'free_limit_advanced_insight'       => 'required|integer|min:0|max:100',
-            'free_ear_training_beginner_levels' => 'required|integer|min:0|max:50',
+            'free_ear_training_beginner_levels'     => 'required|integer|min:0|max:50',
+            'free_ear_training_intermediate_levels' => 'required|integer|min:0|max:50',
+            'free_ear_training_advanced_levels'     => 'required|integer|min:0|max:50',
             'hidden_categories'                 => 'nullable|array',
             'hidden_categories.*'               => 'string|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
             'group_premium'                     => 'nullable|array',
@@ -123,6 +127,8 @@ class GuestAccessController extends Controller
 
                 'free_limit_advanced_insight',
                 'free_ear_training_beginner_levels',
+                'free_ear_training_intermediate_levels',
+                'free_ear_training_advanced_levels',
             ];
 
             foreach ($limitKeys as $key) {
