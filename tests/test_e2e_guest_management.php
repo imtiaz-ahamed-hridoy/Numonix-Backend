@@ -181,6 +181,11 @@ $t->check('Guest: advanced-insights endpoint returns is_hidden', function () {
 $t->check('Guest: case-studies returns with gating', function () {
     $r = api('GET', 'learnings/case-studies');
     if ($r['status'] !== 200) throw new \Exception("Status: {$r['status']}");
+    $group = $r['body']['data']['groups'][0] ?? null;
+    if (!$group) throw new \Exception("Expected at least one case study group");
+    foreach (['color', 'count'] as $field) {
+        if (!array_key_exists($field, $group)) throw new \Exception("Missing group field: {$field}");
+    }
     return true;
 });
 

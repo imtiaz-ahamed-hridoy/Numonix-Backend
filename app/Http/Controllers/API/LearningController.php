@@ -263,9 +263,10 @@ class LearningController extends Controller
                     'learnings'   => $formattedLearnings,
                 ];
 
-                // When stripGroupMeta, remove group-level extra fields
+                // Keep group display fields for case-study tabs/cards, but avoid
+                // exposing internal lock details in the compact response.
                 if ($stripGroupMeta) {
-                    unset($group['color'], $group['count'], $group['lock_reason']);
+                    unset($group['lock_reason']);
                 }
 
                 // FNH: add module number
