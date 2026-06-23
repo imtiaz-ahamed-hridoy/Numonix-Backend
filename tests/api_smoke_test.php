@@ -239,7 +239,7 @@ $requiredRoutes = [
     'api/ear-training/levels',
     'api/ear-training/levels/quizzes/{levelId}',
     'api/ear-training/quizzes/questions/{quizId}',
-    'api/ear-training/check-answer',
+    'api/ear-training/submit/{quizId}',
     'api/ear-training/next-question',
     'api/ear-training/tonic-root-hint/{questionId}',
     'api/ear-training/level-complete/{levelId}',

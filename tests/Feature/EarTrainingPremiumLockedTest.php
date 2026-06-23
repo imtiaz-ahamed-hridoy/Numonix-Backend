@@ -31,7 +31,6 @@ class EarTrainingPremiumLockedTest extends TestCase
             'ear_training_level_id' => $level->id,
             'title' => 'Test Quiz',
             'description' => 'Test quiz description',
-            'order' => 1,
             'status' => 'published',
         ], $overrides));
     }
@@ -172,7 +171,6 @@ class EarTrainingPremiumLockedTest extends TestCase
                         'id',
                         'title',
                         'description',
-                        'order',
                         'is_locked',
                         'lock_reason',
                         'total_questions',
@@ -200,22 +198,20 @@ class EarTrainingPremiumLockedTest extends TestCase
     }
 
     /** @test */
-    public function quizzes_are_ordered_by_order_field()
+    public function quizzes_are_ordered_by_id()
     {
         $this->actingAsUser(false);
         $level = $this->createLevel();
-        $this->createQuiz($level, ['title' => 'Second', 'order' => 2]);
-        $this->createQuiz($level, ['title' => 'First', 'order' => 1]);
-        $this->createQuiz($level, ['title' => 'Third', 'order' => 3]);
+        $first = $this->createQuiz($level, ['title' => 'First']);
+        $second = $this->createQuiz($level, ['title' => 'Second']);
+        $third = $this->createQuiz($level, ['title' => 'Third']);
 
         $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
         $response->assertStatus(200);
 
         $quizzes = $response->json('quizzes');
         $this->assertCount(3, $quizzes);
-        $this->assertEquals('First', $quizzes[0]['title']);
-        $this->assertEquals('Second', $quizzes[1]['title']);
-        $this->assertEquals('Third', $quizzes[2]['title']);
+        $this->assertEquals([$first->id, $second->id, $third->id], array_column($quizzes, 'id'));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -288,8 +284,8 @@ class EarTrainingPremiumLockedTest extends TestCase
     {
         $user = $this->actingAsUser(false);
         $level = $this->createLevel();
-        $quiz1 = $this->createQuiz($level, ['title' => 'Quiz 1', 'order' => 1]);
-        $quiz2 = $this->createQuiz($level, ['title' => 'Quiz 2', 'order' => 2]);
+        $quiz1 = $this->createQuiz($level, ['title' => 'Quiz 1']);
+        $quiz2 = $this->createQuiz($level, ['title' => 'Quiz 2']);
 
         // Complete only quiz 1
         $this->createAttempt($user, $quiz1, [

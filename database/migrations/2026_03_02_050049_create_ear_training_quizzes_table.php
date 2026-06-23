@@ -16,7 +16,6 @@ return new class extends Migration
             $table->foreignId('ear_training_level_id')->constrained()->cascadeOnDelete();
             $table->string('title')->nullable();
             $table->text('description')->nullable();
-            $table->integer('order')->default(0);
             $table->boolean('is_premium')->default(false);
             $table->enum('status', ['draft', 'published'])->default('published');
             $table->timestamps();

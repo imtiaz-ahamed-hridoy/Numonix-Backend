@@ -20,7 +20,6 @@ class EarTrainingQuizController extends Controller
         $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'order' => 'required|integer',
             'is_premium' => 'boolean',
             'status' => 'required|in:draft,published',
         ]);
@@ -29,7 +28,6 @@ class EarTrainingQuizController extends Controller
             'ear_training_level_id' => $levelId,
             'title' => $request->title,
             'description' => $request->description,
-            'order' => $request->order,
             'is_premium' => $request->has('is_premium'),
             'status' => $request->status,
         ]);
@@ -48,7 +46,6 @@ class EarTrainingQuizController extends Controller
         $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'order' => 'required|integer',
             'is_premium' => 'boolean',
             'status' => 'required|in:draft,published',
         ]);
@@ -58,7 +55,6 @@ class EarTrainingQuizController extends Controller
         $quiz->update([
             'title' => $request->title,
             'description' => $request->description,
-            'order' => $request->order,
             'is_premium' => $request->has('is_premium'),
             'status' => $request->status,
         ]);

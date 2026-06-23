@@ -298,7 +298,6 @@ class ApiEndpointVerificationTest extends TestCase
                     'id',
                     'title',
                     'description',
-                    'order',
                     'is_premium',
                     'is_locked',
                     'lock_reason',
@@ -312,10 +311,12 @@ class ApiEndpointVerificationTest extends TestCase
         $quizzes = $response->json('quizzes');
         $this->assertCount(3, $quizzes, 'Beginner level should have exactly 3 quizzes');
 
-        // Verify order is correct
-        $this->assertEquals(1, $quizzes[0]['order'], 'First quiz should have order 1');
-        $this->assertEquals(2, $quizzes[1]['order'], 'Second quiz should have order 2');
-        $this->assertEquals(3, $quizzes[2]['order'], 'Third quiz should have order 3');
+        // Verify insertion/id order is stable after removing the old order column.
+        $this->assertEquals(
+            collect($quizzes)->pluck('id')->sort()->values()->all(),
+            collect($quizzes)->pluck('id')->values()->all(),
+            'Quizzes should be ordered by id'
+        );
 
         // Verify each quiz has 10 questions
         foreach ($quizzes as $quiz) {
@@ -387,29 +388,30 @@ class ApiEndpointVerificationTest extends TestCase
     }
 
     /** @test */
-    public function ear_training_check_answer_works_statelessly()
+    public function ear_training_submit_persists_attempt()
     {
-        $question = EarTrainingQuestion::first();
-        if (!$question) {
+        $quiz = EarTrainingQuiz::with('questions')->where('status', 'published')->first();
+        if (!$quiz || $quiz->questions->isEmpty()) {
             $this->markTestSkipped('No ear training questions seeded');
         }
 
-        // Test correct answer
-        $response = $this->postJson('/api/ear-training/check-answer', [
+        $answers = $quiz->questions->map(fn ($question) => [
             'question_id' => $question->id,
             'answer' => $question->correct_answer,
-        ]);
-        $response->assertStatus(200);
-        $this->assertTrue($response->json('is_correct'), 'Correct answer should return is_correct=true');
+        ])->values()->all();
 
-        // Test incorrect answer
-        $wrongAnswer = ($question->correct_answer + 1) % 4;
-        $response2 = $this->postJson('/api/ear-training/check-answer', [
-            'question_id' => $question->id,
-            'answer' => $wrongAnswer,
+        $response = $this->postJson("/api/ear-training/submit/{$quiz->id}", [
+            'answers' => $answers,
         ]);
-        $response2->assertStatus(200);
-        $this->assertFalse($response2->json('is_correct'), 'Wrong answer should return is_correct=false');
+
+        $response->assertStatus(200);
+        $this->assertEquals(100, $response->json('data.result.score'));
+        $this->assertEquals($quiz->questions->count(), $response->json('data.result.correct_answers'));
+        $this->assertDatabaseHas('ear_training_quiz_attempts', [
+            'ear_training_quiz_id' => $quiz->id,
+            'status' => 'completed',
+            'score' => 100,
+        ]);
     }
 
     /** @test */

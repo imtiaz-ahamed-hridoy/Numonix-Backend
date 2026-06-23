@@ -119,9 +119,14 @@ class TrackGuestActivity
             return ['quiz', (int) $m[1]];
         }
 
-        // Match: api/quiz/check-answer or api/ear-training/check-answer
-        if (preg_match('#(quiz|ear-training)/check-answer#', $path)) {
+        // Match: api/quiz/check-answer
+        if (preg_match('#quiz/check-answer#', $path)) {
             return ['quiz', null];
+        }
+
+        // Match: api/ear-training/submit/{quizId}
+        if (preg_match('#ear-training/submit/(\d+)#', $path, $m)) {
+            return ['ear_training', (int) $m[1]];
         }
 
         // Match: api/quiz/review/{attempt_id}

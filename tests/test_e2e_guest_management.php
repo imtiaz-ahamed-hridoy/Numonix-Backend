@@ -108,7 +108,7 @@ try {
     ]);
     // Create quiz + question
     $quiz = EarTrainingQuiz::create([
-        'ear_training_level_id' => $begLevel->id, 'title' => 'Test Quiz', 'status' => 'published', 'order' => 1,
+        'ear_training_level_id' => $begLevel->id, 'title' => 'Test Quiz', 'status' => 'published',
     ]);
     $question = EarTrainingQuestion::create([
         'ear_training_quiz_id' => $quiz->id, 'question_text' => 'What is this?',
@@ -239,8 +239,12 @@ $t->check('Guest: questions by quiz', function () use ($quiz) {
     return true;
 });
 
-$t->check('Guest: check-answer works', function () use ($question) {
-    $r = api('POST', 'ear-training/check-answer', ['question_id' => $question->id, 'answer' => 'A']);
+$t->check('Guest: ear-training submit works', function () use ($quiz, $question) {
+    $r = api('POST', "ear-training/submit/{$quiz->id}", [
+        'answers' => [
+            ['question_id' => $question->id, 'answer' => 'A'],
+        ],
+    ]);
     if ($r['status'] !== 200) throw new \Exception("Status: {$r['status']}");
     return true;
 });

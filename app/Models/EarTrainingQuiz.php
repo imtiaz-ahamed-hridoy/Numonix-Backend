@@ -16,7 +16,7 @@ class EarTrainingQuiz extends Model
         'ear_training_level_id',
         'title',
         'description',
-        'order',
+        'is_premium',
         'status',
     ];
 

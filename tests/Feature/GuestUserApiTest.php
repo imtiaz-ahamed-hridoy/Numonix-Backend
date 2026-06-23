@@ -118,21 +118,27 @@ class GuestUserApiTest extends TestCase
     }
 
     /** @test */
-    public function guest_can_check_ear_training_answer_without_auth()
+    public function guest_can_submit_ear_training_quiz_without_auth()
     {
-        $question = EarTrainingQuestion::first();
-        if (!$question) {
+        $quiz = EarTrainingQuiz::with('questions')->where('status', 'published')->first();
+        if (!$quiz || $quiz->questions->isEmpty()) {
             $this->markTestSkipped('No ear training questions seeded');
         }
 
-        $response = $this->postJson('/api/ear-training/check-answer', [
-            'question_id' => $question->id,
-            'answer' => $question->correct_answer,
+        $answers = $quiz->questions->map(function ($question) {
+            return [
+                'question_id' => $question->id,
+                'answer' => $question->correct_answer,
+            ];
+        })->values()->all();
+
+        $response = $this->postJson('/api/ear-training/submit/' . $quiz->id, [
+            'answers' => $answers,
         ]);
 
         $response->assertStatus(200);
-        $this->assertTrue($response->json('is_correct'));
-        echo "✅ Guest can check ear training answer statelessly\n";
+        $this->assertEquals(100, $response->json('data.result.score'));
+        echo "Guest can submit ear training quiz\n";
     }
 
     /** @test */
