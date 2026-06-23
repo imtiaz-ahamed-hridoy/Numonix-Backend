@@ -84,6 +84,21 @@ Route::get('/show/{table}', function ($table) {
     return $data;
 });
 
+Route::get('/route-list', function () {
+    $routes = Route::getRoutes();
+    return $routes;
+});
+
+Route::get('/api-route-list', function () {
+    $routes = Route::getRoutes();
+    $apiRoutes = [];
+    foreach ($routes as $route) {
+        if (strpos($route->uri, 'api') !== false) {
+            $apiRoutes[] = $route;
+        }
+    }
+    return $apiRoutes;
+});
+
 
 require __DIR__ . '/auth.php';
-
