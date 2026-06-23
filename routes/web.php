@@ -46,7 +46,11 @@ Route::get('/storage-link', function () {
 // Clear Config Cache Route
 Route::get('/clear-config', function () {
     // Clear the config cache
+    Artisan::call('optimize:clear');
     Artisan::call('config:clear');
+    Artisan::call('cache:clear');
+    Artisan::call('route:clear');
+    Artisan::call('view:clear');
     return 'Config cache cleared successfully!';
 });
 
