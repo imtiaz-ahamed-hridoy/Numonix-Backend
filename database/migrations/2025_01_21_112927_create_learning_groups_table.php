@@ -14,7 +14,6 @@ return new class extends Migration
             $table->string('label');                                // Foundation, Intermediate, Advanced
             $table->string('color', 20)->nullable();                // #059669, #2457E6, #DC2626
             $table->string('description')->nullable();
-            $table->unsignedInteger('group_order')->default(0);
             $table->boolean('is_premium')->default(false);          // Group-level premium flag
             $table->timestamps();
         });

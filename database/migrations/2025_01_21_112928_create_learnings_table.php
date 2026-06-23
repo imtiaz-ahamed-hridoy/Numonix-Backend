@@ -20,10 +20,14 @@ return new class extends Migration
             $table->string('read_time')->nullable();
             $table->text('summary')->nullable();
             $table->unsignedInteger('sort_order')->nullable();
+            $table->string('group_label')->nullable();
+            $table->string('group_description')->nullable();
+            $table->string('group_color', 20)->nullable();
+            $table->foreignId('group_id')->nullable()->constrained('learning_groups')->nullOnDelete();
             $table->string('thumbnail_image_url')->nullable();
             $table->boolean('is_published')->default(false);
             $table->boolean('is_premium')->default(false);
-            $table->boolean('guest_accessible')->default(false);
+            $table->boolean('is_guest_accessible')->nullable()->default(false);
             $table->enum('status', ['active', 'coming_soon', 'inactive'])->default('active');
             $table->timestamps();
 
@@ -44,22 +48,7 @@ return new class extends Migration
         Schema::create('learning_page_elements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('learning_page_id')->constrained('learning_pages')->cascadeOnDelete();
-            $table->enum('type', [
-                'title',
-                'subtitle',
-                'section_label',
-                'text',
-                'bullet_list',
-                'checklist',
-                'table',
-                'info_box',
-                'key_insight',
-                'image',
-                'transparent_image',
-                'audio',
-                'sentence_visual',
-                'divider',
-            ]);
+            $table->string('type', 50);
             $table->json('data')->nullable();
             $table->string('file_url')->nullable();
             $table->unsignedInteger('sort_order')->default(0);

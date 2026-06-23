@@ -19,7 +19,6 @@ return new class extends Migration
             $table->string('module_key', 100);
             $table->boolean('is_premium')->default(false);
             $table->boolean('is_active')->default(true);
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

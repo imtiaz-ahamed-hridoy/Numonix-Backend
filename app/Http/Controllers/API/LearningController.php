@@ -276,9 +276,11 @@ class LearningController extends Controller
 
                     $payload = $compact
                         ? [
-                            'id'    => $learning->id,
-                            'title' => $learning->title,
-                            'subtitle' => $learning->subtitle,
+                            'id'           => $learning->id,
+                            'title'        => $learning->title,
+                            'subtitle'     => $learning->subtitle,
+                            'is_completed' => $isCompleted,
+                            'completed_at' => $completedAt,
                         ]
                         : [
                             'id'           => $learning->id,
@@ -288,7 +290,6 @@ class LearningController extends Controller
                             'read_time'    => $learning->read_time,
                             'is_completed' => $isCompleted,
                             'completed_at' => $completedAt,
-                            'sort_order'   => $learning->sort_order,
                         ];
 
                     // FNH: add numbered label like "1.1", "1.2"
@@ -555,8 +556,14 @@ class LearningController extends Controller
 
             $quiz = Quiz::where('learning_id', $learning->id)->first();
 
+            // Build consistent completion data for both guests and authenticated users
+            $isCompleted = $progress ? (bool) $progress->is_completed : false;
+            $completedAt = ($progress && $progress->is_completed) ? $progress->updated_at?->toIso8601String() : null;
+
             return $this->success('Progress updated.', [
                 'is_guest'      => $user === null,
+                'is_completed'  => $isCompleted,
+                'completed_at'  => $completedAt,
                 'progress'      => $progress,
                 'next_learning' => $nextLearning ? $this->learningListPayload($nextLearning, $user) : null,
                 'quiz'          => $quiz ? [
@@ -738,7 +745,6 @@ class LearningController extends Controller
             'is_guest_accessible' => $access['is_guest_accessible'],
             'is_completed'        => $isCompleted,
             'completed_at'        => $completedAt,
-            'sort_order'          => $learning->sort_order,
             'accent_color'        => $meta[$learning->category]['accent_color'] ?? '#0B4F86',
         ];
     }

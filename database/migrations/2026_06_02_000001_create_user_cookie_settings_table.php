@@ -13,7 +13,8 @@ return new class extends Migration
     {
         Schema::create('user_cookie_settings', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->unique()->constrained()->nullOnDelete();
+            $table->string('guest_fingerprint', 64)->nullable()->unique();
             $table->boolean('essential_cookies')->default(true);
             $table->boolean('analytics_cookies')->default(true);
             $table->timestamps();

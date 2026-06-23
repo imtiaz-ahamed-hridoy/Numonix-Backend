@@ -12,8 +12,13 @@ class UserCookieSetting extends Model
 
     protected $fillable = [
         'user_id',
+        'guest_fingerprint',
         'essential_cookies',
         'analytics_cookies',
+    ];
+
+    protected $hidden = [
+        'guest_fingerprint',
     ];
 
     protected $casts = [

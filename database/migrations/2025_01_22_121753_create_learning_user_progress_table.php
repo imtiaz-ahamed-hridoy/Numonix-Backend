@@ -18,6 +18,7 @@ return new class extends Migration
             $table->foreignId('learning_id')->constrained('learnings')->cascadeOnDelete();
 
             $table->boolean('is_completed')->default(false);
+            $table->unsignedInteger('last_viewed_page')->default(1);
 
             $table->timestamps();
 

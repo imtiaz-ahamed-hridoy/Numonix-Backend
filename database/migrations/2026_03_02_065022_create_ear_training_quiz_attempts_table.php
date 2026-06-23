@@ -13,7 +13,8 @@ return new class extends Migration
     {
         Schema::create('ear_training_quiz_attempts', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->string('guest_fingerprint', 64)->nullable()->comment('SHA-256 hash of IP+UserAgent for guest identification');
             $table->foreignId('ear_training_quiz_id')->constrained('ear_training_quizzes')->cascadeOnDelete();
             $table->json('answered_question_ids')->nullable();
             $table->json('hint_used_question_ids')->nullable();
@@ -25,7 +26,7 @@ return new class extends Migration
             $table->enum('status', ['in_progress', 'completed'])->default('in_progress');
             $table->timestamps();
 
-            $table->unique(['user_id', 'ear_training_quiz_id'], 'et_attempts_user_quiz_unique');
+            $table->index(['ear_training_quiz_id', 'guest_fingerprint'], 'et_attempts_quiz_fingerprint_index');
         });
     }
 
