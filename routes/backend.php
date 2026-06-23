@@ -18,6 +18,7 @@ use App\Http\Controllers\Web\Backend\Cms\GlossaryController;
 use App\Http\Controllers\Web\Backend\Cms\CompleteGlossaryController;
 use App\Http\Controllers\Web\Backend\Cms\AboutNumoniXController;
 use App\Http\Controllers\Web\Backend\GuestAccess\{GuestAccessController, GuestAnalyticsController};
+use App\Http\Controllers\Web\Backend\HomeModuleController; // Learning
 
 // Route for Dashboard
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -76,7 +77,7 @@ Route::post('/stripe/update', [StripeKeyController::class, 'update'])->name('str
 
 
 
-use App\Http\Controllers\Web\Backend\HomeModuleController;// Learning
+// Learning
 Route::get('/learning', [LearningController::class, 'index'])->name('learning.index');
 Route::get('/learning/create', [LearningController::class, 'create'])->name('learning.create');
 Route::post('/learning/store', [LearningController::class, 'store'])->name('learning.store');
