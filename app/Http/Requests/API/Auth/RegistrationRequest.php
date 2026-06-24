@@ -30,16 +30,15 @@ class RegistrationRequest extends FormRequest
             'password' => 'required|string|min:6|confirmed',
             'is_age_verified' => 'required|boolean',
 
-            // Optional: guest data migration payload (sent by Flutter)
+            // Guest device identity (from Flutter after /guest/identify)
+            // This is the primary mechanism for guest data syncing.
+            'device_id'                                           => 'sometimes|string|min:1|max:255',
+            'token'                                               => 'sometimes|string|min:1|max:255',
+
+            // Deprecated: guest_data payload — guest data is now tracked server-side
+            // via device_id + token. This field is accepted for backward compatibility
+            // but no nested validation is enforced.
             'guest_data'                                          => 'sometimes|nullable|array',
-            'guest_data.learning_progress'                        => 'sometimes|array',
-            'guest_data.learning_progress.*.learning_id'          => 'required_with:guest_data.learning_progress|integer',
-            'guest_data.learning_progress.*.is_completed'         => 'sometimes|boolean',
-            'guest_data.quiz_attempts'                            => 'sometimes|array',
-            'guest_data.quiz_attempts.*.quiz_id'                  => 'required_with:guest_data.quiz_attempts|integer',
-            'guest_data.ear_training_progress'                    => 'sometimes|array',
-            'guest_data.ear_training_progress.*.ear_training_quiz_id' => 'required_with:guest_data.ear_training_progress|integer',
-            'guest_data.preferences'                              => 'sometimes|nullable|array',
         ];
     }
 

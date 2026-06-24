@@ -204,7 +204,6 @@
                                         <td>
                                             <span class="badge bg-{{ match($tier['tier']) {
                                                 'guest' => 'secondary',
-                                                'free' => 'warning',
                                                 'tier_1' => 'success',
                                                 'tier_2' => 'primary',
                                                 default => 'light'
@@ -419,12 +418,12 @@
 
         // ---------- User Tier Distribution Chart ----------
         var tierData = @json($tierDistribution);
-        var totalTierUsers = tierData.free + tierData.tier_1 + tierData.tier_2;
+        var totalTierUsers = (tierData.tier_1 || 0) + (tierData.tier_2 || 0) + (tierData.tier_3 || 0);
 
         var tierOptions = {
             chart: { type: 'donut', height: 320, fontFamily: 'inherit' },
-            series: totalTierUsers > 0 ? [tierData.free, tierData.tier_1, tierData.tier_2] : [1],
-            labels: totalTierUsers > 0 ? ['Free Tier', 'Tier 1 (Subscribed)', 'Tier 2 (Premium)'] : ['No Users Yet'],
+            series: totalTierUsers > 0 ? [tierData.tier_1 || 0, tierData.tier_2 || 0, tierData.tier_3 || 0] : [1],
+            labels: totalTierUsers > 0 ? ['Tier 1 (Free)', 'Tier 2 (Premium)', 'Tier 3 (Full)'] : ['No Users Yet'],
             colors: totalTierUsers > 0 ? ['#ffa502', '#2ed573', '#3742fa'] : ['#e9ecef'],
             plotOptions: {
                 pie: {
@@ -561,10 +560,10 @@
                     regChart.updateSeries([{ name: 'New Registrations', data: resp.registration_trend.counts }]);
 
                     // Update tier distribution
-                    var newTotal = resp.tier_distribution.free + resp.tier_distribution.tier_1 + resp.tier_distribution.tier_2;
+                    var newTotal = (resp.tier_distribution.tier_1 || 0) + (resp.tier_distribution.tier_2 || 0) + (resp.tier_distribution.tier_3 || 0);
                     if (newTotal > 0) {
-                        tierChart.updateOptions({ labels: ['Free Tier', 'Tier 1 (Subscribed)', 'Tier 2 (Premium)'], colors: ['#ffa502', '#2ed573', '#3742fa'] });
-                        tierChart.updateSeries([resp.tier_distribution.free, resp.tier_distribution.tier_1, resp.tier_distribution.tier_2]);
+                        tierChart.updateOptions({ labels: ['Tier 1 (Free)', 'Tier 2 (Premium)', 'Tier 3 (Full)'], colors: ['#ffa502', '#2ed573', '#3742fa'] });
+                        tierChart.updateSeries([resp.tier_distribution.tier_1 || 0, resp.tier_distribution.tier_2 || 0, resp.tier_distribution.tier_3 || 0]);
                     }
                 },
                 error: function() {

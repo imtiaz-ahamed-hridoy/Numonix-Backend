@@ -715,7 +715,6 @@ class LearningSeeder extends Seeder
                 'summary'      => "An FNH analysis of {$songTitle} by {$songArtist}, examining its functional harmony, structural elements, and what FNH reveals about its emotional arc.",
                 'status'       => 'active',
                 'is_published' => true,
-                'is_premium'   => false,
             ]);
 
             // ── Page 1 — FNH Analysis (standard + ALL FNH types) ─────────
@@ -929,7 +928,6 @@ class LearningSeeder extends Seeder
                 'summary'      => "{$lessonTitle} — Part of the {$def['label']} module. Understand how " . lcfirst($def['description']) . ' in FNH.',
                 'status'       => 'active',
                 'is_published' => true,
-                'is_premium'   => false,
             ]);
 
             // ── Page 1 — Core Concepts (all FNH types) ──────────────────

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\GuestDevice;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Uses the terminate() method to log AFTER the response is sent,
  * so it does not add latency to API responses.
+ *
+ * If Flutter sends X-Guest-Device-Id and X-Guest-Token headers
+ * (from the /api/guest/identify response), the activity log is
+ * tagged with the guest_device_id so it can be migrated later.
  */
 class TrackGuestActivity
 {
@@ -31,6 +36,9 @@ class TrackGuestActivity
             // Build a session fingerprint from IP + User-Agent
             $fingerprint = hash('sha256', $request->ip() . '|' . $request->userAgent());
 
+            // Resolve guest device from headers (set by Flutter after /api/guest/identify)
+            $guestDeviceId = $this->resolveGuestDeviceId($request);
+
             // Detect content type and ID from the request path
             $path = $request->path();
             [$contentType, $contentId] = $this->parseContentInfo($path);
@@ -39,6 +47,7 @@ class TrackGuestActivity
             $wasLocked = $response->getStatusCode() === 403;
 
             DB::table('guest_activity_logs')->insert([
+                'guest_device_id'        => $guestDeviceId,
                 'session_id'             => $fingerprint,
                 'ip_address'             => $request->ip(),
                 'user_agent'             => substr((string) $request->userAgent(), 0, 500),
@@ -55,6 +64,31 @@ class TrackGuestActivity
             // Silently fail — tracking should never break the API
             report($e);
         }
+    }
+
+    /**
+     * Resolve the guest device ID from request headers.
+     * Flutter sends these after calling /api/guest/identify.
+     */
+    private function resolveGuestDeviceId(Request $request): ?int
+    {
+        $deviceId = $request->header('X-Guest-Device-Id');
+        $token    = $request->header('X-Guest-Token');
+
+        if (!$deviceId || !$token) {
+            return null;
+        }
+
+        $device = GuestDevice::where('device_id', $deviceId)
+            ->where('token', $token)
+            ->first();
+
+        if ($device) {
+            $device->markActivity();
+            return $device->id;
+        }
+
+        return null;
     }
 
     /**

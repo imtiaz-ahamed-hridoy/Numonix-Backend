@@ -1,207 +1,763 @@
-# Flutter Frontend Integration Guide: Guest User & Subscriptions
+# Guest User Sync — Complete Flutter Integration Guide
 
-This document outlines the API changes and integration steps required to implement the new Guest User Functionality and RevenueCat Subscriptions in the Flutter frontend.
-
----
-
-## 1. Overview of Access Levels
-
-The backend now enforces three content access tiers:
-
-| Tier | Who Gets It | Content Rules |
-|------|-------------|---------------|
-| **Free Tier** | Guests (unregistered) & Registered Free users | **Unlocked:** Lessons 1-5, Core Theory 1-4, Case Studies 1-2, FNH 1.1, Beginner Ear Training 1-2.<br>**Locked:** Everything else.<br>**Hidden:** Advanced Insights. |
-| **Tier 1** | Subscribed users | Full access to all content. |
-| **Tier 2** | Premium subscribed users | Full access to all content. |
-
-> **Important:** The backend is the single source of truth for what is locked or unlocked. The Flutter app should **NOT** hardcode these limits (like "if lesson index > 5 lock it"). Instead, read the flags returned by the API.
+> **Last updated:** June 2026
+>
+> This guide documents the **device-based guest tracking system** that lets users explore the app anonymously, then seamlessly migrate all their progress when they register.
 
 ---
 
-## 2. Updated API Endpoints (No Auth Token Required)
+## Table of Contents
 
-The following endpoints no longer require an `Authorization: Bearer <token>` header. If a user is a guest, do not send the header. If the user is logged in, send the header. The backend automatically adapts.
-
-- `GET /api/learnings` (Lists all categories)
-- `GET /api/learnings/lessons`
-- `GET /api/learnings/core-theory`
-- `GET /api/learnings/case-studies`
-- `GET /api/learnings/fnh-architecture`
-- `GET /api/learnings/advanced-insights`
-- `GET /api/learnings/show/{id}`
-- `GET /api/learnings/summary/{id}`
-- `GET /api/ear-training/levels`
-- `GET /api/ear-training/levels/quizzes/{levelId}`
-- `GET /api/ear-training/quizzes/questions/{quizId}`
-- `POST /api/ear-training/check-answer` (Stateless answer checking)
-- `GET /api/quiz/by-learning/{learning_id}`
-- `POST /api/quiz/check-answer` (Stateless answer checking)
-
-*Note: Endpoints that SAVE data (like `/api/learnings/completed` or `/api/user/progress`) still require an auth token.*
+1. [Architecture Overview](#1-architecture-overview)
+2. [Step 1: Device Identification](#2-step-1-device-identification)
+3. [Step 2: Sending Device Headers](#3-step-2-sending-device-headers)
+4. [Step 3: Activity Tracking](#4-step-3-activity-tracking)
+5. [Step 4: Registration & Sync](#5-step-4-registration--sync)
+6. [What Gets Synced](#6-what-gets-synced)
+7. [Access Control for Guests](#7-access-control-for-guests)
+8. [Testing the Full Flow](#8-testing-the-full-flow)
+9. [Troubleshooting & Edge Cases](#9-troubleshooting--edge-cases)
 
 ---
 
-## 3. Reading the Gating Flags
+## 1. Architecture Overview
 
-Every item returned from the Learning and Ear Training endpoints now includes specific gating flags.
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                        FLUTTER APP                                  │
+│                                                                      │
+│  ┌─────────────────────┐      ┌────────────────────────────────┐    │
+│  │  Guest Mode          │      │  Registered User                │    │
+│  │                      │      │                                │    │
+│  │  POST /guest/identify│      │  POST /register               │    │
+│  │  ───────────────►    │      │  ───────────────►              │    │
+│  │  ◄─── {guest_       │      │  ◄─── user created             │    │
+│  │       device_id}     │      │       + data synced!           │    │
+│  │                      │      │                                │    │
+│  │  All API calls with  │      │  Auth token replaces           │    │
+│  │  X-Guest-Device-Id   │      │  device headers                │    │
+│  │  + X-Guest-Token     │      │                                │    │
+│  └──────────┬───────────┘      └──────────┬─────────────────────┘    │
+│             │                             │                          │
+└─────────────┼─────────────────────────────┼──────────────────────────┘
+              │                             │
+              ▼                             ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                        BACKEND                                       │
+│                                                                      │
+│  ┌──────────────────┐    ┌──────────────────┐    ┌────────────────┐ │
+│  │ GuestDevice       │    │ GuestDeviceSync  │    │ Registration   │ │
+│  │ Controller        │───►│ Service          │◄───│ Service         │ │
+│  │                   │    │                  │    │                │ │
+│  │ - identify()      │    │ - sync()         │    │ - registerUser │ │
+│  │ - device()        │    │ - reassign       │    │                │ │
+│  └────────┬─────────┘    │   attempts        │    └────────────────┘ │
+│           │              │ - cleanupGuestData│                      │
+│           ▼              └──────────────────┘                      │
+│  ┌──────────────────┐                                              │
+│  │ GuestDevice       │                                              │
+│  │ Model             │  ┌─────────────────────┐                     │
+│  │                   │  │ TrackGuestActivity   │                     │
+│  │ - device_id       │  │ Middleware            │                     │
+│  │ - token           │  │                      │                     │
+│  │ - guest_fingerprint│  │ Logs all API calls    │                     │
+│  │ - user_id (nullable)│  │ tagged with device    │                     │
+│  └──────────────────┘  └─────────────────────┘                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
-### For Learnings (Lessons, Core Theory, etc.):
-```json
+### Key Concepts
+
+| Concept | Description |
+|---|---|
+| **device_id** | A unique, stable device identifier generated by Flutter (e.g. UUID, or `DeviceInfo.deviceId`). Must be unique system-wide. |
+| **token** | A unique string identifying this installation/session. Flutter generates this (e.g. a random UUID). Must be system-wide unique. |
+| **guest_fingerprint** | A SHA-256 hash of `ip|user-agent` generated server-side. Used as a fallback to tag server-tracked attempts when headers aren't available. |
+| **GuestDevice** | The database record that ties device_id + token together and tracks activity. |
+| **GuestDeviceSyncService** | The service that runs during registration to migrate all guest data to the user account. |
+
+---
+
+## 2. Step 1: Device Identification
+
+### When to Call
+
+Call **once at app launch** (or when the user first opens the app). Store the response values for the lifetime of the installation.
+
+### The Endpoint
+
+```http
+POST /api/guest/identify
+Content-Type: application/json
+
 {
-  "id": 6,
-  "title": "Lesson 6",
-  "is_locked": true,
-  "lock_reason": "free_tier_limit", // or "upcoming"
-  "is_guest_accessible": false,
-  "is_hidden": false
+  "device_id": "550e8400-e29b-41d4-a716-446655440000",
+  "token": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
 }
 ```
-**Flutter Implementation:** 
-- If `is_locked == true`, show the lock icon and prevent navigation to the detail screen.
-- If `is_hidden == true` (used for Advanced Insights on the free tier), completely hide the item/category from the UI.
 
-### For Ear Training Levels:
-```json
-{
-  "id": 3,
-  "level": "intermediate",
-  "is_locked": true,
-  "lock_reason": "free_tier_limit",
-  "hide_sublisting": true
+### Flutter Implementation
+
+```dart
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class GuestDeviceService {
+  static const String _deviceIdKey = 'guest_device_id';
+  static const String _tokenKey = 'guest_token';
+
+  /// Initialize or retrieve the guest device identity.
+  /// Call this once when the app starts.
+  Future<GuestDeviceIdentity> identify() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // Retrieve existing credentials, or generate new ones
+    String? deviceId = prefs.getString(_deviceIdKey);
+    String? token = prefs.getString(_tokenKey);
+
+    if (deviceId == null || token == null) {
+      deviceId = const Uuid().v4();
+      token = const Uuid().v4();
+    }
+
+    // Send to server
+    final response = await http.post(
+      Uri.parse('https://your-domain.com/api/guest/identify'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'device_id': deviceId,
+        'token': token,
+      }),
+    );
+
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      final data = jsonDecode(response.body)['data'];
+      final guestDeviceId = data['guest_device_id'];
+
+      // Persist the credentials locally
+      await prefs.setString(_deviceIdKey, deviceId!);
+      await prefs.setString(_tokenKey, token!);
+
+      return GuestDeviceIdentity(
+        deviceId: deviceId,
+        token: token,
+        guestDeviceId: guestDeviceId,
+        isNew: data['is_new'],
+      );
+    } else {
+      throw Exception('Failed to identify guest device: ${response.statusCode}');
+    }
+  }
+}
+
+class GuestDeviceIdentity {
+  final String deviceId;
+  final String token;
+  final int guestDeviceId;
+  final bool isNew;
+
+  GuestDeviceIdentity({
+    required this.deviceId,
+    required this.token,
+    required this.guestDeviceId,
+    required this.isNew,
+  });
 }
 ```
-**Flutter Implementation:**
-- If `hide_sublisting == true`, do not allow tapping on the level to see the quizzes inside it. 
 
----
+### Response
 
-## 4. Auth Flags: Knowing When to Discard Guest Data
-
-When a user logs in, registers, or uses social login, the API now returns a new boolean flag: `is_new_account`.
-
+**New device (201):**
 ```json
-// Example Login / Register Response
 {
   "status": true,
-  "message": "Login Successful",
-  "token": "1|abc...",
-  "is_new_account": false,
-  "data": { ... }
+  "message": "Guest device registered.",
+  "data": {
+    "guest_device_id": 1,
+    "is_new": true
+  }
 }
 ```
 
-### The Golden Rules for Guest Data Syncing:
-1. **If `is_new_account == false`** (e.g., standard login, or social login to an existing account):
-   - The Flutter app **MUST discard/clear** all local device guest data (progress, preferences, etc.). The server data takes precedence. Do NOT merge local data with an existing account.
+**Returning device (200):**
+```json
+{
+  "status": true,
+  "message": "Guest device identified.",
+  "data": {
+    "guest_device_id": 1,
+    "is_new": false
+  }
+}
+```
 
-2. **If `is_new_account == true`** (e.g., standard email verification success, or social login creating a brand new account):
-   - For **Social Login**: The backend automatically migrated the data if you sent the `guest_data` payload.
-   - For **Standard Registration**: The backend migrated the data when you called `/api/register`. You will receive `is_new_account: true` from the `/api/email/verify` endpoint.
-   - **CRITICAL STEP**: After receiving the token and logging the user in, the Flutter app **MUST completely clear** the local guest database (SQLite/Hive). If you fail to do this, the guest data will linger and might accidentally overwrite another account if the user logs out.
+**Conflict merge (200):** If Flutter sends a device_id that belongs to one record and a token that belongs to a different record, the server merges them silently — keeping the device_id owner and updating its token. The Flutter app just uses the credentials it has.
+
+```json
+{
+  "status": true,
+  "message": "Guest device merged.",
+  "data": {
+    "guest_device_id": 1,
+    "is_new": false
+  }
+}
+```
+
+### What to Store
+
+| Value | Where | Used For |
+|---|---|---|
+| `device_id` | SharedPreferences | Sending in `X-Guest-Device-Id` header |
+| `token` | SharedPreferences | Sending in `X-Guest-Token` header |
+| `guest_device_id` | Optional (not needed for API calls) | Debugging / analytics |
 
 ---
 
-## 5. Sending Guest Data on Registration
+## 3. Step 2: Sending Device Headers
 
-To migrate a guest's local data into their new account, Flutter must send the local data inside the `guest_data` key during the `POST /api/register` or `POST /api/social/login` request.
+After a successful `/api/guest/identify` call, **send the device credentials with every subsequent API call** as HTTP headers.
 
-**Example Payload Structure:**
-```json
+### Required Headers
+
+| Header | Value | Source |
+|---|---|---|
+| `X-Guest-Device-Id` | `device_id` from identify response | SharedPreferences |
+| `X-Guest-Token` | `token` from identify response | SharedPreferences |
+
+### Flutter HTTP Client Setup
+
+```dart
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+class AuthenticatedHttpClient {
+  static Future<Map<String, String>> _buildHeaders() async {
+    final prefs = await SharedPreferences.getInstance();
+    final deviceId = prefs.getString('guest_device_id');
+    final token = prefs.getString('guest_token');
+
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+
+    // Include guest headers if available (no auth token yet)
+    if (deviceId != null && token != null) {
+      headers['X-Guest-Device-Id'] = deviceId;
+      headers['X-Guest-Token'] = token;
+    }
+
+    return headers;
+  }
+
+  /// GET request with guest headers
+  static Future<http.Response> get(String url) async {
+    final headers = await _buildHeaders();
+    return http.get(Uri.parse(url), headers: headers);
+  }
+
+  /// POST request with guest headers
+  static Future<http.Response> post(String url, {Map<String, dynamic>? body}) async {
+    final headers = await _buildHeaders();
+    return http.post(
+      Uri.parse(url),
+      headers: headers,
+      body: body != null ? jsonEncode(body) : null,
+    );
+  }
+}
+```
+
+### What This Enables
+
+When you send these headers, the backend:
+
+1. **Tags server-tracked progress** — Ear training attempts, quiz attempts, and activity logs are linked to your GuestDevice record.
+2. **Tracks activity** — The `TrackGuestActivity` middleware logs each API call with your device ID.
+3. **Enables seamless migration** — When you register, the backend finds your GuestDevice record and reassigns all tracked data to your user account.
+
+### Important: Not All Endpoints Need Auth
+
+The following endpoints work **without any auth** (no token, no headers):
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/system-setting` | Public system settings |
+| `GET /api/faq` | Public FAQ |
+| `GET /api/reviews` | Public reviews listing |
+| `GET /api/learnings/*` | Learning content (with gating) |
+| `GET /api/ear-training/*` | Ear training (with gating) |
+| `GET /api/quiz/by-learning/{id}` | Quiz questions |
+| `POST /api/quiz/check-answer` | Check single answer |
+| `POST /api/quiz/submit/{id}` | Submit quiz |
+| `GET /api/cms/*` | CMS pages |
+| `POST /api/support/*` | Support endpoints |
+| `GET /api/cookie-settings-*` | Cookie settings |
+| `GET /api/home` | Home page |
+
+But for **progress to be preserved** when the user registers, you **must send the device headers**.
+
+---
+
+## 4. Step 3: Activity Tracking
+
+### How It Works
+
+The `TrackGuestActivity` middleware logs every API call that passes through it to the `guest_activity_logs` table. This gives the backend analytics data about how guests use the app.
+
+### Endpoints Covered by Tracking
+
+The `track.guest.activity` middleware group wraps:
+
+```
+GET  /api/home
+GET  /api/learnings/**
+GET  /api/ear-training/**
+POST /api/ear-training/**
+GET  /api/quiz/**
+POST /api/quiz/**
+```
+
+### Activity Log Schema
+
+| Column | Description |
+|---|---|
+| `guest_device_id` | The GuestDevice ID (from headers) |
+| `session_id` | SHA-256 of IP + User-Agent (fallback fingerprint) |
+| `endpoint` | The API path (e.g. `api/learnings/show/5`) |
+| `content_type` | Detected type: `learning`, `ear_training`, `quiz` |
+| `content_id` | ID of the content being accessed |
+| `was_locked` | Whether the content was locked (403 response) |
+| `is_authenticated` | Whether the user was authenticated |
+
+### What Flutter Needs to Do
+
+**Nothing.** Activity tracking is fully server-side. Just send your device headers and the middleware handles the rest.
+
+### What Happens on Registration
+
+When you register with matching `device_id` + `token`, all activity logs are **deleted** (they're analytics data, not user data). The important data — attempts, progress, preferences — is reassigned to your user account (see [Section 6](#6-what-gets-synced)).
+
+---
+
+## 5. Step 4: Registration & Sync
+
+### The Registration Endpoint
+
+```http
+POST /api/register
+Content-Type: application/json
+
 {
   "name": "John Doe",
   "email": "john@example.com",
-  "password": "Password123!",
-  "password_confirmation": "Password123!",
+  "password": "SecurePass123",
+  "password_confirmation": "SecurePass123",
   "is_age_verified": true,
+  "device_id": "550e8400-e29b-41d4-a716-446655440000",
+  "token": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+}
+```
+
+### Flutter Registration with Device Sync
+
+```dart
+Future<User> registerWithDeviceSync({
+  required String name,
+  required String email,
+  required String password,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  final deviceId = prefs.getString('guest_device_id');
+  final token = prefs.getString('guest_token');
+
+  final body = <String, dynamic>{
+    'name': name,
+    'email': email,
+    'password': password,
+    'password_confirmation': password,
+    'is_age_verified': true,
+  };
+
+  // Include device credentials to trigger automatic data sync
+  if (deviceId != null && token != null) {
+    body['device_id'] = deviceId;
+    body['token'] = token;
+  }
+
+  final response = await http.post(
+    Uri.parse('https://your-domain.com/api/register'),
+    headers: {'Content-Type': 'application/json'},
+    body: jsonEncode(body),
+  );
+
+  if (response.statusCode == 201) {
+    final data = jsonDecode(response.body);
+    // Registration succeeded — guest data is being synced server-side!
+    // Clear local guest credentials — we now use the auth token
+    await prefs.remove('guest_device_id');
+    await prefs.remove('guest_token');
+
+    return User.fromJson(data['user']);
+  } else {
+    throw Exception('Registration failed: ${response.body}');
+  }
+}
+```
+
+### What Happens Server-Side (RegistrationService + GuestDeviceSyncService)
+
+```
+POST /api/register (with device_id + token)
+        │
+        ▼
+  RegistrationService::registerUser()
+        │
+        ├─ 1. Create user account
+        │
+        ├─ 2. Look up GuestDevice by device_id + token
+        │     │
+        │     ├─ Found? ──► GuestDeviceSyncService::sync()
+        │     │                 │
+        │     │                 ├─ a. Migrate any explicit guest_data payload
+        │     │                 │     ├─ Learning progress
+        │     │                 │     ├─ Quiz attempts
+        │     │                 │     ├─ Ear training progress
+        │     │                 │     └─ User preferences
+        │     │                 │
+        │     │                 ├─ b. Reassign server-tracked attempts
+        │     │                 │     ├─ EarTrainingQuizAttempts (by guest_fingerprint)
+        │     │                 │     └─ QuizAttempts (by guest_fingerprint)
+        │     │                 │
+        │     │                 ├─ c. Mark device as migrated (user_id set)
+        │     │                 │
+        │     │                 └─ d. Cleanup
+        │     │                       ├─ Delete activity logs
+        │     │                       └─ Delete GuestDevice record
+        │     │
+        │     └─ Not found? ──► Silent continue (no data to sync)
+        │
+        └─ 3. Send verification email with OTP
+```
+
+---
+
+## 6. What Gets Synced
+
+### Data That IS Synced (Server-Tracked)
+
+The backend reassigns these records from the GuestDevice's `guest_fingerprint` to the user:
+
+| Data Type | Table | How It's Synced |
+|---|---|---|
+| ✅ **Ear Training Attempts** | `ear_training_quiz_attempts` | `guest_fingerprint` → `user_id` reassignment |
+| ✅ **Quiz Attempts** | `quiz_attempts` | `guest_fingerprint` → `user_id` reassignment |
+| ✅ **Activity Logs** | `guest_activity_logs` | **Deleted** (analytics only, not user data) |
+| ✅ **Learning Progress** | `learning_user_progress` | From `guest_data.learning_progress[]` in registration payload |
+| ✅ **Quiz Attempts** | `quiz_attempts` | From `guest_data.quiz_attempts[]` in registration payload |
+| ✅ **Ear Training Progress** | `ear_training_quiz_attempts` | From `guest_data.ear_training_progress[]` in registration payload |
+| ✅ **User Preferences** | `user_preferences` | From `guest_data.preferences` in registration payload |
+| ✅ **Cookie Settings** | `user_cookie_settings` | Guest fingerprint record deleted (new defaults for user) |
+
+### Data That is NOT Synced (But Doesn't Need To Be)
+
+| Data | Why |
+|---|---|
+| ❌ **Guest Device record** | Deleted after sync — device identity is no longer needed |
+| ❌ **Activity logs** | These are analytics, not user data |
+| ❌ **Page view history** | Not tracked for guests |
+
+### Note on Deprecated `guest_data` Payload
+
+The system supports a **deprecated** `guest_data` field in the registration payload that Flutter can send. This was the original mechanism before server-side device tracking was implemented.
+
+```json
+{
+  "device_id": "...",
+  "token": "...",
   "guest_data": {
     "learning_progress": [
-      { "learning_id": 1, "is_completed": true },
-      { "learning_id": 2, "is_completed": false }
-    ],
-    "quiz_attempts": [
-      { 
-        "quiz_id": 1, 
-        "total_questions": 5, 
-        "correct_answers": 4, 
-        "score": 80, 
-        "answers_data": [{"question_id": 1, "selected_option": "A", "is_correct": true}] 
-      }
-    ],
-    "ear_training_progress": [
-      { 
-        "ear_training_quiz_id": 1, 
-        "status": "completed", 
-        "answered_question_ids": [1, 2, 3]
-      }
+      { "learning_id": 5, "is_completed": true }
     ],
     "preferences": {
       "bpm": "120",
-      "hierarchical_view": "tree",
-      "harmonic_builder_saved_json": "{ ... }"
+      "theme": "dark"
     }
   }
 }
 ```
 
+This is still supported for backward compatibility, but the **primary** sync mechanism is now server-side device tracking. If both `device_id`/`token` and `guest_data` are provided, the data is merged — server-tracked attempts take precedence (duplicate quiz IDs are skipped).
+
 ---
 
-## 6. RevenueCat Subscriptions Integration
+## 7. Access Control for Guests
 
-The backend is fully integrated with RevenueCat using Server-to-Server Webhooks.
+### Tier System
 
-### What Flutter Needs to Do:
-1. **Initialize RevenueCat SDK** on app startup.
-2. **Handle Purchases** using the RevenueCat SDK entirely on the frontend.
-3. **Notify Backend:** After a successful purchase via the SDK, call the new backend endpoint to link the RevenueCat customer ID to the user account:
+The app uses a tier-based access control system that applies equally to guests and authenticated free users:
 
-**`POST /api/subscription/verify`**
+| Tier | Label | Access Level |
+|---|---|---|
+| **Guest** | No token | Same as Tier 1 |
+| **tier_1** | Free | 5 lessons, 4 core theory, 2 case studies, 1 FNH architecture, 0 advanced insights |
+| **tier_2** | Premium | Full access to all content |
+| **tier_3** | Premium+ | Full access + future premium content |
+
+### Gating Flags in API Responses
+
+Every learning and ear training endpoint returns gating flags so the Flutter UI can show locks appropriately:
+
 ```json
-// Request
 {
-  "rc_customer_id": "$RCAnonymousID:abcd-1234"
+  "id": 5,
+  "title": "Advanced Harmony",
+  "is_locked": true,
+  "lock_reason": "tier_limit_exceeded",
+  "is_guest_accessible": false
 }
+```
 
-// Response
+| Flag | Description |
+|---|---|
+| `is_locked` | Whether the content requires a higher tier |
+| `lock_reason` | Reason: `tier_limit_exceeded`, `subscription_required`, or `null` |
+| `is_guest_accessible` | Whether guests can access this content at all |
+
+### Ear Training Levels
+
+Ear training levels are configured dynamically from the admin dashboard:
+
+| Level | Default Guest Access |
+|---|---|
+| Beginner | First 2 levels unlocked |
+| Intermediate | Locked for guests |
+| Advance | Locked for guests |
+
+The admin can toggle any level's accessibility for any tier via the dashboard.
+
+---
+
+## 8. Testing the Full Flow
+
+### Complete E2E Test Sequence
+
+Here's what a complete guest → registered user flow looks like end-to-end (these are automated in `tests/Feature/GuestDeviceE2ETest.php`):
+
+```
+Step 1:  POST /api/guest/identify
+         { device_id: "test-device", token: "test-token" }
+         → 201 Created
+         → Store device_id + token in SharedPreferences
+
+Step 2:  GET /api/ear-training/levels
+         Headers: X-Guest-Device-Id, X-Guest-Token
+         → 200 OK with level data
+
+Step 3:  POST /api/ear-training/submit/{quizId}
+         Headers: X-Guest-Device-Id, X-Guest-Token
+         Body: { answers: [...] }
+         → 200 OK with attempt data
+         → Attempt saved with guest_fingerprint, no user_id
+
+Step 4:  POST /api/register
+         Body: { name, email, password, device_id, token }
+         → 201 Created
+         → User created
+         → GuestDevice found by device_id + token
+         → Ear training attempt reassigned to user
+         → GuestDevice cleaned up (deleted)
+
+Step 5:  GET /api/guest/device (with old device credentials)
+         → 404 Not Found (device was cleaned up)
+```
+
+### Verifying Sync in Flutter
+
+After registration, verify the sync by checking that:
+
+1. **Ear training progress persists** — `GET /api/ear-training/levels` (with auth token) shows the same history.
+2. **Quiz history persists** — `GET /api/quiz/review-by-learning/{id}` shows past attempts.
+3. **Old device credentials** — `GET /api/guest/device` with old headers returns 404 (device cleaned up).
+
+---
+
+## 9. Troubleshooting & Edge Cases
+
+### 9.1 Device ID Already Taken
+
+If Flutter generates a `device_id` that already exists in the database (with a different token), the server updates the token on the existing record. No error is returned.
+
+### 9.2 Token Already Taken
+
+If the `token` already exists (with a different device_id), the server updates the device_id on the existing record. No error is returned.
+
+### 9.3 Conflict Merge (Rare Edge Case)
+
+If `device_id` belongs to Record A and `token` belongs to Record B, the server:
+1. Deletes Record B (the token owner)
+2. Updates Record A's token to the new value
+3. Returns 200 with `is_new: false`
+
+Flutter just keeps using its credentials — nothing to handle on the client side.
+
+### 9.4 Register with Wrong Device Credentials
+
+If the user provides a `device_id` + `token` that don't match any GuestDevice record:
+- Registration **still succeeds**
+- No guest data is synced (no device found)
+- The user gets a clean account
+
+The Flutter app should not treat this as an error — it's a graceful degradation.
+
+### 9.5 Registration Without Device Credentials
+
+If the user registers without `device_id` and `token`:
+- Registration succeeds normally
+- No guest data is synced (the backend doesn't even look for it)
+- The user gets `subscription_tier: "tier_1"` by default
+
+### 9.6 User Already Registered with Same Device
+
+If a previously-migrated device_id + token is used again to register:
+- The GuestDevice record was deleted during the first registration
+- The backend doesn't find a matching device
+- Registration succeeds, no duplicate sync occurs
+
+### 9.7 Guest Data Payload (Deprecated but Supported)
+
+```json
 {
-  "status": true,
-  "message": "Subscription verified successfully.",
-  "data": {
-    "subscription_tier": "tier_1",
-    "is_subscribed": true,
-    "plan_name": "Tier 1",
-    "next_billing_date": "2026-07-16T00:00:00.000000Z"
+  "device_id": "...",
+  "token": "...",
+  "guest_data": {
+    "learning_progress": [
+      { "learning_id": 1, "is_completed": true }
+    ],
+    "ear_training_progress": [
+      {
+        "ear_training_quiz_id": 1,
+        "score": 80,
+        "correct_answers": 8,
+        "total_questions": 10,
+        "status": "completed",
+        "answered_question_ids": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+      }
+    ],
+    "preferences": {
+      "bpm": "120",
+      "hierarchical_view": "tree"
+    }
   }
 }
 ```
 
-### Checking Status on App Launch:
-Call **`GET /api/subscription/status`** (Requires Auth) to get the current server-validated subscription tier (`free`, `tier_1`, or `tier_2`).
+When both device tracking AND guest_data are provided, they are **merged**. Server-tracked quiz attempts take precedence (duplicates are skipped).
+
+### 9.8 Backward Compatibility with Old GuestDataMigrationService
+
+The old `GuestDataMigrationService` is still present in the codebase but is no longer the primary sync mechanism. The new flow:
+
+1. **Primary:** GuestDeviceSyncService (device_id + token based, server-tracked)
+2. **Deprecated:** GuestDataMigrationService (fingerprint + guest_data payload based)
+
+Both are called during registration in `RegistrationService`, but the new service handles the server-tracked data first.
 
 ---
 
-## 7. Cross-Device User Preferences
+## Appendix: Database Schema
 
-To support syncing settings like BPM or theme across devices for logged-in users, use the new Preferences API.
+### `guest_devices` table
 
-**`POST /api/preferences`**
-```json
-{
-  "preferences": {
-    "bpm": "140",
-    "hierarchical_view": "list"
-  }
-}
+```sql
+CREATE TABLE guest_devices (
+    id                BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    device_id         VARCHAR(255) NOT NULL,
+    token             VARCHAR(255) NOT NULL,
+    guest_fingerprint VARCHAR(64)  NULL,
+    user_id           BIGINT UNSIGNED NULL,
+    last_activity_at  TIMESTAMP    NULL,
+    created_at        TIMESTAMP    NULL,
+    updated_at        TIMESTAMP    NULL,
+
+    UNIQUE KEY unique_device_id (device_id),
+    UNIQUE KEY unique_token (token)
+);
 ```
 
-**`GET /api/preferences`**
-Returns a key-value dictionary of all previously saved preferences.
+### `guest_activity_logs` table
+
+```sql
+CREATE TABLE guest_activity_logs (
+    id                      BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    guest_device_id         BIGINT UNSIGNED NULL,
+    session_id              VARCHAR(64) NOT NULL INDEX,
+    ip_address              VARCHAR(45) NULL,
+    user_agent              TEXT NULL,
+    endpoint                VARCHAR(255) NOT NULL,
+    content_type            VARCHAR(255) NULL,
+    content_id              BIGINT UNSIGNED NULL,
+    was_locked              BOOLEAN DEFAULT FALSE,
+    is_authenticated        BOOLEAN DEFAULT FALSE,
+    user_subscription_tier  VARCHAR(255) NULL,
+    user_id                 BIGINT UNSIGNED NULL,
+    created_at              TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX (session_id, created_at),
+    INDEX (content_type, content_id),
+    INDEX (is_authenticated, created_at)
+);
+```
+
+### `guest_access_settings` table
+
+Controls how many items in each category are unlocked for free/guest users:
+
+```sql
+CREATE TABLE guest_access_settings (
+    id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    key         VARCHAR(255) NOT NULL UNIQUE,
+    value       TEXT NOT NULL,
+    description VARCHAR(255) NULL,
+    created_at  TIMESTAMP NULL,
+    updated_at  TIMESTAMP NULL
+);
+```
+
+Default seeded values:
+
+| Key | Value | Description |
+|---|---|---|
+| `free_limit_lesson` | 5 | Lessons unlocked for free/guest |
+| `free_limit_core_theory` | 4 | Core Theory items unlocked |
+| `free_limit_case_study` | 2 | Case Studies unlocked |
+| `free_limit_fnh_architecture` | 1 | FNH Architecture items unlocked |
+| `free_limit_advanced_insight` | 0 | Advanced Insights (fully locked) |
+| `free_ear_training_beginner_levels` | 2 | Beginner ear training levels unlocked |
+| `hidden_categories` | `["advanced_insight"]` | Categories hidden from free/guest |
 
 ---
 
-## Summary Checklist for Flutter Devs
-- [ ] Remove `Authorization` headers from public listing endpoints if the user is a guest.
-- [ ] Parse `is_locked`, `lock_reason`, `hide_sublisting`, and `is_hidden` flags and dynamically update the UI (show/hide locks, disable navigation). Do not hardcode rules.
-- [ ] Read all local guest data into a JSON object and attach it to the `guest_data` field on `/api/register` and `/api/social/login`.
-- [ ] Inspect the `is_new_account` boolean returned in the response of `/api/email/verify`, `/api/login`, and `/api/social/login`.
-- [ ] ALWAYS clear the local guest database immediately after a successful login or registration flow, regardless of whether `is_new_account` is true or false.
-- [ ] Pass `rc_customer_id` to `/api/subscription/verify` after a successful RevenueCat purchase to ensure the backend links the subscription to the user's account.
+## Appendix: Test Coverage
+
+The following tests cover the guest device sync flow and are passing in CI:
+
+| Test File | Tests | What It Covers |
+|---|---|---|
+| `tests/Feature/GuestDeviceE2ETest.php` | 9 tests | Full E2E: ear training sync, quiz sync, learning progress sync, device info, multiple devices, registration edge cases |
+| `tests/Feature/GuestDeviceSyncServiceTest.php` | 9 tests | Unit: progress migration, quiz migration, preferences, fingerprint reassignment, cleanup |
+| `tests/Feature/GuestUserApiTest.php` | 12 tests | Guest API access: learnings, ear training, quizzes, preferences, subscription, content gating |
+| `tests/Feature/ApiComprehensiveAuditTest.php` | 75 tests | Full API audit covering all 80+ routes |
+
+Run all guest-related tests:
+
+```bash
+php artisan test --filter="GuestDevice|GuestUser"
+```
+
+---
+
+> **Need help?** For questions about the Flutter integration or backend sync behavior, contact the backend team or check `app/Services/GuestDeviceSyncService.php` for the implementation details.

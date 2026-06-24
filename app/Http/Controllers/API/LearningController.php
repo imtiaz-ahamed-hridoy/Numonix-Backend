@@ -48,16 +48,15 @@ class LearningController extends Controller
             $user = auth('sanctum')->user();
 
             // Exclude hidden categories for free/guest users
-            $tier = ContentAccessConfig::resolveUserTier($user);
-            if ($tier === 'free') {
-                $hiddenCategories = ContentAccessConfig::getHiddenCategories();
+            if (!$user || !$user->hasTier('tier_2')) {
+                $hiddenCategories = ContentAccessConfig::getTier1HiddenCategories();
                 if (!empty($hiddenCategories)) {
                     $query->whereNotIn('category', $hiddenCategories);
                 }
             }
 
             // Select only needed columns for listing (avoid loading heavy text fields)
-            $learnings = $query->get();
+            $learnings = $query->with('group')->get();
 
             // Batch-load user progress in 1 query (eliminates N+1)
             $progressMap = [];
@@ -120,10 +119,9 @@ class LearningController extends Controller
             $meta = $this->categoryMeta();
 
             // Check if this category is hidden for free/guest users
-            $hiddenCategories = ContentAccessConfig::getHiddenCategories();
+            $hiddenCategories = ContentAccessConfig::getTier1HiddenCategories();
             if (in_array($category, $hiddenCategories, true)) {
-                $tier = ContentAccessConfig::resolveUserTier($user);
-                if ($tier === 'free') {
+                if (!$user || !$user->hasTier('tier_2')) {
                     return $this->success('Learnings fetched successfully.', [
                         'category_info' => $meta[$category] ?? null,
                         'is_hidden'     => true,
@@ -139,6 +137,7 @@ class LearningController extends Controller
                 ->whereIn('status', ['active', 'coming_soon'])
                 ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'asc')
+                ->with('group')
                 ->get();
 
             // Batch-load user progress (eliminates N+1)
@@ -176,8 +175,6 @@ class LearningController extends Controller
         try {
             $user = auth('sanctum')->user();
             $meta = $this->categoryMeta();
-            $tier = ContentAccessConfig::resolveUserTier($user);
-
             // Load groups from the learning_groups table
             $learningGroups = LearningGroup::where('category', $category)
                 ->orderBy('id')
@@ -255,9 +252,11 @@ class LearningController extends Controller
                 ];
 
                 // Lock check: use GROUP-level premium (from learning_groups table)
+                // Only tier_2+ can access premium groups — tier_1 is treated as free.
                 $isLocked = false;
                 $lockReason = null;
-                if ($tier === 'free' && $groupIsPremium) {
+                $hasPaidTier = $user && $user->hasTier('tier_2');
+                if (!$hasPaidTier && $groupIsPremium) {
                     $isLocked = true;
                     $lockReason = 'subscription_required';
                 }
@@ -728,6 +727,12 @@ class LearningController extends Controller
 
         $meta = $meta ?? $this->categoryMeta();
 
+        // is_premium: determines if content is behind a paywall.
+        // Use a guest (null user) access check as the source of truth:
+        // if a guest would see it as locked, it's premium content.
+        $isPremium = $access['is_locked']
+            || ContentAccessConfig::isLearningAccessible($learning, null, $position)['is_locked'];
+
         return [
             'id'                  => $learning->id,
             'category'            => $learning->category,
@@ -739,7 +744,7 @@ class LearningController extends Controller
             'read_time'           => $learning->read_time,
             'thumbnail_image_url' => $learning->thumbnail_image_url,
             'status'              => $learning->status,
-            'is_premium'          => (bool) $learning->is_premium,
+            'is_premium'          => $isPremium,
             'is_locked'           => $access['is_locked'],
             'lock_reason'         => $access['lock_reason'],
             'is_guest_accessible' => $access['is_guest_accessible'],

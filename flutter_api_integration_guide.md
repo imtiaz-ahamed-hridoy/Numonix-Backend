@@ -1,906 +1,583 @@
-# Flutter Frontend API Integration Guide
+# Flutter API Integration Guide
 
-> Complete implementation guide for the Leemcwest Backend APIs.
-> Base URL: `https://your-domain.com/api`
-
----
-
-## Table of Contents
-
-1. [API Response Format & Setup](#part-1-api-response-format--setup)
-2. [Authentication (Guest → Registered → Subscribed)](#part-2-authentication)
-3. [Learnings (Content Gating + Pagination)](#part-3-learnings)
-4. [Ear Training](#part-4-ear-training)
-5. [Quizzes](#part-5-quizzes)
-6. [User Progress Dashboard](#part-6-user-progress-dashboard)
-7. [Subscription (RevenueCat)](#part-7-subscription-revenuecat)
-8. [Profile & Account](#part-8-profile--account)
-9. [CMS Pages & Support](#part-9-cms-pages--support)
-10. [Notifications & Settings](#part-10-notifications--settings)
+This guide documents the API endpoints and their response shapes for Flutter integration.
 
 ---
 
-## Part 1: API Response Format & Setup
+## 0. GET /api/home
 
-### Standard Response Envelope
+Fetches the home page data: greeting, continue-learning hero card, and module grid.
+Supports both authenticated users (personalised progress) and guests (default modules).
 
-Every API response follows this structure:
+### Response (200)
 
 ```json
-// SUCCESS (HTTP 200)
 {
-  "data": { ... },
-  "message": "Success message",
-  "status": 200
-}
-
-// ERROR (HTTP 4xx/5xx)
-{
-  "message": "Error message",
-  "errors": { "field": ["Validation error"] },
-  "status": 400
-}
-```
-
-### Base API Service (Dart)
-
-```dart
-// lib/core/api/api_client.dart
-import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
-class ApiClient {
-  static const String baseUrl = 'https://your-domain.com/api';
-  
-  final Dio _dio;
-  final FlutterSecureStorage _storage;
-  
-  ApiClient()
-      : _dio = Dio(BaseOptions(
-          baseUrl: baseUrl,
-          connectTimeout: const Duration(seconds: 15),
-          receiveTimeout: const Duration(seconds: 15),
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-          },
-        )),
-        _storage = const FlutterSecureStorage() {
-    _dio.interceptors.add(InterceptorsWrapper(
-      onRequest: (options, handler) async {
-        final token = await _storage.read(key: 'auth_token');
-        if (token != null) {
-          options.headers['Authorization'] = 'Bearer $token';
-        }
-        handler.next(options);
-      },
-      onError: (error, handler) {
-        if (error.response?.statusCode == 401) {
-          // Token expired → redirect to login
-          _handleTokenExpired();
-        }
-        handler.next(error);
-      },
-    ));
-  }
-
-  /// Save auth token after login/register
-  Future<void> saveToken(String token) async {
-    await _storage.write(key: 'auth_token', value: token);
-  }
-
-  /// Clear token on logout
-  Future<void> clearToken() async {
-    await _storage.delete(key: 'auth_token');
-  }
-
-  /// Check if user is authenticated (has token)
-  Future<bool> isAuthenticated() async {
-    final token = await _storage.read(key: 'auth_token');
-    return token != null && token.isNotEmpty;
-  }
-
-  /// GET request
-  Future<ApiResponse> get(String path, {Map<String, dynamic>? params}) async {
-    try {
-      final response = await _dio.get(path, queryParameters: params);
-      return ApiResponse.success(response.data);
-    } on DioException catch (e) {
-      return ApiResponse.error(e);
-    }
-  }
-
-  /// POST request
-  Future<ApiResponse> post(String path, {dynamic data}) async {
-    try {
-      final response = await _dio.post(path, data: data);
-      return ApiResponse.success(response.data);
-    } on DioException catch (e) {
-      return ApiResponse.error(e);
-    }
-  }
-
-  /// DELETE request
-  Future<ApiResponse> delete(String path) async {
-    try {
-      final response = await _dio.delete(path);
-      return ApiResponse.success(response.data);
-    } on DioException catch (e) {
-      return ApiResponse.error(e);
-    }
-  }
-
-  void _handleTokenExpired() {
-    // Navigate to login, clear stored token
-    clearToken();
-  }
-}
-```
-
-### API Response Model
-
-```dart
-// lib/core/api/api_response.dart
-import 'package:dio/dio.dart';
-
-class ApiResponse {
-  final bool isSuccess;
-  final int statusCode;
-  final String message;
-  final dynamic data;
-  final Map<String, dynamic>? errors;
-
-  ApiResponse._({
-    required this.isSuccess,
-    required this.statusCode,
-    required this.message,
-    this.data,
-    this.errors,
-  });
-
-  factory ApiResponse.success(Map<String, dynamic> json) {
-    return ApiResponse._(
-      isSuccess: true,
-      statusCode: json['status'] ?? 200,
-      message: json['message'] ?? '',
-      data: json['data'],
-    );
-  }
-
-  factory ApiResponse.error(DioException e) {
-    final responseData = e.response?.data;
-    return ApiResponse._(
-      isSuccess: false,
-      statusCode: e.response?.statusCode ?? 500,
-      message: responseData?['message'] ?? 'Something went wrong',
-      errors: responseData?['errors'] != null
-          ? Map<String, dynamic>.from(responseData['errors'])
-          : null,
-    );
-  }
-}
-```
-
-### User Tier Enum
-
-```dart
-// lib/core/models/user_tier.dart
-enum UserTier { guest, free, tier1, tier2 }
-
-extension UserTierX on UserTier {
-  static UserTier fromString(String? tier) {
-    switch (tier) {
-      case 'tier_1': return UserTier.tier1;
-      case 'tier_2': return UserTier.tier2;
-      case 'free': return UserTier.free;
-      default: return UserTier.guest;
-    }
-  }
-  
-  bool get isSubscribed => this == UserTier.tier1 || this == UserTier.tier2;
-  bool get isGuest => this == UserTier.guest;
-  bool get isFree => this == UserTier.free;
-}
-```
-
----
-
-## Part 2: Authentication
-
-### User Lifecycle: Guest → Free → Subscribed
-
-```
-┌─────────┐    Register    ┌──────────┐    Subscribe    ┌────────────┐
-│  GUEST  │ ─────────────> │   FREE   │ ─────────────> │ SUBSCRIBED │
-│ (no token)               │ (token)  │   (RevenueCat) │ (tier_1/2) │
-└─────────┘                └──────────┘                └────────────┘
-     │                           │                           │
-     │  Can browse content       │  Same limits as guest     │  Full access
-     │  Content gating applies   │  Progress saved to DB     │  No locks
-     └───────────────────────────┴───────────────────────────┘
-```
-
-### 2.1 Register
-
-```
-POST /api/register
-```
-
-**Request:**
-```json
-{
-  "first_name": "John",
-  "last_name": "Doe",
-  "email": "john@example.com",
-  "password": "password123",
-  "password_confirmation": "password123"
-}
-```
-
-**Response (200):**
-```json
-{
+  "status": true,
+  "message": "Home page loaded.",
   "data": {
-    "user": { "id": 1, "email": "john@example.com", ... },
-    "token": "1|abc123...",
-    "message": "Registration successful. Please verify your email."
-  },
-  "message": "Registration successful.",
-  "status": 200
-}
-```
-
-### 2.2 Email Verification
-
-```
-POST /api/email/verify
-```
-
-```json
-{ "email": "john@example.com", "otp": "123456" }
-```
-
-```
-POST /api/email/verify/resend   (rate limited: 2 per minute)
-```
-
-```json
-{ "email": "john@example.com" }
-```
-
-### 2.3 Login
-
-```
-POST /api/login
-```
-
-**Request:**
-```json
-{ "email": "john@example.com", "password": "password123" }
-```
-
-**Response (200):**
-```json
-{
-  "data": {
-    "user": {
-      "id": 1,
-      "first_name": "John",
-      "last_name": "Doe",
-      "email": "john@example.com",
-      "role": "User",
-      "subscription_tier": "free",
-      "is_subscribed": false,
-      "plan_name": null
+    "greeting": "Good morning",
+    "headline": "Ready to practise?",
+    "continue_learning": {
+      "label": "CONTINUE LEARNING",
+      "learning_id": 5,
+      "title": "Learn Lesson",
+      "subtitle": "Lesson 2 of 8",
+      "progress_percent": 12,
+      "accent_color": "#2457E6",
+      "module_key": "lesson",
+      "continue_route": "/learnings/show/5",
+      "learning_title": "Introduction to Functional Harmony",
+      "learning_slug": "introduction-to-functional-harmony",
+      "last_viewed_page": 3,
+      "total_pages": 12,
+      "all_lessons_route": "/learnings/lessons"
     },
-    "token": "2|xyz789..."
-  },
-  "message": "Login successful.",
-  "status": 200
-}
-```
-
-### 2.4 Social Login (Google/Apple)
-
-```
-POST /api/social/login   (rate limited: 10 per minute)
-```
-
-```json
-{
-  "provider": "google",           // "google" or "apple"
-  "token": "google_id_token_...",
-  "first_name": "John",          // optional for Apple
-  "last_name": "Doe"             // optional for Apple
-}
-```
-
-### 2.5 Password Reset Flow
-
-```
-POST /api/password/forgot           → { "email": "..." }
-POST /api/password/forgot/verify    → { "email": "...", "otp": "123456" }
-POST /api/password/reset            → { "email": "...", "otp": "...", "password": "...", "password_confirmation": "..." }
-```
-
-### 2.6 Logout
-
-```
-POST /api/logout        → Revokes current token
-POST /api/logout/all    → Revokes ALL tokens (all devices)
-```
-
-### Auth Service (Dart)
-
-```dart
-// lib/features/auth/data/auth_service.dart
-class AuthService {
-  final ApiClient _api;
-  
-  AuthService(this._api);
-
-  Future<ApiResponse> register({
-    required String firstName,
-    required String lastName,
-    required String email,
-    required String password,
-  }) async {
-    final res = await _api.post('/register', data: {
-      'first_name': firstName,
-      'last_name': lastName,
-      'email': email,
-      'password': password,
-      'password_confirmation': password,
-    });
-    if (res.isSuccess && res.data?['token'] != null) {
-      await _api.saveToken(res.data['token']);
-    }
-    return res;
-  }
-
-  Future<ApiResponse> login(String email, String password) async {
-    final res = await _api.post('/login', data: {
-      'email': email,
-      'password': password,
-    });
-    if (res.isSuccess && res.data?['token'] != null) {
-      await _api.saveToken(res.data['token']);
-    }
-    return res;
-  }
-
-  Future<ApiResponse> socialLogin(String provider, String token) async {
-    return _api.post('/social/login', data: {
-      'provider': provider,
-      'token': token,
-    });
-  }
-
-  Future<void> logout() async {
-    await _api.post('/logout');
-    await _api.clearToken();
-  }
-}
-```
-
----
-
-## Part 3: Learnings (Content Gating + Pagination)
-
-### Content Gating Logic
-
-Every learning item includes gating flags. Your Flutter UI should check these:
-
-```dart
-// How to handle content gating in Flutter
-if (learning.isHidden) {
-  // Don't show this item at all (category hidden for free users)
-} else if (learning.isLocked) {
-  switch (learning.lockReason) {
-    case 'subscription_required':
-      // Show lock icon + "Subscribe to unlock"
-      showSubscriptionPaywall();
-      break;
-    case 'upcoming':
-      // Show "Coming Soon" badge
-      break;
-    case 'category_hidden':
-      // Entire category is hidden
-      break;
-  }
-} else {
-  // Content is accessible — navigate to detail
-  navigateToLearning(learning.id);
-}
-```
-
-### 3.1 List All Learnings
-
-```
-GET /api/learnings
-GET /api/learnings?category=lesson
-```
-
-> Works for **guests** (no token) and **authenticated** users.
-
-**Response:**
-```json
-{
-  "data": {
-    "categories": {
-      "lesson": { "label": "Lessons", "subtitle": "...", "accent_color": "#2457E6" },
-      "core_theory": { "label": "Core Theory", "subtitle": "...", "accent_color": "#0877B8" },
-      "case_study": { "label": "Case Study Analysis", "subtitle": "...", "accent_color": "#8B5CF6" },
-      "fnh_architecture": { "label": "FNH Architecture", "subtitle": "...", "accent_color": "#F59E0B" },
-      "advanced_insight": { "label": "Advanced Insights", "subtitle": "...", "accent_color": "#C40E46" }
-    },
-    "learnings": [
+    "modules_label": "Explore Modules",
+    "modules_count": 6,
+    "modules": [
       {
         "id": 1,
-        "category": "lesson",
-        "category_label": "Lessons",
-        "title": "Introduction to FNH",
-        "subtitle": "Getting started",
-        "slug": "intro-fnh",
-        "summary": "Overview of the system...",
-        "read_time": "8 min",
-        "thumbnail_image_url": "https://...",
-        "status": "active",
-        "is_premium": false,
-        "is_locked": false,          // ← GATING FLAG
-        "lock_reason": null,         // ← "subscription_required" | "upcoming" | null
-        "is_guest_accessible": true, // ← Admin override
-        "is_completed": false,       // ← Only for authenticated users
-        "completed_at": null,
-        "sort_order": 1,
-        "accent_color": "#2457E6"
-      }
-    ]
-  }
-}
-```
-
-### 3.2 List by Category
-
-```
-GET /api/learnings/lessons
-GET /api/learnings/core-theory
-GET /api/learnings/advanced-insights
-GET /api/learnings/case-studies
-GET /api/learnings/fnh-architecture
-```
-
-**Response (when category is hidden for free/guest users):**
-```json
-{
-  "data": {
-    "category_info": { "label": "Advanced Insights", ... },
-    "is_hidden": true,
-    "learnings": [],
-    "message": "Subscribe to unlock this category."
-  }
-}
-```
-
-### 3.3 Show Learning Detail (with Page Pagination)
-
-```
-GET /api/learnings/show/{id}                    ← All pages (backward compat)
-GET /api/learnings/show/{id}?page=1&per_page=1  ← Page-by-page loading
-```
-
-> **Pagination (NEW)**: Use `?page=1&per_page=1` to load pages one at a time for faster initial load. The `tabs` array always returns ALL page tabs for navigation.
-
-**Response (paginated, page=1):**
-```json
-{
-  "data": {
-    "learning": {
-      "id": 1,
-      "title": "Introduction to FNH",
-      "pages_count": 8,
-      "tabs": [
-        { "id": 10, "title": "Overview" },
-        { "id": 11, "title": "Foundations" },
-        { "id": 12, "title": "Practice" }
-      ],
-      "pages": [
-        {
-          "id": 10,
-          "page_number": 1,
-          "title": "Overview",
-          "elements": [
-            {
-              "id": 100,
-              "type": "heading",
-              "data": { "text": "Welcome to FNH" },
-              "file_url": null,
-              "sort_order": 1
-            },
-            {
-              "id": 101,
-              "type": "paragraph",
-              "data": { "text": "This lesson covers..." },
-              "file_url": null,
-              "sort_order": 2
-            },
-            {
-              "id": 102,
-              "type": "audio",
-              "data": { "caption": "Listen to this example" },
-              "file_url": "https://.../audio.mp3",
-              "sort_order": 3
-            }
-          ],
-          "tabs": null,
-          "has_tabs": false
-        }
-      ],
-      "pagination": {
-        "current_page": 1,
-        "per_page": 1,
-        "total_pages": 8,
-        "has_more": true
-      },
-      "is_locked": false,
-      "lock_reason": null,
-      "is_completed": false
-    },
-    "quiz": {
-      "id": 5,
-      "status": "published",
-      "questions_count": 10
-    }
-  }
-}
-```
-
-**Element types your Flutter UI should render:**
-- `heading` — Title text
-- `paragraph` — Body text (may contain HTML)
-- `audio` — Audio player (`file_url` has the MP3)
-- `image` — Image (`file_url` has the image URL)
-- `video` — Video player (`file_url`)
-- `notation` — Music notation image
-- `divider` — Visual separator
-- `tabs` — Tab group (check `has_tabs`)
-- `quote` — Blockquote
-- `callout` — Callout/tip box
-
-### 3.4 Learning Summary
-
-```
-GET /api/learnings/summary/{id}
-```
-
-**Response:**
-```json
-{
-  "data": {
-    "learning_id": 1,
-    "title": "Lesson Summary",
-    "learning_title": "Introduction to FNH",
-    "section_label": "KEY TAKEAWAYS",
-    "key_takeaways": [
-      { "number": 1, "text": "FNH provides a numeric framework..." },
-      { "number": 2, "text": "Roman numerals represent..." }
-    ],
-    "summary": "Full summary text..."
-  }
-}
-```
-
-### 3.5 Next/Previous Learnings (Auth Required)
-
-```
-POST /api/learnings/next      → { "learning_id": 1 }
-POST /api/learnings/previous  → { "learning_id": 1 }
-```
-
-**Response:**
-```json
-{
-  "data": {
-    "next_learning_1": { /* learning list payload */ },
-    "next_learning_2": { /* learning list payload */ }
-  }
-}
-```
-
-### 3.6 Mark Learning Complete (Auth Required)
-
-```
-POST /api/learnings/completed → { "learning_id": 1 }
-```
-
-### Learning Model & Service (Dart)
-
-```dart
-// lib/features/learning/data/learning_model.dart
-class LearningItem {
-  final int id;
-  final String category;
-  final String title;
-  final String? subtitle;
-  final String? thumbnailImageUrl;
-  final String status;
-  final bool isLocked;
-  final String? lockReason;
-  final bool isGuestAccessible;
-  final bool isCompleted;
-  final String accentColor;
-  final int sortOrder;
-
-  LearningItem.fromJson(Map<String, dynamic> json)
-      : id = json['id'],
-        category = json['category'],
-        title = json['title'],
-        subtitle = json['subtitle'],
-        thumbnailImageUrl = json['thumbnail_image_url'],
-        status = json['status'],
-        isLocked = json['is_locked'] ?? false,
-        lockReason = json['lock_reason'],
-        isGuestAccessible = json['is_guest_accessible'] ?? false,
-        isCompleted = json['is_completed'] ?? false,
-        accentColor = json['accent_color'] ?? '#0B4F86',
-        sortOrder = json['sort_order'] ?? 0;
-        
-  bool get isComingSoon => lockReason == 'upcoming';
-  bool get needsSubscription => lockReason == 'subscription_required';
-}
-
-// lib/features/learning/data/learning_service.dart
-class LearningService {
-  final ApiClient _api;
-  
-  LearningService(this._api);
-
-  /// Fetch all learnings (works for guests too)
-  Future<ApiResponse> getAll({String? category}) async {
-    return _api.get('/learnings', params: {
-      if (category != null) 'category': category,
-    });
-  }
-
-  /// Fetch by category
-  Future<ApiResponse> getLessons() => _api.get('/learnings/lessons');
-  Future<ApiResponse> getCoreTheory() => _api.get('/learnings/core-theory');
-  Future<ApiResponse> getCaseStudies() => _api.get('/learnings/case-studies');
-
-  /// Fetch learning detail with pagination
-  Future<ApiResponse> show(int id, {int? page, int? perPage}) async {
-    return _api.get('/learnings/show/$id', params: {
-      if (page != null) 'page': page,
-      if (perPage != null) 'per_page': perPage,
-    });
-  }
-
-  /// Fetch summary
-  Future<ApiResponse> summary(int id) => _api.get('/learnings/summary/$id');
-
-  /// Mark complete (requires auth)
-  Future<ApiResponse> complete(int id) {
-    return _api.post('/learnings/completed', data: {'learning_id': id});
-  }
-
-  /// Get next learnings (requires auth)
-  Future<ApiResponse> next(int id) {
-    return _api.post('/learnings/next', data: {'learning_id': id});
-  }
-}
-```
-
----
-
-## Part 4: Ear Training
-
-### 4.1 List All Levels
-
-```
-GET /api/ear-training/levels
-```
-
-> Works for **guests** and **authenticated** users.
-
-**Response:**
-```json
-{
-  "data": {
-    "overall_progress": { "completed": 15, "total": 60 },
-    "levels": [
-      {
-        "id": 1,
-        "level": "beginner",
-        "short_description": "T, S, D recognition",
-        "description": "Learn to identify tonic...",
-        "is_premium": false,
-        "is_locked": false,           // ← GATING FLAG
+        "title": "Learn Lesson",
+        "description": "Step-by-step functional harmony lessons covering T, S, D and their role in musical structure.",
+        "icon": "/storage/icons/learn-lesson.svg",
+        "badge_text": "Lesson 1 of 8",
+        "cta_text": "Start",
+        "module_type": "learning_category",
+        "module_key": "lesson",
+        "is_locked": false,
         "lock_reason": null,
-        "is_guest_accessible": true,
-        "hide_sublisting": false,     // ← If true, don't show quizzes list
-        "accuracy": 85,
-        "exercises_completed": 10,
-        "total_exercises": 20,
-        "state": "continue"           // "not started" | "continue" | "completed" | "locked"
+        "route": "/learnings/lessons"
       },
       {
         "id": 2,
-        "level": "intermediate",
+        "title": "Core Theory",
+        "description": "Deepen your understanding of functional harmony, voice leading, and cadence theory.",
+        "icon": "/storage/icons/core-theory.svg",
+        "badge_text": "Core Theory",
+        "cta_text": "Start",
+        "module_type": "learning_category",
+        "module_key": "core_theory",
+        "is_locked": false,
+        "lock_reason": null,
+        "route": "/learnings/core-theory"
+      },
+      {
+        "id": 3,
+        "title": "Ear Training",
+        "description": "Train your ear to recognise harmonic motion, chord functions, and progressions in real time.",
+        "icon": "/storage/icons/ear-training.svg",
+        "badge_text": "Ear Training",
+        "cta_text": "Start",
+        "module_type": "ear_training",
+        "module_key": null,
+        "is_locked": false,
+        "lock_reason": null,
+        "route": "/ear-training/levels"
+      },
+      {
+        "id": 4,
+        "title": "Case Study Analysis",
+        "description": "Analyse real compositions through the lens of functional harmony.",
+        "icon": "/storage/icons/case-study.svg",
+        "badge_text": "Case Study Analysis",
+        "cta_text": "Explore",
+        "module_type": "learning_category",
+        "module_key": "case_study",
+        "is_locked": false,
+        "lock_reason": null,
+        "route": "/learnings/case-studies"
+      },
+      {
+        "id": 5,
+        "title": "FNH Architecture",
+        "description": "Explore the architectural principles behind Functional Neotonality Harmony.",
+        "icon": "/storage/icons/fnh-architecture.svg",
+        "badge_text": "FNH Architecture",
+        "cta_text": "Explore",
+        "module_type": "learning_category",
+        "module_key": "fnh_architecture",
         "is_locked": true,
         "lock_reason": "subscription_required",
-        "hide_sublisting": true,       // ← Hide quiz listing for locked levels
-        "state": "locked"
+        "route": "/learnings/fnh-architecture"
+      },
+      {
+        "id": 6,
+        "title": "Advanced Insights",
+        "description": "Advanced concepts in functional harmony for experienced musicians.",
+        "icon": "/storage/icons/advanced-insights.svg",
+        "badge_text": "Advanced Insights",
+        "cta_text": "Explore",
+        "module_type": "learning_category",
+        "module_key": "advanced_insight",
+        "is_locked": true,
+        "lock_reason": "subscription_required",
+        "route": "/learnings/advanced-insights"
       }
     ]
   }
 }
 ```
 
-### 4.2 Quizzes by Level
+### Key fields for Flutter
 
-```
-GET /api/ear-training/levels/quizzes/{levelId}
-```
+#### Top-level
 
-> Returns **403** if level is locked.
+| Field | Type | Description |
+|---|---|---|
+| `greeting` | string | Time-based greeting: "Good morning", "Good afternoon", or "Good evening" |
+| `headline` | string | Static headline text: "Ready to practise?" |
+| `continue_learning` | object? | Hero card for the user's current in-progress lesson. `null` for guests or users with no progress. |
+| `modules_label` | string | Section heading label: "Explore Modules" |
+| `modules_count` | int | Total number of active modules |
+| `modules` | array | List of module cards shown below the hero |
 
-**Response (200):**
+#### `continue_learning` (hero card)
+
+Shown only for authenticated users who have at least started a lesson.
+
+| Field | Type | Description |
+|---|---|---|
+| `label` | string | Banner label: `"CONTINUE LEARNING"` or `"START LEARNING"` |
+| `learning_id` | int | ID of the learning to resume |
+| `title` | string | Category title (e.g. "Learn Lesson", "Core Theory") |
+| `subtitle` | string | Position summary (e.g. "Lesson 2 of 8") |
+| `progress_percent` | int | Category progress (0–100) |
+| `accent_color` | string | Hex colour for UI accent (e.g. `#2457E6`) |
+| `module_key` | string | Category key (`lesson`, `core_theory`, `case_study`, `fnh_architecture`, `advanced_insight`) |
+| `continue_route` | string | Deep link to the learning content (e.g. `/learnings/show/5`) |
+| `learning_title` | string | Title of the specific lesson |
+| `learning_slug` | string | URL slug of the specific lesson |
+| `last_viewed_page` | int | Last page the user viewed (1-based) |
+| `total_pages` | int | Total pages in this lesson |
+| `all_lessons_route` | string | Route to the full category listing (e.g. `/learnings/lessons`) |
+
+**Priority logic (backend):**
+1. First, finds an in-progress lesson (has `last_viewed_page > 0` and not completed)
+2. If none, finds the next uncompleted lesson in any category (ordered: lesson → case_study → core_theory → fnh_architecture → advanced_insight)
+3. Falls back to `null` if all lessons are completed or user has no progress
+
+#### `modules[]` (module cards)
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | int | Module ID |
+| `title` | string | Display title |
+| `description` | string | Short module description |
+| `icon` | string? | URL to SVG icon, or `null` |
+| `badge_text` | string | Badge label. For `module_type = "learning_category"` with key `lesson`, this shows dynamic progress (e.g. "Lesson 1 of 8") |
+| `cta_text` | string | Call-to-action button text. If locked, shows "Unlock Membership" |
+| `module_type` | string | One of: `"learning_category"`, `"ear_training"`, `"external"` |
+| `module_key` | string? | Logical key for routing (e.g. `"lesson"`, `"core_theory"`, `"fnh_architecture"`) |
+| `is_locked` | bool | Whether the module requires a subscription |
+| `lock_reason` | string? | Reason if locked, `null` if unlocked |
+| `route` | string? | Navigation route for the CTA. `null` for external modules |
+
+**Module type routing:**
+- `learning_category` → `/learnings/{category}` (e.g. `/learnings/lessons`)
+- `ear_training` → `/ear-training/levels`
+- `external` → no in-app route (handled externally)
+
+**Badge logic:**
+- For `module_type = "learning_category"` with `module_key = "lesson"`, the badge shows dynamic progress: `"Lesson {current} of {total}"` where `current = completed + 1`.
+- For all other modules, the badge shows the static `badge_text` from the admin dashboard.
+- When `is_locked = true`, `cta_text` is overridden to `"Unlock Membership"`.
+
+---
+
+## 1. GET /api/ear-training/levels
+
+Fetches all published levels with the user's progress, scores, and overall completion.
+
+### Response (200)
+
 ```json
 {
-  "success": true,
-  "level_progress": {
-    "completed": 2,
-    "total": 5,
-    "progress_text": "2/5 completed"
-  },
-  "quizzes": [
-    {
-      "id": 10,
-      "title": "Tonic Recognition",
-      "description": "Identify the tonic in...",
-      "order": 1,
-      "is_premium": false,
-      "is_locked": false,
-      "lock_reason": null,
-      "total_questions": 8,
-      "state": "completed",      // "not started" | "in progress" | "completed" | "locked"
-      "score": 87
-    }
-  ]
+  "status": true,
+  "message": "Ear training levels fetched successfully.",
+  "data": {
+    "overall_progress": {
+      "completed": 10,
+      "total": 90,
+      "percent": 11
+    },
+    "levels": [
+      {
+        "id": 1,
+        "name": "beginner",
+        "level": "beginner",
+        "subtitle": "Core chord movements for beginners",
+        "short_description": "Core chord movements for beginners",
+        "description": "Recognise core movements. T-S-T, T-D-T, S-T-S. Short progressions. Limited chords.",
+        "icon": "music_note",
+        "level_number": 1,
+        "is_premium": false,
+        "is_locked": false,
+        "lock_reason": null,
+        "is_guest_accessible": true,
+        "hide_sublisting": false,
+        "accuracy": 50,
+        "exercises_completed": 5,
+        "total_exercises": 30,
+        "quizzes_completed": 1,
+        "total_quizzes": 3,
+        "best_score": 80,
+        "last_practised": "2025-03-15T14:30:00.000000Z",
+        "state": "in_progress"
+      }
+    ]
+  }
 }
 ```
 
-**Response (403 — locked):**
+### State field — `state`
+
+| Value | Meaning |
+|---|---|
+| `locked` | User does not have access (premium gate / tier restriction) |
+| `unlocked` | Level is accessible but no activity yet |
+| `in_progress` | Some quizzes completed, but not all |
+| `completed` | All quizzes in the level have been completed |
+
+### Key fields for Flutter
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | string | Display name of the level (e.g. "beginner", "intermediate") |
+| `subtitle` | string? | Short description shown as subtitle |
+| `icon` | string? | Material Icon name (e.g. `music_note`, `graphic_eq`, `piano`) |
+| `level_number` | int | 1-based position among all published levels |
+| `best_score` | int? | Highest score (0–100) across all quiz attempts in this level |
+| `last_practised` | string? | ISO 8601 datetime of the most recent attempt |
+| `state` | string | Current user state (`locked`, `unlocked`, `in_progress`, `completed`) |
+| `accuracy` | int | Overall accuracy percentage (correct / answered × 100) |
+| `exercises_completed` | int | Number of questions answered across all attempts |
+| `total_exercises` | int | Total questions available in this level |
+| `quizzes_completed` | int | Number of quizzes completed in this level |
+| `total_quizzes` | int | Total quizzes in this level |
+
+---
+
+## 2. GET /api/ear-training/levels/quizzes/{levelId}
+
+Fetches quizzes for a specific level, with per-quiz progress, scores, and retry data.
+
+### Response (200)
+
 ```json
 {
-  "message": "This level requires a subscription to access.",
-  "errors": { "lock_reason": "subscription_required" },
-  "status": 403
+  "status": true,
+  "message": "Level quizzes fetched successfully.",
+  "data": {
+    "level_progress": {
+      "completed": 1,
+      "total": 3,
+      "percent": 33,
+      "progress_text": "1/3 completed"
+    },
+    "quizzes": [
+      {
+        "id": 1,
+        "title": "T and S",
+        "subtitle": "Hear home, departure, and return.",
+        "description": "Hear home, departure, and return.",
+        "level_id": 1,
+        "level_name": "beginner",
+        "quiz_number": 1,
+        "is_premium": false,
+        "is_locked": false,
+        "lock_reason": null,
+        "total_questions": 10,
+        "answered_questions": 10,
+        "practised_count": 3,
+        "state": "completed",
+        "best_score": 100,
+        "last_practised": "2025-03-15T14:30:00.000000Z",
+        "score": 80
+      },
+      {
+        "id": 2,
+        "title": "T, S and D",
+        "subtitle": "Hear home, departure, tension, and resolution.",
+        "description": "Hear home, departure, tension, and resolution.",
+        "level_id": 1,
+        "level_name": "beginner",
+        "quiz_number": 2,
+        "is_premium": false,
+        "is_locked": false,
+        "lock_reason": null,
+        "total_questions": 10,
+        "answered_questions": 0,
+        "practised_count": 0,
+        "state": "unlocked",
+        "best_score": null,
+        "last_practised": null,
+        "score": 0
+      }
+    ]
+  }
 }
 ```
 
-### 4.3 Questions by Quiz (Guest OK)
+### State field — `state`
 
-```
-GET /api/ear-training/quizzes/questions/{quizId}
-```
+| Value | Meaning |
+|---|---|
+| `unlocked` | Quiz is accessible, no attempt yet |
+| `in_progress` | An attempt exists but is not completed |
+| `completed` | At least one completed attempt exists |
 
-**Response:**
+### Key fields for Flutter
+
+| Field | Type | Description |
+|---|---|---|
+| `subtitle` | string? | Display description for the quiz card |
+| `level_id` | int | Parent level ID (for navigation) |
+| `level_name` | string | Parent level name (e.g. "beginner") |
+| `quiz_number` | int | 1-based position within the level |
+| `answered_questions` | int | Number of questions answered in the latest attempt |
+| `practised_count` | int | Number of times this quiz has been attempted (retries) |
+| `best_score` | int? | Highest score achieved across all retries |
+| `score` | int | Score from the latest attempt (0 if none) |
+| `last_practised` | string? | ISO 8601 datetime of the most recent attempt |
+
+---
+
+## 3. GET /api/ear-training/quizzes/questions/{quizId}
+
+Fetches all questions for a specific quiz.
+
+### Response (200)
+
 ```json
 {
+  "status": true,
+  "message": "Questions fetched successfully.",
   "data": [
     {
-      "id": 100,
-      "ear_training_quiz_id": 10,
-      "question_text": "What function does this chord serve?",
-      "audio_url": "https://.../chord_example.mp3",
-      "options": ["Tonic", "Subdominant", "Dominant"],
-      "correct_answer": "Tonic"
+      "id": 1,
+      "ear_training_quiz_id": 1,
+      "question_text": "T and S: identify pattern 1.",
+      "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      "tonic_root_hint": "TONIC ROOT 1 (Tonic)<br>Listen for the home chord and the direction of motion.",
+      "options": [
+        "T -> S -> T",
+        "T -> D -> T",
+        "S -> T -> S",
+        "T -> S -> D -> T"
+      ]
     }
   ]
 }
 ```
 
-> [!IMPORTANT]
-> `correct_answer` is included for stateless guest play. For authenticated progress tracking, use the `next-question` endpoint instead.
+---
 
-### 4.4 Check Answer (Stateless, Guest OK)
+## 4. POST /api/ear-training/submit/{quizId}
 
-```
-POST /api/ear-training/check-answer
-```
+Submit all answers for a quiz in one request.
 
-```json
-{ "question_id": 100, "answer": "Tonic" }
-```
+### Request body
 
-**Response:**
 ```json
 {
-  "status": "success",
-  "message": "Your answer is correct.",
-  "is_correct": true
+  "answers": [
+    { "question_id": 1, "answer": 0 },
+    { "question_id": 2, "answer": "T -> S -> T" }
+  ]
 }
 ```
 
-### 4.5 Next Question (Auth Required — Saves Progress)
-
-```
-POST /api/ear-training/next-question
-```
+### Response (200)
 
 ```json
 {
-  "quiz_id": 10,
-  "question_id": 100,
-  "answer": "Tonic"          // null = skip
+  "status": true,
+  "message": "Ear training quiz submitted successfully.",
+  "data": {
+    "result": {
+      "quiz_id": 1,
+      "attempt_id": 5,
+      "score": 80,
+      "correct_answers": 8,
+      "total_questions": 10,
+      "attempted_questions": 10,
+      "summary_text": "You answered 8 out of 10 correctly",
+      "is_guest": false
+    },
+    "results": [
+      {
+        "question_id": 1,
+        "user_answer": 0,
+        "is_correct": true,
+        "correct_answer": 0
+      }
+    ],
+    "next_quiz_id": 2,
+    "level_progress": {
+      "completed": 1,
+      "total": 3,
+      "percent": 33,
+      "progress_text": "1/3 completed"
+    }
+  }
 }
 ```
 
-**Response (quiz not complete):**
+---
+
+## 5. POST /api/ear-training/next-question
+
+Sends per-question progress and returns the next question or quiz completion.
+
+### Request body
+
 ```json
 {
+  "quiz_id": 1,
+  "question_id": 1,
+  "answer": 0
+}
+```
+
+### Response — More questions remain (200)
+
+```json
+{
+  "status": true,
+  "message": "Next question fetched.",
   "data": {
     "quiz_completed": false,
     "next_question": {
-      "id": 101,
-      "question_text": "...",
-      "audio_url": "...",
-      "options": ["T", "S", "D"]
+      "id": 2,
+      "ear_training_quiz_id": 1,
+      "question_text": "T and S: identify pattern 2.",
+      "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      "options": [ "T -> S -> T", "S -> T -> S", "T -> D -> T", "T -> S -> D -> T" ]
     },
     "current_score": 50,
-    "is_answer_correct": true
+    "is_answer_correct": true,
+    "level_progress": {
+      "completed": 0,
+      "total": 3,
+      "percent": 0,
+      "progress_text": "0/3 completed"
+    },
+    "overall_progress": {
+      "completed": 5,
+      "total": 90,
+      "percent": 6
+    }
   }
 }
 ```
 
-**Response (quiz completed):**
+### Response — Quiz completed (200)
+
 ```json
 {
+  "status": true,
+  "message": "Quiz completed.",
   "data": {
     "quiz_completed": true,
-    "score": 87,
-    "correct_answers": 7,
-    "total_questions": 8,
-    "hints_used": 2,
-    "next_quiz_id": 11
+    "score": 80,
+    "correct_answers": 8,
+    "total_questions": 10,
+    "hints_used": 0,
+    "next_quiz_id": 2,
+    "level_progress": {
+      "completed": 1,
+      "total": 3,
+      "percent": 33,
+      "progress_text": "1/3 completed"
+    },
+    "overall_progress": {
+      "completed": 10,
+      "total": 90,
+      "percent": 11
+    }
   }
 }
 ```
 
-### 4.6 Previous Question (Auth Required)
+---
 
-```
-POST /api/ear-training/previous-question
-```
+## 6. POST /api/ear-training/previous-question
 
-```json
-{ "quiz_id": 10, "question_id": 101 }
-```
+Fetches the previous question in a quiz (stateless — no progress saved).
 
-### 4.7 Tonic Root Hint (Auth Required)
+### Request body
 
-```
-GET /api/ear-training/tonic-root-hint/{questionId}
-```
-
-### 4.8 Level Complete (Auth Required)
-
-```
-GET /api/ear-training/level-complete/{levelId}
-```
-
-**Response:**
 ```json
 {
+  "quiz_id": 1,
+  "question_id": 3
+}
+```
+
+### Response (200)
+
+```json
+{
+  "status": true,
+  "message": "Previous question fetched.",
+  "data": {
+    "previous_question": {
+      "id": 2,
+      "ear_training_quiz_id": 1,
+      "question_text": "T and S: identify pattern 2.",
+      "audio_url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      "options": [ "T -> S -> T", "S -> T -> S", "T -> D -> T", "T -> S -> D -> T" ]
+    }
+  }
+}
+```
+
+---
+
+## 7. GET /api/ear-training/tonic-root-hint/{questionId}
+
+Fetches the tonic root hint for a question and tracks hint usage.
+
+### Response (200)
+
+```json
+{
+  "status": true,
+  "message": "Tonic root hint fetched successfully.",
+  "data": {
+    "tonic_root_hint": "TONIC ROOT 1 (Tonic)<br>Listen for the home chord and the direction of motion."
+  }
+}
+```
+
+---
+
+## 8. GET /api/ear-training/level-complete/{levelId}
+
+Returns completion summary data for a completed level.
+
+### Response (200)
+
+```json
+{
+  "status": true,
+  "message": "Level complete data fetched successfully.",
   "data": {
     "title": "Level complete",
-    "level": { "id": 1, "name": "Beginner", "label": "Beginner Level" },
-    "description": ["You have worked through every exercise...", "Come back and run these again..."],
+    "level": {
+      "id": 1,
+      "name": "beginner",
+      "label": "Beginner Level"
+    },
+    "description": [
+      "You have worked through every exercise at this stage. Your ear is building its vocabulary of functional motion -- T, S, and D are becoming sounds you recognise, not just labels you read.",
+      "This kind of hearing deepens with repetition. Come back and run these exercises again -- each pass strengthens the instinct."
+    ],
     "stats": [
-      { "key": "accuracy", "value": "85%", "label": "ACCURACY" },
-      { "key": "correct", "value": "17/20", "label": "CORRECT" },
-      { "key": "hints", "value": "3", "label": "HINTS" }
+      { "key": "accuracy", "value": "75%", "label": "ACCURACY" },
+      { "key": "correct", "value": "15/20", "label": "CORRECT" },
+      { "key": "hints", "value": "2", "label": "HINTS" }
     ],
     "actions": [
       {
@@ -917,725 +594,49 @@ GET /api/ear-training/level-complete/{levelId}
         "icon": "arrow_forward",
         "style": "primary",
         "api_endpoint": "/ear-training/levels/quizzes/2",
+        "method": "GET",
         "is_available": true,
         "next_level_id": 2
       }
     ],
     "motivational_quote": {
-      "text": "Accuracy measures answers. Awareness measures growth."
+      "text": "Accuracy measures answers. Awareness measures growth. Both matter."
     }
   }
 }
 ```
 
-### Ear Training Service (Dart)
+---
 
-```dart
-// lib/features/ear_training/data/ear_training_service.dart
-class EarTrainingService {
-  final ApiClient _api;
-  
-  EarTrainingService(this._api);
+## Authentication
 
-  Future<ApiResponse> getLevels() => _api.get('/ear-training/levels');
-  
-  Future<ApiResponse> getQuizzes(int levelId) {
-    return _api.get('/ear-training/levels/quizzes/$levelId');
-  }
-  
-  Future<ApiResponse> getQuestions(int quizId) {
-    return _api.get('/ear-training/quizzes/questions/$quizId');
-  }
-  
-  /// For guest users (stateless)
-  Future<ApiResponse> checkAnswer(int questionId, String answer) {
-    return _api.post('/ear-training/check-answer', data: {
-      'question_id': questionId,
-      'answer': answer,
-    });
-  }
-  
-  /// For authenticated users (saves progress)
-  Future<ApiResponse> nextQuestion(int quizId, int questionId, String? answer) {
-    return _api.post('/ear-training/next-question', data: {
-      'quiz_id': quizId,
-      'question_id': questionId,
-      'answer': answer,
-    });
-  }
+All ear training endpoints use **optional authentication** via Sanctum. The `auth('sanctum')->user()` resolves to:
 
-  Future<ApiResponse> previousQuestion(int quizId, int questionId) {
-    return _api.post('/ear-training/previous-question', data: {
-      'quiz_id': quizId,
-      'question_id': questionId,
-    });
-  }
+- The authenticated `User` model if a valid Bearer token is provided.
+- `null` if no token is provided — the backend falls back to guest identification via fingerprint (SHA-256 hash of IP + User-Agent).
 
-  Future<ApiResponse> getHint(int questionId) {
-    return _api.get('/ear-training/tonic-root-hint/$questionId');
-  }
-
-  Future<ApiResponse> getLevelComplete(int levelId) {
-    return _api.get('/ear-training/level-complete/$levelId');
-  }
-}
-```
+**Guest flow:** Endpoints work without a token. Progress is persisted using `guest_fingerprint` and `X-Guest-Device-Id` / `X-Guest-Token` headers (from `/api/guest/identify`).
 
 ---
 
-## Part 5: Quizzes (Learning Quizzes)
+## State Machine Summary
 
-### 5.1 Get Quiz for a Learning (Guest OK)
+### Level states
 
 ```
-GET /api/quiz/by-learning/{learningId}
+locked  ──(access granted)──►  unlocked  ──(start quiz)──►  in_progress  ──(all quizzes complete)──►  completed
+                                                                                                              │
+                                                                                                   (repeat level) │
+                                                                                                              ▼
+                                                                                                          unlocked
 ```
 
-### 5.2 Check Answer (Guest OK)
+### Quiz states
 
 ```
-POST /api/quiz/check-answer
+unlocked  ──(start)──►  in_progress  ──(all questions answered)──►  completed
+                                                                        │
+                                                               (retry)  │
+                                                                        ▼
+                                                                    unlocked
 ```
-
-```json
-{ "question_id": 50, "answer": "option_b" }
-```
-
-### 5.3 Get Questions (Auth Required)
-
-```
-GET /api/quiz/questions?quiz_id=5
-```
-
-### 5.4 Submit Quiz (Auth Required)
-
-```
-POST /api/quiz/submit/{learningId}
-```
-
-```json
-{
-  "answers": [
-    { "question_id": 50, "answer": "option_b" },
-    { "question_id": 51, "answer": "option_a" }
-  ]
-}
-```
-
-### 5.5 Review/Retry (Auth Required)
-
-```
-GET  /api/quiz/review/{attemptId}
-GET  /api/quiz/review-by-learning/{learningId}
-POST /api/quiz/retry/{learningId}
-GET  /api/quiz/attempt-details/{id}
-```
-
----
-
-## Part 6: User Progress Dashboard
-
-```
-GET /api/user/progress    (Auth Required)
-```
-
-**Response:**
-```json
-{
-  "data": {
-    "summary": {
-      "total_percentage": 42,
-      "learnings": {
-        "completed": 8,
-        "total": 20,
-        "fraction": "8/20",
-        "percentage": 40
-      },
-      "ear_training": {
-        "completed": 15,
-        "total": 30,
-        "fraction": "15/30",
-        "percentage": 50
-      }
-    },
-    "learnings": {
-      "title": "Learnings",
-      "icon": "book",
-      "subtitle": "8 of 20 learnings completed",
-      "categories": [
-        {
-          "key": "lesson",
-          "title": "Lessons",
-          "icon": "book",
-          "subtitle": "3 of 5 completed",
-          "completed": 3,
-          "total": 5,
-          "items": [
-            {
-              "id": 1,
-              "title": "Introduction to FNH",
-              "subtitle": "Lessons 1 -- Complete",
-              "progress_percentage": 100,
-              "state": "completed",         // "completed" | "in_progress" | "not_started"
-              "is_premium": false,
-              "is_locked": false,
-              "lock_reason": null,
-              "is_guest_accessible": true
-            }
-          ]
-        }
-      ]
-    },
-    "ear_training": {
-      "title": "Ear Training",
-      "icon": "headphones",
-      "subtitle": "Beginner level in progress",
-      "items": [
-        {
-          "id": 1,
-          "title": "Beginner",
-          "subtitle": "10 / 20 exercises",
-          "progress_percentage": 50,
-          "state": "in_progress",
-          "is_locked": false,
-          "lock_reason": null
-        }
-      ]
-    }
-  }
-}
-```
-
-### Progress Widget (Dart)
-
-```dart
-// Use the summary for the circular progress indicator
-Widget buildProgressSummary(Map<String, dynamic> summary) {
-  return Column(children: [
-    CircularProgressIndicator(value: summary['total_percentage'] / 100),
-    Text('${summary['total_percentage']}% Complete'),
-    Row(children: [
-      _stat('Learnings', summary['learnings']['fraction']),
-      _stat('Ear Training', summary['ear_training']['fraction']),
-    ]),
-  ]);
-}
-```
-
----
-
-## Part 7: Subscription (RevenueCat)
-
-### Flutter Flow
-
-```
-1. User taps "Subscribe" → RevenueCat SDK shows paywall
-2. User purchases → RevenueCat SDK returns customerInfo
-3. Flutter sends rc_customer_id to backend → POST /api/subscription/verify
-4. Backend verifies with RevenueCat API → Updates user tier
-5. Flutter refreshes subscription status → GET /api/subscription/status
-```
-
-### 7.1 Get Status (Auth Required)
-
-```
-GET /api/subscription/status
-```
-
-**Response:**
-```json
-{
-  "data": {
-    "subscription_tier": "tier_1",     // "free" | "tier_1" | "tier_2"
-    "is_subscribed": true,
-    "plan_name": "Tier 1",
-    "next_billing_date": "2026-07-17T00:00:00+00:00",
-    "rc_customer_id": "$RCAnonymousID:...",
-    "rc_entitlement": "tier_1_access"
-  }
-}
-```
-
-### 7.2 Verify Purchase (Auth Required)
-
-```
-POST /api/subscription/verify
-```
-
-```json
-{ "rc_customer_id": "$RCAnonymousID:abc123" }
-```
-
-### Subscription Service (Dart)
-
-```dart
-class SubscriptionService {
-  final ApiClient _api;
-  
-  SubscriptionService(this._api);
-
-  Future<ApiResponse> getStatus() => _api.get('/subscription/status');
-
-  /// Call after RevenueCat purchase succeeds
-  Future<ApiResponse> verify(String rcCustomerId) {
-    return _api.post('/subscription/verify', data: {
-      'rc_customer_id': rcCustomerId,
-    });
-  }
-}
-```
-
----
-
-## Part 8: Profile & Account
-
-### 8.1 Get Profile (Auth Required)
-
-```
-GET /api/profile
-```
-
-### 8.2 Update Profile
-
-```
-POST /api/profile/details
-```
-
-```json
-{
-  "first_name": "John",
-  "last_name": "Doe"
-}
-```
-
-### 8.3 Change Password
-
-```
-POST /api/profile/change-password
-```
-
-```json
-{
-  "current_password": "old_pass",
-  "password": "new_pass",
-  "password_confirmation": "new_pass"
-}
-```
-
-### 8.4 Delete Account
-
-```
-POST /api/profile/delete-account
-```
-
-```json
-{ "password": "current_password" }
-```
-
-### 8.5 Download My Data (GDPR)
-
-```
-POST /api/profile/download-my-data
-```
-
-### 8.6 Manage Account
-
-```
-GET /api/profile/manage-account
-```
-
----
-
-## Part 9: CMS Pages & Support
-
-### 9.1 CMS Pages (All Public, No Auth)
-
-```
-GET /api/cms/user-guide
-GET /api/cms/terms-conditions
-GET /api/cms/privacy-policy
-GET /api/cms/glossary
-GET /api/cms/complete-glossary
-GET /api/cms/about-numonix
-```
-
-### 9.2 FAQs (Public)
-
-```
-GET /api/faq
-```
-
-### 9.3 Reviews (Public Read, Auth Write)
-
-```
-GET    /api/reviews                   ← Public
-POST   /api/reviews-store             ← Auth required
-POST   /api/reviews-update/{id}       ← Auth required
-DELETE /api/reviews-delete/{id}       ← Auth required
-```
-
-### 9.4 Support (Public)
-
-```
-POST /api/support/contact
-```
-
-```json
-{ "name": "John", "email": "john@test.com", "subject": "Help", "message": "..." }
-```
-
-```
-POST /api/support/bug-report
-```
-
-```json
-{ "title": "Bug title", "description": "Steps to reproduce...", "email": "john@test.com" }
-```
-
-```
-POST /api/support/feature-suggestion
-```
-
-```json
-{ "title": "Feature title", "description": "I want...", "email": "john@test.com" }
-```
-
----
-
-## Part 10: Notifications & Settings
-
-### 10.1 Notifications (Auth Required)
-
-```
-GET  /api/notifications
-POST /api/notifications/read/{id}
-POST /api/notifications/read-all
-```
-
-### 10.2 Notification Settings
-
-```
-GET  /api/notification-settings-show
-POST /api/notification-settings-update
-```
-
-```json
-{
-  "email_notifications": true,
-  "push_notifications": true,
-  "app_notification_preferences": {
-    "new_content": true,
-    "promotions": false
-  }
-}
-```
-
-### 10.3 Cookie Settings
-
-```
-GET  /api/cookie-settings-show
-POST /api/cookie-settings-update
-```
-
-### 10.4 User Preferences
-
-```
-GET  /api/preferences
-POST /api/preferences
-```
-
-### 10.5 Firebase Push Token
-
-```
-POST /api/firebase-token/add     → { "token": "fcm_token_..." }
-POST /api/firebase-token/delete  → { "token": "fcm_token_..." }
-```
-
-### 10.6 System Settings (Public)
-
-```
-GET /api/system-setting
-```
-
----
-
-## Guest User Implementation Guide
-
-### How Guest Access Works End-to-End
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    GUEST USER FLOW                               │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  1. App opens → No token stored                                  │
-│  2. Call APIs without Authorization header                       │
-│  3. APIs return data WITH gating flags                           │
-│  4. Flutter checks is_locked / lock_reason / is_hidden           │
-│  5. Locked content → Show paywall or register prompt             │
-│  6. User registers → Token received → Same APIs, unlocked data   │
-│  7. User subscribes → RevenueCat → Full access                   │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-### What Guests CAN Do (No Token)
-
-| Feature | Endpoint | Behavior |
-|:---|:---|:---|
-| Browse learnings | `GET /learnings` | ✅ With gating flags |
-| View learning detail | `GET /learnings/show/{id}` | ✅ If unlocked, 403 if locked |
-| View learning summary | `GET /learnings/summary/{id}` | ✅ If unlocked |
-| Browse ear training | `GET /ear-training/levels` | ✅ With gating flags |
-| View quiz questions | `GET /ear-training/quizzes/questions/{id}` | ✅ Stateless |
-| Check answers | `POST /ear-training/check-answer` | ✅ Stateless |
-| View FAQs | `GET /faq` | ✅ Full access |
-| View reviews | `GET /reviews` | ✅ Full access |
-| CMS pages | `GET /cms/*` | ✅ Full access |
-| Submit support | `POST /support/*` | ✅ No auth needed |
-
-### What Guests CANNOT Do (Need Token)
-
-| Feature | Endpoint | Action |
-|:---|:---|:---|
-| Save progress | `POST /learnings/completed` | Show register prompt |
-| Track ear training | `POST /ear-training/next-question` | Show register prompt |
-| View progress | `GET /user/progress` | Show register prompt |
-| Submit quiz | `POST /quiz/submit/{id}` | Show register prompt |
-| Manage profile | `GET /profile` | Show login screen |
-| Subscription | `GET /subscription/status` | Show register prompt |
-
-### Content Gating Limits (Admin Configurable)
-
-These are the **default** free-tier limits. Admin can change them from the dashboard:
-
-| Category | Free Limit | Hidden? |
-|:---|:---:|:---:|
-| Lessons | 5 items | No |
-| Core Theory | 4 items | No |
-| Case Studies | 2 items | No |
-| FNH Architecture | 1 item | No |
-| Advanced Insights | 0 items | **Yes** (hidden entirely) |
-| Ear Training (Beginner) | 2 levels | No |
-| Ear Training (Intermediate+) | 0 | **Locked + sublisting hidden** |
-
-### Guest User State Manager (Dart)
-
-```dart
-// lib/core/state/user_state.dart
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-enum AuthState { guest, authenticated }
-
-class UserState {
-  final AuthState authState;
-  final UserTier tier;
-  final String? token;
-  final Map<String, dynamic>? user;
-
-  const UserState({
-    this.authState = AuthState.guest,
-    this.tier = UserTier.guest,
-    this.token,
-    this.user,
-  });
-
-  bool get isGuest => authState == AuthState.guest;
-  bool get isAuthenticated => authState == AuthState.authenticated;
-  bool get isSubscribed => tier.isSubscribed;
-  
-  /// Check if user can access a content item
-  bool canAccess(Map<String, dynamic> item) {
-    if (item['is_locked'] == true) return false;
-    if (item['is_hidden'] == true) return false;
-    return true;
-  }
-
-  /// Get the appropriate action when content is locked
-  ContentAction getLockedAction(String? lockReason) {
-    switch (lockReason) {
-      case 'subscription_required':
-        return isGuest 
-            ? ContentAction.showRegisterPrompt 
-            : ContentAction.showPaywall;
-      case 'upcoming':
-        return ContentAction.showComingSoon;
-      case 'category_hidden':
-        return ContentAction.hideItem;
-      default:
-        return ContentAction.showPaywall;
-    }
-  }
-}
-
-enum ContentAction {
-  showRegisterPrompt,
-  showPaywall,
-  showComingSoon,
-  hideItem,
-}
-
-// Provider
-final userStateProvider = StateNotifierProvider<UserStateNotifier, UserState>(
-  (ref) => UserStateNotifier(),
-);
-
-class UserStateNotifier extends StateNotifier<UserState> {
-  UserStateNotifier() : super(const UserState());
-
-  void setAuthenticated(String token, Map<String, dynamic> user) {
-    state = UserState(
-      authState: AuthState.authenticated,
-      tier: UserTierX.fromString(user['subscription_tier']),
-      token: token,
-      user: user,
-    );
-  }
-
-  void setGuest() {
-    state = const UserState();
-  }
-
-  void updateTier(UserTier tier) {
-    state = UserState(
-      authState: state.authState,
-      tier: tier,
-      token: state.token,
-      user: state.user,
-    );
-  }
-}
-```
-
-### Lock Icon Widget
-
-```dart
-// lib/shared/widgets/content_lock.dart
-Widget buildLockOverlay(Map<String, dynamic> item, UserState userState) {
-  if (item['is_locked'] != true) return const SizedBox.shrink();
-  
-  final action = userState.getLockedAction(item['lock_reason']);
-  
-  return GestureDetector(
-    onTap: () {
-      switch (action) {
-        case ContentAction.showRegisterPrompt:
-          showRegisterBottomSheet();
-          break;
-        case ContentAction.showPaywall:
-          showSubscriptionPaywall();
-          break;
-        case ContentAction.showComingSoon:
-          showSnackBar('Coming Soon!');
-          break;
-        case ContentAction.hideItem:
-          break;
-      }
-    },
-    child: Container(
-      decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.6),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.lock, color: Colors.white, size: 32),
-          const SizedBox(height: 8),
-          Text(
-            item['lock_reason'] == 'upcoming' 
-                ? 'Coming Soon' 
-                : 'Subscribe to Unlock',
-            style: const TextStyle(color: Colors.white),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-```
-
----
-
-## Quick Reference: All API Endpoints
-
-### Public (No Auth)
-| Method | Endpoint | Description |
-|:---|:---|:---|
-| GET | `/system-setting` | App config |
-| GET | `/faq` | FAQ list |
-| GET | `/reviews` | Reviews list |
-| GET | `/learnings` | All learnings with gating |
-| GET | `/learnings/lessons` | Lessons category |
-| GET | `/learnings/core-theory` | Core theory category |
-| GET | `/learnings/advanced-insights` | Advanced insights |
-| GET | `/learnings/case-studies` | Case studies |
-| GET | `/learnings/fnh-architecture` | FNH architecture |
-| GET | `/learnings/show/{id}` | Learning detail (paginated) |
-| GET | `/learnings/summary/{id}` | Learning summary |
-| GET | `/ear-training/levels` | Ear training levels |
-| GET | `/ear-training/levels/quizzes/{id}` | Quizzes by level |
-| GET | `/ear-training/quizzes/questions/{id}` | Questions by quiz |
-| POST | `/ear-training/check-answer` | Stateless answer check |
-| GET | `/quiz/by-learning/{id}` | Quiz for learning |
-| POST | `/quiz/check-answer` | Stateless quiz check |
-| GET | `/cms/user-guide` | User guide |
-| GET | `/cms/terms-conditions` | Terms |
-| GET | `/cms/privacy-policy` | Privacy policy |
-| GET | `/cms/glossary` | Glossary |
-| GET | `/cms/complete-glossary` | Complete glossary |
-| GET | `/cms/about-numonix` | About page |
-| POST | `/support/contact` | Contact form |
-| POST | `/support/bug-report` | Bug report |
-| POST | `/support/feature-suggestion` | Feature suggestion |
-
-### Auth: Guest Only
-| Method | Endpoint | Description |
-|:---|:---|:---|
-| POST | `/login` | Login |
-| POST | `/register` | Register |
-| POST | `/email/verify` | Verify email OTP |
-| POST | `/email/verify/resend` | Resend OTP |
-| POST | `/password/forgot` | Forgot password |
-| POST | `/password/forgot/verify` | Verify reset OTP |
-| POST | `/password/reset` | Reset password |
-| POST | `/social/login` | Google/Apple login |
-
-### Auth: Authenticated Only
-| Method | Endpoint | Description |
-|:---|:---|:---|
-| GET | `/profile` | Get profile |
-| POST | `/profile/details` | Update profile |
-| POST | `/profile/change-password` | Change password |
-| POST | `/profile/delete-account` | Delete account |
-| POST | `/profile/download-my-data` | GDPR data export |
-| POST | `/logout` | Logout |
-| POST | `/logout/all` | Logout all devices |
-| POST | `/learnings/completed` | Mark learning done |
-| POST | `/learnings/next` | Get next learnings |
-| POST | `/learnings/previous` | Get previous learnings |
-| POST | `/ear-training/next-question` | Next question (progress) |
-| POST | `/ear-training/previous-question` | Previous question |
-| GET | `/ear-training/tonic-root-hint/{id}` | Get hint |
-| GET | `/ear-training/level-complete/{id}` | Level complete screen |
-| GET | `/user/progress` | Full progress dashboard |
-| GET | `/subscription/status` | Subscription status |
-| POST | `/subscription/verify` | Verify RevenueCat |
-| GET | `/notifications` | List notifications |
-| POST | `/notifications/read/{id}` | Mark read |
-| POST | `/notifications/read-all` | Mark all read |
-| GET | `/notification-settings-show` | Get settings |
-| POST | `/notification-settings-update` | Update settings |
-| GET | `/cookie-settings-show` | Get cookie prefs |
-| POST | `/cookie-settings-update` | Update cookie prefs |
-| GET | `/preferences` | Get preferences |
-| POST | `/preferences` | Save preferences |
-| POST | `/firebase-token/add` | Register FCM token |
-| POST | `/firebase-token/delete` | Remove FCM token |
-| GET | `/quiz/questions` | Quiz questions |
-| POST | `/quiz/submit/{id}` | Submit quiz |
-| GET | `/quiz/review/{id}` | Review attempt |
-| POST | `/quiz/retry/{id}` | Retry quiz |
-| POST | `/reviews-store` | Create review |
-| POST | `/reviews-update/{id}` | Update review |
-| DELETE | `/reviews-delete/{id}` | Delete review |

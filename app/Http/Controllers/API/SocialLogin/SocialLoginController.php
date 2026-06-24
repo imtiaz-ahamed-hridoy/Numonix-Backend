@@ -64,10 +64,10 @@ class SocialLoginController extends Controller
 
             [$user, $isNewAccount] = $this->createOrUpdateUser($socialUser, $provider);
 
-            // Migrate guest data ONLY for new accounts (client spec rule #1 & #3)
+            // Deprecated: guest_data payload migration.
+            // Guest data is now tracked server-side via device_id + token.
+            // Social login devices should call /api/guest/identify first.
             if ($isNewAccount && !empty($request->guest_data)) {
-                // Compute guest fingerprint for reassigning server-side ear training
-                // attempts created by this device during the guest session.
                 $fingerprint = $this->getGuestFingerprint($request);
                 app(GuestDataMigrationService::class)->migrate($user, $request->guest_data, $fingerprint);
             }

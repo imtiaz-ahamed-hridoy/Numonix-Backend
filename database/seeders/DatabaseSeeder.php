@@ -118,6 +118,7 @@ class DatabaseSeeder extends Seeder
             LearningSeeder::class,
             QuizSeeder::class,
             EarTrainingSeeder::class,
+            GuestAccessSettingSeeder::class,
             CmsSeeder::class,
             HomeModuleSeeder::class,
         ]);

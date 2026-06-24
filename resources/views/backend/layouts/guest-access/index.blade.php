@@ -7,7 +7,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Access Control Settings</h1>
-            <p class="text-muted">Manage content access for guest, free, and subscribed users</p>
+            <p class="text-muted">Manage content access for Tier 1, Tier 2, and Tier 3 users</p>
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
@@ -42,8 +42,8 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col">
-                            <h3 class="mb-2 fw-semibold">{{ $freeUsers }}</h3>
-                            <p class="text-muted fs-13 mb-0">Free Tier Users</p>
+                            <h3 class="mb-2 fw-semibold">{{ $tier1Users }}</h3>
+                            <p class="text-muted fs-13 mb-0">Tier 1 Users</p>
                         </div>
                         <div class="col col-auto">
                             <div class="counter-icon bg-warning dash ms-auto box-shadow-warning" style="width:45px;height:45px;display:flex;align-items:center;justify-content:center;border-radius:50%;">
@@ -90,23 +90,28 @@
         </div>
     </div>
 
-    {{-- CATEGORY FREE-TIER LIMITS --}}
+    {{-- CATEGORY TIER 1 LIMITS --}}
     <div class="row">
         <div class="col-lg-8">
             <div class="card">
                 <div class="card-header border-bottom">
-                    <h3 class="card-title">Free Tier Content Limits</h3>
-                    <p class="text-muted mb-0 ms-3 fs-13">Number of items unlocked for free/guest users per category</p>
+                    <h3 class="card-title">Tier 1 Content Limits (Guest / Free)</h3>
+                    <p class="text-muted mb-0 ms-3 fs-13">Number of items unlocked for tier-1 users per category</p>
                 </div>
                 <div class="card-body">
                     <form method="POST" action="{{ route('guest-access.update') }}" id="settingsForm">
                         @csrf
 
                         <div class="row">
+                            {{-- TIER 1 Limits --}}
+                            <div class="col-12 mb-2">
+                                <h5 class="fw-semibold mb-1">Tier 1 (Guest / Free)</h5>
+                                <p class="text-muted fs-13 mb-0">Limits for unregistered guests and registered Tier 1 users</p>
+                            </div>
                             @foreach([
-                                'free_limit_lesson' => ['Lessons', 'lesson'],
-                                'free_limit_core_theory' => ['Core Theory', 'core_theory'],
-                                'free_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
+                                'tier1_limit_lesson' => ['Lessons', 'lesson'],
+                                'tier1_limit_core_theory' => ['Core Theory', 'core_theory'],
+                                'tier1_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
                             ] as $key => [$label, $category])
                                 <div class="col-md-6 mb-3">
                                     <label class="form-label fw-semibold">{{ $label }}
@@ -122,6 +127,42 @@
                                     @enderror
                                 </div>
                             @endforeach
+
+                            {{-- TIER 2 Limits --}}
+                            <div class="col-12 mb-2 mt-3">
+                                <h5 class="fw-semibold mb-1">Tier 2 (Partial Premium)</h5>
+                                <p class="text-muted fs-13 mb-0">Limits for tier-2 subscribed users (99 = unlimited access)</p>
+                            </div>
+                            @foreach([
+                                'tier2_limit_lesson' => ['Lessons', 'lesson'],
+                                'tier2_limit_core_theory' => ['Core Theory', 'core_theory'],
+                                'tier2_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
+                            ] as $key => [$label, $category])
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-semibold">{{ $label }}
+                                        <span class="badge bg-primary-transparent text-primary ms-1">{{ $category }}</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="{{ $key }}"
+                                            value="{{ old($key, $settings[$key]) }}" min="0" max="100">
+                                        <span class="input-group-text">items</span>
+                                    </div>
+                                    @error($key)
+                                        <span class="text-danger fs-12">{{ $message }}</span>
+                                    @enderror
+                                </div>
+                            @endforeach
+
+                            {{-- TIER 3 Limits --}}
+                            <div class="col-12 mb-2 mt-3">
+                                <h5 class="fw-semibold mb-1">Tier 3 (Full Premium)</h5>
+                                <p class="text-muted fs-13 mb-0">Tier 3 bypasses all content gates by default. Use the ear training toggles and hidden categories below to restrict specific content from tier-3 users if needed.</p>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="alert alert-success py-2 mb-0">
+                                    <small><i class="fa fa-check-circle me-1"></i> <strong>Tier 3</strong> has unlimited access to <strong>Lessons</strong>, <strong>Core Theory</strong>, <strong>Case Studies</strong>, <strong>FNH Architecture</strong>, and <strong>Advanced Insights</strong>. Limits are controlled via ear training toggles and hidden categories below.</small>
+                                </div>
+                            </div>
 
                             {{-- Group-Level Premium Control (Case Studies & FNH Architecture) --}}
                             <div class="col-12 mb-3">
@@ -226,21 +267,16 @@
                                     @endif
                                 @endif
 
-                                <input type="hidden" name="free_limit_case_study" value="99">
-                                <input type="hidden" name="free_limit_fnh_architecture" value="99">
+                                <input type="hidden" name="tier1_limit_case_study" value="99">
+                                <input type="hidden" name="tier1_limit_fnh_architecture" value="99">
                             </div>
 
-                            {{-- Ear Training Access Control (Beginner / Intermediate / Advanced) --}}
+                            {{-- TIER 1 Ear Training Access Control --}}
                             <div class="col-12 mb-3">
-                                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
-                                    <div>
-                                        <label class="form-label fw-semibold mb-1">Ear Training Access Control</label>
-                                        <div class="d-flex gap-1">
-                                            <span class="badge bg-light text-dark">ear_training</span>
-                                        </div>
-                                    </div>
+                                <div class="mb-2 mt-3">
+                                    <h5 class="fw-semibold mb-1">Tier 1 Ear Training</h5>
+                                    <p class="text-muted fs-13 mb-0">Toggle each difficulty to control tier-1 user access</p>
                                 </div>
-                                <p class="text-muted fs-13 mb-3">Toggle each tier to control guest/free user access. Tiers set to Premium are hidden from guest listings.</p>
 
                                 @php
                                     $beginnerLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'beginner')->count();
@@ -248,10 +284,10 @@
                                     $advancedLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'advance')->count();
                                 @endphp
 
-                                <div class="row g-3">
+                                <div class="row g-3 mb-4">
                                     {{-- Beginner --}}
                                     <div class="col-md-4 col-lg-3">
-                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_beginner_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['tier1_ear_training_beginner_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
                                             <div class="card-body p-3">
                                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                                     <h6 class="fw-semibold mb-0">
@@ -261,7 +297,7 @@
                                                 </div>
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
-                                                        @if($settings['free_ear_training_beginner_levels'] > 0)
+                                                        @if($settings['tier1_ear_training_beginner_levels'] > 0)
                                                             <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
                                                         @else
                                                             <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
@@ -269,9 +305,9 @@
                                                     </span>
                                                     <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
                                                         <input class="form-check-input" type="checkbox"
-                                                            name="free_ear_training_beginner_levels"
+                                                            name="tier1_ear_training_beginner_levels"
                                                             value="1" id="et_beginner"
-                                                            {{ $settings['free_ear_training_beginner_levels'] > 0 ? 'checked' : '' }}>
+                                                            {{ $settings['tier1_ear_training_beginner_levels'] > 0 ? 'checked' : '' }}>
                                                     </div>
                                                 </div>
                                             </div>
@@ -280,7 +316,7 @@
 
                                     {{-- Intermediate --}}
                                     <div class="col-md-4 col-lg-3">
-                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_intermediate_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['tier1_ear_training_intermediate_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
                                             <div class="card-body p-3">
                                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                                     <h6 class="fw-semibold mb-0">
@@ -290,7 +326,7 @@
                                                 </div>
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
-                                                        @if($settings['free_ear_training_intermediate_levels'] > 0)
+                                                        @if($settings['tier1_ear_training_intermediate_levels'] > 0)
                                                             <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
                                                         @else
                                                             <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
@@ -298,9 +334,9 @@
                                                     </span>
                                                     <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
                                                         <input class="form-check-input" type="checkbox"
-                                                            name="free_ear_training_intermediate_levels"
+                                                            name="tier1_ear_training_intermediate_levels"
                                                             value="1" id="et_intermediate"
-                                                            {{ $settings['free_ear_training_intermediate_levels'] > 0 ? 'checked' : '' }}>
+                                                            {{ $settings['tier1_ear_training_intermediate_levels'] > 0 ? 'checked' : '' }}>
                                                     </div>
                                                 </div>
                                             </div>
@@ -309,7 +345,7 @@
 
                                     {{-- Advanced --}}
                                     <div class="col-md-4 col-lg-3">
-                                        <div class="card card-border h-100 shadow-none border {{ $settings['free_ear_training_advanced_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['tier1_ear_training_advanced_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
                                             <div class="card-body p-3">
                                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                                     <h6 class="fw-semibold mb-0">
@@ -319,7 +355,7 @@
                                                 </div>
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
-                                                        @if($settings['free_ear_training_advanced_levels'] > 0)
+                                                        @if($settings['tier1_ear_training_advanced_levels'] > 0)
                                                             <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
                                                         @else
                                                             <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
@@ -327,9 +363,195 @@
                                                     </span>
                                                     <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
                                                         <input class="form-check-input" type="checkbox"
-                                                            name="free_ear_training_advanced_levels"
+                                                            name="tier1_ear_training_advanced_levels"
                                                             value="1" id="et_advanced"
-                                                            {{ $settings['free_ear_training_advanced_levels'] > 0 ? 'checked' : '' }}>
+                                                            {{ $settings['tier1_ear_training_advanced_levels'] > 0 ? 'checked' : '' }}>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- TIER 2 Ear Training Access Control --}}
+                                <div class="mb-2 mt-4">
+                                    <h5 class="fw-semibold mb-1">Tier 2 Ear Training (Partial Premium)</h5>
+                                    <p class="text-muted fs-13 mb-0">Toggle each difficulty to control tier-2 user access</p>
+                                </div>
+                                <div class="row g-3">
+                                    {{-- Beginner --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['tier2_ear_training_beginner_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-success-transparent me-1">Beginner</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $beginnerLevelsCount }} level{{ $beginnerLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if($settings['tier2_ear_training_beginner_levels'] > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Unlocked</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
+                                                            name="tier2_ear_training_beginner_levels"
+                                                            value="1" id="t2_et_beginner"
+                                                            {{ $settings['tier2_ear_training_beginner_levels'] > 0 ? 'checked' : '' }}>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Intermediate --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['tier2_ear_training_intermediate_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-warning-transparent me-1">Intermediate</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $intermediateLevelsCount }} level{{ $intermediateLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if($settings['tier2_ear_training_intermediate_levels'] > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Unlocked</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
+                                                            name="tier2_ear_training_intermediate_levels"
+                                                            value="1" id="t2_et_intermediate"
+                                                            {{ $settings['tier2_ear_training_intermediate_levels'] > 0 ? 'checked' : '' }}>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Advanced --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ $settings['tier2_ear_training_advanced_levels'] > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-danger-transparent me-1">Advanced</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $advancedLevelsCount }} level{{ $advancedLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if($settings['tier2_ear_training_advanced_levels'] > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Unlocked</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
+                                                            name="tier2_ear_training_advanced_levels"
+                                                            value="1" id="t2_et_advanced"
+                                                            {{ $settings['tier2_ear_training_advanced_levels'] > 0 ? 'checked' : '' }}>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {{-- TIER 3 Ear Training Access Control --}}
+                                <div class="mb-2 mt-4">
+                                    <h5 class="fw-semibold mb-1">Tier 3 Ear Training (Full Premium)</h5>
+                                    <p class="text-muted fs-13 mb-0">Toggle each difficulty to control tier-3 user access</p>
+                                </div>
+                                <div class="row g-3">
+                                    {{-- Beginner --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ ($settings['tier3_ear_training_beginner_levels'] ?? 1) > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-success-transparent me-1">Beginner</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $beginnerLevelsCount }} level{{ $beginnerLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if(($settings['tier3_ear_training_beginner_levels'] ?? 1) > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Unlocked</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
+                                                            name="tier3_ear_training_beginner_levels"
+                                                            value="1" id="t3_et_beginner"
+                                                            {{ ($settings['tier3_ear_training_beginner_levels'] ?? 1) > 0 ? 'checked' : '' }}>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Intermediate --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ ($settings['tier3_ear_training_intermediate_levels'] ?? 1) > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-warning-transparent me-1">Intermediate</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $intermediateLevelsCount }} level{{ $intermediateLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if(($settings['tier3_ear_training_intermediate_levels'] ?? 1) > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Unlocked</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
+                                                            name="tier3_ear_training_intermediate_levels"
+                                                            value="1" id="t3_et_intermediate"
+                                                            {{ ($settings['tier3_ear_training_intermediate_levels'] ?? 1) > 0 ? 'checked' : '' }}>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Advanced --}}
+                                    <div class="col-md-4 col-lg-3">
+                                        <div class="card card-border h-100 shadow-none border {{ ($settings['tier3_ear_training_advanced_levels'] ?? 1) > 0 ? 'border-success' : 'border-danger' }} mb-0">
+                                            <div class="card-body p-3">
+                                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                                    <h6 class="fw-semibold mb-0">
+                                                        <span class="badge bg-danger-transparent me-1">Advanced</span>
+                                                    </h6>
+                                                    <span class="text-muted fs-11">{{ $advancedLevelsCount }} level{{ $advancedLevelsCount !== 1 ? 's' : '' }}</span>
+                                                </div>
+                                                <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
+                                                    <span class="small fw-semibold">
+                                                        @if(($settings['tier3_ear_training_advanced_levels'] ?? 1) > 0)
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Unlocked</span>
+                                                        @else
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
+                                                        @endif
+                                                    </span>
+                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                        <input class="form-check-input" type="checkbox"
+                                                            name="tier3_ear_training_advanced_levels"
+                                                            value="1" id="t3_et_advanced"
+                                                            {{ ($settings['tier3_ear_training_advanced_levels'] ?? 1) > 0 ? 'checked' : '' }}>
                                                     </div>
                                                 </div>
                                             </div>
@@ -342,9 +564,12 @@
                         <hr>
 
                         <h5 class="mb-3">Hidden Categories</h5>
-                        <p class="text-muted fs-13 mb-3">Categories checked below will be completely hidden from free/guest users (listing not shown)</p>
+                        <p class="text-muted fs-13 mb-3">Categories completely hidden from users (listing not shown in API)</p>
 
-                        <div class="row">
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h6 class="fw-semibold mb-2">Tier 1 (Guest / Free)</h6>
+                            </div>
                             @foreach($categories as $catKey => $catLabel)
                                 <div class="col-md-4 mb-2">
                                     <div class="form-check form-switch">
@@ -352,6 +577,38 @@
                                             value="{{ $catKey }}" id="hidden_{{ $catKey }}"
                                             {{ in_array($catKey, $settings['hidden_categories']) ? 'checked' : '' }}>
                                         <label class="form-check-label" for="hidden_{{ $catKey }}">{{ $catLabel }}</label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="row">
+                            <div class="col-12">
+                                <h6 class="fw-semibold mb-2">Tier 2 (Partial Premium)</h6>
+                            </div>
+                            @foreach($categories as $catKey => $catLabel)
+                                <div class="col-md-4 mb-2">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" name="tier2_hidden_categories[]"
+                                            value="{{ $catKey }}" id="t2_hidden_{{ $catKey }}"
+                                            {{ in_array($catKey, $settings['tier2_hidden_categories'] ?? []) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="t2_hidden_{{ $catKey }}">{{ $catLabel }}</label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6 class="fw-semibold mb-2">Tier 3 (Full Premium)</h6>
+                            </div>
+                            @foreach($categories as $catKey => $catLabel)
+                                <div class="col-md-4 mb-2">
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" name="tier3_hidden_categories[]"
+                                            value="{{ $catKey }}" id="t3_hidden_{{ $catKey }}"
+                                            {{ in_array($catKey, $settings['tier3_hidden_categories'] ?? []) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="t3_hidden_{{ $catKey }}">{{ $catLabel }}</label>
                                     </div>
                                 </div>
                             @endforeach
@@ -376,11 +633,11 @@
                 <div class="card-body">
                     <div class="alert alert-info mb-3">
                         <h6 class="fw-semibold mb-1">Category Limits</h6>
-                        <p class="mb-0 fs-13">Set the number of items from each category that free/guest users can access. Items are unlocked in sort order. Set to 0 to fully lock a category.</p>
+                        <p class="mb-0 fs-13">Set the number of items from each category that Tier 1 users can access. Items are unlocked in sort order. Set to 0 to fully lock a category.</p>
                     </div>
                     <div class="alert alert-warning mb-3">
                         <h6 class="fw-semibold mb-1">Hidden Categories</h6>
-                        <p class="mb-0 fs-13">Hidden categories are completely invisible to free/guest users — they won't even see the category name in the API.</p>
+                        <p class="mb-0 fs-13">Hidden categories are completely invisible to Tier 1 users — they won't even see the category name in the API.</p>
                     </div>
                     <div class="alert alert-success mb-0">
                         <h6 class="fw-semibold mb-1">Per-Item Overrides</h6>

@@ -7,6 +7,7 @@ use App\Models\Learning;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
+use App\Models\GuestDevice;
 use App\Traits\ApiResponse;
 use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\Request;
@@ -184,6 +185,12 @@ class QuizApiController extends Controller
             $attemptData['user_id'] = $userId;
         } else {
             $attemptData['guest_fingerprint'] = $this->getGuestFingerprint($request);
+            // Tag with guest_device_id if device headers are present
+            $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+            if ($guestDevice) {
+                $attemptData['guest_device_id'] = $guestDevice->id;
+                $guestDevice->markActivity();
+            }
         }
 
         $attempt = QuizAttempt::create($attemptData);
@@ -454,6 +461,24 @@ class QuizApiController extends Controller
     }
 
     // ─── Private Helpers ───────────────────────────────────────────────────
+
+    /**
+     * Resolve a GuestDevice from request headers if present.
+     * Flutter sends X-Guest-Device-Id and X-Guest-Token after /api/guest/identify.
+     */
+    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    {
+        $deviceId = $request->header('X-Guest-Device-Id');
+        $token    = $request->header('X-Guest-Token');
+
+        if (!$deviceId || !$token) {
+            return null;
+        }
+
+        return GuestDevice::where('device_id', $deviceId)
+            ->where('token', $token)
+            ->first();
+    }
 
     /**
      * Normalize user answer input (decode JSON strings, etc.)

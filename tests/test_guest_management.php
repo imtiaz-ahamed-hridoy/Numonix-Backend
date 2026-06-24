@@ -68,13 +68,13 @@ $t->check('Settings seeded correctly (7 records)', function () {
 });
 $t->check('get() returns correct value', function () {
     Cache::flush();
-    $v = GuestAccessSetting::get('free_limit_lesson');
+    $v = GuestAccessSetting::get('tier1_limit_lesson');
     if ($v !== '5') throw new \Exception("Expected '5', got '{$v}'");
     return true;
 });
 $t->check('getInt() returns integer', function () {
     Cache::flush();
-    $v = GuestAccessSetting::getInt('free_limit_lesson');
+    $v = GuestAccessSetting::getInt('tier1_limit_lesson');
     if ($v !== 5) throw new \Exception("Expected 5, got {$v}");
     return true;
 });
@@ -100,24 +100,24 @@ $t->check('set() creates/updates correctly', function () {
 });
 $t->check('Caching works', function () {
     Cache::flush();
-    GuestAccessSetting::get('free_limit_lesson');
-    return Cache::get('guest_access_setting:free_limit_lesson') !== null;
+    GuestAccessSetting::get('tier1_limit_lesson');
+    return Cache::get('guest_access_setting:tier1_limit_lesson') !== null;
 });
 
 // === 3. CONTENT ACCESS CONFIG ===
 echo "\n--- 3. CONTENT ACCESS CONFIG ---\n";
 
-$t->check('getFreeLimits() returns all 5 categories', function () {
+$t->check('getTier1Limits() returns all 5 categories', function () {
     Cache::flush();
-    $limits = ContentAccessConfig::getFreeLimits();
+    $limits = ContentAccessConfig::getTier1Limits();
     foreach (['lesson','core_theory','case_study','fnh_architecture','advanced_insight'] as $k) {
         if (!array_key_exists($k, $limits)) throw new \Exception("Missing: {$k}");
     }
     return true;
 });
-$t->check('getFreeLimits() values match seeds', function () {
+$t->check('getTier1Limits() values match seeds', function () {
     Cache::flush();
-    $l = ContentAccessConfig::getFreeLimits();
+    $l = ContentAccessConfig::getTier1Limits();
     if ($l['lesson'] !== 5) throw new \Exception("lesson: {$l['lesson']}");
     if ($l['core_theory'] !== 4) throw new \Exception("core_theory: {$l['core_theory']}");
     if ($l['case_study'] !== 2) throw new \Exception("case_study: {$l['case_study']}");
@@ -125,15 +125,15 @@ $t->check('getFreeLimits() values match seeds', function () {
     if ($l['advanced_insight'] !== 0) throw new \Exception("advanced_insight: {$l['advanced_insight']}");
     return true;
 });
-$t->check('getFreeEarTrainingBeginnerLevels() = 2', function () {
+$t->check('getTier1EarTrainingBeginnerLevels() = 2', function () {
     Cache::flush();
-    return ContentAccessConfig::getFreeEarTrainingBeginnerLevels() === 2;
+    return ContentAccessConfig::getTier1EarTrainingBeginnerLevels() === 2;
 });
-$t->check('getHiddenCategories() contains advanced_insight', function () {
+$t->check('getTier1HiddenCategories() contains advanced_insight', function () {
     Cache::flush();
-    return in_array('advanced_insight', ContentAccessConfig::getHiddenCategories());
+    return in_array('advanced_insight', ContentAccessConfig::getTier1HiddenCategories());
 });
-$t->check('resolveUserTier(null) = free', fn() => ContentAccessConfig::resolveUserTier(null) === 'free');
+$t->check('resolveUserTier(null) = tier_1', fn() => ContentAccessConfig::resolveUserTier(null) === 'tier_1');
 
 // Per-item overrides
 $t->check('isLearningAccessible() per-item override=true (force unlock)', function () {
@@ -157,7 +157,7 @@ $t->check('isLearningAccessible() category limit when override=null', function (
     $a6 = ContentAccessConfig::isLearningAccessible($l, null, 6);
     if ($a1['is_locked']) throw new \Exception("Pos 1 should be unlocked");
     if (!$a6['is_locked']) throw new \Exception("Pos 6 should be locked");
-    if ($a6['lock_reason'] !== 'free_tier_limit') throw new \Exception("reason: {$a6['lock_reason']}");
+    if ($a6['lock_reason'] !== 'tier_limit_exceeded') throw new \Exception("reason: {$a6['lock_reason']}");
     return true;
 });
 $t->check('isLearningAccessible() limit=0 fully locks', function () {
@@ -175,7 +175,7 @@ $t->check('EarTraining Beginner pos=1 unlocked', function () {
     $l = new EarTrainingLevel(); $l->level = 'Beginner'; $l->is_guest_accessible = null;
     return !ContentAccessConfig::isEarTrainingLevelAccessible($l, null, 1)['is_locked'];
 });
-$t->check('EarTraining Beginner pos=3 locked', function () {
+$t->check('EarTraining Beginner pos=3 locked (free tier limit logic)', function () {
     Cache::flush();
     $l = new EarTrainingLevel(); $l->level = 'Beginner'; $l->is_guest_accessible = null;
     return ContentAccessConfig::isEarTrainingLevelAccessible($l, null, 3)['is_locked'];
@@ -200,9 +200,9 @@ $t->check('getOverviewStats() has required keys', function () {
     }
     return true;
 });
-$t->check('getUserTierDistribution() has free/tier_1/tier_2', function () {
+$t->check('getUserTierDistribution() has tier_1/tier_2/tier_3', function () {
     $d = app(GuestAnalyticsService::class)->getUserTierDistribution();
-    foreach (['free','tier_1','tier_2'] as $k) {
+    foreach (['tier_1','tier_2','tier_3'] as $k) {
         if (!array_key_exists($k, $d)) throw new \Exception("Missing: {$k}");
     }
     return true;
@@ -215,7 +215,7 @@ $t->check('getDailySessionsChart(7) returns 7 days', function () {
 });
 $t->check('getConversionFunnel() has required keys', function () {
     $f = app(GuestAnalyticsService::class)->getConversionFunnel();
-    foreach (['guest_sessions','total_registered','free_users','subscribed_users','new_registrations','conversion_rate'] as $k) {
+    foreach (['guest_sessions','total_registered','tier1_users','subscribed_users','new_registrations','conversion_rate'] as $k) {
         if (!array_key_exists($k, $f)) throw new \Exception("Missing: {$k}");
     }
     return true;
@@ -305,9 +305,14 @@ foreach (['guest-access.index','guest-access.update','guest-access.toggle-item',
 // === 8. DATA INTEGRITY ===
 echo "\n--- 8. DATA INTEGRITY ---\n";
 
-$t->check('All 7 seeded setting keys present', function () {
+$t->check('All tier setting keys present', function () {
     $db = GuestAccessSetting::pluck('key')->toArray();
-    foreach (['free_limit_lesson','free_limit_core_theory','free_limit_case_study','free_limit_fnh_architecture','free_limit_advanced_insight','free_ear_training_beginner_levels','hidden_categories'] as $k) {
+    $expected = [
+        'tier1_limit_lesson','tier1_limit_core_theory','tier1_limit_case_study',
+        'tier1_limit_fnh_architecture','tier1_limit_advanced_insight',
+        'tier1_ear_training_beginner_levels','hidden_categories'
+    ];
+    foreach ($expected as $k) {
         if (!in_array($k, $db)) throw new \Exception("Missing: {$k}");
     }
     return true;

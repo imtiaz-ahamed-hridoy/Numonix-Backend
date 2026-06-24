@@ -54,8 +54,8 @@ class HomeController extends Controller
             $modules = HomeModule::active()->ordered()->get();
 
             $formattedModules = $modules
-                ->map(function (HomeModule $module) use ($user, $tier) {
-                    return $this->formatModule($module, $user, $tier);
+                ->map(function (HomeModule $module) use ($user) {
+                    return $this->formatModule($module, $user);
                 })
                 ->all();
 
@@ -82,11 +82,27 @@ class HomeController extends Controller
     /**
      * Find the user's latest in-progress lesson to show in the hero card.
      */
+ 
+
     private function buildContinueLearning($user): ?array
     {
-        // Get all user progress records
-        $allProgress = LearningUserProgress::where('user_id', $user->id)->get()->keyBy('learning_id');
-        $completedLearningIds = $allProgress->filter(fn($p) => $p->is_completed)->keys()->toArray();
+        if (!$user) {
+            return null;
+        }
+
+        $allProgress = LearningUserProgress::where('user_id', $user->id)
+            ->get()
+            ->keyBy('learning_id');
+
+        // Guest / New registered user
+        if ($allProgress->isEmpty()) {
+            return null;
+        }
+
+        $completedLearningIds = $allProgress
+            ->filter(fn($p) => $p->is_completed)
+            ->keys()
+            ->toArray();
 
         $categoryLabels = [
             'lesson'           => 'Learn Lesson',
@@ -104,27 +120,49 @@ class HomeController extends Controller
             'advanced_insight' => '#C40E46',
         ];
 
-        // ── Priority 1: Find in-progress learning (viewed but NOT completed) ──
+        /*
+    |--------------------------------------------------------------------------
+    | Priority 1: Continue In Progress Lesson
+    |--------------------------------------------------------------------------
+    */
         $inProgressRecord = $allProgress
-            ->filter(fn($p) => !$p->is_completed && $p->last_viewed_page > 0)
+            ->filter(fn($p) => !$p->is_completed && (int) $p->last_viewed_page > 0)
             ->sortByDesc('updated_at')
             ->first();
 
         if ($inProgressRecord) {
-            $learning = Learning::find($inProgressRecord->learning_id);
-            if ($learning && $learning->is_published && $learning->status === 'active') {
+
+            $learning = Learning::where('id', $inProgressRecord->learning_id)
+                ->where('is_published', true)
+                ->where('status', 'active')
+                ->first();
+
+            if ($learning) {
+
                 $category = $learning->category;
+
                 $allInCategory = Learning::where('category', $category)
-                    ->where('is_published', true)->where('status', 'active')
-                    ->orderBy('sort_order')->orderBy('id')->get();
+                    ->where('is_published', true)
+                    ->where('status', 'active')
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get();
 
                 $totalInCategory = $allInCategory->count();
-                $completedInCategory = $allInCategory->whereIn('id', $completedLearningIds)->count();
-                $position = $allInCategory->search(fn($l) => $l->id === $learning->id) + 1;
-                $progressPercent = $totalInCategory > 0
-                    ? (int) round(($completedInCategory / $totalInCategory) * 100) : 0;
 
-                $totalPages = $learning->pages()->count();
+                $completedInCategory = $allInCategory
+                    ->whereIn('id', $completedLearningIds)
+                    ->count();
+
+                $position = $allInCategory->search(
+                    fn($item) => $item->id === $learning->id
+                );
+
+                $position = $position === false ? 1 : $position + 1;
+
+                $progressPercent = $totalInCategory > 0
+                    ? (int) round(($completedInCategory / $totalInCategory) * 100)
+                    : 0;
 
                 return [
                     'label'             => 'CONTINUE LEARNING',
@@ -137,50 +175,65 @@ class HomeController extends Controller
                     'continue_route'    => '/learnings/show/' . $learning->id,
                     'learning_title'    => $learning->title,
                     'learning_slug'     => $learning->slug,
-                    'last_viewed_page'  => $inProgressRecord->last_viewed_page,
-                    'total_pages'       => $totalPages,
+                    'last_viewed_page'  => $inProgressRecord->last_viewed_page ?: 1,
+                    'total_pages'       => $learning->pages()->count(),
                     'all_lessons_route' => $this->categoryRoute($category),
                 ];
             }
         }
 
-        // ── Priority 2: Find next uncompleted learning ──────────────────────
-        $categories = ['lesson', 'case_study', 'core_theory', 'fnh_architecture', 'advanced_insight'];
-
-        // If user completed something, prioritize that category
-        $lastCompleted = $allProgress
-            ->filter(fn($p) => $p->is_completed)
-            ->sortByDesc('updated_at')
-            ->first();
-
-        if ($lastCompleted) {
-            $lastLearning = Learning::find($lastCompleted->learning_id);
-            if ($lastLearning) {
-                $categories = array_unique(array_merge([$lastLearning->category], $categories));
-            }
-        }
+        /*
+    |--------------------------------------------------------------------------
+    | Priority 2: Next Lesson After Completed Lessons
+    |--------------------------------------------------------------------------
+    */
+        $categories = [
+            'lesson',
+            'case_study',
+            'core_theory',
+            'fnh_architecture',
+            'advanced_insight',
+        ];
 
         foreach ($categories as $category) {
-            $allInCategory = Learning::where('category', $category)
-                ->where('is_published', true)->where('status', 'active')
-                ->orderBy('sort_order')->orderBy('id')->get();
 
-            if ($allInCategory->isEmpty()) continue;
+            $allInCategory = Learning::where('category', $category)
+                ->where('is_published', true)
+                ->where('status', 'active')
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+
+            if ($allInCategory->isEmpty()) {
+                continue;
+            }
+
+            $nextLearning = $allInCategory->first(
+                fn($learning) => !in_array($learning->id, $completedLearningIds)
+            );
+
+            if (!$nextLearning) {
+                continue;
+            }
 
             $totalInCategory = $allInCategory->count();
-            $completedInCategory = $allInCategory->whereIn('id', $completedLearningIds)->count();
 
-            $nextLearning = $allInCategory->first(fn($l) => !in_array($l->id, $completedLearningIds));
-            if (!$nextLearning) continue;
+            $completedInCategory = $allInCategory
+                ->whereIn('id', $completedLearningIds)
+                ->count();
 
-            $position = $allInCategory->search(fn($l) => $l->id === $nextLearning->id) + 1;
+            $position = $allInCategory->search(
+                fn($item) => $item->id === $nextLearning->id
+            );
+
+            $position = $position === false ? 1 : $position;
+
             $progressPercent = $totalInCategory > 0
-                ? (int) round(($completedInCategory / $totalInCategory) * 100) : 0;
-
-            $totalPages = $nextLearning->pages()->count();
+                ? (int) round(($completedInCategory / $totalInCategory) * 100)
+                : 0;
 
             return [
-                'label'             => $completedInCategory > 0 ? 'CONTINUE LEARNING' : 'START LEARNING',
+                'label'             => 'START LEARNING',
                 'learning_id'       => $nextLearning->id,
                 'title'             => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
                 'subtitle'          => 'Lesson ' . $position . ' of ' . $totalInCategory,
@@ -191,7 +244,7 @@ class HomeController extends Controller
                 'learning_title'    => $nextLearning->title,
                 'learning_slug'     => $nextLearning->slug,
                 'last_viewed_page'  => 1,
-                'total_pages'       => $totalPages,
+                'total_pages'       => $nextLearning->pages()->count(),
                 'all_lessons_route' => $this->categoryRoute($category),
             ];
         }
@@ -210,12 +263,12 @@ class HomeController extends Controller
      *  - If module has is_premium = true → locked for free users
      *  - For learning_category modules, also checks ContentAccessConfig
      */
-    private function formatModule(HomeModule $module, $user, string $tier): array
+    private function formatModule(HomeModule $module, $user): array
     {
         $isLocked = false;
         $lockReason = null;
 
-        if ($tier === 'free') {
+        if (!$user || !$user->hasTier('tier_2')) {
             // Simple premium check — admin controls this toggle
             if ($module->is_premium) {
                 $isLocked = true;

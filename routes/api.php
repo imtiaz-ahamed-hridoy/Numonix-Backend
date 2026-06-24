@@ -26,6 +26,13 @@ use App\Http\Controllers\API\Cms\AboutNumoniXApiController;
 use App\Http\Controllers\API\Subscription\RevenueCatWebhookController;
 use App\Http\Controllers\API\Subscription\SubscriptionController;
 use App\Http\Controllers\API\Preferences\PreferencesController;
+use App\Http\Controllers\API\Guest\GuestDeviceController;
+use App\Http\Controllers\API\HomeController;
+/* ==========================================================================
+ * GUEST DEVICE ROUTES — For guest device identification (no auth required)
+ * ========================================================================== */
+Route::post('/guest/identify', [GuestDeviceController::class, 'identify']);
+Route::get('/guest/device', [GuestDeviceController::class, 'device']);
 
 /* ==========================================================================
  * PUBLIC ROUTES — No authentication required
@@ -64,7 +71,7 @@ Route::prefix('cms')->group(function () {
     Route::get('/about-numonix', [AboutNumoniXApiController::class, 'index']);
 });
 
-use App\Http\Controllers\API\HomeController;
+
 
 /* --------------------------------------------------------------------------
  * LEARNING, EAR TRAINING & QUIZ — Tracked for analytics

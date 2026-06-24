@@ -31,6 +31,16 @@ class UserController extends Controller
 
                     return '<img src="' . $url . '" alt="Avatar" width="50" height="50" style="object-fit:cover; border-radius:50%;">';
                 })
+                ->addColumn('subscription_tier', function ($data) {
+                    $tier = $data->subscription_tier ?? 'tier_1';
+                    $badges = [
+                        'tier_1' => '<span class="badge bg-secondary">Tier 1</span>',
+                        'tier_2' => '<span class="badge bg-primary">Tier 2</span>',
+                        'tier_3' => '<span class="badge bg-warning text-dark">Tier 3</span>',
+                    ];
+
+                    return $badges[$tier] ?? $badges['tier_1'];
+                })
                 ->addColumn('action', function ($data) {
                     return '<div class="btn-group btn-group-sm" role="group" aria-label="Basic example">
                                     <a href="' . route('user.edit', ['id' => $data->id]) . '" type="button" class="btn btn-primary fs-14 text-white edit-icn" title="Edit">
@@ -41,7 +51,7 @@ class UserController extends Controller
                                     </a>
                                 </div>';
                 })
-                ->rawColumns(['avatar', 'action'])
+                ->rawColumns(['avatar', 'subscription_tier', 'action'])
                 ->make(true);
         }
         return view('backend.layouts.user.index');
@@ -69,7 +79,8 @@ class UserController extends Controller
             'password' => 'required|string',
             'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'role' => 'required|in:User,Admin',
-            'is_subscribed' => 'nullable|boolean',
+            'is_subscribed'      => 'nullable|boolean',
+            'subscription_tier'  => 'nullable|in:tier_1,tier_2,tier_3',
         ]);
 
 
@@ -88,6 +99,9 @@ class UserController extends Controller
                 $avatarPath = $avatar->storeAs('uploads/avatar', $avatarName, 'public');
             }
 
+            // Determine subscription_tier
+            $subscriptionTier = $request->input('subscription_tier', 'tier_1');
+
             // Create user
             $data = new User();
             $data->name = $request->name;
@@ -97,7 +111,8 @@ class UserController extends Controller
             $data->dob = $request->dob ?? NULL;
             $data->phone = $request->phone ?? NULL;
             $data->role = $request->role;
-            $data->is_subscribed = $request->boolean('is_subscribed');
+            $data->is_subscribed = $subscriptionTier !== 'tier_1';
+            $data->subscription_tier = $subscriptionTier;
             $data->avatar = $avatarPath;
             $data->save();
 
@@ -131,7 +146,8 @@ class UserController extends Controller
                 'dob' => 'nullable|string|max:100',
                 'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
                 'role'   => 'required|in:User,Admin',
-                'is_subscribed' => 'nullable|boolean',
+                'is_subscribed'      => 'nullable|boolean',
+                'subscription_tier'  => 'nullable|in:tier_1,tier_2,tier_3',
             ]);
 
             if ($validator->fails()) {
@@ -159,7 +175,12 @@ class UserController extends Controller
             }
             $user->dob = $request->dob ?? $user->dob;
             $user->role   = $request->role;
-            $user->is_subscribed = $request->boolean('is_subscribed');
+
+            // Determine subscription_tier
+            $subscriptionTier = $request->input('subscription_tier', 'tier_1');
+            $user->is_subscribed = $subscriptionTier !== 'tier_1';
+            $user->subscription_tier = $subscriptionTier;
+
             if ($request->hasFile('avatar')) {
                 $user->avatar = $avatarPath;
             }

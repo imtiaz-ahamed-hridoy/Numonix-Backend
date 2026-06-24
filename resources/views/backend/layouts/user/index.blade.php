@@ -35,6 +35,7 @@
                                     <th class="wd-15p border-bottom-0">Name</th>
                                     <th class="wd-15p border-bottom-0">Email</th>
                                     <th class="wd-15p border-bottom-0">Profile Picture</th>
+                                    <th class="wd-15p border-bottom-0">Subscription Tier</th>
                                     <th class="wd-15p border-bottom-0">Role</th>
                                     <th class="wd-15p border-bottom-0">Actions</th>
                                 </tr>
@@ -110,6 +111,12 @@
                         {
                             data: 'avatar',
                             name: 'avatar',
+                            orderable: true,
+                            searchable: true
+                        },
+                        {
+                            data: 'subscription_tier',
+                            name: 'subscription_tier',
                             orderable: true,
                             searchable: true
                         },

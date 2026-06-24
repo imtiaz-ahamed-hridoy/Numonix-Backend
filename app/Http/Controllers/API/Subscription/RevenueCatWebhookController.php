@@ -22,16 +22,6 @@ class RevenueCatWebhookController extends Controller
     use ApiResponse;
 
     /**
-     * Map RevenueCat entitlement identifiers to internal tiers.
-     * Adjust these to match your RevenueCat product configuration.
-     */
-    private const ENTITLEMENT_TO_TIER = [
-        'tier_1_access' => 'tier_1',
-        'tier_2_access' => 'tier_2',
-        // Add more mappings as needed
-    ];
-
-    /**
      * POST /api/webhooks/revenuecat
      */
     public function handle(Request $request)
@@ -105,7 +95,8 @@ class RevenueCatWebhookController extends Controller
     private function handlePurchase(User $user, array $event): void
     {
         $entitlementId = $this->extractEntitlementId($event);
-        $tier = self::ENTITLEMENT_TO_TIER[$entitlementId] ?? 'tier_1';
+        // Read tier from DB-backed config (with hardcoded fallback)
+        $tier = \App\Models\RevenueCatProduct::entitlementToTier($entitlementId);
 
         $expiresAt = $event['expiration_at_ms'] ?? null;
 
@@ -127,7 +118,7 @@ class RevenueCatWebhookController extends Controller
     private function handleExpiration(User $user, array $event): void
     {
         $user->update([
-            'subscription_tier' => 'free',
+            'subscription_tier' => 'tier_1',
             'is_subscribed'     => false,
             'plan_name'         => null,
             'rc_entitlement'    => null,

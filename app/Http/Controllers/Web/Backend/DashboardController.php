@@ -24,13 +24,13 @@ class DashboardController extends Controller
                 SELECT
                     SUM(CASE WHEN role = 'Admin' THEN 1 ELSE 0 END) as admins,
                     SUM(CASE WHEN role != 'Admin' THEN 1 ELSE 0 END) as users,
-                    SUM(CASE WHEN role != 'Admin' AND (subscription_tier = 'free' OR subscription_tier IS NULL) THEN 1 ELSE 0 END) as free_users,
-                    SUM(CASE WHEN role != 'Admin' AND subscription_tier IS NOT NULL AND subscription_tier != 'free' THEN 1 ELSE 0 END) as subscribed_users
+                    SUM(CASE WHEN role != 'Admin' AND (subscription_tier IS NULL OR subscription_tier = 'tier_1') THEN 1 ELSE 0 END) as tier1_users,
+                    SUM(CASE WHEN role != 'Admin' AND subscription_tier IS NOT NULL AND subscription_tier != 'tier_1' THEN 1 ELSE 0 END) as subscribed_users
                 FROM users
             ");
             $admins          = (int) $userStats->admins;
             $users           = (int) $userStats->users;
-            $freeUsers       = (int) $userStats->free_users;
+            $tier1Users      = (int) $userStats->tier1_users;
             $subscribedUsers = (int) $userStats->subscribed_users;
 
             $email             = EmailLog::where('status', 'success')->count();
@@ -46,7 +46,7 @@ class DashboardController extends Controller
 
             return view('backend.layouts.dashboard.index',
              compact('admins', 'users', 'email', 'faq', 'learning', 'publishedLearning',
-                      'review', 'activityLog', 'freeUsers', 'subscribedUsers', 'guestSessionsToday'));
+                      'review', 'activityLog', 'tier1Users', 'subscribedUsers', 'guestSessionsToday'));
         } else {
             return view('auth.layouts.login');
         }

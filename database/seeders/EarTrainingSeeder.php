@@ -26,7 +26,6 @@ class EarTrainingSeeder extends Seeder
         EarTrainingQuestion::truncate();
         EarTrainingQuiz::truncate();
         EarTrainingLevel::truncate();
-        $this->enableForeignKeyChecks();
 
         foreach ($this->levels() as $levelData) {
             $quizzes = $levelData['quizzes'];
@@ -43,6 +42,8 @@ class EarTrainingSeeder extends Seeder
                 );
             }
         }
+
+        $this->enableForeignKeyChecks();
     }
 
     private function disableForeignKeyChecks(): void
@@ -75,7 +76,8 @@ class EarTrainingSeeder extends Seeder
                 'completion_title' => 'Level complete',
                 'completion_description' => 'You have worked through every exercise at this stage.|Come back and run these exercises again; each pass strengthens the instinct.',
                 'motivational_quote' => 'Accuracy measures answers. Awareness measures growth. Both matter.',
-                'is_premium' => false,
+                'is_premium' => null,
+                'icon' => 'music_note',
                 'is_guest_accessible' => true,
                 'status' => 'published',
                 'quizzes' => [
@@ -91,7 +93,8 @@ class EarTrainingSeeder extends Seeder
                 'completion_title' => 'Intermediate ear training complete',
                 'completion_description' => 'The harmonic landscape is expanding.|Each review sharpens that instinct further.',
                 'motivational_quote' => 'The ear that hears colour hears deeper than the ear that hears only notes.',
-                'is_premium' => true,
+                'is_premium' => null,
+                'icon' => 'graphic_eq',
                 'is_guest_accessible' => null,
                 'status' => 'published',
                 'quizzes' => [
@@ -107,7 +110,8 @@ class EarTrainingSeeder extends Seeder
                 'completion_title' => 'Master level complete',
                 'completion_description' => 'Modulations and jazz harmony are now part of your vocabulary.|Continue practising to maintain and deepen your mastery.',
                 'motivational_quote' => 'Mastery is a daily practice of listening deeper than yesterday.',
-                'is_premium' => true,
+                'is_premium' => null,
+                'icon' => 'piano',
                 'is_guest_accessible' => null,
                 'status' => 'published',
                 'quizzes' => [

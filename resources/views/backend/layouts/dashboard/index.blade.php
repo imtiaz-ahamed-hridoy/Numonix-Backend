@@ -221,8 +221,8 @@
                     <div class="card-body">
                         <div class="row">
                             <div class="col">
-                                <h3 class="mb-2 fw-semibold">{{ $freeUsers ?? 0 }}</h3>
-                                <p class="text-muted fs-13 mb-0">Free Tier Users</p>
+                                <h3 class="mb-2 fw-semibold">{{ $tier1Users ?? 0 }}</h3>
+                                <p class="text-muted fs-13 mb-0">Tier 1 Users</p>
                             </div>
                             <div class="col col-auto top-icn dash">
                                 <div class="counter-icon bg-warning dash ms-auto box-shadow-warning">

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
+use Database\Seeders\TestDatabaseSeeder;
 use App\Models\User;
 use App\Models\Learning;
 use App\Models\LearningPage;
@@ -20,7 +21,8 @@ class ApiEndpointVerificationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed();
+        $this->artisan('migrate');
+        $this->seed(TestDatabaseSeeder::class);
     }
 
     /* ======================================================================
@@ -88,7 +90,6 @@ class ApiEndpointVerificationTest extends TestCase
             $this->assertArrayHasKey('lock_reason', $first);
             $this->assertArrayHasKey('is_guest_accessible', $first);
             $this->assertArrayHasKey('is_completed', $first);
-            $this->assertArrayHasKey('sort_order', $first);
             $this->assertArrayHasKey('accent_color', $first);
         }
     }
@@ -236,7 +237,7 @@ class ApiEndpointVerificationTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonStructure([
             'data' => [
-                'overall_progress' => ['completed', 'total'],
+                'overall_progress' => ['answered', 'total', 'percent'],
                 'levels' => [
                     '*' => [
                         'id',
@@ -291,24 +292,30 @@ class ApiEndpointVerificationTest extends TestCase
         $response = $this->getJson("/api/ear-training/levels/quizzes/{$level->id}");
         $response->assertStatus(200);
         $response->assertJsonStructure([
-            'success',
-            'level_progress' => ['completed', 'total', 'progress_text'],
-            'quizzes' => [
-                '*' => [
-                    'id',
-                    'title',
-                    'description',
-                    'is_premium',
-                    'is_locked',
-                    'lock_reason',
-                    'total_questions',
-                    'state',
-                    'score',
+            'data' => [
+                'level_progress' => ['practised', 'total', 'percent', 'progress_text'],
+                'quizzes' => [
+                    '*' => [
+                        'id',
+                        'title',
+                        'description',
+                        'is_premium',
+                        'is_locked',
+                        'lock_reason',
+                        'total_questions',
+                        'state',
+                        'score',
+                        'best_score',
+                        'passed',
+                        'practised_count',
+                    ],
                 ],
             ],
+            'message',
+            'status',
         ]);
 
-        $quizzes = $response->json('quizzes');
+        $quizzes = $response->json('data.quizzes');
         $this->assertCount(3, $quizzes, 'Beginner level should have exactly 3 quizzes');
 
         // Verify insertion/id order is stable after removing the old order column.
@@ -730,7 +737,7 @@ class ApiEndpointVerificationTest extends TestCase
     public function subscribed_user_can_access_locked_content()
     {
         $user = User::factory()->create([
-            'subscription_tier' => 'tier_1',
+            'subscription_tier' => 'tier_2',
             'is_subscribed' => true,
         ]);
 

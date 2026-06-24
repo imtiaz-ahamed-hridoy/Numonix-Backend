@@ -91,39 +91,43 @@ class User extends Authenticatable
 
     /**
      * Check if the user has any active (paid) subscription.
+     * Only tier_2+ are considered subscribed. tier_1 is treated as free/guest.
      */
     public function hasActiveSubscription(): bool
     {
-        return $this->getSubscriptionTier() !== 'free';
+        return $this->hasTier('tier_2');
     }
 
     /**
      * Return the resolved subscription tier.
-     * Falls back to legacy `is_subscribed` boolean for backward compatibility.
+     *
+     * Only 3 tiers exist: tier_1 (guest + free), tier_2, tier_3.
+     * Normalizes any null value to 'tier_1'.
      */
     public function getSubscriptionTier(): string
     {
-        // Prefer the explicit tier column when set
-        if (!empty($this->subscription_tier) && $this->subscription_tier !== 'free') {
+        if (!empty($this->subscription_tier)) {
             return $this->subscription_tier;
         }
 
-        // Legacy fallback: old `is_subscribed` boolean → treat as tier_1
-        if ((bool) $this->is_subscribed) {
-            return 'tier_1';
-        }
-
-        return 'free';
+        return 'tier_1';
     }
 
     /**
      * Check if the user's subscription is at least the given tier.
+     *
+     * Only valid tiers: tier_1, tier_2, tier_3.
      */
     public function hasTier(string $requiredTier): bool
     {
-        $hierarchy = ['free' => 0, 'tier_1' => 1, 'tier_2' => 2];
+        $hierarchy = ['tier_1' => 0, 'tier_2' => 1, 'tier_3' => 2];
+
+        if (!isset($hierarchy[$requiredTier])) {
+            return false;
+        }
+
         $current = $hierarchy[$this->getSubscriptionTier()] ?? 0;
-        $required = $hierarchy[$requiredTier] ?? 0;
+        $required = $hierarchy[$requiredTier];
 
         return $current >= $required;
     }

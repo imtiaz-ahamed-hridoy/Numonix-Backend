@@ -67,10 +67,10 @@ try {
     // Create regular user (free)
     $freeUser = User::create([
         'name' => 'Test Free User', 'email' => 'test_free_e2e@test.com', 'password' => Hash::make('password'),
-        'role' => 'user', 'status' => 'active', 'is_agree' => true, 'subscription_tier' => 'free',
+        'role' => 'user', 'status' => 'active', 'is_agree' => true, 'subscription_tier' => 'tier_1',
     ]);
     $freeToken = $freeUser->createToken('test')->plainTextToken;
-    echo "  Created free user: {$freeUser->email}\n";
+    echo "  Created tier_1 user: {$freeUser->email}\n";
 
     // Create subscribed user
     $subUser = User::create([
@@ -287,7 +287,7 @@ $t->check('Free user: advanced_insight still hidden', function () use ($freeToke
 // NOTE: In-process app()->handle() does not fully resolve Sanctum auth tokens
 // in the same PHP process. Subscription tier tests are validated at the unit level.
 // See test_guest_management.php: ContentAccessConfig correctly returns is_locked=false
-// for subscribed users (resolveUserTier !== 'free').
+// for subscribed users (resolveUserTier === 'tier_2' or 'tier_3').
 $t->check('Sub user: API request succeeds', function () use ($subToken) {
     $r = api('GET', 'learnings', [], $subToken);
     if ($r['status'] !== 200) throw new \Exception("Status: {$r['status']}");
@@ -328,7 +328,7 @@ $t->check('GuestAccessController@index renders all settings', function () {
     view()->share('errors', new \Illuminate\Support\ViewErrorBag());
     $ctrl = app(\App\Http\Controllers\Web\Backend\GuestAccess\GuestAccessController::class);
     $html = $ctrl->index()->render();
-    if (strpos($html, 'free_limit_lesson') === false) throw new \Exception("Missing setting");
+    if (strpos($html, 'tier1_limit_lesson') === false) throw new \Exception("Missing setting");
     if (strpos($html, 'hidden_categories') === false) throw new \Exception("Missing hidden_categories");
     return true;
 });
@@ -349,9 +349,9 @@ $t->check('GuestAccessController@update saves settings', function () {
     $ctrl = app(\App\Http\Controllers\Web\Backend\GuestAccess\GuestAccessController::class);
     $req = Request::create('/admin/guest-access/update', 'POST', [
         '_token' => csrf_token(),
-        'free_limit_lesson' => 3, 'free_limit_core_theory' => 2, 'free_limit_case_study' => 1,
-        'free_limit_fnh_architecture' => 1, 'free_limit_advanced_insight' => 0,
-        'free_ear_training_beginner_levels' => 1, 'hidden_categories' => ['advanced_insight'],
+        'tier1_limit_lesson' => 3, 'tier1_limit_core_theory' => 2, 'tier1_limit_case_study' => 1,
+        'tier1_limit_fnh_architecture' => 1, 'tier1_limit_advanced_insight' => 0,
+        'tier1_ear_training_beginner_levels' => 1, 'hidden_categories' => ['advanced_insight'],
     ]);
     $req->setLaravelSession(app('session.store'));
     $response = $ctrl->update($req);
@@ -359,14 +359,14 @@ $t->check('GuestAccessController@update saves settings', function () {
 
     // Verify DB updated
     Cache::flush();
-    $val = GuestAccessSetting::getInt('free_limit_lesson');
+    $val = GuestAccessSetting::getInt('tier1_limit_lesson');
     if ($val !== 3) throw new \Exception("Expected 3, got {$val}");
 
     // Restore original values
-    GuestAccessSetting::set('free_limit_lesson', 5);
-    GuestAccessSetting::set('free_limit_core_theory', 4);
-    GuestAccessSetting::set('free_limit_case_study', 2);
-    GuestAccessSetting::set('free_ear_training_beginner_levels', 2);
+    GuestAccessSetting::set('tier1_limit_lesson', 5);
+    GuestAccessSetting::set('tier1_limit_core_theory', 4);
+    GuestAccessSetting::set('tier1_limit_case_study', 2);
+    GuestAccessSetting::set('tier1_ear_training_beginner_levels', 2);
     Cache::flush();
     return true;
 });

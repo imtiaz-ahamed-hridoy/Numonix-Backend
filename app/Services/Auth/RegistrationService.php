@@ -2,37 +2,43 @@
 
 namespace App\Services\Auth;
 
+use App\Models\GuestDevice;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Services\Auth\EmailVerificationService;
-use App\Services\GuestDataMigrationService;
+use App\Services\GuestDeviceSyncService;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class RegistrationService
 {
     use ApiResponse;
-    use GeneratesGuestFingerprint;
 
     protected UserRepositoryInterface $userRepository;
 
     protected EmailVerificationService $emailVerificationService;
 
-    protected GuestDataMigrationService $guestMigrationService;
+    protected GuestDeviceSyncService $guestDeviceSyncService;
 
     public function __construct(
         UserRepositoryInterface $userRepository,
         EmailVerificationService $emailVerificationService,
-        GuestDataMigrationService $guestMigrationService
+        GuestDeviceSyncService $guestDeviceSyncService
     ) {
         $this->userRepository = $userRepository;
         $this->emailVerificationService = $emailVerificationService;
-        $this->guestMigrationService = $guestMigrationService;
+        $this->guestDeviceSyncService = $guestDeviceSyncService;
     }
 
     /**
-     * Register a new user
+     * Register a new user.
+     *
+     * Guest data is tracked server-side by device_id + token
+     * (from /api/guest/identify). When the user registers with
+     * matching device_id + token, the system will:
+     *  1. Find the GuestDevice record matching device_id + token
+     *  2. Sync all guest data (progress, attempts, preferences) to the user
+     *  3. Clean up the guest device and associated data
      *
      * @throws Throwable
      */
@@ -41,9 +47,15 @@ class RegistrationService
         DB::beginTransaction();
 
         try {
-            // Extract guest data before user creation (not a DB field)
+            // Deprecated: guest_data payload (no longer the primary mechanism).
+            // Guest data is now tracked server-side via device_id + token.
             $guestData = $userData['guest_data'] ?? null;
             unset($userData['guest_data']);
+
+            // Extract device identity from request
+            $deviceId = $userData['device_id'] ?? null;
+            $token    = $userData['token'] ?? null;
+            unset($userData['device_id'], $userData['token']);
 
             // Create user
             $user = $this->userRepository->create($userData);
@@ -51,13 +63,18 @@ class RegistrationService
             // Generate OTP and send email
             $otpResult = $this->emailVerificationService->sendVerificationOtp($user->email);
 
-            // Migrate guest data if provided (one-way, runs only on registration)
-            if (!empty($guestData) && is_array($guestData)) {
-                // Compute guest fingerprint from the current request so we can
-                // reassign any server-side ear training attempts created by
-                // this device during the guest session.
-                $fingerprint = $this->getGuestFingerprint();
-                $this->guestMigrationService->migrate($user, $guestData, $fingerprint);
+            // Sync guest device data if device_id + token provided
+            // This is the primary mechanism — all guest activity is tracked
+            // server-side against the GuestDevice record.
+            if ($deviceId && $token) {
+                $device = GuestDevice::where('device_id', $deviceId)
+                    ->where('token', $token)
+                    ->first();
+
+                if ($device) {
+                    // Sync guest data using the device-based system
+                    $this->guestDeviceSyncService->sync($user, $device, $guestData);
+                }
             }
 
             // Commit transaction
@@ -72,6 +89,4 @@ class RegistrationService
             throw $e;
         }
     }
-
-
 }

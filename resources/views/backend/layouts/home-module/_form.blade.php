@@ -92,7 +92,7 @@
                                 <input type="hidden" name="is_premium" value="0">
                                 <input type="checkbox" class="form-check-input" name="is_premium" value="1" id="is_premium"
                                     {{ old('is_premium', $module->is_premium ?? false) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="is_premium">🔒 Premium (locked for free users)</label>
+                                <label class="form-check-label" for="is_premium">🔒 Premium (locked for Tier 1 users)</label>
                             </div>
                             <div class="form-check form-switch">
                                 <input type="hidden" name="is_active" value="0">

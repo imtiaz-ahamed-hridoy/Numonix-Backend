@@ -97,7 +97,7 @@ class SubscriptionController extends Controller
             $entitlements = $subscriber['entitlements'] ?? [];
 
             // Find active entitlements
-            $activeTier = 'free';
+            $activeTier = 'tier_1';
             $activeEntitlement = null;
             $expiresDate = null;
 
@@ -126,9 +126,9 @@ class SubscriptionController extends Controller
             $user->update([
                 'rc_customer_id'    => $rcCustomerId,
                 'subscription_tier' => $activeTier,
-                'is_subscribed'     => $activeTier !== 'free',
+                'is_subscribed'     => $activeTier !== 'tier_1',
                 'rc_entitlement'    => $activeEntitlement,
-                'plan_name'         => $activeTier !== 'free' ? ucfirst(str_replace('_', ' ', $activeTier)) : null,
+                'plan_name'         => $activeTier !== 'tier_1' ? ucfirst(str_replace('_', ' ', $activeTier)) : null,
                 'next_billing_date' => $expiresDate ? date('Y-m-d', strtotime($expiresDate)) : null,
             ]);
 
@@ -154,18 +154,21 @@ class SubscriptionController extends Controller
      * Helpers
      * ----------------------------------------------------------------*/
 
+    /**
+     * Map a RevenueCat entitlement ID to an internal tier.
+     * Uses the DB-backed RevenueCatProduct config with hardcoded fallback.
+     */
     private function mapEntitlementToTier(string $entitlementId): string
     {
-        $map = [
-            'tier_1_access' => 'tier_1',
-            'tier_2_access' => 'tier_2',
-        ];
-
-        return $map[$entitlementId] ?? 'tier_1';
+        return \App\Models\RevenueCatProduct::entitlementToTier($entitlementId);
     }
 
+    /**
+     * Get the hierarchy rank for a tier.
+     * Uses the DB-backed RevenueCatProduct config with hardcoded fallback.
+     */
     private function tierRank(string $tier): int
     {
-        return ['free' => 0, 'tier_1' => 1, 'tier_2' => 2][$tier] ?? 0;
+        return \App\Models\RevenueCatProduct::tierRank($tier);
     }
 }

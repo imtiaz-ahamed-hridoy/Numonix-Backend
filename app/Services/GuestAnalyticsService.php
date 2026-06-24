@@ -75,9 +75,9 @@ class GuestAnalyticsService
             ->toArray();
 
         return [
-            'free'   => $users['free'] ?? 0,
-            'tier_1' => $users['tier_1'] ?? 0,
+            'tier_1' => ($users['tier_1'] ?? 0) + ($users[''] ?? 0), // null normalized to tier_1
             'tier_2' => $users['tier_2'] ?? 0,
+            'tier_3' => $users['tier_3'] ?? 0,
         ];
     }
 
@@ -147,15 +147,15 @@ class GuestAnalyticsService
         $userStats = DB::selectOne("
             SELECT
                 COUNT(*) as total_users,
-                SUM(CASE WHEN subscription_tier = 'free' OR subscription_tier IS NULL THEN 1 ELSE 0 END) as free_users,
-                SUM(CASE WHEN subscription_tier IS NOT NULL AND subscription_tier != 'free' THEN 1 ELSE 0 END) as subscribed_users,
+                SUM(CASE WHEN subscription_tier IS NULL OR subscription_tier = 'tier_1' THEN 1 ELSE 0 END) as tier1_users,
+                SUM(CASE WHEN subscription_tier IS NOT NULL AND subscription_tier != 'tier_1' THEN 1 ELSE 0 END) as subscribed_users,
                 SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as new_registrations
             FROM users
             WHERE role != 'Admin'
         ", [now()->subDays(30)]);
 
         $totalUsers       = (int) $userStats->total_users;
-        $freeUsers        = (int) $userStats->free_users;
+        $tier1Users       = (int) $userStats->tier1_users;
         $subscribedUsers  = (int) $userStats->subscribed_users;
         $newRegistrations = (int) $userStats->new_registrations;
 
@@ -167,7 +167,7 @@ class GuestAnalyticsService
         return [
             'guest_sessions'      => $guestSessions,
             'total_registered'    => $totalUsers,
-            'free_users'          => $freeUsers,
+            'tier1_users'         => $tier1Users,
             'subscribed_users'    => $subscribedUsers,
             'new_registrations'   => $newRegistrations,
             'conversion_rate'     => $conversionRate,

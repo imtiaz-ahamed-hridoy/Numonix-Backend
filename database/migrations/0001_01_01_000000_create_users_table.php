@@ -29,7 +29,7 @@ return new class extends Migration
             $table->enum('role', ['Admin', 'User'])->default('User');
             $table->enum('status', ['active', 'inactive'])->default('active');
             $table->boolean('is_subscribed')->default(false);
-            $table->enum('subscription_tier', ['free', 'tier_1', 'tier_2'])->default('free');
+            $table->enum('subscription_tier', ['tier_1', 'tier_2', 'tier_3'])->default('tier_1');
             $table->string('rc_customer_id')->nullable();
             $table->string('rc_entitlement')->nullable();
             $table->string('plan_name')->nullable()->default('Tier 1');

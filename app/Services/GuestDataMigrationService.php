@@ -11,14 +11,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Handles one-way migration of guest (device-local) data into a newly
- * created account.
+ * @deprecated Superseded by GuestDeviceSyncService.
  *
- * Rules (from client spec):
- *  1. Runs ONCE on successful account creation (registration).
- *  2. Only migrates data sent from the device the guest was using.
- *  3. Does NOT run on login to an existing account.
- *  4. After migration the Flutter client clears its local guest store.
+ * Guest data is now tracked server-side by device_id + token
+ * (via /api/guest/identify). When registering, the device_id + token
+ * match a GuestDevice record, and GuestDeviceSyncService handles
+ * the full sync + cleanup.
+ *
+ * This legacy service remains for backward compatibility with older
+ * Flutter clients that still send guest_data payloads.
+ * Will be removed in a future release.
  */
 class GuestDataMigrationService
 {

@@ -7,6 +7,7 @@ use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingQuiz;
 use App\Models\EarTrainingQuestion;
 use App\Models\EarTrainingQuizAttempt;
+use App\Models\GuestDevice;
 use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
 use App\Traits\GeneratesGuestFingerprint;
@@ -21,11 +22,16 @@ class EarTrainingApiController extends Controller
      * GET /api/ear-training/levels
      * Works for both guests and authenticated users.
      *
-     * State logic (per level):
-     *   - "not started"  → no quiz in the level has a completed attempt
-     *   - "continue"     → at least 1 quiz completed but NOT all
-     *   - "completed"    → ALL quizzes inside the level are completed
+     * State logic (per level) — per PDF spec:
+     *   - "not-started"  → no quiz in the level has ever been attempted
+     *   - "practised"    → at least one quiz has been attempted (never reverts)
      *   - "locked"       → access gate applied
+     *
+     * Score is returned on a 0-10 scale (bestScore) with a passed flag
+     * when bestScore >= 8.
+     *
+     * No "completed", "continue", or "in_progress" states are used.
+     * Levels are always replayable.
      */
     public function levels()
     {
@@ -79,23 +85,42 @@ class EarTrainingApiController extends Controller
                 ? round(($correctAnswers / $exercisesCompleted) * 100)
                 : 0;
 
-            // State: based on COMPLETED quiz count
-            $state = 'not started';
-            if (($levelAttempts->count() > 0 || $exercisesCompleted > 0) && $completedQuizzes < $totalQuizzes) {
-                $state = 'continue';
-            } elseif ($totalQuizzes > 0 && $completedQuizzes >= $totalQuizzes) {
-                $state = 'completed';
-            }
+            // Best score and last practised for this level
+            $bestScore     = $levelAttempts->max('score');
+            $lastPractised = $levelAttempts->max('updated_at');
+
+            // Level number (1-based position among all published levels)
+            $levelNumber = EarTrainingLevel::where('status', 'published')
+                ->where('id', '<=', $level->id)
+                ->count();
+
+            // State logic per PDF spec:
+            //   - No attempts ever → "not-started"
+            //   - At least one attempt exists → "practised" (never reverts)
+            //   - Access gate → "locked"
+            $hasAttempts = $levelAttempts->count() > 0 || $exercisesCompleted > 0;
 
             // Content gating
             $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
 
+            // Convert best_score from 0-100 to 0-10 per PDF spec
+            $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
+
             return [
                 'id'                  => $level->id,
+                'name'                => $level->level,
                 'level'               => $level->level,
+                'subtitle'            => $level->short_description,
                 'short_description'   => $level->short_description,
                 'description'         => $level->description,
-                'is_premium'          => $level->is_premium ?? ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
+                'icon'                => $level->icon,
+                'level_number'        => $levelNumber,
+                // Use raw original to distinguish null (use tier toggle) from
+                // explicit false (individual override). The boolean cast in the
+                // model converts null to false, so we must check the raw value.
+                'is_premium'          => $level->getRawOriginal('is_premium') !== null
+                    ? (bool) $level->is_premium
+                    : ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
                 'is_locked'           => $access['is_locked'],
                 'lock_reason'         => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
@@ -105,14 +130,23 @@ class EarTrainingApiController extends Controller
                 'total_exercises'     => $totalExercises,
                 'quizzes_completed'   => $completedQuizzes,
                 'total_quizzes'       => $totalQuizzes,
-                'state'               => $access['is_locked'] ? 'locked' : $state,
+                'best_score'          => $bestScoreOutOf10,
+                'passed'              => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
+                'last_practised'      => $lastPractised ? $lastPractised->toIso8601String() : null,
+                'state'               => $access['is_locked'] ? 'locked' : ($hasAttempts ? 'practised' : 'not-started'),
             ];
+
         });
+
+        $overallPercent = $totalQuestionsOverall > 0
+            ? (int) round(($overallCompleted / $totalQuestionsOverall) * 100)
+            : 0;
 
         return $this->success('Ear training levels fetched successfully.', [
             'overall_progress' => [
-                'completed' => $overallCompleted,
-                'total'     => $totalQuestionsOverall,
+                'answered' => $overallCompleted,
+                'total'    => $totalQuestionsOverall,
+                'percent'  => $overallPercent,
             ],
             'levels' => $levelsData,
         ]);
@@ -122,11 +156,13 @@ class EarTrainingApiController extends Controller
      * GET /api/ear-training/levels/quizzes/{levelId}
      * Works for both guests and authenticated users.
      *
-     * State logic (per quiz):
-     *   - "not started"  → no attempt exists
-     *   - "in progress"  → attempt exists but status != completed
-     *   - "completed"    → attempt.status == completed
-     *   - "locked"       → premium gate
+     * State logic (per quiz) — per PDF spec:
+     *   - "not-started"  → no attempt exists
+     *   - "practised"    → at least one attempt exists (never reverts)
+     *   - "locked"       → premium gate (at the level level)
+     *
+     * Score is returned on a 0-10 scale with a passed flag
+     * when best_score >= 8.
      */
     public function quizzesByLevel($levelId)
     {
@@ -150,61 +186,75 @@ class EarTrainingApiController extends Controller
             ->orderBy('id', 'ASC')
             ->get();
 
-        $attempts = $this->getAttemptsForUser($user)
-            ->whereIn('ear_training_quiz_id', $quizzes->pluck('id'))
-            ->keyBy('ear_training_quiz_id');
+        $quizIds = $quizzes->pluck('id');
 
-        $isSubscribed   = $user ? $user->hasActiveSubscription() : false;
-        $isLevelPremium = (bool) $level->is_premium;
+        // Load ALL attempts grouped by quiz_id (multiple retries per quiz)
+        $allAttempts = $this->getAttemptsForUser($user)
+            ->whereIn('ear_training_quiz_id', $quizIds)
+            ->groupBy('ear_training_quiz_id');
 
-        $quizzesData = $quizzes->map(function ($quiz) use ($attempts, $isSubscribed, $isLevelPremium) {
-            $attempt        = $attempts->get($quiz->id);
+        // Pre-compute quiz numbers (1-based position within the level, ordered by id)
+        $quizNumbers = $quizIds->values()->mapWithKeys(fn ($id, $idx) => [$id => $idx + 1]);
+
+        // After the level gate passed (ContentAccessConfig), all quizzes are accessible.
+        // The is_premium flag is derived from ContentAccessConfig so it reflects
+        // the dashboard toggle and individual overrides correctly.
+        $isLevelPremium = $level->is_premium === true
+            || ContentAccessConfig::isEarTrainingLevelPremium(strtolower($level->level ?? ''));
+
+        $quizzesData = $quizzes->map(function ($quiz) use ($allAttempts, $isLevelPremium, $level, $quizNumbers) {
+            $quizAttempts   = $allAttempts->get($quiz->id, collect());
             $totalQuestions = $quiz->questions_count;
+            $latestAttempt  = $quizAttempts->sortByDesc('id')->first();
 
-            $isPremium  = $isLevelPremium;
-            $isLocked   = false;
-            $lockReason = null;
-            $state      = 'not started';
-            $score      = 0;
+            // State logic per PDF spec:
+            //   - No attempt → "not-started"
+            //   - At least one attempt exists → "practised" (never reverts)
+            $hasAttempt = $latestAttempt !== null;
 
-            if ($isPremium && !$isSubscribed) {
-                $isLocked   = true;
-                $lockReason = 'subscription_required';
-                $state      = 'locked';
-            }
+            // Compute best score, last practised, answered questions, practised count
+            $bestScore       = $quizAttempts->max('score');
+            $lastPractised   = $quizAttempts->max('updated_at');
+            $practisedCount  = $quizAttempts->count();
+            $answeredQIds    = $latestAttempt ? ($latestAttempt->answered_question_ids ?? []) : [];
+            $answeredQCount  = count($answeredQIds);
 
-            if (!$isLocked && $attempt) {
-                if ($attempt->status === 'completed') {
-                    $state = 'completed';
-                    $score = (int) $attempt->score;
-                } else {
-                    $state = 'in progress';
-                    $score = (int) $attempt->score;
-                }
-            }
+            // Convert scores from 0-100 to 0-10 per PDF spec
+            $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
+            $latestScoreOutOf10 = $latestAttempt ? (int) round($latestAttempt->score / 10) : 0;
 
             return [
-                'id'              => $quiz->id,
-                'title'           => $quiz->title,
-                'description'     => $quiz->description,
-                'is_premium'      => $isPremium,
-                'is_locked'       => $isLocked,
-                'lock_reason'     => $lockReason,
-                'total_questions' => $totalQuestions,
-                'state'           => $state,
-                'score'           => $score,
+                'id'                => $quiz->id,
+                'title'             => $quiz->title,
+                'subtitle'          => $quiz->description,
+                'description'       => $quiz->description,
+                'level_id'          => $level->id,
+                'level_name'        => $level->level,
+                'quiz_number'       => $quizNumbers[$quiz->id],
+                'is_premium'        => $isLevelPremium,
+                'is_locked'         => false,
+                'lock_reason'       => null,
+                'total_questions'   => $totalQuestions,
+                'answered_questions'=> $answeredQCount,
+                'practised_count'   => $practisedCount,
+                'state'             => $hasAttempt ? 'practised' : 'not-started',
+                'best_score'        => $bestScoreOutOf10,
+                'passed'            => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
+                'last_practised'    => $lastPractised ? $lastPractised->toIso8601String() : null,
+                'score'             => $latestScoreOutOf10,
             ];
         });
 
-        $completedCount = $quizzesData->where('state', 'completed')->count();
+        $practisedCount = $quizzesData->where('state', 'practised')->count();
         $totalQuizzes   = $quizzesData->count();
+        $levelPercent   = $totalQuizzes > 0 ? (int) round(($practisedCount / $totalQuizzes) * 100) : 0;
 
-        return response()->json([
-            'success' => true,
+        return $this->success('Level quizzes fetched successfully.', [
             'level_progress' => [
-                'completed'     => $completedCount,
+                'practised'     => $practisedCount,
                 'total'         => $totalQuizzes,
-                'progress_text' => $completedCount . '/' . $totalQuizzes . ' completed',
+                'percent'       => $levelPercent,
+                'progress_text' => $practisedCount . '/' . $totalQuizzes . ' practised',
             ],
             'quizzes' => $quizzesData->values(),
         ]);
@@ -617,6 +667,24 @@ class EarTrainingApiController extends Controller
      * ====================================================================*/
 
     /**
+     * Resolve a GuestDevice from request headers if present.
+     * Flutter sends X-Guest-Device-Id and X-Guest-Token after /api/guest/identify.
+     */
+    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    {
+        $deviceId = $request->header('X-Guest-Device-Id');
+        $token    = $request->header('X-Guest-Token');
+
+        if (!$deviceId || !$token) {
+            return null;
+        }
+
+        return GuestDevice::where('device_id', $deviceId)
+            ->where('token', $token)
+            ->first();
+    }
+
+    /**
      * Normalize user/stored answer to a comparable value.
      * Decodes JSON strings so "0" and 0 compare correctly.
      */
@@ -708,6 +776,13 @@ class EarTrainingApiController extends Controller
             $attrs['user_id'] = $user->id;
         } else {
             $attrs['guest_fingerprint'] = $this->getGuestFingerprint($request);
+
+            // Also tag with guest_device_id if device headers are present
+            $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+            if ($guestDevice) {
+                $attrs['guest_device_id'] = $guestDevice->id;
+                $guestDevice->markActivity();
+            }
         }
 
         return EarTrainingQuizAttempt::firstOrCreate($attrs);
@@ -740,9 +815,12 @@ class EarTrainingApiController extends Controller
             ->where('status', 'completed')
             ->count();
 
+        $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
+
         return [
             'completed'     => $completed,
             'total'         => $total,
+            'percent'       => $percent,
             'progress_text' => $completed . '/' . $total . ' completed',
         ];
     }
@@ -762,9 +840,12 @@ class EarTrainingApiController extends Controller
             ->get()
             ->sum(fn ($l) => $l->quizzes->sum('questions_count'));
 
+        $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
+
         return [
             'completed' => $completed,
             'total'     => $total,
+            'percent'   => $percent,
         ];
     }
 

@@ -36,8 +36,8 @@ if ($lesson1) {
     }
 
     $result6 = ContentAccessConfig::isLearningAccessible($lesson1, null, 6);
-    if ($result6['is_locked'] === true && $result6['lock_reason'] === 'free_tier_limit') {
-        echo "✅ Lesson position 6: locked with free_tier_limit\n"; $passed++;
+    if ($result6['is_locked'] === true && $result6['lock_reason'] === 'tier_limit_exceeded') {
+        echo "✅ Lesson position 6: locked with tier_limit_exceeded\n"; $passed++;
     } else {
         echo "❌ Lesson position 6: expected locked\n"; $failed++;
     }
@@ -68,7 +68,7 @@ if ($user && $lesson1) {
     } else {
         echo "❌ Subscribed user: expected unlocked\n"; $failed++;
     }
-    $user->subscription_tier = 'free'; // reset in-memory
+    $user->subscription_tier = 'tier_1'; // reset in-memory
 }
 
 // Test ear training levels
@@ -108,12 +108,12 @@ echo "\n── User Model Tests ──\n";
 
 if ($user) {
     // Test free tier
-    $user->subscription_tier = 'free';
+    $user->subscription_tier = 'tier_1';
     $user->is_subscribed = false;
-    if ($user->getSubscriptionTier() === 'free' && $user->hasActiveSubscription() === false) {
-        echo "✅ Free user: tier=free, not subscribed\n"; $passed++;
+    if ($user->getSubscriptionTier() === 'tier_1' && $user->hasActiveSubscription() === false) {
+        echo "✅ tier_1 user: not subscribed\n"; $passed++;
     } else {
-        echo "❌ Free user: unexpected tier\n"; $failed++;
+        echo "❌ tier_1 user: unexpected tier\n"; $failed++;
     }
 
     // Test tier 1
@@ -127,23 +127,14 @@ if ($user) {
 
     // Test hasTier hierarchy
     $user->subscription_tier = 'tier_2';
-    if ($user->hasTier('free') && $user->hasTier('tier_1') && $user->hasTier('tier_2')) {
-        echo "✅ Tier 2 user: has access to all tiers\n"; $passed++;
+    if ($user->hasTier('tier_1') && $user->hasTier('tier_2') && !$user->hasTier('tier_3')) {
+        echo "✅ Tier 2 user: correct tier access\n"; $passed++;
     } else {
         echo "❌ Tier 2 hasTier check failed\n"; $failed++;
     }
 
-    // Test legacy fallback
-    $user->subscription_tier = 'free';
-    $user->is_subscribed = true;
-    if ($user->getSubscriptionTier() === 'tier_1') {
-        echo "✅ Legacy fallback: is_subscribed=true → tier_1\n"; $passed++;
-    } else {
-        echo "❌ Legacy fallback failed\n"; $failed++;
-    }
-
     // Reset
-    $user->subscription_tier = 'free';
+    $user->subscription_tier = 'tier_1';
     $user->is_subscribed = false;
 } else {
     echo "⚠️ No user found - skipping model tests\n"; $skipped += 4;

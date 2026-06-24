@@ -110,15 +110,21 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Has Active Subscription?</label>
-                            <select name="is_subscribed" class="form-control">
-                                <option value="0" {{ old('is_subscribed', $data->is_subscribed) == 0 ? 'selected' : '' }}>No (Free Tier)</option>
-                                <option value="1" {{ old('is_subscribed', $data->is_subscribed) == 1 ? 'selected' : '' }}>Yes (Premium Tier)</option>
+                            <label>Subscription Tier</label>
+                            <select name="subscription_tier" class="form-control">
+                                @php
+                                    $currentTier = $data->subscription_tier ?? 'tier_1';
+                                @endphp
+                                <option value="tier_1" {{ old('subscription_tier', $currentTier) == 'tier_1' ? 'selected' : '' }}>Tier 1 (Guest/Free)</option>
+                                <option value="tier_2" {{ old('subscription_tier', $currentTier) == 'tier_2' ? 'selected' : '' }}>Tier 2 (Partial Premium)</option>
+                                <option value="tier_3" {{ old('subscription_tier', $currentTier) == 'tier_3' ? 'selected' : '' }}>Tier 3 (Full Premium)</option>
                             </select>
 
-                            @error('is_subscribed')
+                            @error('subscription_tier')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
+
+                            <small class="text-muted">Tier 1 = free account. Tier 2+ get premium access. Admin can customize limits per tier in Access Control.</small>
                         </div>
 
 
