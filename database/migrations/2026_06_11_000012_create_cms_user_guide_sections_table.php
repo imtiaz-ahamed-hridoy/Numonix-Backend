@@ -12,7 +12,6 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_guide_id')->constrained('cms_user_guides')->cascadeOnDelete();
             $table->string('heading');
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

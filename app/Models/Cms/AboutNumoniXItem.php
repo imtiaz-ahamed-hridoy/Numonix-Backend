@@ -13,11 +13,6 @@ class AboutNumoniXItem extends Model
         'section_id',
         'title',
         'body',
-        'sort_order',
-    ];
-
-    protected $casts = [
-        'sort_order' => 'integer',
     ];
 
     public function section(): BelongsTo

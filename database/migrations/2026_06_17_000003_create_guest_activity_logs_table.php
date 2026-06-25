@@ -10,6 +10,11 @@ return new class extends Migration
     {
         Schema::create('guest_activity_logs', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('guest_device_id')->nullable()->index();
+            $table->foreign('guest_device_id')
+                ->references('id')
+                ->on('guest_devices')
+                ->onDelete('set null');
             $table->string('session_id', 64)->index();
             $table->string('ip_address', 45)->nullable();
             $table->text('user_agent')->nullable();

@@ -50,7 +50,7 @@ class QuizController extends Controller
 
     public function create()
     {
-        $learnings = Learning::orderBy('category')->orderBy('sort_order')->orderBy('title')->get();
+        $learnings = Learning::orderBy('category')->orderBy('id')->orderBy('title')->get();
         return view('backend.layouts.quiz.create', compact('learnings'));
     }
 
@@ -69,7 +69,7 @@ class QuizController extends Controller
     public function edit($id)
     {
         $quiz = Quiz::findOrFail($id);
-        $learnings = Learning::orderBy('category')->orderBy('sort_order')->orderBy('title')->get();
+        $learnings = Learning::orderBy('category')->orderBy('id')->orderBy('title')->get();
         return view('backend.layouts.quiz.edit', compact('quiz', 'learnings'));
     }
 

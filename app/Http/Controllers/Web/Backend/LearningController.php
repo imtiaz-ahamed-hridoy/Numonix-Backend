@@ -33,11 +33,9 @@ class LearningController extends Controller
                     'is_published',
                     'is_premium',
                     'thumbnail_image_url',
-                    'sort_order',
                     'created_at'
                 ])
-                ->orderBy('sort_order', 'ASC')
-                ->orderBy('id', 'ASC');
+                ->orderBy('id', 'ASC')
 
             return DataTables::of($data)
                 ->addIndexColumn()
@@ -100,7 +98,6 @@ class LearningController extends Controller
             'slug'         => 'nullable|string|max:255|unique:learnings,slug',
             'read_time'    => 'nullable|string|max:255',
             'summary'      => 'nullable|string',
-            'sort_order'   => 'nullable|integer|min:0',
             'status'       => 'required|in:active,coming_soon,inactive',
             'is_published' => 'nullable|boolean',
             'is_premium'   => 'nullable|boolean',
@@ -128,7 +125,6 @@ class LearningController extends Controller
                 'subtitle'     => $validated['subtitle'] ?? null,
                 'read_time'    => $validated['read_time'] ?? null,
                 'summary'      => $validated['summary'] ?? null,
-                'sort_order'   => $validated['sort_order'] ?? null,
                 'status'       => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
                 'is_premium'   => $request->boolean('is_premium'),
@@ -196,7 +192,7 @@ class LearningController extends Controller
     {
         $learning = Learning::findOrFail($id);
         $wasPublished = $learning->is_published;
-        
+
         $validated = $request->validate([
             'category'     => 'required|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
             'title'        => 'required|string|max:255',
@@ -204,7 +200,6 @@ class LearningController extends Controller
             'slug'         => 'nullable|string|max:255|unique:learnings,slug,' . $learning->id,
             'read_time'    => 'nullable|string|max:255',
             'summary'      => 'nullable|string',
-            'sort_order'   => 'nullable|integer|min:0',
             'status'       => 'required|in:active,coming_soon,inactive',
             'is_published' => 'nullable|boolean',
             'is_premium'   => 'nullable|boolean',
@@ -232,7 +227,6 @@ class LearningController extends Controller
                 'subtitle'     => $validated['subtitle'] ?? null,
                 'read_time'    => $validated['read_time'] ?? null,
                 'summary'      => $validated['summary'] ?? null,
-                'sort_order'   => $validated['sort_order'] ?? $learning->sort_order,
                 'status'       => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
                 'is_premium'   => $request->boolean('is_premium'),
@@ -375,7 +369,6 @@ class LearningController extends Controller
                         'learning_page_id' => $page->id,
                         'type'             => $elementData['type'],
                         'data'             => $this->normalizeElementData($elementData['type'], $elementData['data'] ?? []),
-                        'sort_order'       => $elementOrder++,
                         'file_url'         => $fileUrl,
                     ];
 

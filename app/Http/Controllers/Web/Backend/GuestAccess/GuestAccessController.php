@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Support\Facades\DB;
 
 class GuestAccessController extends Controller
 {
@@ -50,7 +51,7 @@ class GuestAccessController extends Controller
         ];
 
         // Overview stats — single aggregation query (replaces 3 queries)
-        $userStats = \DB::selectOne("
+        $userStats = DB::selectOne("
             SELECT
                 COUNT(*) as total_users,
                 SUM(CASE WHEN subscription_tier IS NULL OR subscription_tier = 'tier_1' THEN 1 ELSE 0 END) as tier1_users
@@ -70,7 +71,6 @@ class GuestAccessController extends Controller
         $learnings = Learning::where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
             ->orderBy('category')
-            ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 
@@ -293,7 +293,6 @@ class GuestAccessController extends Controller
         $learnings = Learning::where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
             ->orderBy('category')
-            ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 
@@ -309,7 +308,6 @@ class GuestAccessController extends Controller
                 'id'                  => $learning->id,
                 'title'               => $learning->title,
                 'category'            => $learning->category,
-                'sort_order'          => $learning->sort_order,
                 'position'            => $position,
                 'is_locked'           => $access['is_locked'],
                 'lock_reason'         => $access['lock_reason'],

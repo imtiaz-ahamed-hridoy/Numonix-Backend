@@ -15,6 +15,6 @@ class CompleteGlossary extends Model
 
     public function sections(): HasMany
     {
-        return $this->hasMany(CompleteGlossarySection::class, 'complete_glossary_id')->orderBy('sort_order');
+        return $this->hasMany(CompleteGlossarySection::class, 'complete_glossary_id')->orderBy('id');
     }
 }

@@ -52,7 +52,7 @@ class AboutNumoniXController extends Controller
                     $section->update([
                         'heading'     => $sectionData['heading'],
                         'description' => $sectionData['description'] ?? null,
-                        'sort_order'  => $sIndex + 1,
+                        'id'  => $sIndex + 1,
                     ]);
                     $submittedSectionIds[] = $section->id;
                 } else {
@@ -60,7 +60,7 @@ class AboutNumoniXController extends Controller
                     $section = $about->sections()->create([
                         'heading'     => $sectionData['heading'] ?? 'New Section',
                         'description' => $sectionData['description'] ?? null,
-                        'sort_order'  => $sIndex + 1,
+                        'id'  => $sIndex + 1,
                     ]);
                     $submittedSectionIds[] = $section->id;
                 }
@@ -75,7 +75,7 @@ class AboutNumoniXController extends Controller
                         $item->update([
                             'title'      => $itemData['title'] ?? null,
                             'body'       => $itemData['body'] ?? '',
-                            'sort_order' => $iIndex + 1,
+                            'id' => $iIndex + 1,
                         ]);
                         $submittedItemIds[] = $item->id;
                     } else {
@@ -83,7 +83,7 @@ class AboutNumoniXController extends Controller
                         $item = $section->items()->create([
                             'title'      => $itemData['title'] ?? null,
                             'body'       => $itemData['body'] ?? '',
-                            'sort_order' => $iIndex + 1,
+                            'id' => $iIndex + 1,
                         ]);
                         $submittedItemIds[] = $item->id;
                     }

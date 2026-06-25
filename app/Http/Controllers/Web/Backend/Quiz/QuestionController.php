@@ -28,10 +28,9 @@ class QuestionController extends Controller
             'type' => 'required|in:mcq,tap_order',
             'question_text' => 'required|string',
             'image' => 'nullable|image|max:2048',
-            'sort_order' => 'nullable|integer',
         ]);
 
-        $data = $request->only(['type', 'question_text', 'sort_order']);
+        $data = $request->only(['type', 'question_text']);
         $data['quiz_id'] = $quizId;
 
         // Handle Image
@@ -70,11 +69,10 @@ class QuestionController extends Controller
             'type' => 'required|in:mcq,tap_order',
             'question_text' => 'required|string',
             'image' => 'nullable|image|max:2048',
-            'sort_order' => 'nullable|integer',
         ]);
 
         $question = QuizQuestion::findOrFail($id);
-        $data = $request->only(['type', 'question_text', 'sort_order']);
+        $data = $request->only(['type', 'question_text']);
 
         if ($request->hasFile('image')) {
             if ($question->image_url) {

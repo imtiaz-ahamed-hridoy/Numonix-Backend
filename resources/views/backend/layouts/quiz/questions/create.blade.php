@@ -47,14 +47,6 @@
                             </div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="sort_order">Sort Order</label>
-                                    <input type="number" name="sort_order" id="sort_order" class="form-control" value="0">
-                                </div>
-                            </div>
-                        </div>
 
                         <hr>
 

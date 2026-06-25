@@ -26,7 +26,6 @@ class CmsSeeder extends Seeder
 
         $welcomeSection = $welcome->sections()->create([
             'heading'    => 'How to Approach Learning FNH',
-            'sort_order' => 1,
         ]);
 
         $welcomeItems = [
@@ -40,7 +39,6 @@ class CmsSeeder extends Seeder
             $welcomeSection->items()->create([
                 'title'      => $item['title'],
                 'body'       => $item['body'],
-                'sort_order' => $i + 1,
             ]);
         }
 
@@ -52,7 +50,6 @@ class CmsSeeder extends Seeder
 
         $harmonicSection = $harmonic->sections()->create([
             'heading'    => '',
-            'sort_order' => 1,
         ]);
 
         $harmonicItems = [
@@ -66,7 +63,6 @@ class CmsSeeder extends Seeder
             $harmonicSection->items()->create([
                 'title'      => '',
                 'body'       => $item['body'],
-                'sort_order' => $i + 1,
             ]);
         }
 
@@ -94,7 +90,6 @@ class CmsSeeder extends Seeder
                 'section_number' => $i + 1,
                 'title'          => $section['title'],
                 'body'           => $section['body'],
-                'sort_order'     => $i + 1,
             ]);
         }
 
@@ -122,7 +117,6 @@ class CmsSeeder extends Seeder
                 'section_number' => $i + 1,
                 'title'          => $section['title'],
                 'body'           => $section['body'],
-                'sort_order'     => $i + 1,
             ]);
         }
 
@@ -153,7 +147,6 @@ class CmsSeeder extends Seeder
             $glossary->terms()->create([
                 'term'       => $t['term'],
                 'definition' => $t['definition'],
-                'sort_order' => $i + 1,
             ]);
         }
 
@@ -214,14 +207,12 @@ class CmsSeeder extends Seeder
         foreach ($completeSections as $si => $sectionData) {
             $section = $completeGlossary->sections()->create([
                 'label'      => $sectionData['label'],
-                'sort_order' => $si + 1,
             ]);
 
             foreach ($sectionData['items'] as $ii => $item) {
                 $section->items()->create([
                     'title'      => $item['title'],
                     'body'       => $item['body'],
-                    'sort_order' => $ii + 1,
                 ]);
             }
         }
@@ -258,14 +249,12 @@ class CmsSeeder extends Seeder
             $section = $about->sections()->create([
                 'heading'     => $sectionData['heading'],
                 'description' => $sectionData['description'] ?? null,
-                'sort_order'  => $si + 1,
             ]);
 
             foreach ($sectionData['items'] as $ii => $item) {
                 $section->items()->create([
                     'title'      => '',
                     'body'       => $item['body'],
-                    'sort_order' => $ii + 1,
                 ]);
             }
         }

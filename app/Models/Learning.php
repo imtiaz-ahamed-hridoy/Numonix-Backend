@@ -26,10 +26,6 @@ class Learning extends Model
         'is_premium',
         'is_guest_accessible',
         'status',
-        'sort_order',
-        'group_label',
-        'group_description',
-        'group_color',
         'group_id',
     ];
 
@@ -40,7 +36,6 @@ class Learning extends Model
 
     protected $casts = [
         'is_published'        => 'boolean',
-        'sort_order'          => 'integer',
         'is_premium'          => 'boolean',
         'is_guest_accessible' => 'boolean',
     ];

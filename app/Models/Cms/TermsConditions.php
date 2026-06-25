@@ -16,6 +16,6 @@ class TermsConditions extends Model
 
     public function sections(): HasMany
     {
-        return $this->hasMany(TermsConditionsSection::class, 'terms_conditions_id')->orderBy('sort_order');
+        return $this->hasMany(TermsConditionsSection::class, 'terms_conditions_id')->orderBy('id');
     }
 }

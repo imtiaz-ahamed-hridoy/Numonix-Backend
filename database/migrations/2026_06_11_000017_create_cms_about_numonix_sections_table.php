@@ -13,7 +13,6 @@ return new class extends Migration
             $table->foreignId('about_numonix_id')->constrained('cms_about_numonix')->cascadeOnDelete();
             $table->string('heading');
             $table->text('description')->nullable();
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

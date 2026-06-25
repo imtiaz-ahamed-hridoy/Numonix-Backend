@@ -13,12 +13,8 @@ class CompleteGlossarySection extends Model
     protected $fillable = [
         'complete_glossary_id',
         'label',
-        'sort_order',
     ];
 
-    protected $casts = [
-        'sort_order' => 'integer',
-    ];
 
     public function completeGlossary(): BelongsTo
     {
@@ -27,6 +23,6 @@ class CompleteGlossarySection extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(CompleteGlossaryItem::class, 'section_id')->orderBy('sort_order');
+        return $this->hasMany(CompleteGlossaryItem::class, 'section_id')->orderBy('id');
     }
 }

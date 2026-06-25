@@ -29,7 +29,7 @@ class QuizApiController extends Controller
         $learning = Learning::findOrFail($learningId);
 
         $quiz = Quiz::with(['questions' => function ($q) {
-            $q->orderBy('sort_order');
+            $q->orderBy('id');
         }])
             ->where('learning_id', $learningId)
             ->where('status', 'published')
@@ -60,7 +60,7 @@ class QuizApiController extends Controller
                 'question_text' => $question->question_text,
                 'image_url'     => $question->image_url,
                 'options'       => $question->options,
-                'sort_order'    => $question->sort_order,
+                'id'    => $question->id,
             ];
 
             return $data;
@@ -286,7 +286,7 @@ class QuizApiController extends Controller
         $attempt = $attempt->firstOrFail();
 
         $quiz = Quiz::with(['questions' => function ($q) {
-            $q->orderBy('sort_order');
+            $q->orderBy('id');
         }, 'learning:id,title,category'])
             ->findOrFail($attempt->quiz_id);
 
@@ -452,7 +452,7 @@ class QuizApiController extends Controller
     public function questions()
     {
         $quizzes = Quiz::with(['questions' => function ($q) {
-            $q->orderBy('sort_order');
+            $q->orderBy('id');
         }, 'learning:id,title'])
             ->where('status', 'published')
             ->get();

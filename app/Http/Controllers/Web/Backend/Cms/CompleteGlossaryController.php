@@ -44,7 +44,7 @@ class CompleteGlossaryController extends Controller
                     $section = CompleteGlossarySection::create([
                         'complete_glossary_id' => $glossary->id,
                         'label'                => $sectionData['label'],
-                        'sort_order'           => $sIndex + 1,
+                        'id'           => $sIndex + 1,
                     ]);
 
                     if (!empty($sectionData['items']) && is_array($sectionData['items'])) {
@@ -56,7 +56,7 @@ class CompleteGlossaryController extends Controller
                                 'section_id' => $section->id,
                                 'title'      => $itemData['title'] ?? null,
                                 'body'       => $itemData['body'],
-                                'sort_order' => $iIndex + 1,
+                                'id' => $iIndex + 1,
                             ]);
                         }
                     }

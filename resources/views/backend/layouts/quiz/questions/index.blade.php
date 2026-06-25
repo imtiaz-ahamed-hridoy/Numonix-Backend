@@ -31,7 +31,6 @@
                                     <th>#</th>
                                     <th>Type</th>
                                     <th>Question</th>
-                                    <th>Order</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -48,7 +47,6 @@
                                             @endif
                                         </td>
                                         <td style="white-space: normal;">{{ $question->question_text }}</td>
-                                        <td>{{ $question->sort_order }}</td>
                                         <td>
                                             <div class="btn-group btn-group-sm">
                                                 <a href="{{ route('quiz.questions.edit', [$quiz->id, $question->id]) }}"

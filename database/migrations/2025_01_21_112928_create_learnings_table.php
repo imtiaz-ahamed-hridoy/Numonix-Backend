@@ -19,10 +19,6 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('read_time')->nullable();
             $table->text('summary')->nullable();
-            $table->unsignedInteger('sort_order')->nullable();
-            $table->string('group_label')->nullable();
-            $table->string('group_description')->nullable();
-            $table->string('group_color', 20)->nullable();
             $table->foreignId('group_id')->nullable()->constrained('learning_groups')->nullOnDelete();
             $table->string('thumbnail_image_url')->nullable();
             $table->boolean('is_published')->default(false);
@@ -32,7 +28,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(
-                ['is_published', 'status', 'category', 'sort_order'],
+                ['is_published', 'status', 'category'],
                 'learnings_published_status_category_sort_index'
             );
         });
@@ -51,7 +47,6 @@ return new class extends Migration
             $table->string('type', 50);
             $table->json('data')->nullable();
             $table->string('file_url')->nullable();
-            $table->unsignedInteger('sort_order')->default(0);
             $table->timestamps();
         });
     }

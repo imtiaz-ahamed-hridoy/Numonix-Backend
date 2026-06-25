@@ -33,7 +33,6 @@ class UserProgressController extends Controller
         $learnings = Learning::where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
             ->withCount('pages')  // Eliminates N+1 for page counts
-            ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 

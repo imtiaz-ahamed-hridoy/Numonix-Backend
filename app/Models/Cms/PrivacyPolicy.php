@@ -16,6 +16,6 @@ class PrivacyPolicy extends Model
 
     public function sections(): HasMany
     {
-        return $this->hasMany(PrivacyPolicySection::class, 'privacy_policy_id')->orderBy('sort_order');
+        return $this->hasMany(PrivacyPolicySection::class, 'privacy_policy_id')->orderBy('id');
     }
 }

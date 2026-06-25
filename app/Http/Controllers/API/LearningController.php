@@ -34,8 +34,7 @@ class LearningController extends Controller
             $query = Learning::query()
                 ->where('is_published', true)
                 ->whereIn('status', ['active', 'coming_soon'])
-                ->orderBy('sort_order', 'ASC')
-                ->orderBy('id', 'asc');
+                ->orderBy('id', 'ASC');
 
             if ($request->has('category')) {
                 $request->validate([
@@ -135,8 +134,7 @@ class LearningController extends Controller
                 ->where('is_published', true)
                 ->where('category', $category)
                 ->whereIn('status', ['active', 'coming_soon'])
-                ->orderBy('sort_order', 'ASC')
-                ->orderBy('id', 'asc')
+                ->orderBy('id', 'ASC')
                 ->with('group')
                 ->get();
 
@@ -185,7 +183,6 @@ class LearningController extends Controller
                 ->where('is_published', true)
                 ->where('category', $category)
                 ->whereIn('status', ['active', 'coming_soon'])
-                ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->get();
 
@@ -543,13 +540,12 @@ class LearningController extends Controller
                 ->where('category', $learning->category)
                 ->whereIn('status', ['active', 'coming_soon'])
                 ->where(function ($query) use ($learning) {
-                    $query->where('sort_order', '>', $learning->sort_order)
+                    $query->where('id', '>', $learning->id)
                         ->orWhere(function ($query) use ($learning) {
-                            $query->where('sort_order', $learning->sort_order)
+                            $query->where('id', $learning->id)
                                 ->where('id', '>', $learning->id);
                         });
                 })
-                ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->first();
 
@@ -599,13 +595,12 @@ class LearningController extends Controller
                 ->where('category', $learning->category)
                 ->whereIn('status', ['active', 'coming_soon'])
                 ->where(function ($query) use ($learning) {
-                    $query->where('sort_order', '>', $learning->sort_order)
+                    $query->where('id', '>', $learning->id)
                         ->orWhere(function ($query) use ($learning) {
-                            $query->where('sort_order', $learning->sort_order)
+                            $query->where('id', $learning->id)
                                 ->where('id', '>', $learning->id);
                         });
                 })
-                ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->limit(2)
                 ->get();
@@ -651,13 +646,12 @@ class LearningController extends Controller
                 ->where('category', $learning->category)
                 ->whereIn('status', ['active', 'coming_soon'])
                 ->where(function ($query) use ($learning) {
-                    $query->where('sort_order', '<', $learning->sort_order)
+                    $query->where('id', '<', $learning->id)
                         ->orWhere(function ($query) use ($learning) {
-                            $query->where('sort_order', $learning->sort_order)
+                            $query->where('id', $learning->id)
                                 ->where('id', '<', $learning->id);
                         });
                 })
-                ->orderBy('sort_order', 'DESC')
                 ->orderBy('id', 'DESC')
                 ->limit(2)
                 ->get();
@@ -819,7 +813,6 @@ class LearningController extends Controller
                         'type' => $element->type,
                         'data' => $formattedData,
                         'file_url' => $element->file_url,
-                        'sort_order' => $element->sort_order,
                     ];
                 })->all();
 
@@ -868,7 +861,7 @@ class LearningController extends Controller
 
     /**
      * Get the 1-based position of a Learning within its category
-     * (ordered by sort_order ASC, id ASC).
+     * (ordered by id ASC, id ASC).
      */
     private function getPositionInCategory(Learning $learning): int
     {
@@ -876,9 +869,9 @@ class LearningController extends Controller
             ->where('category', $learning->category)
             ->whereIn('status', ['active', 'coming_soon'])
             ->where(function ($query) use ($learning) {
-                $query->where('sort_order', '<', $learning->sort_order)
+                $query->where('id', '<', $learning->id)
                     ->orWhere(function ($q) use ($learning) {
-                        $q->where('sort_order', $learning->sort_order)
+                        $q->where('id', $learning->id)
                             ->where('id', '<=', $learning->id);
                     });
             })

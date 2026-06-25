@@ -15,6 +15,11 @@ return new class extends Migration
             $table->id('attempt_id');
             $table->foreignId('quiz_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+             $table->unsignedBigInteger('guest_device_id')->nullable()->index();
+            $table->foreign('guest_device_id')
+                ->references('id')
+                ->on('guest_devices')
+                ->onDelete('set null');
             $table->string('guest_fingerprint', 64)->nullable();
             $table->unsignedInteger('total_questions')->default(0);
             $table->unsignedInteger('attempted_questions')->default(0);

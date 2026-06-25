@@ -62,7 +62,6 @@ class ContentAccessConfigTest extends TestCase
             'summary'       => 'Test summary',
             'is_published'  => true,
             'status'        => 'active',
-            'sort_order'    => 1,
         ], $overrides));
     }
 
@@ -163,8 +162,8 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         $learnings = collect();
-        for ($i = 1; $i <= 8; $i++) {
-            $learnings->push($this->createLearning(['category' => 'lesson', 'sort_order' => $i]));
+        for ($i = 1; $i <= 8; $i++) {$learnings->push($this->createLearning(['category' => 'lesson']));
+
         }
 
         $tier1UserA = $this->createTieredUser('tier_1', false);
@@ -186,7 +185,7 @@ class ContentAccessConfigTest extends TestCase
         $this->resetData();
         $learnings = collect();
         for ($i = 1; $i <= 10; $i++) {
-            $learnings->push($this->createLearning(['category' => 'lesson', 'sort_order' => $i]));
+            $learnings->push($this->createLearning(['category' => 'lesson']));
         }
 
         $tier2 = $this->createTieredUser('tier_2');
@@ -213,7 +212,7 @@ class ContentAccessConfigTest extends TestCase
             $this->createLearning(['category' => 'lesson', 'sort_order' => $i]);
         }
 
-        $all = Learning::where('category', 'lesson')->orderBy('sort_order')->get();
+        $all = Learning::where('category', 'lesson')->orderBy('id')->get();
         $this->assertCount(7, $all);
 
         $counts = $this->countLockedLearnings(null, $all);
@@ -229,7 +228,7 @@ class ContentAccessConfigTest extends TestCase
             $this->createLearning(['category' => 'core_theory', 'sort_order' => $i]);
         }
 
-        $all = Learning::where('category', 'core_theory')->orderBy('sort_order')->get();
+        $all = Learning::where('category', 'core_theory')->orderBy('id')->get();
         $counts = $this->countLockedLearnings(null, $all);
 
         $this->assertEquals(4, $counts['unlocked'], 'First 4 unlocked');
@@ -244,7 +243,7 @@ class ContentAccessConfigTest extends TestCase
             $this->createLearning(['category' => 'lesson', 'sort_order' => $i]);
         }
 
-        $all = Learning::where('category', 'lesson')->orderBy('sort_order')->get();
+        $all = Learning::where('category', 'lesson')->orderBy('id')->get();
         $this->assertCount(7, $all);
 
         $tier2 = $this->createTieredUser('tier_2');
@@ -259,7 +258,7 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         $learning = $this->createLearning([
-            'category'   => 'advanced_insight', 'sort_order' => 1,
+            'category'   => 'advanced_insight',
         ]);
 
         $access = ContentAccessConfig::isLearningAccessible($learning, null, 1);
@@ -274,7 +273,7 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         $learning = $this->createLearning([
-            'category'   => 'advanced_insight', 'sort_order' => 1,
+            'category'   => 'advanced_insight',
         ]);
 
         $user = $this->createTieredUser('tier_2');
@@ -292,7 +291,7 @@ class ContentAccessConfigTest extends TestCase
     public function is_premium_true_locks_content_for_guests()
     {
         $this->resetData();
-        $learning = $this->createLearning(['category' => 'lesson', 'is_premium' => true, 'sort_order' => 1]);
+        $learning = $this->createLearning(['category' => 'lesson', 'is_premium' => true]);
 
         $access = ContentAccessConfig::isLearningAccessible($learning, null, 1);
         $this->assertTrue($access['is_locked']);
@@ -304,7 +303,7 @@ class ContentAccessConfigTest extends TestCase
     public function is_premium_true_is_locked_for_tier_1()
     {
         $this->resetData();
-        $learning = $this->createLearning(['category' => 'lesson', 'is_premium' => true, 'sort_order' => 1]);
+        $learning = $this->createLearning(['category' => 'lesson', 'is_premium' => true]);
         $user = $this->createTieredUser('tier_1');
         $access = ContentAccessConfig::isLearningAccessible($learning, $user, 1);
         $this->assertTrue($access['is_locked']);
@@ -314,7 +313,7 @@ class ContentAccessConfigTest extends TestCase
     public function is_premium_true_is_unlocked_for_tier_2()
     {
         $this->resetData();
-        $learning = $this->createLearning(['category' => 'lesson', 'is_premium' => true, 'sort_order' => 1]);
+        $learning = $this->createLearning(['category' => 'lesson', 'is_premium' => true]);
         $user = $this->createTieredUser('tier_2');
         $access = ContentAccessConfig::isLearningAccessible($learning, $user, 1);
         $this->assertFalse($access['is_locked']);
@@ -324,7 +323,7 @@ class ContentAccessConfigTest extends TestCase
     public function is_premium_false_always_unlocked_for_everyone()
     {
         $this->resetData();
-        $learning = $this->createLearning(['category' => 'advanced_insight', 'is_premium' => false, 'sort_order' => 1]);
+        $learning = $this->createLearning(['category' => 'advanced_insight', 'is_premium' => false]);
 
         $access = ContentAccessConfig::isLearningAccessible($learning, null, 1);
         $this->assertFalse($access['is_locked']);
@@ -351,7 +350,7 @@ class ContentAccessConfigTest extends TestCase
             'category' => 'case_study', 'label' => 'Popular Songs', 'is_premium' => true,
         ]);
         $learning = $this->createLearning([
-            'category' => 'case_study', 'group_id' => $group->id, 'sort_order' => 1,
+            'category' => 'case_study', 'group_id' => $group->id,
         ]);
 
         $access = ContentAccessConfig::isLearningAccessible($learning, null, 1);
@@ -371,7 +370,7 @@ class ContentAccessConfigTest extends TestCase
             'category' => 'case_study', 'label' => 'Popular Songs', 'is_premium' => false,
         ]);
         $learning = $this->createLearning([
-            'category' => 'case_study', 'group_id' => $group->id, 'sort_order' => 1,
+            'category' => 'case_study', 'group_id' => $group->id,
         ]);
 
         $access = ContentAccessConfig::isLearningAccessible($learning, null, 1);
@@ -571,9 +570,9 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         for ($i = 1; $i <= 6; $i++) {
-            $this->createLearning(['category' => 'lesson', 'sort_order' => $i]);
+            $this->createLearning(['category' => 'lesson']);
         }
-        $all = Learning::where('category', 'lesson')->orderBy('sort_order')->get();
+        $all = Learning::where('category', 'lesson')->orderBy('id')->get();
 
         $counts = $this->countLockedLearnings(null, $all);
         $this->assertEquals(5, $counts['unlocked'], 'Default: 5 unlocked');
@@ -598,7 +597,7 @@ class ContentAccessConfigTest extends TestCase
         for ($i = 1; $i <= 10; $i++) {
             $this->createLearning(['category' => 'lesson', 'sort_order' => $i]);
         }
-        $all = Learning::where('category', 'lesson')->orderBy('sort_order')->get();
+        $all = Learning::where('category', 'lesson')->orderBy('id')->get();
 
         $tier2 = $this->createTieredUser('tier_2');
         $counts = $this->countLockedLearnings($tier2, $all);
@@ -619,7 +618,7 @@ class ContentAccessConfigTest extends TestCase
     public function changing_hidden_categories_dynamically_affects_access()
     {
         $this->resetData();
-        $learning = $this->createLearning(['category' => 'advanced_insight', 'sort_order' => 1]);
+        $learning = $this->createLearning(['category' => 'advanced_insight']);
 
         $this->assertTrue(
             ContentAccessConfig::isLearningAccessible($learning, null, 1)['is_hidden'],
@@ -658,7 +657,7 @@ class ContentAccessConfigTest extends TestCase
 
         foreach ($scenarios as [$isPremium, $category, $sortOrder]) {
             $learning = $this->createLearning([
-                'category' => $category, 'is_premium' => $isPremium, 'sort_order' => $sortOrder,
+                'category' => $category, 'is_premium' => $isPremium,
             ]);
 
             foreach ([null, $this->createTieredUser('tier_1', false), $this->createTieredUser('tier_1'), $this->createTieredUser('tier_2')] as $user) {

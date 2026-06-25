@@ -13,7 +13,6 @@ return new class extends Migration
             $table->foreignId('section_id')->constrained('cms_about_numonix_sections')->cascadeOnDelete();
             $table->string('title')->nullable();
             $table->text('body');
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }
@@ -23,3 +22,4 @@ return new class extends Migration
         Schema::dropIfExists('cms_about_numonix_items');
     }
 };
+ 

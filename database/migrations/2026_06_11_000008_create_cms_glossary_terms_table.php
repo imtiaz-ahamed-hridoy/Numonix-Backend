@@ -13,7 +13,6 @@ return new class extends Migration
             $table->foreignId('glossary_id')->constrained('cms_glossaries')->cascadeOnDelete();
             $table->string('term');
             $table->text('definition');
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

@@ -69,7 +69,6 @@
                                     <th class="wd-5p">#</th>
                                     <th>Type</th>
                                     <th>Question Text</th>
-                                    <th>Order</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -88,7 +87,6 @@
                                         <td style="white-space: normal; max-width: 400px;">
                                             {{ Str::limit($question->question_text, 100) }}
                                         </td>
-                                        <td>{{ $question->sort_order }}</td>
                                         <td>
                                             <div class="btn-group btn-group-sm">
                                                 <a href="{{ route('quiz.questions.edit', [$quiz->id, $question->id]) }}"

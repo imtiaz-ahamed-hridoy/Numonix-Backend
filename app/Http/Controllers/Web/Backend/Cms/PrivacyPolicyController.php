@@ -47,7 +47,7 @@ class PrivacyPolicyController extends Controller
                         'section_number'    => $index + 1,
                         'title'             => $sectionData['title'],
                         'body'              => $sectionData['body'],
-                        'sort_order'        => $index + 1,
+                        'id'        => $index + 1,
                     ]);
                 }
             }

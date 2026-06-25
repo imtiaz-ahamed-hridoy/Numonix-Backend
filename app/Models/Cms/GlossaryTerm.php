@@ -13,12 +13,8 @@ class GlossaryTerm extends Model
         'glossary_id',
         'term',
         'definition',
-        'sort_order',
     ];
 
-    protected $casts = [
-        'sort_order' => 'integer',
-    ];
 
     public function glossary(): BelongsTo
     {

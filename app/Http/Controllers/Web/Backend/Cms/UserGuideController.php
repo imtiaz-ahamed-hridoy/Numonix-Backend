@@ -51,7 +51,7 @@ class UserGuideController extends Controller
                         // Update existing section
                         $section = UserGuideSection::findOrFail($sectionData['id']);
                         $sectionUpdate = [
-                            'sort_order' => $sIndex + 1,
+                            'id' => $sIndex + 1,
                         ];
                         if (isset($sectionData['heading'])) {
                             $sectionUpdate['heading'] = $sectionData['heading'];
@@ -62,7 +62,7 @@ class UserGuideController extends Controller
                         // Create new section
                         $section = $guide->sections()->create([
                             'heading'    => $sectionData['heading'] ?? 'New Section',
-                            'sort_order' => $sIndex + 1,
+                            'id' => $sIndex + 1,
                         ]);
                         $submittedSectionIds[] = $section->id;
                     }
@@ -77,7 +77,7 @@ class UserGuideController extends Controller
                             $item->update([
                                 'title'      => $itemData['title'] ?? null,
                                 'body'       => $itemData['body'] ?? '',
-                                'sort_order' => $iIndex + 1,
+                                'id' => $iIndex + 1,
                             ]);
                             $submittedItemIds[] = $item->id;
                         } else {
@@ -85,7 +85,7 @@ class UserGuideController extends Controller
                             $item = $section->items()->create([
                                 'title'      => $itemData['title'] ?? null,
                                 'body'       => $itemData['body'] ?? '',
-                                'sort_order' => $iIndex + 1,
+                                'id' => $iIndex + 1,
                             ]);
                             $submittedItemIds[] = $item->id;
                         }

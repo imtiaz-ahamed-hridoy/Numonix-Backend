@@ -13,7 +13,6 @@ return new class extends Migration
             $table->foreignId('section_id')->constrained('cms_complete_glossary_sections')->cascadeOnDelete();
             $table->string('title')->nullable(); // Some items have no title (just body)
             $table->text('body');
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

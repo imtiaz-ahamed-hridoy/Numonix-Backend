@@ -105,7 +105,6 @@ class LearningPageElement extends Model
         'type',
         'data',
         'file_url',
-        'sort_order',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -117,7 +116,6 @@ class LearningPageElement extends Model
 
     protected $casts = [
         'data' => 'array',
-        'sort_order' => 'integer',
     ];
 
     public function page(): BelongsTo

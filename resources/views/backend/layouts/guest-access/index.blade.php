@@ -677,7 +677,6 @@
                                     <th>#</th>
                                     <th>Title</th>
                                     <th>Category</th>
-                                    <th>Sort Order</th>
                                     <th>Status</th>
                                     <th>Premium</th>
                                     <th style="min-width:200px;">Guest Access Override</th>
@@ -700,7 +699,6 @@
                                                 {{ $categories[$learning->category] ?? $learning->category }}
                                             </span>
                                         </td>
-                                        <td>{{ $learning->sort_order }}</td>
                                         <td>
                                             <span class="badge bg-{{ $learning->status === 'active' ? 'success' : ($learning->status === 'coming_soon' ? 'warning' : 'secondary') }}-transparent">
                                                 {{ ucfirst(str_replace('_', ' ', $learning->status)) }}

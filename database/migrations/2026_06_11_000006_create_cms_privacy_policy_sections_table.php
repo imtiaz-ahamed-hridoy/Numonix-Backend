@@ -14,7 +14,6 @@ return new class extends Migration
             $table->integer('section_number')->default(1);
             $table->string('title');
             $table->text('body');
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

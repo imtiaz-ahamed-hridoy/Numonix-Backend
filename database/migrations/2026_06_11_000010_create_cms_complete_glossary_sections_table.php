@@ -12,7 +12,6 @@ return new class extends Migration
             $table->id();
             $table->foreignId('complete_glossary_id')->constrained('cms_complete_glossaries')->cascadeOnDelete();
             $table->string('label'); // e.g. "I. FIXED NUMERIC SYSTEM"
-            $table->integer('sort_order')->default(0);
             $table->timestamps();
         });
     }

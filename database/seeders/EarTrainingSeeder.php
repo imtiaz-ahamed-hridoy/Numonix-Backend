@@ -21,7 +21,6 @@ class EarTrainingSeeder extends Seeder
 
     public function run(): void
     {
-        $this->disableForeignKeyChecks();
         EarTrainingQuizAttempt::truncate();
         EarTrainingQuestion::truncate();
         EarTrainingQuiz::truncate();
@@ -43,28 +42,8 @@ class EarTrainingSeeder extends Seeder
             }
         }
 
-        $this->enableForeignKeyChecks();
     }
 
-    private function disableForeignKeyChecks(): void
-    {
-        if (DB::connection()->getDriverName() === 'sqlite') {
-            DB::statement('PRAGMA foreign_keys = OFF');
-            return;
-        }
-
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
-    }
-
-    private function enableForeignKeyChecks(): void
-    {
-        if (DB::connection()->getDriverName() === 'sqlite') {
-            DB::statement('PRAGMA foreign_keys = ON');
-            return;
-        }
-
-        DB::statement('SET FOREIGN_KEY_CHECKS=1');
-    }
 
     private function levels(): array
     {

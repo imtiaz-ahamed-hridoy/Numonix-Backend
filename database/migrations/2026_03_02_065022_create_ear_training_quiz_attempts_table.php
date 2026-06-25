@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('ear_training_quiz_attempts', function (Blueprint $table) {
             $table->id();
+             $table->unsignedBigInteger('guest_device_id')->nullable()->index();
+            $table->foreign('guest_device_id')
+                ->references('id')
+                ->on('guest_devices')
+                ->onDelete('set null');
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('guest_fingerprint', 64)->nullable()->comment('SHA-256 hash of IP+UserAgent for guest identification');
             $table->foreignId('ear_training_quiz_id')->constrained('ear_training_quizzes')->cascadeOnDelete();

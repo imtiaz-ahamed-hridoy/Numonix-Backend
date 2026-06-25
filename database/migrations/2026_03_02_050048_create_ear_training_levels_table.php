@@ -19,6 +19,7 @@ return new class extends Migration
             $table->text('completion_description')->nullable();
             $table->string('motivational_quote')->nullable();
             $table->string('short_description', 255)->nullable();
+            $table->string('icon', 100)->nullable();
             $table->boolean('is_premium')->nullable()->default(null);
             $table->boolean('is_guest_accessible')->nullable()->default(false);
             $table->enum('status', ['draft', 'published'])->default('published');

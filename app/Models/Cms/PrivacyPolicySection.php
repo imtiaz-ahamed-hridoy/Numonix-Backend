@@ -14,12 +14,10 @@ class PrivacyPolicySection extends Model
         'section_number',
         'title',
         'body',
-        'sort_order',
     ];
 
     protected $casts = [
         'section_number' => 'integer',
-        'sort_order'     => 'integer',
     ];
 
     public function privacyPolicy(): BelongsTo

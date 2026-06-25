@@ -17,6 +17,6 @@ class UserGuide extends Model
 
     public function sections(): HasMany
     {
-        return $this->hasMany(UserGuideSection::class, 'user_guide_id')->orderBy('sort_order');
+        return $this->hasMany(UserGuideSection::class, 'user_guide_id')->orderBy('id');
     }
 }

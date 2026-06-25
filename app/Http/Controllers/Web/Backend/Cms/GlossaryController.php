@@ -42,7 +42,7 @@ class GlossaryController extends Controller
                         'glossary_id' => $glossary->id,
                         'term'        => $termData['term'],
                         'definition'  => $termData['definition'],
-                        'sort_order'  => $index + 1,
+                        'id'  => $index + 1,
                     ]);
                 }
             }

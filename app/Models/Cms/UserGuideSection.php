@@ -13,12 +13,8 @@ class UserGuideSection extends Model
     protected $fillable = [
         'user_guide_id',
         'heading',
-        'sort_order',
     ];
 
-    protected $casts = [
-        'sort_order' => 'integer',
-    ];
 
     public function userGuide(): BelongsTo
     {
@@ -27,6 +23,6 @@ class UserGuideSection extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(UserGuideItem::class, 'section_id')->orderBy('sort_order');
+        return $this->hasMany(UserGuideItem::class, 'section_id')->orderBy('id');
     }
 }

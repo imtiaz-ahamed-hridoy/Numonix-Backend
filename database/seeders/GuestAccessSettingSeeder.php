@@ -23,11 +23,11 @@ class GuestAccessSettingSeeder extends Seeder
         // ── Tier 1 learning limits ───────────────────────────────────
         // How many items in each category a tier-1 user can access
         // (0 = none, high number = all)
-        'tier1_limit_lesson'              => '5',
-        'tier1_limit_core_theory'         => '4',
-        'tier1_limit_case_study'          => '2',
-        'tier1_limit_fnh_architecture'    => '1',
-        'tier1_limit_advanced_insight'    => '0',
+        'tier1_limit_lesson'              => '6',
+        'tier1_limit_core_theory'         => '6',
+        'tier1_limit_case_study'          => '6',
+        'tier1_limit_fnh_architecture'    => '6',
+        'tier1_limit_advanced_insight'    => '6',
 
         // ── Tier 2 (partial premium) learning limits ─────────────────
         'tier2_limit_lesson'             => '99',
@@ -52,7 +52,7 @@ class GuestAccessSettingSeeder extends Seeder
         'tier3_ear_training_advanced_levels'     => '1',
 
         // ── Hidden categories ────────────────────────────────────────
-        'hidden_categories'              => '["advanced_insight"]',
+        'hidden_categories'              => '[]',
         'tier2_hidden_categories'        => '[]',
         'tier3_hidden_categories'        => '[]',
     ];
@@ -72,25 +72,31 @@ class GuestAccessSettingSeeder extends Seeder
             );
         }
 
+
+        //noo need this code start.
+
         // Migrate old free_* keys to tier1_* if they still exist
         // (handles environments where the migration hasn't run yet)
-        $oldToNew = [
-            'free_limit_lesson'              => 'tier1_limit_lesson',
-            'free_limit_core_theory'         => 'tier1_limit_core_theory',
-            'free_limit_case_study'          => 'tier1_limit_case_study',
-            'free_limit_fnh_architecture'    => 'tier1_limit_fnh_architecture',
-            'free_limit_advanced_insight'    => 'tier1_limit_advanced_insight',
-            'free_ear_training_beginner_levels'     => 'tier1_ear_training_beginner_levels',
-            'free_ear_training_intermediate_levels' => 'tier1_ear_training_intermediate_levels',
-            'free_ear_training_advanced_levels'     => 'tier1_ear_training_advanced_levels',
-        ];
-        foreach ($oldToNew as $oldKey => $newKey) {
-            $oldValue = GuestAccessSetting::get($oldKey);
-            if ($oldValue !== null) {
-                GuestAccessSetting::set($newKey, $oldValue);
-                GuestAccessSetting::where('key', $oldKey)->delete();
-            }
-        }
+        // $oldToNew = [
+        //     'free_limit_lesson'              => 'tier1_limit_lesson',
+        //     'free_limit_core_theory'         => 'tier1_limit_core_theory',
+        //     'free_limit_case_study'          => 'tier1_limit_case_study',
+        //     'free_limit_fnh_architecture'    => 'tier1_limit_fnh_architecture',
+        //     'free_limit_advanced_insight'    => 'tier1_limit_advanced_insight',
+        //     'free_ear_training_beginner_levels'     => 'tier1_ear_training_beginner_levels',
+        //     'free_ear_training_intermediate_levels' => 'tier1_ear_training_intermediate_levels',
+        //     'free_ear_training_advanced_levels'     => 'tier1_ear_training_advanced_levels',
+        // ];
+        // foreach ($oldToNew as $oldKey => $newKey) {
+        //     $oldValue = GuestAccessSetting::get($oldKey);
+        //     if ($oldValue !== null) {
+        //         GuestAccessSetting::set($newKey, $oldValue);
+        //         GuestAccessSetting::where('key', $oldKey)->delete();
+        //     }
+        // }
+
+        //noo need this code end.
+
 
         // Clear the cache so fresh seeds are picked up immediately
         GuestAccessSetting::clearCache();

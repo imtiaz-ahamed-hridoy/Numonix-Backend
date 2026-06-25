@@ -82,7 +82,7 @@ class HomeController extends Controller
     /**
      * Find the user's latest in-progress lesson to show in the hero card.
      */
- 
+
 
     private function buildContinueLearning($user): ?array
     {
@@ -144,7 +144,6 @@ class HomeController extends Controller
                 $allInCategory = Learning::where('category', $category)
                     ->where('is_published', true)
                     ->where('status', 'active')
-                    ->orderBy('sort_order')
                     ->orderBy('id')
                     ->get();
 
@@ -200,7 +199,6 @@ class HomeController extends Controller
             $allInCategory = Learning::where('category', $category)
                 ->where('is_published', true)
                 ->where('status', 'active')
-                ->orderBy('sort_order')
                 ->orderBy('id')
                 ->get();
 

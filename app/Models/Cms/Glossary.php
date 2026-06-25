@@ -15,6 +15,6 @@ class Glossary extends Model
 
     public function terms(): HasMany
     {
-        return $this->hasMany(GlossaryTerm::class, 'glossary_id')->orderBy('sort_order');
+        return $this->hasMany(GlossaryTerm::class, 'glossary_id')->orderBy('id');
     }
 }

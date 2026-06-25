@@ -14,12 +14,8 @@ class AboutNumoniXSection extends Model
         'about_numonix_id',
         'heading',
         'description',
-        'sort_order',
     ];
 
-    protected $casts = [
-        'sort_order' => 'integer',
-    ];
 
     public function aboutNumoniX(): BelongsTo
     {
@@ -28,6 +24,6 @@ class AboutNumoniXSection extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(AboutNumoniXItem::class, 'section_id')->orderBy('sort_order');
+        return $this->hasMany(AboutNumoniXItem::class, 'section_id')->orderBy('id');
     }
 }

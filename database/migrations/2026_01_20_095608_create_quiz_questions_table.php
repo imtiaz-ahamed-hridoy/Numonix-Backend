@@ -19,7 +19,6 @@ return new class extends Migration
             $table->json('options')->nullable(); // For MCQ options, Tap items
             $table->json('correct_answer');      // Correct option index, Mapping, or Sequence
             $table->text('explanation')->nullable();
-            $table->unsignedInteger('sort_order')->nullable();
             $table->timestamps();
         });
     }

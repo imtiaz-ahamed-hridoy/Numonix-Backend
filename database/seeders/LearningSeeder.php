@@ -15,43 +15,16 @@ class LearningSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->disableForeignKeyChecks();
         LearningPageElement::truncate();
         LearningPage::truncate();
-        LearningChecklistProgress::truncate();
         Learning::truncate();
         LearningGroup::truncate();
-        $this->enableForeignKeyChecks();
 
         $this->seedLessons();
         $this->seedCoreTheory();
         $this->seedAdvancedInsights();
         $this->seedCaseStudies();
         $this->seedFnhArchitecture();
-    }
-
-    // =========================================================================
-    // DATABASE COMPATIBILITY HELPERS
-    // =========================================================================
-
-    private function disableForeignKeyChecks(): void
-    {
-        $driver = DB::connection()->getDriverName();
-        if ($driver === 'sqlite') {
-            DB::statement('PRAGMA foreign_keys = OFF');
-        } else {
-            DB::statement('SET FOREIGN_KEY_CHECKS=0');
-        }
-    }
-
-    private function enableForeignKeyChecks(): void
-    {
-        $driver = DB::connection()->getDriverName();
-        if ($driver === 'sqlite') {
-            DB::statement('PRAGMA foreign_keys = ON');
-        } else {
-            DB::statement('SET FOREIGN_KEY_CHECKS=1');
-        }
     }
 
     // =========================================================================
@@ -94,14 +67,12 @@ class LearningSeeder extends Seeder
     {
         $now = now();
         $rows = [];
-        $order = 1;
         foreach ($elements as $el) {
             $rows[] = [
                 'learning_page_id' => $pageId,
                 'type'             => $el['type'],
                 'data'             => json_encode($el['data']),
                 'file_url'         => $el['file_url'] ?? null,
-                'sort_order'       => $order++,
                 'created_at'       => $now,
                 'updated_at'       => $now,
             ];
@@ -122,7 +93,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'Understanding T, S, and D',
                 'slug'        => Str::slug('Introduction to Functions'),
                 'category'    => 'lesson',
-                'sort_order'  => 1,
                 'read_time'   => '5 min read',
                 'summary'     => 'Every sound in harmony has a specific function: Tonic (T), Subdominant (S), or Dominant (D)|The core note of T is always 3, S is always 6, and D is always 5|Functions describe the role of a sound — not its absolute pitch|Movement follows the pattern T → S → D → T',
             ],
@@ -149,7 +119,7 @@ class LearningSeeder extends Seeder
                 ['type' => 'sentence_visual', 'data' => ['title' => 'T → S → D → T in Four Beats', 'playback_label' => 'Hear the Cycle', 'sentence' => ['rows' => [
                     ['Beat',     '1',   '2',   '3',   '4'],
                     ['Function', 'T',   'S',   'D',   'T'],
-                    ['Feeling',  'Home','Away','Push','Rest'],
+                    ['Feeling',  'Home', 'Away', 'Push', 'Rest'],
                 ]]]],
             ],
             [   // Page 2 — Identifying Functions by Ear
@@ -179,7 +149,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'From 1 to 7# without enharmonics',
                 'slug'        => Str::slug('The Fixed Numeric Row Lesson'),
                 'category'    => 'lesson',
-                'sort_order'  => 2,
                 'read_time'   => '8 min read',
                 'summary'     => 'FNH uses a fixed 12-note numeric row from 1 to 7#|Every pitch has exactly one name — no enharmonic equivalents|The row works the same in every key|Core notes (3, 5, 6) anchor the three function families',
             ],
@@ -238,7 +207,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'How T, S, and D create musical direction',
                 'slug'        => Str::slug('Functional Movement Lesson'),
                 'category'    => 'lesson',
-                'sort_order'  => 3,
                 'read_time'   => '7 min read',
                 'summary'     => 'Harmony is about movement, not static notes|The primary cycle T → S → D → T is the foundation of Western harmony|Each function has a unique emotional quality|Understanding flow enables confident analysis and composition',
             ],
@@ -303,7 +271,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'T, S, D and their foundation chords',
                 'slug'        => Str::slug('Core Functional Families'),
                 'category'    => 'core_theory',
-                'sort_order'  => 1,
                 'read_time'   => '10 min read',
                 'summary'     => 'Tonic (T) represents stability and rest — its core note is 3|Subdominant (S) bridges T and D — its core note is 6|Dominant (D) creates tension needing resolution — its core note is 5|Each function has two foundation chords built from its family notes',
             ],
@@ -330,7 +297,7 @@ class LearningSeeder extends Seeder
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Family Overlap Diagram', 'playback_label' => 'Explore', 'sentence' => ['rows' => [
                     ['Family',  'T',   'T/S', 'S',   'S/D', 'D',   'D/T', 'T\'\''],
                     ['Notes',   '1-3', '3-6', '4-6', '6-5', '5-7', '5-3', '1-3'],
-                    ['Colour',  'Blue','Cyan','Green','Yellow','Red','Pink','Blue'],
+                    ['Colour',  'Blue', 'Cyan', 'Green', 'Yellow', 'Red', 'Pink', 'Blue'],
                 ]]]],
             ],
             [   // Page 2 — Working with Families
@@ -359,7 +326,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'How T, S, and D move in music',
                 'slug'        => Str::slug('Sentence Patterns Core Theory'),
                 'category'    => 'core_theory',
-                'sort_order'  => 2,
                 'read_time'   => '12 min read',
                 'summary'     => 'Most music follows predictable functional patterns: T → S → D → T|Sentence visuals map functions across beats for easy analysis|Understanding flow patterns enables confident analysis and composition|Harmony is about how notes move, not just what notes are played',
             ],
@@ -416,7 +382,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'Building chords from functional families',
                 'slug'        => Str::slug('Functional Chord Construction'),
                 'category'    => 'core_theory',
-                'sort_order'  => 3,
                 'read_time'   => '9 min read',
                 'summary'     => 'Chords are built by stacking notes from the same functional family|Tonic chords use notes from the T family (1-3-5, 3-5-7)|Subdominant chords use notes from the S family (4-6-1, 6-1-3)|Dominant chords use notes from the D family (5-7-2, 7-2-4)',
             ],
@@ -442,8 +407,8 @@ class LearningSeeder extends Seeder
                 ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Chord Family Tree', 'playback_label' => 'Explore', 'sentence' => ['rows' => [
                     ['Family', 'T',   '',   'S',   '',   'D',   ''],
-                    ['Chord',  '1-3-5','3-5-7','4-6-1','6-1-3','5-7-2','7-2-4'],
-                    ['Role',   'Root','Core','Root','Core','Root','Core'],
+                    ['Chord',  '1-3-5', '3-5-7', '4-6-1', '6-1-3', '5-7-2', '7-2-4'],
+                    ['Role',   'Root', 'Core', 'Root', 'Core', 'Root', 'Core'],
                 ]]]],
             ],
             [   // Page 2 — Building and Analysing Chords
@@ -479,7 +444,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'Visualizing functional flow across beats',
                 'slug'        => Str::slug('Sentence Skeletons'),
                 'category'    => 'advanced_insight',
-                'sort_order'  => 1,
                 'read_time'   => '15 min read',
                 'summary'     => 'A sentence skeleton maps functions across beats in a grid format|Each column is a beat, each row is a layer of information|Two-cycle views reveal how patterns lock into loops|Resolution points become visible through the skeleton structure',
             ],
@@ -537,7 +501,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'Beyond the foundation triads',
                 'slug'        => Str::slug('Functional Chord Extensions'),
                 'category'    => 'advanced_insight',
-                'sort_order'  => 2,
                 'read_time'   => '18 min read',
                 'summary'     => 'Foundation chords are triads — extensions add notes from the same family|T extends from 1-3-5 to 1-3-5-7 to 1-3-5-7-2|Extensions enrich chord colour without changing the fundamental function|Avoid notes from other function families to prevent unwanted tension',
             ],
@@ -563,8 +526,8 @@ class LearningSeeder extends Seeder
                 ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'T Extension Stack: 1 → 1-3 → 1-3-5 → 1-3-5-7 → 1-3-5-7-2', 'playback_label' => 'Hear the Growth', 'sentence' => ['rows' => [
                     ['Step',  'Root', '3rd',  'Triad', '7th',  '9th'],
-                    ['Notes', '1',    '1-3',  '1-3-5','1-3-5-7','1-3-5-7-2'],
-                    ['Feel',  'Bare', 'Hollow','Full', 'Rich', 'Lush'],
+                    ['Notes', '1',    '1-3',  '1-3-5', '1-3-5-7', '1-3-5-7-2'],
+                    ['Feel',  'Bare', 'Hollow', 'Full', 'Rich', 'Lush'],
                 ]]]],
             ],
             [   // Page 2 — Hearing and Using Extensions
@@ -594,7 +557,6 @@ class LearningSeeder extends Seeder
                 'subtitle'    => 'Analysing complex progressions',
                 'slug'        => Str::slug('Advanced Functional Analysis'),
                 'category'    => 'advanced_insight',
-                'sort_order'  => 3,
                 'read_time'   => '20 min read',
                 'summary'     => 'Complex progressions combine multiple functional cycles|Reframing shifts the perceived tonic mid-progression|Modal interchange borrows chords from parallel tonalities|Advanced analysis reveals deeper compositional intent',
             ],
@@ -710,7 +672,6 @@ class LearningSeeder extends Seeder
                 'subtitle'     => $songArtist,
                 'slug'         => Str::slug($songTitle . ' case study'),
                 'category'     => 'case_study',
-                'sort_order'   => $sortOrder++,
                 'read_time'    => rand(10, 18) . ' min read',
                 'summary'      => "An FNH analysis of {$songTitle} by {$songArtist}, examining its functional harmony, structural elements, and what FNH reveals about its emotional arc.",
                 'status'       => 'active',
@@ -794,7 +755,7 @@ class LearningSeeder extends Seeder
                 // Track Structure
                 ['type' => 'track_structure',      'data' => ['text' => $def['structure']]],
                 // Song Parts
-                ['type' => 'song_parts',           'data' => ['text' => "Main Sections: " . implode(', ', array_map('trim', explode('→', $def['structure']))) ]],
+                ['type' => 'song_parts',           'data' => ['text' => "Main Sections: " . implode(', ', array_map('trim', explode('→', $def['structure'])))]],
                 // Template Form Table
                 ['type' => 'template_form_table',   'data' => ['template_form_table_json' => json_encode([
                     'title' => 'TEMPLATE / T FORM / T# FORM',
@@ -923,7 +884,6 @@ class LearningSeeder extends Seeder
                 'subtitle'     => $def['label'] . ' · ' . $def['description'],
                 'slug'         => Str::slug($lessonTitle . ' fnh architecture'),
                 'category'     => 'fnh_architecture',
-                'sort_order'   => $sortOrder++,
                 'read_time'    => rand(8, 15) . ' min read',
                 'summary'      => "{$lessonTitle} — Part of the {$def['label']} module. Understand how " . lcfirst($def['description']) . ' in FNH.',
                 'status'       => 'active',

@@ -17,6 +17,6 @@ class AboutNumoniX extends Model
 
     public function sections(): HasMany
     {
-        return $this->hasMany(AboutNumoniXSection::class, 'about_numonix_id')->orderBy('sort_order');
+        return $this->hasMany(AboutNumoniXSection::class, 'about_numonix_id')->orderBy('id');
     }
 }

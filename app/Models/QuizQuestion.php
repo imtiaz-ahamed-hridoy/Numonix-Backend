@@ -18,7 +18,6 @@ class QuizQuestion extends Model
         'options',
         'correct_answer',
         'explanation',
-        'sort_order',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -31,7 +30,6 @@ class QuizQuestion extends Model
     protected $casts = [
         'options' => 'json',
         'correct_answer' => 'json',
-        'sort_order' => 'integer',
     ];
 
     public function getImageUrlAttribute($value)
