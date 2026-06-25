@@ -10,7 +10,13 @@
                     <h4 class="card-title mb-1">Learning CMS</h4>
                     <p class="text-muted mb-0">Manage Lessons, Core Theory, and Advanced Insights.</p>
                 </div>
-                <a href="{{ route('learning.create') }}" class="btn btn-primary">Add Learning Content</a>
+                <div>
+                <a href="{{ route('learning-group.index') }}" class="btn btn-sm btn-outline-secondary">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="me-1"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                                            View All Groups
+                                        </a>
+                <a href="{{ route('learning.create') }}" class="btn btn-outline-primary">Add Learning Content</a>
+                                    </div>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
