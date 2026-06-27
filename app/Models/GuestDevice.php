@@ -56,6 +56,16 @@ class GuestDevice extends Model
         return $this->hasMany(QuizAttempt::class, 'guest_device_id');
     }
 
+    public function learningUserProgress(): HasMany
+    {
+        return $this->hasMany(LearningUserProgress::class, 'guest_device_id');
+    }
+
+    public function learningChecklistProgress(): HasMany
+    {
+        return $this->hasMany(LearningChecklistProgress::class, 'guest_device_id');
+    }
+
     /* ------------------------------------------------------------------
      * Scopes
      * ----------------------------------------------------------------*/

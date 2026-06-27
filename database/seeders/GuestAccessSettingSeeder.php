@@ -36,6 +36,13 @@ class GuestAccessSettingSeeder extends Seeder
         'tier2_limit_fnh_architecture'   => '99',
         'tier2_limit_advanced_insight'   => '99',
 
+        // ── Tier 3 (full premium) learning limits ────────────────────
+        'tier3_limit_lesson'             => '99',
+        'tier3_limit_core_theory'        => '99',
+        'tier3_limit_case_study'         => '99',
+        'tier3_limit_fnh_architecture'   => '99',
+        'tier3_limit_advanced_insight'   => '99',
+
         // ── Tier 1 ear training toggles ──────────────────────────────
         'tier1_ear_training_beginner_levels'     => '1',
         'tier1_ear_training_intermediate_levels' => '0',
@@ -77,15 +84,15 @@ class GuestAccessSettingSeeder extends Seeder
 
         // Migrate old free_* keys to tier1_* if they still exist
         // (handles environments where the migration hasn't run yet)
-        // $oldToNew = [
-        //     'free_limit_lesson'              => 'tier1_limit_lesson',
-        //     'free_limit_core_theory'         => 'tier1_limit_core_theory',
-        //     'free_limit_case_study'          => 'tier1_limit_case_study',
-        //     'free_limit_fnh_architecture'    => 'tier1_limit_fnh_architecture',
-        //     'free_limit_advanced_insight'    => 'tier1_limit_advanced_insight',
-        //     'free_ear_training_beginner_levels'     => 'tier1_ear_training_beginner_levels',
-        //     'free_ear_training_intermediate_levels' => 'tier1_ear_training_intermediate_levels',
-        //     'free_ear_training_advanced_levels'     => 'tier1_ear_training_advanced_levels',
+        // Migrate old tier1_* keys to tier1_* if they still exist
+        //     'tier1_limit_lesson'              => 'tier1_limit_lesson',
+        //     'tier1_limit_core_theory'         => 'tier1_limit_core_theory',
+        //     'tier1_limit_case_study'          => 'tier1_limit_case_study',
+        //     'tier1_limit_fnh_architecture'    => 'tier1_limit_fnh_architecture',
+        //     'tier1_limit_advanced_insight'    => 'tier1_limit_advanced_insight',
+        //     'tier1_ear_training_beginner_levels'     => 'tier1_ear_training_beginner_levels',
+        //     'tier1_ear_training_intermediate_levels' => 'tier1_ear_training_intermediate_levels',
+        //     'tier1_ear_training_advanced_levels'     => 'tier1_ear_training_advanced_levels',
         // ];
         // foreach ($oldToNew as $oldKey => $newKey) {
         //     $oldValue = GuestAccessSetting::get($oldKey);
@@ -119,6 +126,12 @@ class GuestAccessSettingSeeder extends Seeder
             'tier2_limit_case_study'         => 'Number of case studies a tier-2 user can access (99 = unlimited)',
             'tier2_limit_fnh_architecture'   => 'Number of FNH architecture items a tier-2 user can access (99 = unlimited)',
             'tier2_limit_advanced_insight'   => 'Number of advanced insights a tier-2 user can access (99 = unlimited)',
+
+            'tier3_limit_lesson'             => 'Number of lessons a tier-3 user can access (99 = unlimited)',
+            'tier3_limit_core_theory'        => 'Number of core theory items a tier-3 user can access (99 = unlimited)',
+            'tier3_limit_case_study'         => 'Number of case studies a tier-3 user can access (99 = unlimited)',
+            'tier3_limit_fnh_architecture'   => 'Number of FNH architecture items a tier-3 user can access (99 = unlimited)',
+            'tier3_limit_advanced_insight'   => 'Number of advanced insights a tier-3 user can access (99 = unlimited)',
 
             'tier1_ear_training_beginner_levels'     => 'Tier 1 ear training — beginner tier toggle (1=unlocked, 0=locked)',
             'tier1_ear_training_intermediate_levels' => 'Tier 1 ear training — intermediate tier toggle (1=unlocked, 0=locked)',

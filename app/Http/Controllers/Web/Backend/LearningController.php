@@ -50,7 +50,7 @@ class LearningController extends Controller
                 ->editColumn('is_premium', function (Learning $learning) {
                     return $learning->is_premium
                         ? "<span class='badge bg-danger'><i class='fa fa-lock'></i> Premium</span>"
-                        : "<span class='badge bg-success'><i class='fa fa-unlock'></i> Free</span>";
+                        : "<span class='badge bg-success'><i class='fa fa-unlock'></i> Tier 1</span>";
                 })
                 ->editColumn('status', function (Learning $learning) {
                     return match ($learning->status) {
@@ -350,6 +350,11 @@ class LearningController extends Controller
                     $isFnhCategory = in_array($learning->category, LearningPageElement::FNH_CATEGORIES, true);
                     $isFnhType = in_array($elementData['type'], LearningPageElement::FNH_CASE_STUDY_TYPES, true);
                     $isSharedStandard = in_array($elementData['type'], LearningPageElement::FNH_SHARED_STANDARD_TYPES, true);
+                    
+                    if ($learning->category === 'case_study' && $elementData['type'] === 'audio') {
+                        $isSharedStandard = true;
+                    }
+
                     if ($isFnhCategory && !$isFnhType && !$isSharedStandard) {
                         continue; // Skip non-shared standard types in FNH categories
                     }

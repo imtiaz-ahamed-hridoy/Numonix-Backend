@@ -39,6 +39,7 @@ class EarTrainingApiController extends Controller
 
         // Eager-load quizzes (with question counts) in 2 queries — no N+1
         $levels = EarTrainingLevel::where('status', 'published')
+            ->orderBy('id', 'ASC')
             ->with(['quizzes' => function ($q) {
                 $q->where('status', 'published')
                   ->withCount('questions');
@@ -130,10 +131,10 @@ class EarTrainingApiController extends Controller
                 'total_exercises'     => $totalExercises,
                 'quizzes_completed'   => $completedQuizzes,
                 'total_quizzes'       => $totalQuizzes,
-                'best_score'          => $bestScoreOutOf10,
+                'bestScore'           => $bestScoreOutOf10,
                 'passed'              => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
-                'last_practised'      => $lastPractised ? $lastPractised->toIso8601String() : null,
-                'state'               => $access['is_locked'] ? 'locked' : ($hasAttempts ? 'practised' : 'not-started'),
+                'lastPractised'       => $lastPractised ? $lastPractised->toIso8601String() : null,
+                'status'              => $access['is_locked'] ? 'locked' : ($hasAttempts ? 'practised' : 'not-started'),
             ];
 
         });
@@ -234,18 +235,18 @@ class EarTrainingApiController extends Controller
                 'is_premium'        => $isLevelPremium,
                 'is_locked'         => false,
                 'lock_reason'       => null,
-                'total_questions'   => $totalQuestions,
+                'exercises'         => $totalQuestions,
                 'answered_questions'=> $answeredQCount,
-                'practised_count'   => $practisedCount,
-                'state'             => $hasAttempt ? 'practised' : 'not-started',
-                'best_score'        => $bestScoreOutOf10,
+                'attempts'          => $practisedCount,
+                'status'            => $hasAttempt ? 'practised' : 'not-started',
+                'bestScore'         => $bestScoreOutOf10,
                 'passed'            => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
-                'last_practised'    => $lastPractised ? $lastPractised->toIso8601String() : null,
+                'lastPractised'     => $lastPractised ? $lastPractised->toIso8601String() : null,
                 'score'             => $latestScoreOutOf10,
             ];
         });
 
-        $practisedCount = $quizzesData->where('state', 'practised')->count();
+        $practisedCount = $quizzesData->where('status', 'practised')->count();
         $totalQuizzes   = $quizzesData->count();
         $levelPercent   = $totalQuizzes > 0 ? (int) round(($practisedCount / $totalQuizzes) * 100) : 0;
 
@@ -681,6 +682,7 @@ class EarTrainingApiController extends Controller
 
         return GuestDevice::where('device_id', $deviceId)
             ->where('token', $token)
+            ->unmigrated()
             ->first();
     }
 
@@ -749,6 +751,10 @@ class EarTrainingApiController extends Controller
     /**
      * Get all attempts for the current user or guest device (1 query).
      *
+     * Lookup order for guests:
+     *   1. By guest_device_id if X-Guest-Device-Id + X-Guest-Token headers are present.
+     *   2. By guest_fingerprint as fallback (older clients / no device headers).
+     *
      * @return \Illuminate\Support\Collection<int, \App\Models\EarTrainingQuizAttempt>
      */
     private function getAttemptsForUser($user): \Illuminate\Support\Collection
@@ -757,6 +763,13 @@ class EarTrainingApiController extends Controller
             return EarTrainingQuizAttempt::where('user_id', $user->id)->get();
         }
 
+        // Prefer device-based lookup (stable across IP/UA changes)
+        $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+        if ($guestDevice) {
+            return EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)->get();
+        }
+
+        // Fallback: fingerprint-based (guests without device headers)
         $fp = $this->getGuestFingerprint(request());
         if ($fp) {
             return EarTrainingQuizAttempt::where('guest_fingerprint', $fp)->get();
@@ -767,6 +780,14 @@ class EarTrainingApiController extends Controller
 
     /**
      * Find or create an attempt for the current user or guest device.
+     *
+     * Match key priority for guests:
+     *   1. guest_device_id (stable) — used as the sole match key when device
+     *      headers are present. The fingerprint is stored as extra metadata.
+     *   2. guest_fingerprint only — fallback when no device headers sent.
+     *
+     * This prevents duplicate attempts when the guest's fingerprint changes
+     * (e.g., after a VPN change or IP rotation) but the device_id stays the same.
      */
     private function firstOrCreateAttempt($user, Request $request, int $quizId): EarTrainingQuizAttempt
     {
@@ -775,13 +796,34 @@ class EarTrainingApiController extends Controller
         if ($user) {
             $attrs['user_id'] = $user->id;
         } else {
-            $attrs['guest_fingerprint'] = $this->getGuestFingerprint($request);
-
-            // Also tag with guest_device_id if device headers are present
             $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+
             if ($guestDevice) {
+                // Device is known: use device_id as the sole match key.
+                // Store fingerprint as supplementary metadata only.
                 $attrs['guest_device_id'] = $guestDevice->id;
                 $guestDevice->markActivity();
+
+                // Upsert: if an existing fingerprint-only attempt exists for
+                // this quiz+device, adopt it before firstOrCreate runs.
+                $existing = EarTrainingQuizAttempt::where('ear_training_quiz_id', $quizId)
+                    ->where('guest_device_id', $guestDevice->id)
+                    ->whereNull('user_id')
+                    ->first();
+
+                if ($existing) {
+                    return $existing;
+                }
+
+                // Set fingerprint on new records for analytics only (not as a match key)
+                return EarTrainingQuizAttempt::firstOrCreate(
+                    $attrs,
+                    ['guest_fingerprint' => $this->getGuestFingerprint($request)]
+                );
+            } else {
+                // No device headers: fall back to fingerprint-only tracking
+                $fp = $this->getGuestFingerprint($request);
+                $attrs['guest_fingerprint'] = $fp;
             }
         }
 
@@ -818,10 +860,10 @@ class EarTrainingApiController extends Controller
         $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
 
         return [
-            'completed'     => $completed,
+            'practised'     => $completed,
             'total'         => $total,
             'percent'       => $percent,
-            'progress_text' => $completed . '/' . $total . ' completed',
+            'progress_text' => $completed . '/' . $total . ' practised',
         ];
     }
 

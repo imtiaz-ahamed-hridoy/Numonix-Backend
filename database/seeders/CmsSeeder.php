@@ -29,7 +29,7 @@ class CmsSeeder extends Seeder
         ]);
 
         $welcomeItems = [
-            ['title' => 'Start with the free foundational lessons.', 'body' => 'These will show you the fixed numeric system and the concept of functions: Tonic, Subdominant, and Dominant.'],
+            ['title' => 'Start with the Tier 1 foundational lessons.', 'body' => 'These will show you the fixed numeric system and the concept of functions: Tonic, Subdominant, and Dominant.'],
             ['title' => 'Follow the lessons in order.',              'body' => 'FNH is cumulative - each lesson builds on the last. Develop understanding progressively.'],
             ['title' => 'Listen actively.',                          'body' => 'Each example has an audio demonstration. Notice how each function feels: stable, moving, or resolving.'],
             ['title' => 'Visualise the flow.',                       'body' => 'Pay attention to the Sentence Skeleton diagrams - they show how functions move across beats.'],

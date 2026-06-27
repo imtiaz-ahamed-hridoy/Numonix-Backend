@@ -11,7 +11,7 @@ use App\Models\User;
  * Central source-of-truth for content access / gating rules.
  *
  * Three-tier system controlled entirely from the admin dashboard:
- *   - Tier 1 (guest + registered free users)  — most restricted
+ *   - Tier 1 (guest + registered tier_1 users)  — most restricted
  *   - Tier 2 (partial premium)                — middle ground
  *   - Tier 3 (full premium)                   — unlimited / bypass all gates
  *
@@ -26,6 +26,7 @@ class ContentAccessConfig
      * ----------------------------------------------------------------*/
     private static ?array $tier1LimitsCache = null;
     private static ?array $tier2LimitsCache = null;
+    private static ?array $tier3LimitsCache = null;
     private static ?int $tier1EarTrainingCache = null;
     private static ?int $tier1EarTrainingIntermediateCache = null;
     private static ?int $tier1EarTrainingAdvancedCache = null;
@@ -61,6 +62,14 @@ class ContentAccessConfig
         'advanced_insight' => 99,
     ];
 
+    private const DEFAULT_TIER3_LIMITS = [
+        'lesson'           => 99,
+        'core_theory'      => 99,
+        'case_study'       => 99,
+        'fnh_architecture' => 99,
+        'advanced_insight' => 99,
+    ];
+
     private const DEFAULT_TIER1_EAR_TRAINING_BEGINNER_LEVELS = 2;
 
     private const DEFAULT_TIER1_HIDDEN_CATEGORIES = [
@@ -76,7 +85,7 @@ class ContentAccessConfig
      * ----------------------------------------------------------------*/
 
     /**
-     * Get the tier-1 (free/guest) item limits from DB settings.
+     * Get the tier-1 (tier_1/guest) item limits from DB settings.
      */
     public static function getTier1Limits(): array
     {
@@ -112,7 +121,25 @@ class ContentAccessConfig
     }
 
     /**
-     * Get the number of free tier-1 beginner ear training levels.
+     * Get the tier-3 (full premium) item limits from DB settings.
+     */
+    public static function getTier3Limits(): array
+    {
+        if (self::$tier3LimitsCache !== null) {
+            return self::$tier3LimitsCache;
+        }
+
+        return self::$tier3LimitsCache = [
+            'lesson'           => GuestAccessSetting::getInt('tier3_limit_lesson', self::DEFAULT_TIER3_LIMITS['lesson']),
+            'core_theory'      => GuestAccessSetting::getInt('tier3_limit_core_theory', self::DEFAULT_TIER3_LIMITS['core_theory']),
+            'case_study'       => GuestAccessSetting::getInt('tier3_limit_case_study', self::DEFAULT_TIER3_LIMITS['case_study']),
+            'fnh_architecture' => GuestAccessSetting::getInt('tier3_limit_fnh_architecture', self::DEFAULT_TIER3_LIMITS['fnh_architecture']),
+            'advanced_insight' => GuestAccessSetting::getInt('tier3_limit_advanced_insight', self::DEFAULT_TIER3_LIMITS['advanced_insight']),
+        ];
+    }
+
+    /**
+     * Get the number of tier_1 beginner ear training levels.
      */
     public static function getTier1EarTrainingBeginnerLevels(): int
     {
@@ -127,7 +154,7 @@ class ContentAccessConfig
     }
 
     /**
-     * Get the number of free tier-1 intermediate ear training levels.
+     * Get the number of tier_1 intermediate ear training levels.
      */
     public static function getTier1EarTrainingIntermediateLevels(): int
     {
@@ -142,7 +169,7 @@ class ContentAccessConfig
     }
 
     /**
-     * Get the number of free tier-1 advanced ear training levels.
+     * Get the number of tier_1 advanced ear training levels.
      */
     public static function getTier1EarTrainingAdvancedLevels(): int
     {
@@ -202,7 +229,7 @@ class ContentAccessConfig
     }
 
     /**
-     * Get the list of categories hidden from tier-1 (free/guest) users.
+     * Get the list of categories hidden from tier-1 (tier_1/guest) users.
      */
     public static function getTier1HiddenCategories(): array
     {
@@ -300,7 +327,7 @@ class ContentAccessConfig
     /**
      * Resolve the effective subscription tier for a user (or guest).
      *
-     * Returns 'tier_1' for both guests and free-tier users.
+     * Returns 'tier_1' for both guests and tier_1 users.
      * Only 3 tiers exist: tier_1, tier_2, tier_3.
      */
     public static function resolveUserTier(?User $user): string
@@ -323,7 +350,7 @@ class ContentAccessConfig
     {
         return match ($tier) {
             'tier_2' => self::getTier2Limits(),
-            'tier_3' => self::getTier2Limits(), // Tier 3 uses same 99/unlimited limits as Tier 2
+            'tier_3' => self::getTier3Limits(),
             default  => self::getTier1Limits(), // tier_1, guest
         };
     }
@@ -383,48 +410,30 @@ class ContentAccessConfig
     ): array {
         $tier = self::resolveUserTier($user);
 
-        // Tier 3 — full premium access, bypass all gates
-        if ($user && $user->hasTier('tier_3')) {
+
+
+        // ─── is_premium = true directly gates content ─────────────────
+        $rawPremium = $learning->getRawOriginal('is_premium');
+
+        if ($rawPremium === true || $rawPremium === 1 || $rawPremium === '1') {
+            // Tier 2+ bypass premium lock
+            if ($user && $user->hasTier('tier_2')) {
+                return [
+                    'is_locked'           => false,
+                    'lock_reason'         => null,
+                    'is_guest_accessible' => false,
+                    'is_hidden'           => false,
+                ];
+            }
             return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
+                'is_locked'           => true,
+                'lock_reason'         => 'subscription_required',
                 'is_guest_accessible' => false,
                 'is_hidden'           => false,
             ];
         }
 
-        // ─── is_premium controls locking directly ─────────────────────
-        $rawPremium = $learning->getRawOriginal('is_premium');
-
-        if ($rawPremium !== null) {
-            if ($learning->is_premium) {
-                // Tier 2+ bypass premium lock
-                if ($user && $user->hasTier('tier_2')) {
-                    return [
-                        'is_locked'           => false,
-                        'lock_reason'         => null,
-                        'is_guest_accessible' => false,
-                        'is_hidden'           => false,
-                    ];
-                }
-                return [
-                    'is_locked'           => true,
-                    'lock_reason'         => 'subscription_required',
-                    'is_guest_accessible' => false,
-                    'is_hidden'           => false,
-                ];
-            }
-
-            // is_premium=false → always free
-            return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
-                'is_guest_accessible' => true,
-                'is_hidden'           => false,
-            ];
-        }
-
-        // ─── is_premium is null — use category-level rules ────────────
+        // ─── is_premium is false or null — use category-level rules ──
         $category       = $learning->category;
         $limits         = self::getLimitsForTier($tier);
         $hiddenCategories = self::getHiddenForTier($tier);
@@ -465,15 +474,6 @@ class ContentAccessConfig
 
         // Fully locked categories (limit = 0)
         if ($limit === 0) {
-            // Tier 2+ bypass category lock
-            if ($user && $user->hasTier('tier_2')) {
-                return [
-                    'is_locked'           => false,
-                    'lock_reason'         => null,
-                    'is_guest_accessible' => false,
-                    'is_hidden'           => false,
-                ];
-            }
             return [
                 'is_locked'           => true,
                 'lock_reason'         => 'subscription_required',
@@ -521,23 +521,15 @@ class ContentAccessConfig
     ): array {
         $tier = self::resolveUserTier($user);
 
-        // Tier 3 — full premium access, bypass all gates
-        if ($user && $user->hasTier('tier_3')) {
-            return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
-                'is_guest_accessible' => false,
-                'hide_sublisting'     => false,
-            ];
-        }
+
 
         $difficulty = strtolower($level->level ?? '');
 
         // ─── Step 1: Dashboard tier toggle ────────────────────────────
         $earTrainingLimits = self::getEarTrainingForTier($tier);
-        $freeLimit = $earTrainingLimits[$difficulty] ?? 0;
+        $tierLimit = $earTrainingLimits[$difficulty] ?? 0;
 
-        if ($freeLimit > 0) {
+        if ($tierLimit > 0) {
             return [
                 'is_locked'           => false,
                 'lock_reason'         => null,
@@ -598,7 +590,7 @@ class ContentAccessConfig
      */
     public static function isEarTrainingLevelPremium(string $difficulty, string $userTier = 'tier_1'): bool
     {
-        $freeLimit = match ($userTier) {
+        $tierLimit = match ($userTier) {
             'tier_2' => match (strtolower($difficulty)) {
                 'beginner'     => self::getTier2EarTrainingBeginnerLevels(),
                 'intermediate' => self::getTier2EarTrainingIntermediateLevels(),
@@ -619,7 +611,67 @@ class ContentAccessConfig
             },
         };
 
-        return $freeLimit === 0;
+        return $tierLimit === 0;
+    }
+
+    /**
+     * Clear the per-request in-memory cache and also flush
+     * the underlying GuestAccessSetting cache entries.
+     * Useful in tests to reset state between test cases.
+     */
+    public static function clearCache(): void
+    {
+        self::$tier1LimitsCache = null;
+        self::$tier2LimitsCache = null;
+        self::$tier3LimitsCache = null;
+        self::$tier1EarTrainingCache = null;
+        self::$tier1EarTrainingIntermediateCache = null;
+        self::$tier1EarTrainingAdvancedCache = null;
+        self::$tier2EarTrainingCache = null;
+        self::$tier2EarTrainingIntermediateCache = null;
+        self::$tier2EarTrainingAdvancedCache = null;
+        self::$tier3EarTrainingCache = null;
+        self::$tier3EarTrainingIntermediateCache = null;
+        self::$tier3EarTrainingAdvancedCache = null;
+        self::$tier1HiddenCategoriesCache = null;
+        self::$tier2HiddenCategoriesCache = null;
+        self::$tier3HiddenCategoriesCache = null;
+
+        // Also flush the underlying GuestAccessSetting Laravel cache entries
+        // so tests with RefreshDatabase get a clean state.
+        $knownKeys = [
+            'tier1_limit_lesson',
+            'tier1_limit_core_theory',
+            'tier1_limit_case_study',
+            'tier1_limit_fnh_architecture',
+            'tier1_limit_advanced_insight',
+            'tier2_limit_lesson',
+            'tier2_limit_core_theory',
+            'tier2_limit_case_study',
+            'tier2_limit_fnh_architecture',
+            'tier2_limit_advanced_insight',
+            'tier3_limit_lesson',
+            'tier3_limit_core_theory',
+            'tier3_limit_case_study',
+            'tier3_limit_fnh_architecture',
+            'tier3_limit_advanced_insight',
+            'tier1_ear_training_beginner_levels',
+            'tier1_ear_training_intermediate_levels',
+            'tier1_ear_training_advanced_levels',
+            'tier2_ear_training_beginner_levels',
+            'tier2_ear_training_intermediate_levels',
+            'tier2_ear_training_advanced_levels',
+            'tier3_ear_training_beginner_levels',
+            'tier3_ear_training_intermediate_levels',
+            'tier3_ear_training_advanced_levels',
+            'hidden_categories',
+            'tier2_hidden_categories',
+            'tier3_hidden_categories',
+        ];
+
+        foreach ($knownKeys as $key) {
+            \Illuminate\Support\Facades\Cache::forget("guest_access_setting:{$key}");
+        }
     }
 
     // All deprecated getFree* methods have been removed.

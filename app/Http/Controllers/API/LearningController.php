@@ -8,6 +8,7 @@ use App\Models\LearningChecklistProgress;
 use App\Models\LearningGroup;
 use App\Models\LearningPageElement;
 use App\Models\LearningUserProgress;
+use App\Models\GuestDevice;
 use App\Models\Quiz;
 use App\Services\ContentAccessConfig;
 use App\Services\LearningElementFormatter;
@@ -46,7 +47,7 @@ class LearningController extends Controller
 
             $user = auth('sanctum')->user();
 
-            // Exclude hidden categories for free/guest users
+            // Exclude hidden categories for tier_1/guest users
             if (!$user || !$user->hasTier('tier_2')) {
                 $hiddenCategories = ContentAccessConfig::getTier1HiddenCategories();
                 if (!empty($hiddenCategories)) {
@@ -66,7 +67,7 @@ class LearningController extends Controller
                     ->keyBy('learning_id');
             }
 
-            // Build position counters per category for free-tier gating
+            // Build position counters per category for tier_1 gating
             $meta = $this->categoryMeta();
             $categoryPositions = [];
             $result = $learnings->map(function (Learning $learning) use ($user, &$categoryPositions, $progressMap, $meta) {
@@ -117,7 +118,7 @@ class LearningController extends Controller
             $user = auth('sanctum')->user();
             $meta = $this->categoryMeta();
 
-            // Check if this category is hidden for free/guest users
+            // Check if this category is hidden for tier_1/guest users
             $hiddenCategories = ContentAccessConfig::getTier1HiddenCategories();
             if (in_array($category, $hiddenCategories, true)) {
                 if (!$user || !$user->hasTier('tier_2')) {
@@ -249,7 +250,7 @@ class LearningController extends Controller
                 ];
 
                 // Lock check: use GROUP-level premium (from learning_groups table)
-                // Only tier_2+ can access premium groups — tier_1 is treated as free.
+                // Only tier_2+ can access premium groups — tier_1 is treated as tier_1.
                 $isLocked = false;
                 $lockReason = null;
                 $hasPaidTier = $user && $user->hasTier('tier_2');
@@ -404,12 +405,28 @@ class LearningController extends Controller
             $data = $this->learningDetailPayload($learning, $user, $pageNum, $perPage, $access['is_guest_accessible']);
 
             // Track which page the user is viewing (for "Continue Learning" resume)
-            if ($user) {
+            $guestDevice = null;
+            if (!$user) {
+                $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+            }
+
+            if ($user || $guestDevice) {
                 $viewedPage = $pageNum > 0 ? $pageNum : 1;
+                $matchAttrs = ['learning_id' => $learning->id];
+                if ($user) {
+                    $matchAttrs['user_id'] = $user->id;
+                } else {
+                    $matchAttrs['guest_device_id'] = $guestDevice->id;
+                }
+
                 LearningUserProgress::updateOrCreate(
-                    ['user_id' => $user->id, 'learning_id' => $learning->id],
+                    $matchAttrs,
                     ['last_viewed_page' => $viewedPage]
                 );
+
+                if ($guestDevice) {
+                    $guestDevice->markActivity();
+                }
             }
 
             return $this->success('Learning fetched successfully.', [
@@ -512,26 +529,39 @@ class LearningController extends Controller
 
             $learning = Learning::findOrFail($validated['learning_id']);
 
-            // Only persist progress for authenticated users
+            $guestDevice = null;
+            if (!$user) {
+                $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+            }
+
+            // Persist progress for authenticated users and tracked guests
             $progress = null;
-            if ($user) {
+            if ($user || $guestDevice) {
+                $matchAttrs = ['learning_id' => $learning->id];
+                if ($user) {
+                    $matchAttrs['user_id'] = $user->id;
+                } else {
+                    $matchAttrs['guest_device_id'] = $guestDevice->id;
+                }
+
                 $progress = LearningUserProgress::updateOrCreate(
-                    [
-                        'user_id'     => $user->id,
-                        'learning_id' => $learning->id,
-                    ],
-                    [
-                        'is_completed' => true,
-                    ]
+                    $matchAttrs,
+                    ['is_completed' => true]
                 );
 
+                if ($guestDevice) {
+                    $guestDevice->markActivity();
+                }
+
                 // Send notification only to authenticated users
-                $user->notify(new \App\Notifications\AppNotification(
-                    'Learning Completed!',
-                    "You've finished: {$learning->title}",
-                    ['learning_id' => $learning->id],
-                    'learning_completed'
-                ));
+                if ($user) {
+                    $user->notify(new \App\Notifications\AppNotification(
+                        'Learning Completed!',
+                        "You've finished: {$learning->title}",
+                        ['learning_id' => $learning->id],
+                        'learning_completed'
+                    ));
+                }
             }
 
             // Fetch the next learning of the SAME category (works for guests too)
@@ -539,13 +569,7 @@ class LearningController extends Controller
                 ->where('is_published', true)
                 ->where('category', $learning->category)
                 ->whereIn('status', ['active', 'coming_soon'])
-                ->where(function ($query) use ($learning) {
-                    $query->where('id', '>', $learning->id)
-                        ->orWhere(function ($query) use ($learning) {
-                            $query->where('id', $learning->id)
-                                ->where('id', '>', $learning->id);
-                        });
-                })
+                ->where('id', '>', $learning->id)
                 ->orderBy('id', 'ASC')
                 ->first();
 
@@ -780,19 +804,29 @@ class LearningController extends Controller
             $paginatedPages = $allPages;
         }
 
-        // Collect all checklist element IDs for batch-loading user progress
+        // Collect all checklist element IDs for batch-loading progress
+        // Works for both authenticated users and tracked guest devices.
         $checklistProgressMap = [];
-        if ($user) {
-            $allElementIds = $paginatedPages->flatMap(function ($page) {
-                $elements = $page->relationLoaded('elements') ? $page->elements : $page->elements()->get();
-                return $elements->where('type', 'checklist')->pluck('id');
-            });
+        $allElementIds = $paginatedPages->flatMap(function ($page) {
+            $elements = $page->relationLoaded('elements') ? $page->elements : $page->elements()->get();
+            return $elements->where('type', 'checklist')->pluck('id');
+        });
 
-            if ($allElementIds->isNotEmpty()) {
+        if ($allElementIds->isNotEmpty()) {
+            if ($user) {
                 $checklistProgressMap = LearningChecklistProgress::where('user_id', $user->id)
                     ->whereIn('element_id', $allElementIds)
                     ->get()
                     ->keyBy('element_id');
+            } else {
+                // Load checklist progress for guest device if headers are present
+                $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+                if ($guestDevice) {
+                    $checklistProgressMap = LearningChecklistProgress::where('guest_device_id', $guestDevice->id)
+                        ->whereIn('element_id', $allElementIds)
+                        ->get()
+                        ->keyBy('element_id');
+                }
             }
         }
 
@@ -973,16 +1007,31 @@ class LearningController extends Controller
 
             /** @var \App\Models\User $user */
             $user = auth()->user();
+            $guestDevice = null;
+            if (!$user) {
+                $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+            }
+
+            if (!$user && !$guestDevice) {
+                return $this->error('Unauthorized to save checklist progress.', 401);
+            }
+
+            // Sync checklist items
+            $matchAttrs = ['element_id' => $element->id];
+            if ($user) {
+                $matchAttrs['user_id'] = $user->id;
+            } else {
+                $matchAttrs['guest_device_id'] = $guestDevice->id;
+            }
 
             LearningChecklistProgress::updateOrCreate(
-                [
-                    'user_id'    => $user->id,
-                    'element_id' => $element->id,
-                ],
-                [
-                    'checked_items' => $checkedIndexes,
-                ]
+                $matchAttrs,
+                ['checked_items' => $checkedIndexes]
             );
+
+            if ($guestDevice) {
+                $guestDevice->markActivity();
+            }
 
             // Build response with merged checked state
             $items = collect($data['items'] ?? [])->map(function ($item, $index) use ($checkedIndexes) {
@@ -1002,5 +1051,23 @@ class LearningController extends Controller
         } catch (\Exception $e) {
             return $this->error('Failed to update checklist.', 400);
         }
+    }
+
+    /**
+     * Resolve a GuestDevice from request headers if present.
+     */
+    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    {
+        $deviceId = $request->header('X-Guest-Device-Id');
+        $token    = $request->header('X-Guest-Token');
+
+        if (!$deviceId || !$token) {
+            return null;
+        }
+
+        return GuestDevice::where('device_id', $deviceId)
+            ->where('token', $token)
+            ->unmigrated()
+            ->first();
     }
 }

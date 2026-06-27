@@ -93,14 +93,14 @@
                         <div class="form-group">
                             <label>Subscription Tier</label>
                             <select name="subscription_tier" class="form-control">
-                                <option value="tier_1" {{ old('subscription_tier') == 'tier_1' ? 'selected' : '' }}>Tier 1 (Guest/Free)</option>
-                                <option value="tier_2" {{ old('subscription_tier') == 'tier_2' ? 'selected' : '' }}>Tier 2 (Partial Premium)</option>
-                                <option value="tier_3" {{ old('subscription_tier') == 'tier_3' ? 'selected' : '' }}>Tier 3 (Full Premium)</option>
+                                <option value="tier_1" {{ old('subscription_tier') == 'tier_1' ? 'selected' : '' }}>Tier 1</option>
+                                <option value="tier_2" {{ old('subscription_tier') == 'tier_2' ? 'selected' : '' }}>Tier 2</option>
+                                <option value="tier_3" {{ old('subscription_tier') == 'tier_3' ? 'selected' : '' }}>Tier 3</option>
                             </select>
                             @error('subscription_tier')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
-                            <small class="text-muted">Tier 1 = free account. Tier 2+ get premium access. Admin can customize limits per tier in Access Control.</small>
+                            <small class="text-muted">Tier 1 is the default for registered users and guests. Admin can customize limits per tier in Access Control.</small>
                         </div>
 
                         <div class="form-group">

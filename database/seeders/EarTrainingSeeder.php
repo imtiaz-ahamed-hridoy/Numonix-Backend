@@ -21,10 +21,12 @@ class EarTrainingSeeder extends Seeder
 
     public function run(): void
     {
+        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
         EarTrainingQuizAttempt::truncate();
         EarTrainingQuestion::truncate();
         EarTrainingQuiz::truncate();
         EarTrainingLevel::truncate();
+        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
 
         foreach ($this->levels() as $levelData) {
             $quizzes = $levelData['quizzes'];
@@ -52,13 +54,10 @@ class EarTrainingSeeder extends Seeder
                 'level' => 'beginner',
                 'short_description' => 'Core chord movements for beginners',
                 'description' => 'Recognise core movements. T-S-T, T-D-T, S-T-S. Short progressions. Limited chords.',
-                'completion_title' => 'Level complete',
-                'completion_description' => 'You have worked through every exercise at this stage.|Come back and run these exercises again; each pass strengthens the instinct.',
                 'motivational_quote' => 'Accuracy measures answers. Awareness measures growth. Both matter.',
                 'is_premium' => null,
                 'icon' => 'music_note',
                 'is_guest_accessible' => true,
-                'status' => 'published',
                 'quizzes' => [
                     ['title' => 'T and S', 'description' => 'Hear home, departure, and return.', 'focus' => ['T', 'S']],
                     ['title' => 'T, S and D', 'description' => 'Hear home, departure, tension, and resolution.', 'focus' => ['T', 'S', 'D']],
@@ -69,13 +68,10 @@ class EarTrainingSeeder extends Seeder
                 'level' => 'intermediate',
                 'short_description' => 'Secondary dominants and borrowed chords',
                 'description' => 'Add secondary dominants and borrowed chords. Focus on voice leading and extended progressions.',
-                'completion_title' => 'Intermediate ear training complete',
-                'completion_description' => 'The harmonic landscape is expanding.|Each review sharpens that instinct further.',
                 'motivational_quote' => 'The ear that hears colour hears deeper than the ear that hears only notes.',
                 'is_premium' => null,
                 'icon' => 'graphic_eq',
                 'is_guest_accessible' => null,
-                'status' => 'published',
                 'quizzes' => [
                     ['title' => 'Secondary Dominants', 'description' => 'Hear added tension before resolution.', 'focus' => ['V/V', 'V', 'I']],
                     ['title' => 'Borrowed Chords', 'description' => 'Recognise chords borrowed from parallel minor.', 'focus' => ['I', 'bVII', 'IV']],
@@ -86,13 +82,10 @@ class EarTrainingSeeder extends Seeder
                 'level' => 'advance',
                 'short_description' => 'Modulations and jazz harmony',
                 'description' => 'Complex modulations, tritone substitutions, and jazz harmony ear training.',
-                'completion_title' => 'Master level complete',
-                'completion_description' => 'Modulations and jazz harmony are now part of your vocabulary.|Continue practising to maintain and deepen your mastery.',
                 'motivational_quote' => 'Mastery is a daily practice of listening deeper than yesterday.',
                 'is_premium' => null,
                 'icon' => 'piano',
                 'is_guest_accessible' => null,
-                'status' => 'published',
                 'quizzes' => [
                     ['title' => 'Modulations', 'description' => 'Hear key changes and tonal centre shifts.', 'focus' => ['I', 'pivot', 'V']],
                     ['title' => 'Tritone Substitutions', 'description' => 'Identify tritone substitutions and chromatic bass movement.', 'focus' => ['ii7', 'bII7', 'I']],

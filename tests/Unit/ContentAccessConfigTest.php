@@ -209,7 +209,7 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         for ($i = 1; $i <= 7; $i++) {
-            $this->createLearning(['category' => 'lesson', 'sort_order' => $i]);
+            $this->createLearning(['category' => 'lesson']);
         }
 
         $all = Learning::where('category', 'lesson')->orderBy('id')->get();
@@ -225,7 +225,7 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         for ($i = 1; $i <= 6; $i++) {
-            $this->createLearning(['category' => 'core_theory', 'sort_order' => $i]);
+            $this->createLearning(['category' => 'core_theory']);
         }
 
         $all = Learning::where('category', 'core_theory')->orderBy('id')->get();
@@ -240,7 +240,7 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         for ($i = 1; $i <= 7; $i++) {
-            $this->createLearning(['category' => 'lesson', 'sort_order' => $i]);
+            $this->createLearning(['category' => 'lesson']);
         }
 
         $all = Learning::where('category', 'lesson')->orderBy('id')->get();
@@ -595,7 +595,7 @@ class ContentAccessConfigTest extends TestCase
     {
         $this->resetData();
         for ($i = 1; $i <= 10; $i++) {
-            $this->createLearning(['category' => 'lesson', 'sort_order' => $i]);
+            $this->createLearning(['category' => 'lesson']);
         }
         $all = Learning::where('category', 'lesson')->orderBy('id')->get();
 

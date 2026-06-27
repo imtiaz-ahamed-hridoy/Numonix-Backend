@@ -96,6 +96,10 @@ Route::middleware('track.guest.activity')->group(function () {
     // guests receive the same response payload but nothing is saved.
     Route::post('/learnings/completed', [LearningController::class, 'complete']);
 
+    // Checklist — supports both guests (via X-Guest-Device-Id + X-Guest-Token headers)
+    // and authenticated users.
+    Route::post('/learnings/checklist/update', [LearningController::class, 'updateChecklist']);
+
     // Ear Training — Guest-accessible listing, stateless quiz, and progress routes.
     // next-question, previous-question, tonic-root-hint, and level-complete all use
     // optional auth: guests are identified by guest_fingerprint (SHA-256 of IP+UA).
@@ -171,19 +175,6 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     // /learnings/completed is now in the optional-auth group (supports guests)
     Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
     Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
-    Route::post('/learnings/checklist/update', [LearningController::class, 'updateChecklist']);
-
-    // ─── Ear Training (moved to optional-auth group above — now supports guests) ─
-
-    // ─── Notifications ─────────────────────────────────────────────────
-    Route::get('/notifications', [NotificationController::class, 'index']);
-    Route::post('/notifications/read/{id}', [NotificationController::class, 'markAsRead']);
-    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
-
-    // ─── Reviews (store/update/delete protected) ───────────────────────
-    Route::post('/reviews-store', [ReviewController::class, 'store']);
-    Route::post('/reviews-update/{reviews}', [ReviewController::class, 'update']);
-    Route::delete('/reviews-delete/{reviews}', [ReviewController::class, 'destroy']);
 
     // ─── Quiz (auth-only: questions listing is protected, retry is now in optional-auth) ─
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);

@@ -4,7 +4,8 @@ namespace App\Http\Controllers\API\SocialLogin;
 
 use Exception;
 use App\Models\User;
-use App\Services\GuestDataMigrationService;
+use App\Models\GuestDevice;
+use App\Services\GuestDeviceSyncService;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Firebase\JWT\ExpiredException;
@@ -37,7 +38,9 @@ class SocialLoginController extends Controller
         $request->validate([
             'provider'   => 'required|in:google,facebook,apple',
             'token'      => 'required|string',
-            'guest_data' => 'sometimes|nullable|array',
+            // Guest device identity — Flutter sends these to sync server-side guest data
+            'device_id'  => 'sometimes|nullable|string|max:255',
+            'guest_token'=> 'sometimes|nullable|string|max:255',
         ]);
 
         $provider = $request->provider;
@@ -64,12 +67,21 @@ class SocialLoginController extends Controller
 
             [$user, $isNewAccount] = $this->createOrUpdateUser($socialUser, $provider);
 
-            // Deprecated: guest_data payload migration.
-            // Guest data is now tracked server-side via device_id + token.
-            // Social login devices should call /api/guest/identify first.
-            if ($isNewAccount && !empty($request->guest_data)) {
-                $fingerprint = $this->getGuestFingerprint($request);
-                app(GuestDataMigrationService::class)->migrate($user, $request->guest_data, $fingerprint);
+            // Sync server-side guest data if device_id + guest_token provided
+            // Flutter should send these after calling /api/guest/identify
+            if ($isNewAccount) {
+                $deviceId   = $request->input('device_id');
+                $guestToken = $request->input('guest_token');
+
+                if ($deviceId && $guestToken) {
+                    $device = GuestDevice::where('device_id', $deviceId)
+                        ->where('token', $guestToken)
+                        ->first();
+
+                    if ($device) {
+                        app(GuestDeviceSyncService::class)->sync($user, $device);
+                    }
+                }
             }
 
             // Generate Sanctum token

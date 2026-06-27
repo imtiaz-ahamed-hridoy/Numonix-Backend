@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('quiz_attempts', function (Blueprint $table) {
             $table->id('attempt_id');
-            $table->foreignId('quiz_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('quiz_id')->constrained('quizzes')->cascadeOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
              $table->unsignedBigInteger('guest_device_id')->nullable()->index();
             $table->foreign('guest_device_id')

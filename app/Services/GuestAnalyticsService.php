@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Provides analytics data for the admin dashboard.
- * Covers guest users, free users, and subscribed users.
+ * Covers guest users, Tier 1 users, and subscribed users.
  */
 class GuestAnalyticsService
 {
@@ -133,7 +133,7 @@ class GuestAnalyticsService
      * ----------------------------------------------------------------*/
 
     /**
-     * Get conversion funnel: Guests → Registered Free → Subscribed.
+     * Get conversion funnel: Guests → Registered Tier 1 → Subscribed.
      */
     public function getConversionFunnel(): array
     {

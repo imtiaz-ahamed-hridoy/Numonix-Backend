@@ -39,7 +39,7 @@ class QuizApiController extends Controller
             return $this->error('No quiz found for this learning.', 404);
         }
 
-        // Optional auth — check previous attempt by user_id or guest_fingerprint
+        // Optional auth — check previous attempt by user_id or guest_device_id / fingerprint
         $user = auth('sanctum')->user();
 
         $lastAttempt = QuizAttempt::where('quiz_id', $quiz->id);
@@ -47,7 +47,12 @@ class QuizApiController extends Controller
         if ($user) {
             $lastAttempt->where('user_id', $user->id);
         } else {
-            $lastAttempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            if ($guestDevice) {
+                $lastAttempt->where('guest_device_id', $guestDevice->id);
+            } else {
+                $lastAttempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            }
         }
 
         $lastAttempt = $lastAttempt->latest()->first();
@@ -280,7 +285,12 @@ class QuizApiController extends Controller
         if ($user) {
             $attempt->where('user_id', $user->id);
         } else {
-            $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            if ($guestDevice) {
+                $attempt->where('guest_device_id', $guestDevice->id);
+            } else {
+                $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            }
         }
 
         $attempt = $attempt->firstOrFail();
@@ -364,7 +374,12 @@ class QuizApiController extends Controller
         if ($user) {
             $attempt->where('user_id', $user->id);
         } else {
-            $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            if ($guestDevice) {
+                $attempt->where('guest_device_id', $guestDevice->id);
+            } else {
+                $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            }
         }
 
         $attempt = $attempt->latest()->first();
@@ -396,7 +411,12 @@ class QuizApiController extends Controller
         if ($user) {
             $query->where('user_id', $user->id);
         } else {
-            $query->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            if ($guestDevice) {
+                $query->where('guest_device_id', $guestDevice->id);
+            } else {
+                $query->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            }
         }
 
         $query->delete();
@@ -424,7 +444,12 @@ class QuizApiController extends Controller
         if ($user) {
             $attempt->where('user_id', $user->id);
         } else {
-            $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            if ($guestDevice) {
+                $attempt->where('guest_device_id', $guestDevice->id);
+            } else {
+                $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
+            }
         }
 
         $attempt = $attempt->first();
@@ -477,6 +502,7 @@ class QuizApiController extends Controller
 
         return GuestDevice::where('device_id', $deviceId)
             ->where('token', $token)
+            ->unmigrated()
             ->first();
     }
 

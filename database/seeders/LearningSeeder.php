@@ -15,10 +15,12 @@ class LearningSeeder extends Seeder
 {
     public function run(): void
     {
+        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
         LearningPageElement::truncate();
         LearningPage::truncate();
         Learning::truncate();
         LearningGroup::truncate();
+        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
 
         $this->seedLessons();
         $this->seedCoreTheory();
@@ -115,7 +117,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'Key Point', 'text' => 'Functions describe the role of a sound in context. The same pitch can be Tonic in one key and Dominant in another. Always think in terms of function, not absolute pitch.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Core Insight', 'text' => 'The three functions mirror the three core notes: T = 3 (stable), S = 6 (floating), D = 5 (tense). Memorise this triad of numbers — it is the foundation of everything that follows.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'T → S → D → T in Four Beats', 'playback_label' => 'Hear the Cycle', 'sentence' => ['rows' => [
                     ['Beat',     '1',   '2',   '3',   '4'],
                     ['Function', 'T',   'S',   'D',   'T'],
@@ -135,7 +136,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'T S D Function Circle', 'caption' => 'The three functional families arranged in their natural cycle.'], 'file_url' => 'https://placehold.co/600x300/2457E6/ffffff?text=T+S+D+Cycle'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Core Notes Reference Card', 'caption' => 'Reference: T=3, S=6, D=5 — the three core notes to memorise.'], 'file_url' => 'https://placehold.co/400x200/transparent/2457E6?text=T%3D3+S%3D6+D%3D5'],
                 ['type' => 'audio',           'data' => ['title' => 'T → S → D → T Audio Example', 'duration' => '0:15', 'caption' => 'Listen to each function in sequence. Notice the emotional shift at each step.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Practice Tip', 'text' => 'Sing along with each chord change. Assign a physical gesture: T = arms open (rest), S = step sideways (move), D = hands up (reach). Muscle memory reinforces ear training.']],
             ],
             'The Three Functions',
@@ -173,7 +173,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'Why This Matters', 'text' => 'Traditional sheet music uses enharmonic equivalents (C♯ = Db), which creates confusion in analysis. FNH eliminates this entirely. Every pitch has one name. Analysis becomes transparent.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Key Insight', 'text' => 'The numeric row is the same in every key. When you learn a pattern in one key, you instantly know it in all keys. This is the superpower of FNH notation.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'The Row in C Major', 'playback_label' => 'Play Scale', 'sentence' => ['rows' => [
                     ['Step',  '1', '2', '3', '4', '5', '6', '7', '1\'\''],
                     ['Note',  'C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'],
@@ -193,7 +192,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Numeric Row Diagram', 'caption' => 'Visual reference of the 12 numeric positions across the octave.'], 'file_url' => 'https://placehold.co/600x300/0877B8/ffffff?text=Numeric+Row'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Row Translation Guide', 'caption' => 'How the row maps to piano keys — same numbers, any key.'], 'file_url' => 'https://placehold.co/400x200/transparent/0877B8?text=Row+Guide'],
                 ['type' => 'audio',           'data' => ['title' => 'Numeric Row Ascending', 'duration' => '0:20', 'caption' => 'Hear the 12 positions played ascending and descending.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Memory Trick', 'text' => 'Think of the numeric row like a ruler that fits every key. 1 is always the root, 5 is always five steps up. The numbers never change — only the sounding pitches do.']],
             ],
             'The 12 Positions',
@@ -230,7 +228,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'The Emotional Arc', 'text' => 'The primary cycle is why music feels like a story. T is the beginning, S is the middle (where things get interesting), and D is the climax before the satisfying return to T.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Key Insight', 'text' => 'The most emotionally powerful moments in music come from delaying the D → T resolution. Extending the Dominant builds anticipation — the longer you wait, the greater the release.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Extended Cycle: T → S → D → T in 8 Beats', 'playback_label' => 'Play', 'sentence' => ['rows' => [
                     ['Beat',     '1', '2', '3', '4', '5', '6', '7', '8'],
                     ['Function', 'T', 'T', 'S', 'S', 'D', 'D', 'T', 'T'],
@@ -250,7 +247,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Emotional Arc Diagram', 'caption' => 'The emotional contour of a functional cycle: rest → departure → tension → return.'], 'file_url' => 'https://placehold.co/600x300/F59E0B/ffffff?text=Emotional+Arc'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Cycle Reference Card', 'caption' => 'T → S → D → T — the four-step cycle to internalise.'], 'file_url' => 'https://placehold.co/400x200/transparent/F59E0B?text=T-S-D-T'],
                 ['type' => 'audio',           'data' => ['title' => 'Delayed Resolution Example', 'duration' => '0:25', 'caption' => 'Hear how extending the Dominant builds anticipation before the final resolution.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Practice Method', 'text' => 'Pick any song you know well. Map out the verse and chorus functions. You will likely find the T → S → D → T pattern — or a deliberate deviation from it. Both are revealing.']],
             ],
             'The Primary Cycle',
@@ -293,7 +289,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'Family Logic', 'text' => 'Chords in the same family share notes with the same feeling. A T chord and an S chord feel different because they pull from different pools of notes. This is why substitutions work — swapping chords within a family preserves function.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Core Insight', 'text' => 'The foundation chords are triads, but the family logic extends to all extended chords. A T7 chord (1-3-5-7) still belongs to T because its notes all come from the T family.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Family Overlap Diagram', 'playback_label' => 'Explore', 'sentence' => ['rows' => [
                     ['Family',  'T',   'T/S', 'S',   'S/D', 'D',   'D/T', 'T\'\''],
                     ['Notes',   '1-3', '3-6', '4-6', '6-5', '5-7', '5-3', '1-3'],
@@ -312,7 +307,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Family Venn Diagram', 'caption' => 'Venn diagram showing how the three functional families overlap at shared notes.'], 'file_url' => 'https://placehold.co/600x300/0877B8/ffffff?text=Functional+Families'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Family Cheat Sheet', 'caption' => 'Quick reference: T=3, S=6, D=5 with their foundation chords.'], 'file_url' => 'https://placehold.co/400x200/transparent/0877B8?text=Family+Cheat+Sheet'],
                 ['type' => 'audio',           'data' => ['title' => 'Family Chord Examples', 'duration' => '0:30', 'caption' => 'Listen to each family\'s foundation chords played in sequence. Notice the shared character within each family.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Pro Tip', 'text' => 'When analysing a song, start by identifying which family each chord belongs to. Ignore inversions and voicings — focus only on the core note. The pattern will emerge quickly.']],
             ],
             'The Three Families',
@@ -349,7 +343,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'Pattern Logic', 'text' => 'Each pattern is a valid harmonic sentence. The choice between them is an artistic decision — like choosing between a direct statement and a winding story. FNH gives you the vocabulary to recognise and name these choices.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Key Insight', 'text' => 'The most common pattern in pop music is the full cycle T → S → D → T. The most common deviation is skipping S (T → D → T), which adds urgency and drama.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Four Pattern Comparison', 'playback_label' => 'Compare', 'sentence' => ['rows' => [
                     ['Pattern',  'Full',        'Half',       'Direct',      'Extended'],
                     ['Beats',    'T S D T',     'T S T',      'T D T',       'T S S D D T'],
@@ -368,7 +361,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Pattern Flow Diagram', 'caption' => 'Visual comparison of the four functional sentence patterns.'], 'file_url' => 'https://placehold.co/600x300/2457E6/ffffff?text=Sentence+Patterns'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Pattern Quick Reference', 'caption' => 'Four patterns to recognise: Full, Half, Direct, Extended.'], 'file_url' => 'https://placehold.co/400x200/transparent/2457E6?text=4+Patterns'],
                 ['type' => 'audio',           'data' => ['title' => 'Pattern Examples in Context', 'duration' => '0:35', 'caption' => 'Hear each pattern played in a musical context. Listen for the emotional difference between them.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Analysis Tip', 'text' => 'Write the pattern as a string of T, S, D letters under the timeline of a song. You will often see the pattern repeat every 4 or 8 bars. That repetition is the harmonic signature of the song.']],
             ],
             'Functional Grammar',
@@ -404,7 +396,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'The Rule', 'text' => 'A chord carries the function of its family. If you build a chord entirely from S-family notes, it functions as Subdominant — even if it looks like an unusual voicing. The function is determined by the note pool, not the chord shape.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Key Insight', 'text' => 'The two triads of each family map to the two primary inversions: root position (using the family root) and core position (using the core note). Both are valid and commonly used.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Chord Family Tree', 'playback_label' => 'Explore', 'sentence' => ['rows' => [
                     ['Family', 'T',   '',   'S',   '',   'D',   ''],
                     ['Chord',  '1-3-5', '3-5-7', '4-6-1', '6-1-3', '5-7-2', '7-2-4'],
@@ -423,7 +414,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Chord Construction Chart', 'caption' => 'Reference chart showing all six foundation triads and their family assignments.'], 'file_url' => 'https://placehold.co/600x300/059669/ffffff?text=Chord+Construction'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Triad Builder Card', 'caption' => 'Quick guide: pick three notes from the same family to build a functional triad.'], 'file_url' => 'https://placehold.co/400x200/transparent/059669?text=Triad+Builder'],
                 ['type' => 'audio',           'data' => ['title' => 'Foundation Chords by Family', 'duration' => '0:30', 'caption' => 'Listen to each family\'s two foundation chords. Notice that they share the same essential character.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Advanced Note', 'text' => 'Extended chords (7ths, 9ths, etc.) still follow the same rule. A Cmaj7 (1-3-5-7) is still Tonic because 7 is also in the T family. Adding a 4 (C-F-G = 1-4-5) would introduce S and change the function.']],
             ],
             'Triad Assembly',
@@ -468,7 +458,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'Why Skeletons Work', 'text' => 'A grid makes relationships visible that are hard to hear in real time. Looking at a skeleton, you can instantly see where the tension peaks, where resolutions occur, and how patterns repeat across cycles.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Key Insight', 'text' => 'The two-cycle view (8 beats) is the most revealing. Most harmonic patterns complete one full cycle in 4 beats and repeat with variation in beats 5-8. The comparison between cycles 1 and 2 is where the analytic insight lives.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Two-Cycle Skeleton', 'playback_label' => 'View', 'sentence' => ['rows' => [
                     ['Beat',     '1', '2', '3', '4', '5', '6', '7', '8'],
                     ['Function', 'T', 'S', 'D', 'T', 'T', 'D', 'S', 'T'],
@@ -487,7 +476,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Skeleton Grid Example', 'caption' => 'Annotated sentence skeleton showing all four rows across two cycles.'], 'file_url' => 'https://placehold.co/600x300/C40E46/ffffff?text=Sentence+Skeleton'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Blank Skeleton Template', 'caption' => 'Printable blank skeleton grid for your own analysis.'], 'file_url' => 'https://placehold.co/400x200/transparent/C40E46?text=Blank+Skeleton'],
                 ['type' => 'audio',           'data' => ['title' => 'Skeleton Walkthrough Example', 'duration' => '0:40', 'caption' => 'Follow along with a skeleton as the music plays. Pause at each beat to check your tracking.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Pro Method', 'text' => 'Professional analysts build skeletons in layers: first fill in all the functions, then add core notes, then emotions. Each layer deepens your understanding. The final grid tells a complete harmonic story.']],
             ],
             'Grid Analysis',
@@ -523,7 +511,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'The Extension Rule', 'text' => 'You can only extend a chord with notes from its own family. Adding a note from a different family creates a hybrid chord that may borrow or shift function. This is how composers create sophisticated harmonic colour — by carefully choosing which foreign note to introduce.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Key Insight', 'text' => 'D7 (5-7-2-4) is the most important extended chord in Western music. The interval between 7 and 4 (the tritone) is what gives D7 its characteristic tension. This tritone resolves outward to 1 and 3 in T — the fundamental drive of all harmonic motion.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'T Extension Stack: 1 → 1-3 → 1-3-5 → 1-3-5-7 → 1-3-5-7-2', 'playback_label' => 'Hear the Growth', 'sentence' => ['rows' => [
                     ['Step',  'Root', '3rd',  'Triad', '7th',  '9th'],
                     ['Notes', '1',    '1-3',  '1-3-5', '1-3-5-7', '1-3-5-7-2'],
@@ -543,7 +530,6 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Extension Stack Diagram', 'caption' => 'Visual stack showing how each extension adds notes while preserving function.'], 'file_url' => 'https://placehold.co/600x300/7C3AED/ffffff?text=Chord+Extensions'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Extension Card', 'caption' => 'Reference: T triad → T7 → T9. All same family, all Tonic.'], 'file_url' => 'https://placehold.co/400x200/transparent/7C3AED?text=Extension+Card'],
                 ['type' => 'audio',           'data' => ['title' => 'Triad vs Extended Comparison', 'duration' => '0:35', 'caption' => 'Hear each chord go from triad to 7th to 9th. Notice how the function stays the same but the colour changes.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
                 ['type' => 'info_box',        'data' => ['title' => 'Composition Tip', 'text' => 'Use extensions to add emotional depth without changing harmonic function. A progression of T → S → D → T with all chords extended to 7ths sounds richer and more sophisticated than plain triads — but the functional analysis is identical.']],
             ],
             'Triad to Extended',
@@ -580,7 +566,6 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'Reframing Explained', 'text' => 'When a song reframes, the old T becomes a new function in relation to the new centre. For example, if C is established as T, then a move to G might reframe C to S (since C is a 4th away from G). The same note has a different function in the new context.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Key Insight', 'text' => 'The most sophisticated songs reframe multiple times. Each reframing is a harmonic plot twist — the listener\'s centre shifts, and the music takes on new meaning. Tracking these shifts is the essence of advanced analysis.']],
-                ['type' => 'divider',         'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual', 'data' => ['title' => 'Reframing Example: C → G', 'playback_label' => 'Hear the Shift', 'sentence' => ['rows' => [
                     ['Section',  'Verse (C=3)',        '',           'Chorus (G=3)',       ''],
                     ['Function', 'T (C)',              'S → D → T',  'T (G)',              'D → T'],

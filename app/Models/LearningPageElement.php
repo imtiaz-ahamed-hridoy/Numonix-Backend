@@ -39,7 +39,6 @@ class LearningPageElement extends Model
         'movement_quality_table',    // Screenshot #5: MOVEMENT / EMOTIONAL QUALITY / FROM T / FROM T#
         'centre_character_table',    // Screenshot #6: CENTRE / CHARACTER / WHAT HOME FEELS LIKE
         'functional_flow',           // Screenshot #7: FUNCTIONAL FLOW — chain (T# > S# > D > ...)
-        'developer_note',            // Screenshot #8: Developer/info note text block
         'section_heading',           // Screenshot #9: "Developer Reference — All Element Types"
         'exploring_section',         // Screenshot #10: "Exploring Verse" with T/T# formula tags
         'centre_identity_card',      // Screenshot #11, #12: Centre identity card(s) — single or grid

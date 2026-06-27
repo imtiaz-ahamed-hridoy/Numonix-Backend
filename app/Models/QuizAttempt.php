@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\GuestDevice;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -22,6 +23,7 @@ class QuizAttempt extends Model
     protected $fillable = [
         'quiz_id',
         'user_id',
+        'guest_device_id',
         'guest_fingerprint',
         'total_questions',
         'attempted_questions',
@@ -57,5 +59,10 @@ class QuizAttempt extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
+    public function guestDevice(): BelongsTo
+    {
+        return $this->belongsTo(GuestDevice::class, 'guest_device_id');
     }
 }

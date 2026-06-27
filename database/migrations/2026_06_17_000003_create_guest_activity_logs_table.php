@@ -23,7 +23,7 @@ return new class extends Migration
             $table->unsignedBigInteger('content_id')->nullable();
             $table->boolean('was_locked')->default(false);
             $table->boolean('is_authenticated')->default(false);
-            $table->string('user_subscription_tier')->nullable(); // free, tier_1, tier_2
+            $table->string('user_subscription_tier')->nullable(); // tier_1, tier_2, tier_3
             $table->unsignedBigInteger('user_id')->nullable();
             $table->timestamp('created_at')->useCurrent();
 

@@ -27,7 +27,6 @@ class LearningElementFormatter
             'movement_quality_table' => self::formatMovementQualityTable($data),
             'centre_character_table' => self::formatCentreCharacterTable($data),
             'functional_flow' => self::formatFunctionalFlow($data),
-            'developer_note' => self::formatDeveloperNote($data),
             'section_heading' => self::formatSectionHeading($data),
             'exploring_section' => self::formatExploringSection($data),
             'centre_identity_card' => self::formatCentreIdentityCard($data),
@@ -354,12 +353,6 @@ class LearningElementFormatter
             ];
         })->values()->all();
         $data['total_steps'] = count($data['steps']);
-        return $data;
-    }
-
-    private static function formatDeveloperNote(array $data): array
-    {
-        $data['text'] = $data['text'] ?? '';
         return $data;
     }
 

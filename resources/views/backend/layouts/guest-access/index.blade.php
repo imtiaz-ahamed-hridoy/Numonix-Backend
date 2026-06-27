@@ -95,7 +95,7 @@
         <div class="col-lg-8">
             <div class="card">
                 <div class="card-header border-bottom">
-                    <h3 class="card-title">Tier 1 Content Limits (Guest / Free)</h3>
+                    <h3 class="card-title">Tier 1 Content Limits</h3>
                     <p class="text-muted mb-0 ms-3 fs-13">Number of items unlocked for tier-1 users per category</p>
                 </div>
                 <div class="card-body">
@@ -105,12 +105,14 @@
                         <div class="row">
                             {{-- TIER 1 Limits --}}
                             <div class="col-12 mb-2">
-                                <h5 class="fw-semibold mb-1">Tier 1 (Guest / Free)</h5>
+                                <h5 class="fw-semibold mb-1">Tier 1 (Guest / Tier 1 Registered)</h5>
                                 <p class="text-muted fs-13 mb-0">Limits for unregistered guests and registered Tier 1 users</p>
                             </div>
                             @foreach([
                                 'tier1_limit_lesson' => ['Lessons', 'lesson'],
                                 'tier1_limit_core_theory' => ['Core Theory', 'core_theory'],
+                                'tier1_limit_case_study' => ['Case Studies', 'case_study'],
+                                'tier1_limit_fnh_architecture' => ['FNH Architecture', 'fnh_architecture'],
                                 'tier1_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
                             ] as $key => [$label, $category])
                                 <div class="col-md-6 mb-3">
@@ -136,6 +138,8 @@
                             @foreach([
                                 'tier2_limit_lesson' => ['Lessons', 'lesson'],
                                 'tier2_limit_core_theory' => ['Core Theory', 'core_theory'],
+                                'tier2_limit_case_study' => ['Case Studies', 'case_study'],
+                                'tier2_limit_fnh_architecture' => ['FNH Architecture', 'fnh_architecture'],
                                 'tier2_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
                             ] as $key => [$label, $category])
                                 <div class="col-md-6 mb-3">
@@ -156,13 +160,29 @@
                             {{-- TIER 3 Limits --}}
                             <div class="col-12 mb-2 mt-3">
                                 <h5 class="fw-semibold mb-1">Tier 3 (Full Premium)</h5>
-                                <p class="text-muted fs-13 mb-0">Tier 3 bypasses all content gates by default. Use the ear training toggles and hidden categories below to restrict specific content from tier-3 users if needed.</p>
+                                <p class="text-muted fs-13 mb-0">Limits for tier-3 subscribed users (99 = unlimited access)</p>
                             </div>
-                            <div class="col-12 mb-3">
-                                <div class="alert alert-success py-2 mb-0">
-                                    <small><i class="fa fa-check-circle me-1"></i> <strong>Tier 3</strong> has unlimited access to <strong>Lessons</strong>, <strong>Core Theory</strong>, <strong>Case Studies</strong>, <strong>FNH Architecture</strong>, and <strong>Advanced Insights</strong>. Limits are controlled via ear training toggles and hidden categories below.</small>
+                            @foreach([
+                                'tier3_limit_lesson' => ['Lessons', 'lesson'],
+                                'tier3_limit_core_theory' => ['Core Theory', 'core_theory'],
+                                'tier3_limit_case_study' => ['Case Studies', 'case_study'],
+                                'tier3_limit_fnh_architecture' => ['FNH Architecture', 'fnh_architecture'],
+                                'tier3_limit_advanced_insight' => ['Advanced Insights', 'advanced_insight'],
+                            ] as $key => [$label, $category])
+                                <div class="col-md-4 col-lg-3 mb-3">
+                                    <label class="form-label fw-semibold">{{ $label }}
+                                        <span class="badge bg-success-transparent text-success ms-1">{{ $category }}</span>
+                                    </label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" name="{{ $key }}"
+                                            value="{{ old($key, $settings[$key]) }}" min="0" max="100">
+                                        <span class="input-group-text">items</span>
+                                    </div>
+                                    @error($key)
+                                        <span class="text-danger fs-12">{{ $message }}</span>
+                                    @enderror
                                 </div>
-                            </div>
+                            @endforeach
 
                             {{-- Group-Level Premium Control (Case Studies & FNH Architecture) --}}
                             <div class="col-12 mb-3">
@@ -212,7 +232,7 @@
                                                                     @if($group->is_premium)
                                                                         <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
                                                                     @else
-                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
+                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Tier 1</span>
                                                                     @endif
                                                                 </span>
                                                                 <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
@@ -249,7 +269,7 @@
                                                                     @if($group->is_premium)
                                                                         <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
                                                                     @else
-                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
+                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Tier 1</span>
                                                                     @endif
                                                                 </span>
                                                                 <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
@@ -267,8 +287,7 @@
                                     @endif
                                 @endif
 
-                                <input type="hidden" name="tier1_limit_case_study" value="99">
-                                <input type="hidden" name="tier1_limit_fnh_architecture" value="99">
+
                             </div>
 
                             {{-- TIER 1 Ear Training Access Control --}}
@@ -298,9 +317,9 @@
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
                                                         @if($settings['tier1_ear_training_beginner_levels'] > 0)
-                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Tier 1</span>
                                                         @else
-                                                            <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
                                                         @endif
                                                     </span>
                                                     <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
@@ -327,9 +346,9 @@
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
                                                         @if($settings['tier1_ear_training_intermediate_levels'] > 0)
-                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Tier 1</span>
                                                         @else
-                                                            <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
                                                         @endif
                                                     </span>
                                                     <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
@@ -356,9 +375,9 @@
                                                 <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
                                                     <span class="small fw-semibold">
                                                         @if($settings['tier1_ear_training_advanced_levels'] > 0)
-                                                            <span class="text-success"><i class="fa fa-unlock"></i> Free</span>
+                                                            <span class="text-success"><i class="fa fa-unlock"></i> Tier 1</span>
                                                         @else
-                                                            <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
+                                                            <span class="text-danger"><i class="fa fa-lock"></i> Locked</span>
                                                         @endif
                                                     </span>
                                                     <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">

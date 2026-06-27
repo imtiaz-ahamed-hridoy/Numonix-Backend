@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\GuestDevice;
 
 class LearningChecklistProgress extends Model
 {
@@ -12,6 +13,7 @@ class LearningChecklistProgress extends Model
     protected $fillable = [
         'user_id',
         'element_id',
+        'guest_device_id',
         'checked_items',
     ];
 
@@ -27,5 +29,10 @@ class LearningChecklistProgress extends Model
     public function element(): BelongsTo
     {
         return $this->belongsTo(LearningPageElement::class, 'element_id');
+    }
+
+    public function guestDevice(): BelongsTo
+    {
+        return $this->belongsTo(GuestDevice::class, 'guest_device_id');
     }
 }

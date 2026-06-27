@@ -81,7 +81,7 @@ class FaqSeeder extends Seeder
             [
                 'section'  => 'Billing',
                 'question' => 'Is NumoniX free to use?',
-                'answer'   => 'NumoniX offers a free tier with access to introductory lessons and quizzes. Premium subscription unlocks the full course library, advanced ear training, and detailed progress analytics.',
+                'answer'   => 'NumoniX offers a Tier 1 access with introductory lessons and quizzes. Premium subscription unlocks the full course library, advanced ear training, and detailed progress analytics.',
                 'status'   => 'Active',
             ],
             [

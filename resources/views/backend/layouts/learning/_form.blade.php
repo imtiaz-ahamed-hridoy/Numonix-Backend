@@ -11,7 +11,6 @@
     $standardElementLabels = [
         // ── Structure / Layout ───────────────────────────────────────────
         'section_label'    => '🏷️ Section Label',
-        'divider'          => '➖ Section Divider',
         // ── Text & Typography ────────────────────────────────────────────
         'title'            => 'H1 Title',
         'subtitle'         => 'H2 Subtitle',
@@ -39,7 +38,7 @@
         'movement_quality_table'    => '📊 Movement / Emotional Quality Table',
         'centre_character_table'    => '📊 Centre / Character / Home Table',
         'functional_flow'           => '🔗 Functional Flow Chain',
-        'developer_note'            => '📝 Developer Note',
+
         'section_heading'           => '📌 Section Heading',
         'exploring_section'         => '🔍 Exploring Section (with Formulas)',
         'centre_identity_card'      => '🎯 Centre Identity Card(s)',
@@ -56,7 +55,6 @@
         'key_insight',
         'image',
         'transparent_image',
-        'divider',
     ]));
 
     // Combined labels for JS
@@ -249,7 +247,11 @@
         const cat = getCurrentCategory();
         if (fnhCategories.includes(cat)) {
             // Merge shared standard labels into FNH labels so both appear in the dropdown
-            return {...fnhElementLabels, ...sharedStandardElementLabels};
+            let labels = {...fnhElementLabels, ...sharedStandardElementLabels};
+            if (cat === 'case_study') {
+                labels['audio'] = standardElementLabels['audio'];
+            }
+            return labels;
         }
         return standardElementLabels;
     }
@@ -376,7 +378,7 @@
 
     // ─── Type Badge Colors ────────────────────────────────────────────────────
     const typeColors = {
-        section_label:'secondary', divider:'light',
+        section_label:'secondary',
         title:'primary', subtitle:'info', text:'dark',
         bullet_list:'success', checklist:'success',
         info_box:'warning', key_insight:'danger',
@@ -386,7 +388,7 @@
         what_fnh_reveals:'primary', template_form_table:'info',
         defining_behaviours_card:'success', movement_quality_table:'info',
         centre_character_table:'info', functional_flow:'warning',
-        developer_note:'dark', section_heading:'primary',
+        section_heading:'primary',
         exploring_section:'success', centre_identity_card:'danger',
         form_identity_card:'danger',
     };
@@ -397,9 +399,6 @@
     // ─── Element-specific fields ──────────────────────────────────────────────
     function elementFields(pId, eId, type, data, element) {
 
-        if (type === 'divider') {
-            return `<div class="alert alert-light py-2 text-muted mb-0">➖ Visual horizontal divider — no content required.</div>`;
-        }
 
         if (['title','subtitle','section_label','text'].includes(type)) {
             return `
@@ -615,7 +614,7 @@
                     <button type="button" class="btn btn-outline-success btn-sm fnh-tft-add-row" data-grid="${gridId}">＋ Add Row</button>
                     <button type="button" class="btn btn-outline-danger btn-sm fnh-tft-del-row" data-grid="${gridId}">− Remove Row</button>
                 </div>
-                <small class="text-muted mt-1 d-block">Each row: Template Name | T Form formula | T# Form formula | 🎨 Row color (click swatch, double-click to clear)</small>`;
+                <small class="text-muted mt-1 d-block">Each row: 🎨 Template Color → Template Name | 🎨 T Form Color → T Form formula | 🎨 T# Form Color → T# Form formula. Click color swatch to set cell background. Double-click to clear.</small>`;
         }
 
         // ── defining_behaviours_card: Behaviours with bullets ──
@@ -711,13 +710,6 @@
                 <small class="text-muted mt-1 d-block">Each step: Label + Color (e.g. T#, S#, D, D#, Db, (open))</small>`;
         }
 
-        // ── developer_note: Simple text ──
-        if (type === 'developer_note') {
-            return `
-                <label class="form-label fw-semibold">Note Text</label>
-                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control" rows="4"
-                    placeholder="This tab shows every content block available...">${escapeHtml(data.text)}</textarea>`;
-        }
 
         // ── section_heading: Simple heading ──
         if (type === 'section_heading') {
@@ -1862,22 +1854,53 @@
             t_form_color: data.t_form_color || '#2457E6',
             t_sharp_form_color: data.t_sharp_form_color || '#E97B00',
             rows: Array.isArray(data.rows) && data.rows.length > 0
-                ? data.rows.map(r => ({template: r.template||'', t_form: r.t_form||'', t_sharp_form: r.t_sharp_form||'', row_color: r.row_color||''}))
-                : [{template:'', t_form:'', t_sharp_form:'', row_color:''}]
+                ? data.rows.map(r => ({
+                    template:         r.template         || '',
+                    t_form:           r.t_form           || '',
+                    t_sharp_form:     r.t_sharp_form     || '',
+                    template_color:   r.template_color   || '',
+                    t_form_color:     r.t_form_color     || '',
+                    t_sharp_form_color: r.t_sharp_form_color || '',
+                  }))
+                : [{template:'', t_form:'', t_sharp_form:'', template_color:'', t_form_color:'', t_sharp_form_color:''}]
         };
         renderTft(gridId);
     }
     function renderTft(gridId) {
         const d = fnhData[gridId]; if(!d) return;
-        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th>TEMPLATE</th><th>T FORM</th><th>T# FORM</th><th>ROW COLOR</th></tr></thead><tbody>';
+        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th>TEMPLATE COLOR</th><th>TEMPLATE</th><th>T FORM COLOR</th><th>T FORM</th><th>T# FORM COLOR</th><th>T# FORM</th></tr></thead><tbody>';
         d.rows.forEach((r, i) => {
-            const rc = r.row_color || '';
-            const rcStyle = rc ? ` style="background:${rc}"` : '';
-            html += `<tr${rcStyle}>
-                <td><input type="text" class="form-control form-control-sm fnh-tft-tmpl" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.template)}" placeholder="Template name"></td>
-                <td><input type="text" class="form-control form-control-sm fnh-tft-tf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_form)}" placeholder="T->S->D->D#" style="color:${d.t_form_color}"></td>
-                <td><input type="text" class="form-control form-control-sm fnh-tft-tsf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_sharp_form)}" placeholder="T#->S#->D->D#" style="color:${d.t_sharp_form_color}"></td>
-                <td style="text-align:center"><input type="color" class="form-control form-control-color fnh-tft-row-color" data-grid="${gridId}" data-r="${i}" value="${rc || '#ffffff'}" title="Row color (double-click to clear)" style="width:40px;height:30px;padding:2px;cursor:pointer"></td>
+            const tplBg   = r.template_color    ? ` style="background:${r.template_color}"` : '';
+            const tfBg    = r.t_form_color      ? ` style="background:${r.t_form_color}"` : '';
+            const tsfBg   = r.t_sharp_form_color? ` style="background:${r.t_sharp_form_color}"` : '';
+            html += `<tr>
+                <td style="text-align:center;vertical-align:middle">
+                    <div class="d-flex flex-column align-items-center gap-1">
+                        <input type="color" class="form-control form-control-color fnh-tft-tmpl-color" data-grid="${gridId}" data-r="${i}"
+                            value="${r.template_color || '#ffffff'}" title="Template cell color (double-click to clear)" style="width:36px;height:28px;padding:2px;cursor:pointer">
+                    </div>
+                </td>
+                <td${tplBg}>
+                    <input type="text" class="form-control form-control-sm fnh-tft-tmpl" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.template)}" placeholder="Template name">
+                </td>
+                <td style="text-align:center;vertical-align:middle">
+                    <div class="d-flex flex-column align-items-center gap-1">
+                        <input type="color" class="form-control form-control-color fnh-tft-tf-color" data-grid="${gridId}" data-r="${i}"
+                            value="${r.t_form_color || '#ffffff'}" title="T Form cell color (double-click to clear)" style="width:36px;height:28px;padding:2px;cursor:pointer">
+                    </div>
+                </td>
+                <td${tfBg}>
+                    <input type="text" class="form-control form-control-sm fnh-tft-tf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_form)}" placeholder="T->S->D->D#" style="color:${d.t_form_color}">
+                </td>
+                <td style="text-align:center;vertical-align:middle">
+                    <div class="d-flex flex-column align-items-center gap-1">
+                        <input type="color" class="form-control form-control-color fnh-tft-tsf-color" data-grid="${gridId}" data-r="${i}"
+                            value="${r.t_sharp_form_color || '#ffffff'}" title="T# Form cell color (double-click to clear)" style="width:36px;height:28px;padding:2px;cursor:pointer">
+                    </div>
+                </td>
+                <td${tsfBg}>
+                    <input type="text" class="form-control form-control-sm fnh-tft-tsf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_sharp_form)}" placeholder="T#->S#->D->D#" style="color:${d.t_sharp_form_color}">
+                </td>
             </tr>`;
         });
         html += '</tbody></table>';
@@ -1888,10 +1911,18 @@
         const d = fnhData[gridId]; if(!d) return;
         d.t_form_color = $(`.fnh-tft-t-color[data-grid="${gridId}"]`).val() || d.t_form_color;
         d.t_sharp_form_color = $(`.fnh-tft-ts-color[data-grid="${gridId}"]`).val() || d.t_sharp_form_color;
-        // Read row colors from pickers
-        $(`.fnh-tft-row-color[data-grid="${gridId}"]`).each(function() {
+        // Read per-column row colors from pickers
+        $(`.fnh-tft-tmpl-color[data-grid="${gridId}"]`).each(function() {
             const r = $(this).data('r');
-            if (d.rows[r]) d.rows[r].row_color = $(this).val();
+            if (d.rows[r]) d.rows[r].template_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
+        });
+        $(`.fnh-tft-tf-color[data-grid="${gridId}"]`).each(function() {
+            const r = $(this).data('r');
+            if (d.rows[r]) d.rows[r].t_form_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
+        });
+        $(`.fnh-tft-tsf-color[data-grid="${gridId}"]`).each(function() {
+            const r = $(this).data('r');
+            if (d.rows[r]) d.rows[r].t_sharp_form_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
         });
         $(`#json_${gridId}`).val(JSON.stringify(d));
     }
@@ -1911,19 +1942,33 @@
         const g = $(this).data('grid');
         if(fnhData[g]) { serializeTft(g); renderTft(g); }
     });
-    $(document).on('click', '.fnh-tft-add-row', function() {
-        const g = $(this).data('grid');
-        if(fnhData[g]) { fnhData[g].rows.push({template:'', t_form:'', t_sharp_form:'', row_color:''}); renderTft(g); }
-    });
-    $(document).on('input', '.fnh-tft-row-color', function() {
+    $(document).on('input', '.fnh-tft-tmpl-color, .fnh-tft-tf-color, .fnh-tft-tsf-color', function() {
         const g = $(this).data('grid'), r = $(this).data('r');
-        if(fnhData[g] && fnhData[g].rows[r]) { fnhData[g].rows[r].row_color = $(this).val(); serializeTft(g); renderTft(g); }
+        if(fnhData[g] && fnhData[g].rows[r]) {
+            const cls = $(this).hasClass('fnh-tft-tmpl-color') ? 'template_color'
+                       : $(this).hasClass('fnh-tft-tf-color')   ? 't_form_color'
+                       : 't_sharp_form_color';
+            const val = $(this).val();
+            fnhData[g].rows[r][cls] = val !== '#ffffff' ? val : '';
+            serializeTft(g);
+            // Update adjacent cell background immediately
+            const cell = $(this).closest('td').next('td');
+            cell.css('background', fnhData[g].rows[r][cls] || '');
+        }
     });
-    // Double-click row color to clear
-    $(document).on('dblclick', '.fnh-tft-row-color', function(e) {
+    // Double-click per-column row color to clear
+    $(document).on('dblclick', '.fnh-tft-tmpl-color, .fnh-tft-tf-color, .fnh-tft-tsf-color', function(e) {
         e.preventDefault(); e.stopPropagation();
         const g = $(this).data('grid'), r = $(this).data('r');
-        if(fnhData[g] && fnhData[g].rows[r]) { fnhData[g].rows[r].row_color = ''; $(this).val('#ffffff'); serializeTft(g); renderTft(g); }
+        if(fnhData[g] && fnhData[g].rows[r]) {
+            const cls = $(this).hasClass('fnh-tft-tmpl-color') ? 'template_color'
+                       : $(this).hasClass('fnh-tft-tf-color')   ? 't_form_color'
+                       : 't_sharp_form_color';
+            fnhData[g].rows[r][cls] = '';
+            $(this).val('#ffffff');
+            $(this).closest('td').next('td').css('background', '');
+            serializeTft(g);
+        }
     });
     $(document).on('click', '.fnh-tft-del-row', function() {
         const g = $(this).data('grid');

@@ -15,12 +15,13 @@ return new class extends Migration
     {
         Schema::create('learning_checklist_progress', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // user_id is nullable to support guest tracking via guest_device_id
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->unsignedBigInteger('guest_device_id')->nullable();
+            $table->foreign('guest_device_id')->references('id')->on('guest_devices')->onDelete('set null');
             $table->foreignId('element_id')->constrained('learning_page_elements')->cascadeOnDelete();
             $table->json('checked_items')->nullable(); // array of checked item indexes
             $table->timestamps();
-
-            $table->unique(['user_id', 'element_id']);
         });
     }
 

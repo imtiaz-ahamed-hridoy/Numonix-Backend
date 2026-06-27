@@ -34,11 +34,6 @@ class RegistrationRequest extends FormRequest
             // This is the primary mechanism for guest data syncing.
             'device_id'                                           => 'sometimes|string|min:1|max:255',
             'token'                                               => 'sometimes|string|min:1|max:255',
-
-            // Deprecated: guest_data payload — guest data is now tracked server-side
-            // via device_id + token. This field is accepted for backward compatibility
-            // but no nested validation is enforced.
-            'guest_data'                                          => 'sometimes|nullable|array',
         ];
     }
 

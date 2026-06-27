@@ -25,7 +25,7 @@ return new class extends Migration
             $table->string('tier', 50)->unique()
                   ->comment('Internal subscription tier (e.g. tier_1, tier_2, tier_3)');
             $table->tinyInteger('rank')->unsigned()->default(0)
-                  ->comment('Hierarchy rank: 0=free, 1=tier_1, 2=tier_2, 3=tier_3');
+                  ->comment('Hierarchy rank:0=tier_1, 1=tier_2, 2=tier_3');
             $table->string('display_name', 100)->nullable()
                   ->comment('Human-readable name for the admin panel');
             $table->boolean('is_active')->default(true);

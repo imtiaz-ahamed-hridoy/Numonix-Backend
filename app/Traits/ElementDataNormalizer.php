@@ -130,11 +130,6 @@ trait ElementDataNormalizer
             }
         }
 
-        // ── developer_note: Developer/info note text ──
-        if ($type === 'developer_note') {
-            return ['text' => $clean['text'] ?? ''];
-        }
-
         // ── section_heading: Section heading text ──
         if ($type === 'section_heading') {
             return ['text' => $clean['text'] ?? ''];

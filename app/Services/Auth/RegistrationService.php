@@ -47,11 +47,6 @@ class RegistrationService
         DB::beginTransaction();
 
         try {
-            // Deprecated: guest_data payload (no longer the primary mechanism).
-            // Guest data is now tracked server-side via device_id + token.
-            $guestData = $userData['guest_data'] ?? null;
-            unset($userData['guest_data']);
-
             // Extract device identity from request
             $deviceId = $userData['device_id'] ?? null;
             $token    = $userData['token'] ?? null;
@@ -63,17 +58,17 @@ class RegistrationService
             // Generate OTP and send email
             $otpResult = $this->emailVerificationService->sendVerificationOtp($user->email);
 
-            // Sync guest device data if device_id + token provided
-            // This is the primary mechanism — all guest activity is tracked
-            // server-side against the GuestDevice record.
+            // Sync guest device data if device_id + token provided.
+            // Only sync unmigrated devices — prevents re-syncing an already-
+            // migrated device if a user registers twice with the same credentials.
             if ($deviceId && $token) {
                 $device = GuestDevice::where('device_id', $deviceId)
                     ->where('token', $token)
+                    ->unmigrated()
                     ->first();
 
                 if ($device) {
-                    // Sync guest data using the device-based system
-                    $this->guestDeviceSyncService->sync($user, $device, $guestData);
+                    $this->guestDeviceSyncService->sync($user, $device);
                 }
             }
 

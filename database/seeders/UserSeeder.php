@@ -16,38 +16,42 @@ class UserSeeder extends Seeder
     {
         $users = [
             [
-                'name' => 'Admin',
-                'email' => 'admin@admin.com',
-                'email_verified_at' => now(),
-                'password' => '12345678',
-                'is_age_verified' => true,
-                'is_subscribed' => true,
-                'plan_name' => 'Tier 2',
-                'role' => 'Admin',
+                'name'               => 'Admin',
+                'email'              => 'admin@admin.com',
+                'email_verified_at'  => now(),
+                'password'           => '12345678',
+                'is_age_verified'    => true,
+                'is_subscribed'      => true,
+                'plan_name'          => 'Tier 3',
+                'subscription_tier'  => 'tier_3',
+                'role'               => 'Admin',
             ],
             [
-                'name' => 'User',
-                'email' => 'user@gmail.com',
-                'email_verified_at' => now(),
-                'password' => '12345678',
-                'is_age_verified' => true,
-                'is_subscribed' => false,
-                'plan_name' => 'Tier 1',
-                'role' => 'User',
+                'name'               => 'User',
+                'email'              => 'user@gmail.com',
+                'email_verified_at'  => now(),
+                'password'           => '12345678',
+                'is_age_verified'    => true,
+                'is_subscribed'      => false,
+                'plan_name'          => 'Tier 1',
+                'subscription_tier'  => 'tier_1',
+                'role'               => 'User',
             ],
         ];
 
         foreach ($users as $user) {
             User::create([
-                'name' => $user['name'],
-                'email' => $user['email'],
-                'email_verified_at' => $user['email_verified_at'],
-                'password' => Hash::make($user['password']),
-                'is_age_verified' => $user['is_age_verified'],
-                'is_subscribed' => $user['is_subscribed'],
-                'plan_name' => $user['plan_name'],
-                'role' => $user['role'],
+                'name'               => $user['name'],
+                'email'              => $user['email'],
+                'email_verified_at'  => $user['email_verified_at'],
+                'password'           => Hash::make($user['password']),
+                'is_age_verified'    => $user['is_age_verified'],
+                'is_subscribed'      => $user['is_subscribed'],
+                'plan_name'          => $user['plan_name'],
+                'subscription_tier'  => $user['subscription_tier'],
+                'role'               => $user['role'],
             ]);
         }
+
     }
 }

@@ -91,7 +91,7 @@ class User extends Authenticatable
 
     /**
      * Check if the user has any active (paid) subscription.
-     * Only tier_2+ are considered subscribed. tier_1 is treated as free/guest.
+     * Only tier_2+ are considered subscribed. tier_1 is treated as tier_1/guest.
      */
     public function hasActiveSubscription(): bool
     {
@@ -101,7 +101,7 @@ class User extends Authenticatable
     /**
      * Return the resolved subscription tier.
      *
-     * Only 3 tiers exist: tier_1 (guest + free), tier_2, tier_3.
+     * Only 3 tiers exist: tier_1 (guest + tier_1), tier_2, tier_3.
      * Normalizes any null value to 'tier_1'.
      */
     public function getSubscriptionTier(): string

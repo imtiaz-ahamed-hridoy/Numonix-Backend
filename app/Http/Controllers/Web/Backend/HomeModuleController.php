@@ -27,7 +27,7 @@ class HomeModuleController extends Controller
                 ->editColumn('is_premium', function (HomeModule $module) {
                     return $module->is_premium
                         ? "<span class='badge bg-danger'><i class='fa fa-lock'></i> Premium</span>"
-                        : "<span class='badge bg-success'><i class='fa fa-unlock'></i> Free</span>";
+                        : "<span class='badge bg-success'><i class='fa fa-unlock'></i> Tier 1</span>";
                 })
                 ->editColumn('is_active', function (HomeModule $module) {
                     return $module->is_active

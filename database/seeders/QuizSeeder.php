@@ -12,8 +12,10 @@ class QuizSeeder extends Seeder
 {
     public function run(): void
     {
+        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
         QuizQuestion::truncate();
         Quiz::truncate();
+        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
         
         $lessons = Learning::where('category', 'lesson')
             ->where('is_published', true)

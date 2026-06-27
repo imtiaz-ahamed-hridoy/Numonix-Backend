@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\GuestDevice;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -16,6 +17,7 @@ class LearningUserProgress extends Model
     protected $fillable = [
         'user_id',
         'learning_id',
+        'guest_device_id',
         'is_completed',
         'last_viewed_page',
     ];
@@ -40,5 +42,10 @@ class LearningUserProgress extends Model
     public function learning(): BelongsTo
     {
         return $this->belongsTo(Learning::class, 'learning_id');
+    }
+
+    public function guestDevice(): BelongsTo
+    {
+        return $this->belongsTo(GuestDevice::class, 'guest_device_id');
     }
 }
