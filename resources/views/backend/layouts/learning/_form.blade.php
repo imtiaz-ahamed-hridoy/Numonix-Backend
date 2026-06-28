@@ -156,8 +156,8 @@
             <div class="col-md-4 mb-3">
               <label class="form-label fw-semibold">Is Premium?</label>
               <select name="is_premium" class="form-select">
-                <option value="1" @selected((string)old('is_premium', $learning?->is_premium ?? 1) === '1')>Yes (Premium)</option>
-                <option value="0" @selected((string)old('is_premium', $learning?->is_premium ?? 1) === '0')>No (Free)</option>
+                <option value="0" @selected((string)old('is_premium', $learning?->is_premium ?? 0) === '0')>No (Free)</option>
+                <option value="1" @selected((string)old('is_premium', $learning?->is_premium ?? 0) === '1')>Yes (Premium)</option>
               </select>
             </div>
             <div class="col-md-4 mb-3">

@@ -44,8 +44,8 @@
                         <div class="form-group">
                             <label for="is_premium">Is Premium?</label>
                             <select name="is_premium" id="is_premium" class="form-control">
-                                <option value="1" @selected(old('is_premium', $level->is_premium) == 1)>Yes (Premium)</option>
-                                <option value="0" @selected(old('is_premium', $level->is_premium) == 0)>No (Free)</option>
+                                <option value="0" @selected(old('is_premium', $level->is_premium ?? 0) == 0)>No (Free)</option>
+                                <option value="1" @selected(old('is_premium', $level->is_premium ?? 0) == 1)>Yes (Premium)</option>
                             </select>
                         </div>
                         <div class="form-group">
