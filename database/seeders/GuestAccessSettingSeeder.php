@@ -45,8 +45,8 @@ class GuestAccessSettingSeeder extends Seeder
 
         // ── Tier 1 ear training toggles ──────────────────────────────
         'tier1_ear_training_beginner_levels'     => '1',
-        'tier1_ear_training_intermediate_levels' => '0',
-        'tier1_ear_training_advanced_levels'     => '0',
+        'tier1_ear_training_intermediate_levels' => '1',
+        'tier1_ear_training_advanced_levels'     => '1',
 
         // ── Tier 2 ear training toggles ──────────────────────────────
         'tier2_ear_training_beginner_levels'     => '1',

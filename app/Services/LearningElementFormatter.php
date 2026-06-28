@@ -138,7 +138,7 @@ class LearningElementFormatter
                 }
             }
 
-            return [
+            $normalized = [
                 'function'          => $func,
                 'superscript'       => $beat['superscript'] ?? null,
                 'notes'             => is_array($beat['notes'] ?? null) ? $beat['notes'] : [],
@@ -146,6 +146,20 @@ class LearningElementFormatter
                 'bottom_bar_color'  => $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
                 'annotation'        => $beat['annotation'] ?? null,
             ];
+
+            // Optional new fields for held-chord and root-annotation variants
+            $span = (int) ($beat['span'] ?? 1);
+            if ($span > 1) {
+                $normalized['span'] = $span;
+            }
+            if (!empty($beat['bg_color'])) {
+                $normalized['bg_color'] = $beat['bg_color'];
+            }
+            if (!empty($beat['root_annotation'])) {
+                $normalized['root_annotation'] = $beat['root_annotation'];
+            }
+
+            return $normalized;
         };
 
         if (isset($data['rows']) && is_array($data['rows'])) {
@@ -158,102 +172,105 @@ class LearningElementFormatter
                     $currentType = $current['type'] ?? 'chord';
 
                     if ($currentType === 'pair') {
-                        $grouped[] = [
+                        $entry = [
                             'beat'  => $beatNum++,
                             'type'  => 'pair',
                             'left'  => $normalizeChord($current['left'] ?? []),
                             'right' => $normalizeChord($current['right'] ?? []),
                         ];
+                        if (!empty($current['annotation'])) {
+                            $entry['annotation'] = $current['annotation'];
+                        }
+                        $grouped[] = $entry;
                         continue;
                     }
 
                     if ($currentType === 'chord') {
-                        $normalized = [
-                            'beat' => $beatNum++,
-                            'type' => 'chord',
-                        ];
-                        $normalized = array_merge($normalized, $normalizeChord($current));
+                        $normalized = array_merge(
+                            ['beat' => $beatNum++, 'type' => 'chord'],
+                            $normalizeChord($current)
+                        );
                         $grouped[] = $normalized;
                         continue;
                     }
 
                     if ($currentType === 'empty') {
-                        $grouped[] = [
-                            'beat'       => $beatNum++,
-                            'type'       => 'empty',
-                            'annotation' => $current['annotation'] ?? null,
+                        $entry = [
+                            'beat' => $beatNum++,
+                            'type' => 'empty',
                         ];
+                        if (!is_null($current['annotation'] ?? null) && $current['annotation'] !== '') {
+                            $entry['annotation'] = $current['annotation'];
+                        }
+                        $grouped[] = $entry;
                         continue;
                     }
                 }
-                $formattedRows[] = [
-                    'title' => $row['title'] ?? '',
-                    'beats' => $grouped,
-                    'total_beats' => count($grouped)
-                ];
+
+                // Build row payload — title is optional; omit when blank
+                $rowPayload = ['beats' => $grouped, 'total_beats' => count($grouped)];
+                $rowTitle = trim($row['title'] ?? '');
+                if ($rowTitle !== '') {
+                    $rowPayload['title'] = $rowTitle;
+                }
+                $formattedRows[] = $rowPayload;
             }
             $data['rows'] = $formattedRows;
-            
+
             // For backward compatibility, expose the first row's beats at the top level
             if (count($formattedRows) > 0) {
-                $data['beats'] = $formattedRows[0]['beats'];
+                $data['beats']       = $formattedRows[0]['beats'];
                 $data['total_beats'] = $formattedRows[0]['total_beats'];
             } else {
-                $data['beats'] = [];
+                $data['beats']       = [];
                 $data['total_beats'] = 0;
             }
         } elseif (isset($data['beats']) && is_array($data['beats'])) {
             $rawBeats = array_values($data['beats']);
-            $grouped = [];
-            $beatNum = 1;
+            $grouped  = [];
+            $beatNum  = 1;
             foreach ($rawBeats as $current) {
                 $currentType = $current['type'] ?? 'chord';
 
                 if ($currentType === 'pair') {
-                    $grouped[] = [
+                    $entry = [
                         'beat'  => $beatNum++,
                         'type'  => 'pair',
                         'left'  => $normalizeChord($current['left'] ?? []),
                         'right' => $normalizeChord($current['right'] ?? []),
                     ];
+                    $grouped[] = $entry;
                     continue;
                 }
 
                 if ($currentType === 'chord') {
-                    $normalized = [
-                        'beat' => $beatNum++,
-                        'type' => 'chord',
-                    ];
-                    $normalized = array_merge($normalized, $normalizeChord($current));
+                    $normalized = array_merge(
+                        ['beat' => $beatNum++, 'type' => 'chord'],
+                        $normalizeChord($current)
+                    );
                     $grouped[] = $normalized;
                     continue;
                 }
 
                 if ($currentType === 'empty') {
-                    $grouped[] = [
-                        'beat'       => $beatNum++,
-                        'type'       => 'empty',
-                        'annotation' => $current['annotation'] ?? null,
-                    ];
+                    $entry = ['beat' => $beatNum++, 'type' => 'empty'];
+                    if (!is_null($current['annotation'] ?? null) && $current['annotation'] !== '') {
+                        $entry['annotation'] = $current['annotation'];
+                    }
+                    $grouped[] = $entry;
                     continue;
                 }
             }
 
-            $data['beats'] = $grouped;
+            $data['beats']       = $grouped;
             $data['total_beats'] = count($grouped);
-            // Migrate to rows structure
-            $data['rows'] = [
-                [
-                    'title' => 'Row 1',
-                    'beats' => $grouped,
-                    'total_beats' => count($grouped)
-                ]
-            ];
+            // Migrate legacy flat-beats to rows structure (no title — blank row)
+            $data['rows'] = [['beats' => $grouped, 'total_beats' => count($grouped)]];
         }
 
         if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
-            $data['beats'] = [];
-            $data['total_beats'] = 0;
+            $data['beats']            = [];
+            $data['total_beats']      = 0;
             $data['_legacy_sentence'] = $data['sentence'];
             unset($data['sentence']);
         }

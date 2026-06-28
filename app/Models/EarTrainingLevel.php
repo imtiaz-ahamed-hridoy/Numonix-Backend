@@ -18,6 +18,8 @@ class EarTrainingLevel extends Model
         'is_premium',
         'is_guest_accessible',
         'exercises',
+        'completion_title',
+        'completion_description',
         'motivational_quote',
         'icon',
         'status',

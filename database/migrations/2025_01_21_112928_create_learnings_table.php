@@ -22,7 +22,7 @@ return new class extends Migration
             $table->foreignId('group_id')->nullable()->constrained('learning_groups')->nullOnDelete();
             $table->string('thumbnail_image_url')->nullable();
             $table->boolean('is_published')->default(false);
-            $table->boolean('is_premium')->default(false);
+            $table->boolean('is_premium')->default(false)->nullable();
             $table->boolean('is_guest_accessible')->nullable()->default(false);
             $table->enum('status', ['active', 'coming_soon', 'inactive'])->default('active');
             $table->timestamps();

@@ -433,7 +433,17 @@ class ContentAccessConfig
             ];
         }
 
-        // ─── is_premium is false or null — use category-level rules ──
+        // ─── is_premium = false directly forces unlock ────────────────
+        if ($rawPremium === false || $rawPremium === 0 || $rawPremium === '0') {
+            return [
+                'is_locked'           => false,
+                'lock_reason'         => null,
+                'is_guest_accessible' => true,
+                'is_hidden'           => false,
+            ];
+        }
+
+        // ─── is_premium is null — use category-level rules ────────────
         $category       = $learning->category;
         $limits         = self::getLimitsForTier($tier);
         $hiddenCategories = self::getHiddenForTier($tier);

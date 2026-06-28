@@ -38,10 +38,19 @@
                             <textarea name="description" id="description" class="form-control" rows="3"></textarea>
                         </div>
                         <div class="form-group">
-                            <label class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input" name="is_premium" value="1">
-                                <span class="custom-control-label">Is Premium (Locked for non-subscribers)</span>
-                            </label>
+                            <label for="is_premium">Is Premium?</label>
+                            <select name="is_premium" id="is_premium" class="form-control">
+                                <option value="1" @selected(old('is_premium', 1) == 1)>Yes (Premium)</option>
+                                <option value="0" @selected(old('is_premium', 1) == 0)>No (Free)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="guest_access_override" class="form-label fw-semibold">Guest Access Override</label>
+                            <select name="guest_access_override" id="guest_access_override" class="form-select form-control">
+                                <option value="null" @selected(old('guest_access_override') === 'null' || old('guest_access_override') === null)>🟢 Use Category Rule (Default)</option>
+                                <option value="true" @selected(old('guest_access_override') === 'true')>🔵 Force Unlocked (Accessible to Guests)</option>
+                                <option value="false" @selected(old('guest_access_override') === 'false')>🔴 Force Locked (Restrict Guests)</option>
+                            </select>
                         </div>
 
                         {{-- ── Level Complete Screen Settings ──────────────────── --}}

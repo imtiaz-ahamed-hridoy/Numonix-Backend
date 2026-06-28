@@ -35,7 +35,7 @@ class LearningController extends Controller
                     'thumbnail_image_url',
                     'created_at'
                 ])
-                ->orderBy('id', 'ASC')
+                ->orderBy('id', 'ASC');
 
             return DataTables::of($data)
                 ->addIndexColumn()
@@ -99,8 +99,9 @@ class LearningController extends Controller
             'read_time'    => 'nullable|string|max:255',
             'summary'      => 'nullable|string',
             'status'       => 'required|in:active,coming_soon,inactive',
-            'is_published' => 'nullable|boolean',
-            'is_premium'   => 'nullable|boolean',
+            'is_published'          => 'nullable|boolean',
+            'is_premium'            => 'nullable|boolean',
+            'guest_access_override' => 'nullable|in:null,true,false',
             'group_id'     => 'nullable|integer|exists:learning_groups,id',
             'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
             'pages'        => 'nullable|array',
@@ -127,9 +128,20 @@ class LearningController extends Controller
                 'summary'      => $validated['summary'] ?? null,
                 'status'       => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
-                'is_premium'   => $request->boolean('is_premium'),
-                'group_id'     => $validated['group_id'] ?? null,
             ];
+            
+            $guestOverride = $validated['guest_access_override'] ?? 'null';
+            if ($guestOverride === 'true') {
+                $data['is_guest_accessible'] = true;
+                $data['is_premium'] = false;
+            } elseif ($guestOverride === 'false') {
+                $data['is_guest_accessible'] = false;
+                $data['is_premium'] = true;
+            } else {
+                $data['is_guest_accessible'] = null;
+                $data['is_premium'] = $request->has('is_premium') ? $request->boolean('is_premium') : null;
+            }
+            $data['group_id'] = $validated['group_id'] ?? null;
 
             if (!empty($validated['slug'])) {
                 $slug = Str::slug($validated['slug']);
@@ -201,8 +213,9 @@ class LearningController extends Controller
             'read_time'    => 'nullable|string|max:255',
             'summary'      => 'nullable|string',
             'status'       => 'required|in:active,coming_soon,inactive',
-            'is_published' => 'nullable|boolean',
-            'is_premium'   => 'nullable|boolean',
+            'is_published'          => 'nullable|boolean',
+            'is_premium'            => 'nullable|boolean',
+            'guest_access_override' => 'nullable|in:null,true,false',
             'group_id'     => 'nullable|integer|exists:learning_groups,id',
             'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
             'pages'        => 'nullable|array',
@@ -229,9 +242,20 @@ class LearningController extends Controller
                 'summary'      => $validated['summary'] ?? null,
                 'status'       => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
-                'is_premium'   => $request->boolean('is_premium'),
                 'group_id'     => $validated['group_id'] ?? $learning->group_id,
             ];
+            
+            $guestOverride = $validated['guest_access_override'] ?? 'null';
+            if ($guestOverride === 'true') {
+                $data['is_guest_accessible'] = true;
+                $data['is_premium'] = false;
+            } elseif ($guestOverride === 'false') {
+                $data['is_guest_accessible'] = false;
+                $data['is_premium'] = true;
+            } else {
+                $data['is_guest_accessible'] = null;
+                $data['is_premium'] = $request->has('is_premium') ? $request->boolean('is_premium') : null;
+            }
 
             if (!empty($validated['slug'])) {
                 $slug = Str::slug($validated['slug']);
