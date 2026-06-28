@@ -1058,42 +1058,65 @@
         }
         .beat-grid-scroll::-webkit-scrollbar { height:6px; }
         .beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }
-        .beat-grid-row { display:flex; gap:6px; width:max-content; padding:4px; }
+        .beat-grid-row { display:flex; gap:8px; width:max-content; padding:4px; }
         .beat-card {
-            border:1px solid #dee2e6; border-radius:8px; padding:6px;
-            background:#fff; min-width:108px; max-width:130px;
-            display:flex; flex-direction:column; gap:3px;
-            box-shadow:0 1px 3px rgba(0,0,0,.05); transition:box-shadow .15s;
+            border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px 8px 10px;
+            background: #fff; min-width: 148px; max-width: 180px;
+            display: flex; flex-direction: column; gap: 5px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s;
+            position: relative;
         }
-        .beat-card.beat-pair { max-width: max-content; }
-        .pair-side { display: flex; flex-direction: column; gap: 3px; min-width: 108px; max-width: 130px; }
-        .pair-arrow { display: flex; align-items: center; padding: 0 8px; font-weight: bold; font-size: 18px; color: #94a3b8; padding-bottom: 70px; }
-        .beat-card:hover { box-shadow:0 2px 8px rgba(0,0,0,.1); }
+        .beat-card.beat-pair { max-width: max-content; border-color: #c7d2fe; background: #f8f8ff; }
+        .beat-card:hover { box-shadow: 0 4px 16px rgba(99,102,241,.13); border-color: #a5b4fc; }
+        .pair-side { display: flex; flex-direction: column; gap: 4px; min-width: 148px; max-width: 180px; padding: 6px; }
+        .pair-arrow { display: flex; align-items: center; padding: 0 6px; font-weight: bold; font-size: 22px; color: #94a3b8; padding-bottom: 60px; }
         .beat-num { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; letter-spacing:.5px; }
         .beat-preview {
-            border:1px solid #e2e8f0; border-radius:8px; padding:8px 4px 4px;
-            min-height:64px; display:flex; flex-direction:column;
-            align-items:center; justify-content:center; gap:2px;
-            background:#f8fafc; position:relative;
+            border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 6px 7px;
+            min-height: 70px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 3px;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); position: relative;
         }
         .beat-preview.is-empty { border-style:dashed; border-color:#cbd5e1; }
-        .beat-func { font-weight:700; font-size:14px; line-height:1.2; }
-        .beat-func sup { font-size:9px; vertical-align:super; }
+        .beat-func { font-weight:800; font-size:15px; line-height:1.2; }
+        .beat-func sup { font-size:10px; vertical-align:super; font-weight:700; }
         .beat-notes-row { font-size:12px; color:#334155; letter-spacing:.5px; }
         .beat-note { font-weight:500; }
-        .beat-note.hi { font-weight:800; }
-        .beat-bar { height:4px; width:85%; border-radius:2px; margin-top:3px; }
-        .beat-dash { font-size:18px; color:#cbd5e1; font-weight:300; }
-        .beat-ann { font-size:8px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; font-weight:600;
-            position:absolute; top:2px; left:50%; transform:translateX(-50%); white-space:nowrap; }
-        .beat-fields { display:flex; flex-direction:column; gap:2px; }
-        .beat-fields select, .beat-fields input { font-size:11px !important; padding:2px 4px !important; }
-        .bg-swatch {
-            width:16px; height:16px; border-radius:3px; border:1.5px solid #ccc;
-            cursor:pointer; display:inline-block; flex-shrink:0; position:relative;
+        .beat-note.hi { font-weight:900; }
+        .beat-bar { height:5px; width:88%; border-radius:3px; margin-top:3px; }
+        .beat-dash { font-size:20px; color:#cbd5e1; font-weight:300; }
+        .beat-ann { font-size:8px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; font-weight:700;
+            position:absolute; top:3px; left:50%; transform:translateX(-50%); white-space:nowrap; }
+        .beat-fields { display:flex; flex-direction:column; gap:4px; }
+        .beat-fields select, .beat-fields input[type=text], .beat-fields input[type=number] {
+            font-size: 11px !important; padding: 3px 5px !important; border-radius: 5px !important;
         }
-        .bg-swatch:hover { border-color:#666; }
-        .bg-swatch input[type=color] { position:absolute; opacity:0; width:16px; height:16px; cursor:pointer; top:0; left:0; }
+        /* Color swatch — bigger, friendlier for non-technical admins */
+        .bg-swatch {
+            width: 24px; height: 24px; border-radius: 5px; border: 2px solid #d1d5db;
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0; position: relative; transition: border-color .15s, box-shadow .15s;
+        }
+        .bg-swatch:hover { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+        .bg-swatch input[type=color] {
+            position: absolute; opacity: 0; width: 100%; height: 100%; cursor: pointer; top: 0; left: 0; border: none; padding: 0;
+        }
+        /* Field label */
+        .bg-field-label {
+            font-size: 8px; color: #9ca3af; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .5px; line-height: 1; white-space: nowrap;
+        }
+        /* Color strip — organized row of color pickers */
+        .bg-color-strip {
+            display: flex; gap: 5px; align-items: flex-end; flex-wrap: wrap;
+            padding: 6px 7px; background: #f9fafb; border-radius: 8px;
+            border: 1px solid #e5e7eb; margin-top: 3px;
+        }
+        .bg-color-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+        /* Hi Note input tooltip hint */
+        .bg-hi-note-wrap { display: flex; flex-direction: column; gap: 2px; }
+        .bg-hi-note-wrap input { border: 1.5px solid #fca5a5 !important; background: #fff7f7 !important; }
+        .bg-hi-note-wrap input:focus { border-color: #ef4444 !important; box-shadow: 0 0 0 2px rgba(239,68,68,.15) !important; }
     `).appendTo('head');
 
 
@@ -1365,8 +1388,12 @@
     // Helper: normalise a raw chord sub-object from stored data
     function normChordSub(b) {
         if (!b || typeof b !== 'object') return newChordBeat();
+        const nArr = Array.isArray(b.notes) ? b.notes : (b.notes || '').split(/\s+/).filter(n=>n);
         const hiNotes = Array.isArray(b.highlighted_notes)
-            ? b.highlighted_notes.map(h => typeof h === 'object' ? h.index : h).join(',')
+            ? b.highlighted_notes.map(h => {
+                let idx = typeof h === 'object' ? h.index : h;
+                return nArr[idx] !== undefined ? nArr[idx] : idx;
+            }).join(',')
             : (b.highlighted_notes || '');
         const hiColor = (Array.isArray(b.highlighted_notes) && b.highlighted_notes.length > 0 && typeof b.highlighted_notes[0] === 'object')
             ? b.highlighted_notes[0].color
@@ -1377,6 +1404,8 @@
             notes:            Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
             highlighted_notes: hiNotes,
             highlight_color:  hiColor,
+            func_color:       b.func_color || '',
+            sup_color:        b.sup_color || '',
             bottom_bar_color: b.bottom_bar_color || FUNC_COLORS[b.function] || '#2457E6',
             annotation:       b.annotation || '',
             span:             (parseInt(b.span) > 1) ? parseInt(b.span) : 1,
@@ -1399,11 +1428,17 @@
             superscript:      b.superscript || '',
             notes:            Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
             highlighted_notes: Array.isArray(b.highlighted_notes)
-                ? b.highlighted_notes.map(h => typeof h === 'object' ? h.index : h).join(',')
+                ? b.highlighted_notes.map(h => {
+                    let idx = typeof h === 'object' ? h.index : h;
+                    let nArr = Array.isArray(b.notes) ? b.notes : (b.notes || '').split(/\s+/).filter(n=>n);
+                    return nArr[idx] !== undefined ? nArr[idx] : idx;
+                }).join(',')
                 : (b.highlighted_notes || ''),
             highlight_color:  (Array.isArray(b.highlighted_notes) && b.highlighted_notes.length > 0 && typeof b.highlighted_notes[0] === 'object')
                 ? b.highlighted_notes[0].color
                 : (b.highlight_color || '#DC2626'),
+            func_color:       b.func_color || '',
+            sup_color:        b.sup_color || '',
             bottom_bar_color: b.bottom_bar_color || FUNC_COLORS[b.function] || '#2457E6',
             annotation:       b.annotation || '',
             span:             (parseInt(b.span) > 1) ? parseInt(b.span) : 1,
@@ -1438,46 +1473,56 @@
 
     // ── Build the inner HTML for a single chord sub-beat (left or right of pair) ──
     function buildChordSubHtml(gridId, rowIdx, beatIdx, side, chord) {
-        const fc = FUNC_COLORS[chord.function] || chord.bottom_bar_color || '#94a3b8';
-        const sup = chord.superscript ? `<sup>${escapeHtml(chord.superscript)}</sup>` : '';
+        const fcText = chord.func_color || FUNC_COLORS[chord.function] || chord.bottom_bar_color || '#94a3b8';
+        const fcSup = chord.sup_color || fcText;
+        const fcBar = chord.bottom_bar_color || FUNC_COLORS[chord.function] || '#94a3b8';
+        const sup = chord.superscript ? `<sup style="color:${fcSup}">${escapeHtml(chord.superscript)}</sup>` : '';
         const notes = chord.notes ? chord.notes.split(/\s+/).filter(n => n) : [];
-        const hiIdxs = chord.highlighted_notes ? chord.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x)) : [];
+        const hiStrings = chord.highlighted_notes ? String(chord.highlighted_notes).split(',').map(x => x.trim()) : [];
         const hiCol = chord.highlight_color || '#DC2626';
         const nHtml = notes.map((n, ni) => {
-            const isHi = hiIdxs.includes(ni);
+            const isHi = hiStrings.includes(n);
             return `<span class="beat-note${isHi ? ' hi' : ''}" style="${isHi ? 'color:' + hiCol : ''}">${escapeHtml(n)}</span>`;
         }).join(' ');
 
         let h = `<div class="pair-side">`;
         h += `<div class="beat-preview">`;
         if (chord.annotation) h += `<div class="beat-ann">${escapeHtml(chord.annotation)}</div>`;
-        h += `<div class="beat-func" style="color:${fc}">${escapeHtml(chord.function)}${sup}</div>`;
+        h += `<div class="beat-func" style="color:${fcText}">${escapeHtml(chord.function)}${sup}</div>`;
         h += `<div class="beat-notes-row">${nHtml}</div>`;
-        h += `<div class="beat-bar" style="background:${chord.bottom_bar_color || fc}"></div>`;
+        h += `<div class="beat-bar" style="background:${fcBar}"></div>`;
         h += `</div>`; // close preview
         // Edit fields for this sub-beat
-        h += `<div class="beat-fields">`;
-        h += `<select class="form-select form-select-sm bg-pair-func" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" style="width:55px">`;
+        h += `<div class="beat-fields mt-1">`;
+        
+        h += `<div class="d-flex gap-1 align-items-end">`;
+        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div><select class="form-select form-select-sm bg-pair-func" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" style="width:55px">`;
         h += `<option value="T" ${chord.function === 'T' ? 'selected' : ''}>T</option>`;
         h += `<option value="S" ${chord.function === 'S' ? 'selected' : ''}>S</option>`;
         h += `<option value="D" ${chord.function === 'D' ? 'selected' : ''}>D</option>`;
-        h += `</select>`;
-        h += `<input type="text" class="form-control form-control-sm mt-1 bg-pair-super" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.superscript)}" placeholder="#" title="Superscript">`;
-        h += `<input type="text" class="form-control form-control-sm mt-1 bg-pair-notes" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.notes)}" placeholder="1 3 5" title="Notes">`;
-        h += `<input type="text" class="form-control form-control-sm mt-1 bg-pair-ann" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.annotation)}" placeholder="Ann" title="Annotation e.g. OLD/NEW">`;
-        h += `<div class="d-flex gap-1 mt-1 align-items-center">`;
-        h += `<input type="text" class="form-control form-control-sm bg-pair-hi-idx-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.highlighted_notes)}" placeholder="Hi" style="width:36px" title="Highlight note indexes">`;
-        h += `<span class="bg-swatch" title="Highlight color" style="background:${chord.highlight_color || '#DC2626'}">`;
-        h += `<input type="color" class="bg-pair-hi-color-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.highlight_color || '#DC2626'}">`;
-        h += `</span>`;
-        h += `<span class="bg-swatch" title="Bar color" style="background:${chord.bottom_bar_color || fc}">`;
-        h += `<input type="color" class="bg-pair-bar-color" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.bottom_bar_color || fc}">`;
-        h += `</span>`;
-        h += `<span class="bg-swatch" title="Beat background tint" style="background:${chord.bg_color || '#ffffff'}">`;
-        h += `<input type="color" class="bg-pair-bg-color-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.bg_color || '#ffffff'}">`;
-        h += `</span>`;
+        h += `<option value="_custom" ${!['T','S','D',''].includes(chord.function) ? 'selected' : ''}>Other</option>`;
+        h += `</select></div>`;
+        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div><input type="text" class="form-control form-control-sm bg-pair-super" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.superscript)}" placeholder="#" style="width:38px" title="Superscript"></div>`;
         h += `</div>`;
-        h += `<input type="text" class="form-control form-control-sm mt-1 bg-pair-root-ann-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.root_annotation || '')}" placeholder="Root e.g. 1 = A\u266f" title="Root annotation (shown when Show Root is active)">`;
+        
+        if (!['T','S','D',''].includes(chord.function)) {
+            h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div><input type="text" class="form-control form-control-sm bg-pair-func-custom-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.function)}" placeholder="Label"></div>`;
+        }
+        
+        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div><input type="text" class="form-control form-control-sm bg-pair-notes" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.notes)}" placeholder="1 3 5" title="Notes"></div>`;
+        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div><input type="text" class="form-control form-control-sm bg-pair-ann" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.annotation)}" placeholder="e.g. OLD/NEW" title="Annotation e.g. OLD/NEW"></div>`;
+        
+        h += `<div class="bg-color-strip">`;
+        h += `<div class="bg-color-item"><div class="bg-field-label" title="Type the note to highlight, e.g. 3">Hi Note</div><input type="text" class="form-control form-control-sm bg-pair-hi-idx-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.highlighted_notes)}" placeholder="e.g. 3" style="width:46px;font-size:11px;border:1.5px solid #fca5a5;background:#fff7f7;" title="Type the note you want to highlight (e.g. 3). For multiple: 1,3"></div>`;
+        h += `<div class="bg-color-item"><div class="bg-field-label" title="Func symbol color">Fnc</div><span class="bg-swatch" title="Func color — right-click to type hex" style="background:${chord.func_color || fcText}"><input type="color" class="bg-pair-func-color-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.func_color || fcText}"></span></div>`;
+        h += `<div class="bg-color-item"><div class="bg-field-label" title="Superscript color">Sup</div><span class="bg-swatch" title="Superscript color — right-click to type hex" style="background:${chord.sup_color || fcText}"><input type="color" class="bg-pair-sup-color-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.sup_color || fcText}"></span></div>`;
+        h += `<div class="bg-color-item"><div class="bg-field-label" style="color:#ef4444;" title="Color of the highlighted note">Hi ●</div><span class="bg-swatch" title="Highlighted note color — right-click to type hex" style="background:${chord.highlight_color || '#DC2626'}"><input type="color" class="bg-pair-hi-color-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.highlight_color || '#DC2626'}"></span></div>`;
+        h += `<div class="bg-color-item"><div class="bg-field-label" title="Bottom bar color">Bar</div><span class="bg-swatch" title="Bar color — right-click to type hex" style="background:${chord.bottom_bar_color || fcBar}"><input type="color" class="bg-pair-bar-color" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.bottom_bar_color || fcBar}"></span></div>`;
+        h += `<div class="bg-color-item"><div class="bg-field-label" title="Card background tint">Tint</div><span class="bg-swatch" title="Card tint — right-click hex, double-click clear" style="background:${chord.bg_color || '#ffffff'}"><input type="color" class="bg-pair-bg-color-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${chord.bg_color || '#ffffff'}"></span></div>`;
+        h += `</div>`;
+
+        
+        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Root Label</div><input type="text" class="form-control form-control-sm bg-pair-root-ann-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.root_annotation || '')}" placeholder="e.g. 1 = A\u266f" title="Root annotation (shown when Show Root is active)"></div>`;
         h += `</div>`;
         h += `</div>`; // close pair-side
         return h;
@@ -1503,8 +1548,13 @@
             let beatNum = 1;
             row.beats.forEach((beat, i) => {
                 if (beat.type === 'pair') {
+                    const thisSpan = parseInt(beat.span) > 1 ? parseInt(beat.span) : 1;
+                    const beatNumLabel = thisSpan > 1
+                        ? `${beatNum}<span style="font-size:8px;color:#94a3b8;margin-left:1px;">–${beatNum + thisSpan - 1}</span><span style="font-size:8px;color:#c7d2fe;margin-left:2px;">×${thisSpan}</span>`
+                        : `${beatNum}`;
                     html += `<div class="beat-card beat-pair" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}">`;
-                    html += `<div class="beat-num">${beatNum++}</div>`;
+                    html += `<div class="beat-num">${beatNumLabel}</div>`;
+                    beatNum += thisSpan;
                     html += `<div class="d-flex align-items-stretch gap-0">`;
                     html += buildChordSubHtml(gridId, rowIdx, i, 'left',  beat.left);
                     html += `<div class="pair-arrow">&#x276F;</div>`;
@@ -1512,11 +1562,14 @@
                     html += `</div>`;
                     // Type selector to allow changing away from pair
                     html += `<div class="beat-fields mt-1">`;
-                    html += `<select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}">`;
+                    html += `<div class="d-flex gap-1 align-items-end">`;
+                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div><select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="width:auto">`;
                     html += `<option value="chord">Chord</option>`;
                     html += `<option value="empty">Empty</option>`;
                     html += `<option value="pair" selected>Pair</option>`;
-                    html += `</select>`;
+                    html += `</select></div>`;
+                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Span</div><input type="number" min="1" max="16" class="form-control form-control-sm bg-span-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.span || 1}" style="width:42px" title="Span"></div>`;
+                    html += `</div>`;
                     html += `</div>`;
                     html += `</div>`;
                     return;
@@ -1524,28 +1577,36 @@
 
                 const isChord = beat.type === 'chord';
                 const isEmpty = beat.type === 'empty';
-                const fc = isChord ? (FUNC_COLORS[beat.function] || beat.bottom_bar_color || '#94a3b8') : '#94a3b8';
+                const thisSpan = isChord && parseInt(beat.span) > 1 ? parseInt(beat.span) : 1;
+                const fcText = isChord ? (beat.func_color || FUNC_COLORS[beat.function] || beat.bottom_bar_color || '#94a3b8') : '#94a3b8';
+                const fcSup = isChord ? (beat.sup_color || fcText) : '#94a3b8';
+                const fcBar = isChord ? (beat.bottom_bar_color || FUNC_COLORS[beat.function] || '#94a3b8') : '#94a3b8';
                 // Beat background tint (hex color + 22 alpha suffix for ~13% opacity)
                 const beatBgStyle = isChord && beat.bg_color ? `background:${beat.bg_color}22;border-color:${beat.bg_color}88;` : '';
 
+                const beatNumLabel = thisSpan > 1
+                    ? `${beatNum}<span style="font-size:8px;color:#94a3b8;margin-left:1px;">–${beatNum + thisSpan - 1}</span><span style="font-size:8px;color:#c7d2fe;margin-left:2px;">×${thisSpan}</span>`
+                    : `${beatNum}`;
+
                 html += `<div class="beat-card" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="${beatBgStyle}">`;
-                html += `<div class="beat-num">${beatNum++}${(beat.span && beat.span > 1) ? `<span style="font-size:8px;color:#94a3b8;">×${beat.span}</span>` : ''}</div>`;
+                html += `<div class="beat-num">${beatNumLabel}</div>`;
+                beatNum += thisSpan;
 
                 // Preview
                 html += `<div class="beat-preview ${isEmpty ? 'is-empty' : ''}">`;
                 if (isChord) {
                     if (beat.annotation) html += `<div class="beat-ann">${escapeHtml(beat.annotation)}</div>`;
-                    const sup = beat.superscript ? `<sup>${escapeHtml(beat.superscript)}</sup>` : '';
-                    html += `<div class="beat-func" style="color:${fc}">${escapeHtml(beat.function)}${sup}</div>`;
+                    const sup = beat.superscript ? `<sup style="color:${fcSup}">${escapeHtml(beat.superscript)}</sup>` : '';
+                    html += `<div class="beat-func" style="color:${fcText}">${escapeHtml(beat.function)}${sup}</div>`;
                     const notes = beat.notes ? beat.notes.split(/\s+/).filter(n => n) : [];
-                    const hiIdxs = beat.highlighted_notes ? beat.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x)) : [];
+                    const hiStrings = beat.highlighted_notes ? String(beat.highlighted_notes).split(',').map(x => x.trim()) : [];
                     const hiCol = beat.highlight_color || '#DC2626';
                     const nHtml = notes.map((n, ni) => {
-                        const isHi = hiIdxs.includes(ni);
+                        const isHi = hiStrings.includes(n);
                         return `<span class="beat-note${isHi ? ' hi' : ''}" style="${isHi ? 'color:' + hiCol : ''}">${escapeHtml(n)}</span>`;
                     }).join(' ');
                     html += `<div class="beat-notes-row">${nHtml}</div>`;
-                    html += `<div class="beat-bar" style="background:${beat.bottom_bar_color || fc}"></div>`;
+                    html += `<div class="beat-bar" style="background:${fcBar}"></div>`;
                     if (beat.root_annotation) html += `<div style="font-size:9px;color:#64748b;margin-top:2px;letter-spacing:.3px;">${escapeHtml(beat.root_annotation)}</div>`;
                 } else if (isEmpty) {
                     if (beat.annotation) html += `<div class="beat-ann">${escapeHtml(beat.annotation)}</div>`;
@@ -1562,29 +1623,34 @@
                 html += `</select>`;
 
                 if (isChord) {
-                    html += `<div class="d-flex gap-1 mt-1">`;
-                    html += `<select class="form-select form-select-sm bg-func-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="width:55px">`;
+                    html += `<div class="d-flex gap-1 align-items-end" style="margin-top:4px">`;
+                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div><select class="form-select form-select-sm bg-func-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="width:55px">`;
                     html += `<option value="T" ${beat.function === 'T' ? 'selected' : ''}>T</option>`;
                     html += `<option value="S" ${beat.function === 'S' ? 'selected' : ''}>S</option>`;
                     html += `<option value="D" ${beat.function === 'D' ? 'selected' : ''}>D</option>`;
                     html += `<option value="_custom" ${!['T','S','D',''].includes(beat.function) ? 'selected' : ''}>Other</option>`;
-                    html += `</select>`;
-                    html += `<input type="text" class="form-control form-control-sm bg-super-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.superscript)}" placeholder="#" style="width:32px" title="Superscript">`;
-                    html += `<input type="number" min="1" max="16" class="form-control form-control-sm bg-span-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.span || 1}" style="width:42px" title="Span: how many beat positions this chord holds (e.g. 4 = held chord over 4 beats)">`;
+                    html += `</select></div>`;
+                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div><input type="text" class="form-control form-control-sm bg-super-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.superscript)}" placeholder="#" style="width:38px" title="Superscript"></div>`;
+                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Span</div><input type="number" min="1" max="16" class="form-control form-control-sm bg-span-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.span || 1}" style="width:42px" title="Span: how many beat positions this chord holds (e.g. 4 = held chord over 4 beats)"></div>`;
                     html += `</div>`;
                     if (!['T','S','D',''].includes(beat.function)) {
-                        html += `<input type="text" class="form-control form-control-sm mt-1 bg-func-custom-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.function)}" placeholder="Label">`;
+                        html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div><input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.function)}" placeholder="Label"></div>`;
                     }
-                    html += `<input type="text" class="form-control form-control-sm mt-1 bg-notes-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.notes)}" placeholder="1 3 5" title="Notes (space-separated)">`;
-                    html += `<div class="d-flex gap-1 mt-1 align-items-center">`;
-                    html += `<input type="text" class="form-control form-control-sm bg-hi-idx-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.highlighted_notes)}" placeholder="Hi" style="width:36px" title="Highlight note indexes (0-based, comma-separated)">`;
-                    html += `<span class="bg-swatch" title="Highlight color" style="background:${beat.highlight_color || '#DC2626'}"><input type="color" class="bg-hi-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.highlight_color || '#DC2626'}"></span>`;
-                    html += `<span class="bg-swatch" title="Bar color" style="background:${beat.bottom_bar_color || fc}"><input type="color" class="bg-bar-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.bottom_bar_color || fc}"></span>`;
-                    html += `<span class="bg-swatch" title="Beat background tint (e.g. green for S\u266f, red for D) — double-click to clear" style="background:${beat.bg_color || '#ffffff'}"><input type="color" class="bg-bg-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.bg_color || '#ffffff'}"></span>`;
+                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div><input type="text" class="form-control form-control-sm bg-notes-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.notes)}" placeholder="1 3 5" title="Notes (space-separated)"></div>`;
+                    
+                    html += `<div class="bg-color-strip">`;
+                    html += `<div class="bg-color-item"><div class="bg-field-label" title="Write the note value to highlight, e.g. type 3 to highlight note 3">Hi Note</div><input type="text" class="form-control form-control-sm bg-hi-idx-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.highlighted_notes)}" placeholder="e.g. 3" style="width:46px;font-size:11px;border:1.5px solid #fca5a5;background:#fff7f7;" title="Type the note you want to highlight (e.g. 3). For multiple notes separate with comma (e.g. 1,3)"></div>`;
+                    html += `<div class="bg-color-item"><div class="bg-field-label" title="Func symbol color (e.g. X, T, D)">Fnc</div><span class="bg-swatch" title="Func color — right-click to type hex code" style="background:${beat.func_color || fcText}"><input type="color" class="bg-func-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.func_color || fcText}"></span></div>`;
+                    html += `<div class="bg-color-item"><div class="bg-field-label" title="Superscript color (e.g. £, #)">Sup</div><span class="bg-swatch" title="Superscript color — right-click to type hex code" style="background:${beat.sup_color || fcText}"><input type="color" class="bg-sup-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.sup_color || fcText}"></span></div>`;
+                    html += `<div class="bg-color-item"><div class="bg-field-label" style="color:#ef4444;" title="Color applied to the highlighted note">Hi ●</div><span class="bg-swatch" title="Highlighted note color — right-click to type hex code" style="background:${beat.highlight_color || '#DC2626'}"><input type="color" class="bg-hi-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.highlight_color || '#DC2626'}"></span></div>`;
+                    html += `<div class="bg-color-item"><div class="bg-field-label" title="Bottom bar line color">Bar</div><span class="bg-swatch" title="Bottom bar color — right-click to type hex code" style="background:${beat.bottom_bar_color || fcBar}"><input type="color" class="bg-bar-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.bottom_bar_color || fcBar}"></span></div>`;
+                    html += `<div class="bg-color-item"><div class="bg-field-label" title="Faint background wash on whole card">Tint</div><span class="bg-swatch" title="Card tint — right-click hex, double-click to clear" style="background:${beat.bg_color || '#ffffff'}"><input type="color" class="bg-bg-color-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.bg_color || '#ffffff'}"></span></div>`;
                     html += `</div>`;
-                    html += `<input type="text" class="form-control form-control-sm mt-1 bg-root-ann-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.root_annotation || '')}" placeholder="Root e.g. 1 = A\u266f" title="Root annotation — shown below this beat when Show Root is active">`;
+
+                    
+                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Root Label</div><input type="text" class="form-control form-control-sm bg-root-ann-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.root_annotation || '')}" placeholder="e.g. 1 = A\u266f" title="Root annotation — shown below this beat when Show Root is active"></div>`;
                 }
-                html += `<input type="text" class="form-control form-control-sm mt-1 bg-ann-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.annotation || '')}" placeholder="Ann" title="Annotation (e.g. OLD, NEW)">`;
+                html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div><input type="text" class="form-control form-control-sm bg-ann-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.annotation || '')}" placeholder="e.g. OLD, NEW" title="Annotation (e.g. OLD, NEW)"></div>`;
                 html += `</div>`; // close fields
                 html += `</div>`; // close beat-card
             });
@@ -1615,7 +1681,13 @@
             if (chord.superscript)    o.superscript    = chord.superscript;
             if (chord.annotation)     o.annotation     = chord.annotation;
             if (chord.highlighted_notes) {
-                const idxs = chord.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+                const inputStrings = String(chord.highlighted_notes).split(',').map(x => x.trim()).filter(x => x);
+                const idxs = [];
+                inputStrings.forEach(str => {
+                    let matchIdx = notes.indexOf(str);
+                    if (matchIdx !== -1) idxs.push(matchIdx);
+                    else if (!isNaN(parseInt(str))) idxs.push(parseInt(str));
+                });
                 if (idxs.length > 0) {
                     o.highlighted_notes = idxs.map(idx => ({ index: idx, color: chord.highlight_color || '#DC2626' }));
                 }
@@ -1623,6 +1695,8 @@
             // New variant fields
             if (chord.bg_color)        o.bg_color        = chord.bg_color;
             if (chord.root_annotation) o.root_annotation = chord.root_annotation;
+            if (chord.func_color)      o.func_color      = chord.func_color;
+            if (chord.sup_color)       o.sup_color       = chord.sup_color;
             return o;
         };
 
@@ -1647,7 +1721,13 @@
                 if (beat.superscript)    o.superscript    = beat.superscript;
                 if (beat.annotation)     o.annotation     = beat.annotation;
                 if (beat.highlighted_notes) {
-                    const idxs = beat.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+                    const inputStrings = String(beat.highlighted_notes).split(',').map(x => x.trim()).filter(x => x);
+                    const idxs = [];
+                    inputStrings.forEach(str => {
+                        let matchIdx = notes.indexOf(str);
+                        if (matchIdx !== -1) idxs.push(matchIdx);
+                        else if (!isNaN(parseInt(str))) idxs.push(parseInt(str));
+                    });
                     if (idxs.length > 0) {
                         o.highlighted_notes = idxs.map(idx => ({ index: idx, color: beat.highlight_color || '#DC2626' }));
                     }
@@ -1656,6 +1736,8 @@
                 if (beat.span && parseInt(beat.span) > 1) o.span = parseInt(beat.span);
                 if (beat.bg_color)        o.bg_color        = beat.bg_color;
                 if (beat.root_annotation) o.root_annotation = beat.root_annotation;
+                if (beat.func_color)      o.func_color      = beat.func_color;
+                if (beat.sup_color)       o.sup_color       = beat.sup_color;
                 return o;
             });
             // Row title is optional — omit from JSON when blank so API doesn't expose empty strings
@@ -1689,9 +1771,20 @@
         const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx')), side = $(this).data('side');
         if (!beatGrids[g] || !beatGrids[g].rows[r] || beatGrids[g].rows[r].beats[i].type !== 'pair') return;
         const v = $(this).val();
-        beatGrids[g].rows[r].beats[i][side].function = v;
-        beatGrids[g].rows[r].beats[i][side].bottom_bar_color = FUNC_COLORS[v] || '#2457E6';
+        if (v === '_custom') {
+            beatGrids[g].rows[r].beats[i][side].function = 'X';
+        } else {
+            beatGrids[g].rows[r].beats[i][side].function = v;
+            beatGrids[g].rows[r].beats[i][side].bottom_bar_color = FUNC_COLORS[v] || '#2457E6';
+        }
         renderBeatGrid(g);
+    });
+    // Pair sub-beat: custom function text
+    $(document).on('input', '.bg-pair-func-custom-in', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx')), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[r] || beatGrids[g].rows[r].beats[i].type !== 'pair') return;
+        beatGrids[g].rows[r].beats[i][side].function = $(this).val();
+        serializeBeatGrid(g);
     });
     // Pair sub-beat: superscript
     $(document).on('input', '.bg-pair-super', function() {
@@ -1737,6 +1830,22 @@
         $(this).parent().css('background', $(this).val());
         renderBeatGrid(g);
     });
+    // Pair sub-beat: func (text) color
+    $(document).on('input', '.bg-pair-func-color-in', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx')), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[r] || beatGrids[g].rows[r].beats[i].type !== 'pair') return;
+        beatGrids[g].rows[r].beats[i][side].func_color = $(this).val();
+        $(this).parent().css('background', $(this).val());
+        renderBeatGrid(g);
+    });
+    // Pair sub-beat: sup color
+    $(document).on('input', '.bg-pair-sup-color-in', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx')), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[r] || beatGrids[g].rows[r].beats[i].type !== 'pair') return;
+        beatGrids[g].rows[r].beats[i][side].sup_color = $(this).val();
+        $(this).parent().css('background', $(this).val());
+        renderBeatGrid(g);
+    });
     // Title / Show Root / Playback Label changes just serialize
     $(document).on('input change', '.bg-title, .bg-example-title, .bg-example-desc, .bg-show-root, .bg-playback', function() {
         const g = $(this).data('bg');
@@ -1769,37 +1878,76 @@
         beatGrids[g].rows[r].beats[i].superscript = $(this).val();
         serializeBeatGrid(g);
     });
-    // Notes input
+    // Notes input → live inline preview update
     $(document).on('input', '.bg-notes-in', function() {
         const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         beatGrids[g].rows[r].beats[i].notes = $(this).val();
         serializeBeatGrid(g);
-        // Update preview inline
         const card = $(this).closest('.beat-card');
-        const notes = $(this).val().split(/\s+/).filter(n => n);
+        const notes = $(this).val().split(/\s+/).filter(function(n){ return n; });
         const beat = beatGrids[g].rows[r].beats[i];
-        const hiIdxs = beat.highlighted_notes
-            ? beat.highlighted_notes.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x)) : [];
+        const hiStrings = beat.highlighted_notes ? String(beat.highlighted_notes).split(',').map(function(x){ return x.trim(); }) : [];
         const hiCol = beat.highlight_color || '#DC2626';
-        card.find('.beat-notes-row').html(notes.map((n, ni) => {
-            const isHi = hiIdxs.includes(ni);
-            return `<span class="beat-note${isHi ? ' hi' : ''}" style="${isHi ? 'color:' + hiCol : ''}">${escapeHtml(n)}</span>`;
+        card.find('.beat-notes-row').html(notes.map(function(n, ni) {
+            const isHi = hiStrings.indexOf(n) !== -1;
+            return '<span class="beat-note' + (isHi ? ' hi' : '') + '" style="' + (isHi ? 'color:' + hiCol : '') + '">' + escapeHtml(n) + '</span>';
         }).join(' '));
     });
-    // Highlight indexes
+    // Text (Func) color
+    $(document).on('input', '.bg-func-color-in', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
+        if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
+        beatGrids[g].rows[r].beats[i].func_color = $(this).val();
+        $(this).parent().css('background', $(this).val());
+        renderBeatGrid(g);
+    });
+    // Sup color
+    $(document).on('input', '.bg-sup-color-in', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
+        if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
+        beatGrids[g].rows[r].beats[i].sup_color = $(this).val();
+        $(this).parent().css('background', $(this).val());
+        renderBeatGrid(g);
+    });
+    // Hi Note → live inline preview update when admin types a note name
     $(document).on('input', '.bg-hi-idx-in', function() {
         const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         beatGrids[g].rows[r].beats[i].highlighted_notes = $(this).val();
+        const beat = beatGrids[g].rows[r].beats[i];
+        const notes = beat.notes ? beat.notes.split(/\s+/).filter(function(n){ return n; }) : [];
+        const hiStrings = $(this).val() ? String($(this).val()).split(',').map(function(x){ return x.trim(); }) : [];
+        const hiCol = beat.highlight_color || '#DC2626';
+        $(this).closest('.beat-card').find('.beat-notes-row').html(
+            notes.map(function(n, ni) {
+                const isHi = hiStrings.indexOf(n) !== -1;
+                return '<span class="beat-note' + (isHi ? ' hi' : '') + '" style="' + (isHi ? 'color:' + hiCol : '') + '">' + escapeHtml(n) + '</span>';
+            }).join(' ')
+        );
         serializeBeatGrid(g);
     });
-    // Highlight color
+    // Hi Col → instantly recolors highlighted note spans in the preview
     $(document).on('input', '.bg-hi-color-in', function() {
         const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
-        beatGrids[g].rows[r].beats[i].highlight_color = $(this).val();
-        $(this).parent().css('background', $(this).val());
+        const newColor = $(this).val();
+        beatGrids[g].rows[r].beats[i].highlight_color = newColor;
+        $(this).closest('.bg-swatch').css('background', newColor);
+        // Immediately update any already-highlighted note spans
+        $(this).closest('.beat-card').find('.beat-notes-row .beat-note.hi').css('color', newColor);
+        // If no hi spans yet (note not yet rendered as highlighted), rebuild notes row
+        const beat = beatGrids[g].rows[r].beats[i];
+        if (beat.highlighted_notes) {
+            const notes = beat.notes ? beat.notes.split(/\s+/).filter(function(n){ return n; }) : [];
+            const hiStrings = String(beat.highlighted_notes).split(',').map(function(x){ return x.trim(); });
+            $(this).closest('.beat-card').find('.beat-notes-row').html(
+                notes.map(function(n, ni) {
+                    const isHi = hiStrings.indexOf(n) !== -1;
+                    return '<span class="beat-note' + (isHi ? ' hi' : '') + '" style="' + (isHi ? 'color:' + newColor : '') + '">' + escapeHtml(n) + '</span>';
+                }).join(' ')
+            );
+        }
         serializeBeatGrid(g);
     });
     // Bar color
@@ -1863,17 +2011,27 @@
         serializeBeatGrid(g);
     });
     // ── New beat variant fields ─────────────────────────────────────────────
-    // Span (held-chord variant)
     $(document).on('input', '.bg-span-in', function() {
         const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         beatGrids[g].rows[r].beats[i].span = parseInt($(this).val()) || 1;
-        // Update beat-num badge immediately
-        const span = beatGrids[g].rows[r].beats[i].span;
-        const $card = $(this).closest('.beat-card');
-        const $num = $card.find('.beat-num');
-        const baseNum = $num.text().replace(/×\d+/, '').trim();
-        $num.html(`${baseNum}${span > 1 ? '<span style="font-size:8px;color:#94a3b8;">\u00d7' + span + '</span>' : ''}`);
+        
+        // Smart live update of all beat numbers in this row (avoids focus loss)
+        let currentNum = 1;
+        const row = beatGrids[g].rows[r];
+        const $rowContainer = $(this).closest('.beat-grid-row');
+        
+        row.beats.forEach((b, idx) => {
+            const thisSpan = (b.type === 'chord' || b.type === 'pair') ? (parseInt(b.span) > 1 ? parseInt(b.span) : 1) : 1;
+            const $num = $rowContainer.find(`.beat-card[data-idx="${idx}"]`).find('> .beat-num');
+            if (thisSpan > 1) {
+                $num.html(`${currentNum}<span style="font-size:8px;color:#94a3b8;margin-left:1px;">–${currentNum + thisSpan - 1}</span><span style="font-size:8px;color:#c7d2fe;margin-left:2px;">×${thisSpan}</span>`);
+            } else {
+                $num.html(currentNum);
+            }
+            currentNum += thisSpan;
+        });
+        
         serializeBeatGrid(g);
     });
     // Beat background tint — double-click to clear
@@ -2337,6 +2495,20 @@
 
     // Initial category-based dropdown filter
     setTimeout(refreshElementTypeDropdowns, 150);
+
+    // Context Menu for HEX code input on any swatch
+    $(document).on('contextmenu', '.bg-swatch', function(e) {
+        e.preventDefault();
+        const input = $(this).find('input[type="color"]');
+        if (input.length) {
+            const newColor = prompt("Enter Hex Color (e.g., #FF0000):", input.val());
+            if (newColor && /^#[0-9A-F]{6}$/i.test(newColor.trim())) {
+                input.val(newColor.trim()).trigger('input');
+            } else if (newColor !== null) {
+                alert("Invalid hex color format! Please use the format #RRGGBB (e.g., #FF0000)");
+            }
+        }
+    });
 
 </script>
 @endpush
