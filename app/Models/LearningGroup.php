@@ -13,10 +13,14 @@ class LearningGroup extends Model
         'color',
         'description',
         'is_premium',
+        'tier2_premium',
+        'tier3_premium',
     ];
 
     protected $casts = [
-        'is_premium'  => 'boolean',
+        'is_premium'    => 'boolean',
+        'tier2_premium' => 'boolean',
+        'tier3_premium' => 'boolean',
     ];
 
     public function learnings(): HasMany

@@ -31,7 +31,18 @@ class RegisterController extends Controller
     public function register(RegistrationRequest $request): JsonResponse
     {
         try {
-            $result = $this->authFacade->registerUser($request->validated());
+            $data = $request->validated();
+            if (empty($data['device_id']) && empty($data['token'])) {
+                // Try headers
+                $deviceId = $request->header('X-Guest-Device-Id');
+                $token    = $request->header('X-Guest-Token');
+                if ($deviceId && $token) {
+                    $data['device_id'] = $deviceId;
+                    $data['token']     = $token;
+                }
+            }
+
+            $result = $this->authFacade->registerUser($data);
             return $this->success('Registration completed successfully. Please verify your email.', [
                 'user'         => $result['user'],
                 'guest_synced' => $result['guest_synced'] ?? false,

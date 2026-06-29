@@ -150,8 +150,16 @@ class GuestAccessController extends Controller
             'tier3_hidden_categories.*'          => 'string|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
             'group_premium'                     => 'nullable|array',
             'group_premium.*'                   => 'boolean',
+            'group_tier2_premium'               => 'nullable|array',
+            'group_tier2_premium.*'             => 'boolean',
+            'group_tier3_premium'               => 'nullable|array',
+            'group_tier3_premium.*'             => 'boolean',
             'group_premium_fnh'                 => 'nullable|array',
             'group_premium_fnh.*'               => 'boolean',
+            'group_tier2_premium_fnh'           => 'nullable|array',
+            'group_tier2_premium_fnh.*'         => 'boolean',
+            'group_tier3_premium_fnh'           => 'nullable|array',
+            'group_tier3_premium_fnh.*'         => 'boolean',
         ]);
 
         try {
@@ -211,27 +219,35 @@ class GuestAccessController extends Controller
 
             // Save case study group-level premium toggles
             // Reset all groups first (unchecked checkboxes aren't submitted)
-            LearningGroup::where('category', 'case_study')->update(['is_premium' => false]);
+            LearningGroup::where('category', 'case_study')->update([
+                'is_premium' => false,
+                'tier2_premium' => false,
+                'tier3_premium' => false
+            ]);
 
-            if ($request->has('group_premium')) {
-                foreach ($request->input('group_premium') as $groupId => $isPremium) {
-                    $group = LearningGroup::find((int) $groupId);
-                    if ($group && $group->category === 'case_study') {
-                        $group->update(['is_premium' => true]);
-                    }
-                }
+            $caseStudyGroups = LearningGroup::where('category', 'case_study')->get();
+            foreach ($caseStudyGroups as $group) {
+                $group->update([
+                    'is_premium' => $request->has("group_premium.{$group->id}"),
+                    'tier2_premium' => $request->has("group_tier2_premium.{$group->id}"),
+                    'tier3_premium' => $request->has("group_tier3_premium.{$group->id}"),
+                ]);
             }
 
             // Save FNH Architecture group-level premium toggles
-            LearningGroup::where('category', 'fnh_architecture')->update(['is_premium' => false]);
+            LearningGroup::where('category', 'fnh_architecture')->update([
+                'is_premium' => false,
+                'tier2_premium' => false,
+                'tier3_premium' => false
+            ]);
 
-            if ($request->has('group_premium_fnh')) {
-                foreach ($request->input('group_premium_fnh') as $groupId => $isPremium) {
-                    $group = LearningGroup::find((int) $groupId);
-                    if ($group && $group->category === 'fnh_architecture') {
-                        $group->update(['is_premium' => true]);
-                    }
-                }
+            $fnhGroups = LearningGroup::where('category', 'fnh_architecture')->get();
+            foreach ($fnhGroups as $group) {
+                $group->update([
+                    'is_premium' => $request->has("group_premium_fnh.{$group->id}"),
+                    'tier2_premium' => $request->has("group_tier2_premium_fnh.{$group->id}"),
+                    'tier3_premium' => $request->has("group_tier3_premium_fnh.{$group->id}"),
+                ]);
             }
 
             // Save hidden categories (array → JSON)

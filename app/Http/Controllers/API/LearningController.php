@@ -118,17 +118,17 @@ class LearningController extends Controller
             $user = auth('sanctum')->user();
             $meta = $this->categoryMeta();
 
-            // Check if this category is hidden for tier_1/guest users
-            $hiddenCategories = ContentAccessConfig::getTier1HiddenCategories();
+            // Check if this category is hidden for the user's tier
+            $tier = $user ? $user->getSubscriptionTier() : 'tier_1';
+            $hiddenCategories = ContentAccessConfig::getHiddenForTier($tier);
+            
             if (in_array($category, $hiddenCategories, true)) {
-                if (!$user || !$user->hasTier('tier_2')) {
-                    return $this->success('Learnings fetched successfully.', [
-                        'category_info' => $meta[$category] ?? null,
-                        'is_hidden'     => true,
-                        'learnings'     => [],
-                        'message'       => 'Subscribe to unlock this category.',
-                    ]);
-                }
+                return $this->success('Learnings fetched successfully.', [
+                    'category_info' => $meta[$category] ?? null,
+                    'is_hidden'     => true,
+                    'learnings'     => [],
+                    'message'       => 'Subscribe to unlock this category.',
+                ]);
             }
 
             $learnings = Learning::query()
@@ -240,7 +240,9 @@ class LearningController extends Controller
                 $groupDescription = $groupModel?->description ?? $first->group_description;
                 $groupColor       = $groupModel?->color ?? $first->group_color;
                 $groupOrder       = $groupNumber;
-                $groupIsPremium   = $groupModel?->is_premium ?? $first->is_premium;
+                $groupIsPremium    = $groupModel?->is_premium ?? $first->is_premium;
+                $groupTier2Premium = $groupModel?->tier2_premium ?? false;
+                $groupTier3Premium = $groupModel?->tier3_premium ?? false;
 
                 $groupCounts[$groupLabel] = $count;
                 $categoryCountBox[] = [
@@ -249,13 +251,20 @@ class LearningController extends Controller
                     'count' => $count,
                 ];
 
-                // Lock check: use GROUP-level premium (from learning_groups table)
-                // Only tier_2+ can access premium groups — tier_1 is treated as tier_1.
+                // Lock check: use tier-level premium toggles
                 $isLocked = false;
                 $lockReason = null;
-                $hasPaidTier = $user && $user->hasTier('tier_2');
-                if (!$hasPaidTier && $groupIsPremium) {
-                    $isLocked = true;
+                $userTier = $user ? $user->getSubscriptionTier() : 'tier_1';
+
+                if ($userTier === 'tier_3') {
+                    $isLocked = $groupTier3Premium;
+                } elseif ($userTier === 'tier_2') {
+                    $isLocked = $groupTier2Premium;
+                } else {
+                    $isLocked = $groupIsPremium; // guest or tier 1
+                }
+
+                if ($isLocked) {
                     $lockReason = 'subscription_required';
                 }
 
@@ -303,6 +312,7 @@ class LearningController extends Controller
                     'description' => $groupDescription,
                     'color'       => $groupColor,
                     'count'       => $count,
+                    'is_premium'  => $groupIsPremium, // Tier 1 gate
                     'is_locked'   => $isLocked,
                     'lock_reason' => $lockReason,
                     'learnings'   => $formattedLearnings,
@@ -745,11 +755,13 @@ class LearningController extends Controller
 
         $meta = $meta ?? $this->categoryMeta();
 
-        // is_premium: determines if content is behind a paywall.
-        // Use a guest (null user) access check as the source of truth:
-        // if a guest would see it as locked, it's premium content.
-        $isPremium = $access['is_locked']
-            || ContentAccessConfig::isLearningAccessible($learning, null, $position)['is_locked'];
+        // is_premium: true if a Tier 1 / guest user would be locked out.
+        // This is the UI "premium badge" flag and must NOT depend on the current user's tier.
+        // We always evaluate this as if the user were a guest (null) so the badge is
+        // shown consistently: if the content costs a subscription, is_premium = true.
+        // is_locked is the per-user gate (depends on actual subscription tier).
+        $guestAccess = ContentAccessConfig::isLearningAccessible($learning, null, $position);
+        $isPremium = $guestAccess['is_locked'];
 
         return [
             'id'                  => $learning->id,

@@ -452,18 +452,26 @@ class ContentAccessConfig
         // Group-gated categories
         if (in_array($category, self::GROUP_GATED_CATEGORIES, true)) {
             $group = $learning->group;
-            $groupIsPremium = $group ? $group->is_premium : false;
+            if (!$group) {
+                return [
+                    'is_locked'           => false,
+                    'lock_reason'         => null,
+                    'is_guest_accessible' => true,
+                    'is_hidden'           => false,
+                ];
+            }
 
-            if ($groupIsPremium) {
-                // Tier 2+ bypass group premium lock
-                if ($user && $user->hasTier('tier_2')) {
-                    return [
-                        'is_locked'           => false,
-                        'lock_reason'         => null,
-                        'is_guest_accessible' => false,
-                        'is_hidden'           => false,
-                    ];
-                }
+            $isLockedForTier = false;
+            
+            if ($tier === 'tier_3') {
+                $isLockedForTier = $group->tier3_premium;
+            } elseif ($tier === 'tier_2') {
+                $isLockedForTier = $group->tier2_premium;
+            } else {
+                $isLockedForTier = $group->is_premium; // Tier 1 / Guest
+            }
+
+            if ($isLockedForTier) {
                 return [
                     'is_locked'           => true,
                     'lock_reason'         => 'subscription_required',

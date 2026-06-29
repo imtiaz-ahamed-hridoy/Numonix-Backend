@@ -227,19 +227,39 @@
                                                                 <h6 class="fw-semibold mb-0">{{ $group->label }}</h6>
                                                                 <span class="text-muted fs-11">{{ $group->learnings()->count() }} learning{{ $group->learnings()->count() !== 1 ? 's' : '' }}</span>
                                                             </div>
-                                                            <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
-                                                                <span class="small fw-semibold">
-                                                                    @if($group->is_premium)
-                                                                        <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
-                                                                    @else
-                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Tier 1</span>
-                                                                    @endif
-                                                                </span>
-                                                                <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
-                                                                    <input class="form-check-input" type="checkbox"
-                                                                        name="group_premium[{{ $group->id }}]"
-                                                                        value="1" id="gprem_{{ $group->id }}"
-                                                                        {{ $group->is_premium ? 'checked' : '' }}>
+                                                            <div class="mt-2 pt-2 border-top">
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="small fw-semibold {{ $group->is_premium ? 'text-danger' : 'text-success' }}">
+                                                                        @if($group->is_premium) <i class="fa fa-lock"></i> @else <i class="fa fa-unlock"></i> @endif Tier 1
+                                                                    </span>
+                                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                        <input class="form-check-input" type="checkbox"
+                                                                            name="group_premium[{{ $group->id }}]"
+                                                                            value="1" id="gprem_{{ $group->id }}"
+                                                                            {{ $group->is_premium ? 'checked' : '' }}>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="small fw-semibold {{ $group->tier2_premium ? 'text-danger' : 'text-success' }}">
+                                                                        @if($group->tier2_premium) <i class="fa fa-lock"></i> @else <i class="fa fa-unlock"></i> @endif Tier 2
+                                                                    </span>
+                                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                        <input class="form-check-input" type="checkbox"
+                                                                            name="group_tier2_premium[{{ $group->id }}]"
+                                                                            value="1" id="gt2prem_{{ $group->id }}"
+                                                                            {{ $group->tier2_premium ? 'checked' : '' }}>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="d-flex align-items-center justify-content-between">
+                                                                    <span class="small fw-semibold {{ $group->tier3_premium ? 'text-danger' : 'text-success' }}">
+                                                                        @if($group->tier3_premium) <i class="fa fa-lock"></i> @else <i class="fa fa-unlock"></i> @endif Tier 3
+                                                                    </span>
+                                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                        <input class="form-check-input" type="checkbox"
+                                                                            name="group_tier3_premium[{{ $group->id }}]"
+                                                                            value="1" id="gt3prem_{{ $group->id }}"
+                                                                            {{ $group->tier3_premium ? 'checked' : '' }}>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -264,19 +284,39 @@
                                                                 <h6 class="fw-semibold mb-0">{{ $group->label }}</h6>
                                                                 <span class="text-muted fs-11">{{ $group->learnings()->count() }} learning{{ $group->learnings()->count() !== 1 ? 's' : '' }}</span>
                                                             </div>
-                                                            <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
-                                                                <span class="small fw-semibold">
-                                                                    @if($group->is_premium)
-                                                                        <span class="text-danger"><i class="fa fa-lock"></i> Premium</span>
-                                                                    @else
-                                                                        <span class="text-success"><i class="fa fa-unlock"></i> Tier 1</span>
-                                                                    @endif
-                                                                </span>
-                                                                <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
-                                                                    <input class="form-check-input" type="checkbox"
-                                                                        name="group_premium_fnh[{{ $group->id }}]"
-                                                                        value="1" id="fnhprem_{{ $group->id }}"
-                                                                        {{ $group->is_premium ? 'checked' : '' }}>
+                                                            <div class="mt-2 pt-2 border-top">
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="small fw-semibold {{ $group->is_premium ? 'text-danger' : 'text-success' }}">
+                                                                        @if($group->is_premium) <i class="fa fa-lock"></i> @else <i class="fa fa-unlock"></i> @endif Tier 1
+                                                                    </span>
+                                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                        <input class="form-check-input" type="checkbox"
+                                                                            name="group_premium_fnh[{{ $group->id }}]"
+                                                                            value="1" id="fnhprem_{{ $group->id }}"
+                                                                            {{ $group->is_premium ? 'checked' : '' }}>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                                                    <span class="small fw-semibold {{ $group->tier2_premium ? 'text-danger' : 'text-success' }}">
+                                                                        @if($group->tier2_premium) <i class="fa fa-lock"></i> @else <i class="fa fa-unlock"></i> @endif Tier 2
+                                                                    </span>
+                                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                        <input class="form-check-input" type="checkbox"
+                                                                            name="group_tier2_premium_fnh[{{ $group->id }}]"
+                                                                            value="1" id="fnht2prem_{{ $group->id }}"
+                                                                            {{ $group->tier2_premium ? 'checked' : '' }}>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="d-flex align-items-center justify-content-between">
+                                                                    <span class="small fw-semibold {{ $group->tier3_premium ? 'text-danger' : 'text-success' }}">
+                                                                        @if($group->tier3_premium) <i class="fa fa-lock"></i> @else <i class="fa fa-unlock"></i> @endif Tier 3
+                                                                    </span>
+                                                                    <div class="form-check form-switch mb-0" style="min-height:unset;padding-left:2.5em;">
+                                                                        <input class="form-check-input" type="checkbox"
+                                                                            name="group_tier3_premium_fnh[{{ $group->id }}]"
+                                                                            value="1" id="fnht3prem_{{ $group->id }}"
+                                                                            {{ $group->tier3_premium ? 'checked' : '' }}>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </div>
