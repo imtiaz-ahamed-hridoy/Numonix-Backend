@@ -32,8 +32,9 @@ class RegistrationRequest extends FormRequest
 
             // Guest device identity (from Flutter after /guest/identify)
             // This is the primary mechanism for guest data syncing.
-            'device_id'                                           => 'sometimes|string|min:1|max:255',
-            'token'                                               => 'sometimes|string|min:1|max:255',
+            // Required so frontend always provides them to prevent sync mismatches.
+            'device_id'                                           => 'required|string|min:1|max:255',
+            'token'                                               => 'required|string|min:1|max:255',
         ];
     }
 

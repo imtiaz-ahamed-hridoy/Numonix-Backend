@@ -529,31 +529,42 @@ class ContentAccessConfig
         ?User $user,
         int $positionInDifficulty
     ): array {
-        $tier = self::resolveUserTier($user);
-
-
-
+        $tier       = self::resolveUserTier($user);
         $difficulty = strtolower($level->level ?? '');
 
-        // ─── Step 1: Dashboard tier toggle ────────────────────────────
-        $earTrainingLimits = self::getEarTrainingForTier($tier);
-        $tierLimit = $earTrainingLimits[$difficulty] ?? 0;
-
-        if ($tierLimit > 0) {
-            return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
-                'is_guest_accessible' => true,
-                'hide_sublisting'     => false,
-            ];
+        // ─── Step 1: Admin explicit guest override ──────────────────────────
+        // If the user is a guest, check if is_guest_accessible is explicitly set.
+        if (!$user) {
+            $rawGuest = $level->getRawOriginal('is_guest_accessible');
+            if ($rawGuest !== null) {
+                if ((bool) $rawGuest === true) {
+                    return [
+                        'is_locked'           => false,
+                        'lock_reason'         => null,
+                        'is_guest_accessible' => true,
+                        'hide_sublisting'     => false,
+                    ];
+                }
+                
+                return [
+                    'is_locked'           => true,
+                    'lock_reason'         => 'subscription_required',
+                    'is_guest_accessible' => false,
+                    'hide_sublisting'     => true,
+                ];
+            }
         }
 
-        // ─── Step 2: is_premium individual override ───────────────────
+        // ─── Step 2: Admin individual override (is_premium on the level) ────
+        // This has HIGH priority — overrides tier toggles and position checks.
+        //   is_premium = true  → explicitly locked (only tier 2+ bypass)
+        //   is_premium = false → explicitly free for everyone
+        //   is_premium = null  → use category rule (tier toggle + position)
         $rawPremium = $level->getRawOriginal('is_premium');
 
         if ($rawPremium !== null) {
-            if ($level->is_premium) {
-                // Tier 2+ bypass premium lock
+            if ((bool) $rawPremium === true) {
+                // Admin explicitly locked this level
                 if ($user && $user->hasTier('tier_2')) {
                     return [
                         'is_locked'           => false,
@@ -570,6 +581,7 @@ class ContentAccessConfig
                 ];
             }
 
+            // is_premium = false → admin explicitly freed this level
             return [
                 'is_locked'           => false,
                 'lock_reason'         => null,
@@ -578,15 +590,44 @@ class ContentAccessConfig
             ];
         }
 
-        // ─── Step 3: Default locked ───────────────────────────────────
-        // Tier-specific decisions were already made in Step 1 (dashboard toggle).
-        // If no toggle is ON and no individual override is set, treat as locked.
-        // Only tier 3 bypasses this default (handled at the top of the method).
+        // ─── Step 2: Dashboard tier toggle (position-based) ────────────────
+        // The tier limit value = "how many levels of this difficulty are accessible".
+        // positionInDifficulty is 1-based: 1 = first level, 2 = second, etc.
+        //
+        // Example: tier1_ear_training_beginner_levels = 1
+        //   → only the first beginner level is accessible to Tier 1 users.
+        //
+        // Example: tier2_ear_training_beginner_levels = 99
+        //   → all beginner levels are accessible to Tier 2 users (99 = unlimited).
+        $earTrainingLimits = self::getEarTrainingForTier($tier);
+        $tierLimit = $earTrainingLimits[$difficulty] ?? 0;
+
+        // 0 = none accessible for this tier; 99 = all accessible
+        if ($tierLimit <= 0) {
+            return [
+                'is_locked'           => true,
+                'lock_reason'         => 'subscription_required',
+                'is_guest_accessible' => false,
+                'hide_sublisting'     => !in_array($difficulty, ['beginner'], true),
+            ];
+        }
+
+        // Position is within the tier's allowed count → accessible
+        if ($positionInDifficulty <= $tierLimit) {
+            return [
+                'is_locked'           => false,
+                'lock_reason'         => null,
+                'is_guest_accessible' => true,
+                'hide_sublisting'     => false,
+            ];
+        }
+
+        // Position exceeds tier limit → locked
         return [
             'is_locked'           => true,
-            'lock_reason'         => 'subscription_required',
+            'lock_reason'         => 'tier_limit_exceeded',
             'is_guest_accessible' => false,
-            'hide_sublisting'     => !in_array($difficulty, ['beginner'], true),
+            'hide_sublisting'     => true,
         ];
     }
 

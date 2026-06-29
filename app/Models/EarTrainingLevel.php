@@ -16,17 +16,17 @@ class EarTrainingLevel extends Model
         'short_description',
         'description',
         'is_premium',
-        'is_guest_accessible',
         'exercises',
         'completion_title',
         'completion_description',
         'motivational_quote',
         'icon',
         'status',
+        'is_guest_accessible',
     ];
 
     protected $casts = [
-        'is_premium'          => 'boolean',
+        'is_premium' => 'boolean',
         'is_guest_accessible' => 'boolean',
     ];
 

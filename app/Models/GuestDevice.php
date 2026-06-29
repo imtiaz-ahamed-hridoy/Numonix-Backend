@@ -71,12 +71,13 @@ class GuestDevice extends Model
      * ----------------------------------------------------------------*/
 
     /**
-     * Find a guest device by device_id OR token.
+     * Find a guest device by device_id AND token.
+     * Both must match for strict security.
      */
     public function scopeFindByIdentifier($query, string $deviceId, string $token)
     {
         return $query->where('device_id', $deviceId)
-            ->orWhere('token', $token);
+            ->where('token', $token);
     }
 
     /**

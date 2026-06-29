@@ -11,8 +11,13 @@ use App\Models\GuestDevice;
 use App\Traits\ApiResponse;
 use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
+/**
+ * Quiz API Controller.
+ *
+ * Guest tracking prefers device_id + token (X-Guest-Device-Id + X-Guest-Token headers).
+ * If no device headers are present, falls back to guest_fingerprint for tracking.
+ */
 class QuizApiController extends Controller
 {
     use ApiResponse;
@@ -39,7 +44,7 @@ class QuizApiController extends Controller
             return $this->error('No quiz found for this learning.', 404);
         }
 
-        // Optional auth — check previous attempt by user_id or guest_device_id / fingerprint
+        // Optional auth — check previous attempt by user_id or guest_device_id (device-id+token only)
         $user = auth('sanctum')->user();
 
         $lastAttempt = QuizAttempt::where('quiz_id', $quiz->id);
@@ -176,7 +181,7 @@ class QuizApiController extends Controller
         $user   = auth('sanctum')->user();
         $userId = $user?->id;
 
-        // Build attempt data: authenticated users get user_id, guests get fingerprint
+        // Build attempt data: authenticated users get user_id, guests get guest_device_id
         $attemptData = [
             'quiz_id'             => $quiz->id,
             'total_questions'     => $totalQuestions,
@@ -190,7 +195,6 @@ class QuizApiController extends Controller
             $attemptData['user_id'] = $userId;
         } else {
             $attemptData['guest_fingerprint'] = $this->getGuestFingerprint($request);
-            // Tag with guest_device_id if device headers are present
             $guestDevice = $this->resolveGuestDeviceFromRequest($request);
             if ($guestDevice) {
                 $attemptData['guest_device_id'] = $guestDevice->id;
@@ -488,8 +492,11 @@ class QuizApiController extends Controller
     // ─── Private Helpers ───────────────────────────────────────────────────
 
     /**
-     * Resolve a GuestDevice from request headers if present.
-     * Flutter sends X-Guest-Device-Id and X-Guest-Token after /api/guest/identify.
+     * Resolve a GuestDevice from request headers.
+     *
+     * Flutter sends X-Guest-Device-Id and X-Guest-Token headers after calling
+     * POST /api/guest/identify. Both must be present and match a known, un-migrated
+     * guest device record. Returns null if headers are missing or no match is found.
      */
     private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
     {

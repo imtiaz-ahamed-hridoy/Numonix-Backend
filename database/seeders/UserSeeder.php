@@ -37,6 +37,17 @@ class UserSeeder extends Seeder
                 'subscription_tier'  => 'tier_1',
                 'role'               => 'User',
             ],
+            [
+                'name'               => 'User 2',
+                'email'              => 'user2@gmail.com',
+                'email_verified_at'  => now(),
+                'password'           => '12345678',
+                'is_age_verified'    => true,
+                'is_subscribed'      => true,
+                'plan_name'          => 'Tier 2',
+                'subscription_tier'  => 'tier_2',
+                'role'               => 'User',
+            ],
         ];
 
         foreach ($users as $user) {

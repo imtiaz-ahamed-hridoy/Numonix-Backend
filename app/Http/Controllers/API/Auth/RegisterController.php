@@ -33,7 +33,8 @@ class RegisterController extends Controller
         try {
             $result = $this->authFacade->registerUser($request->validated());
             return $this->success('Registration completed successfully. Please verify your email.', [
-                'user' => $result['user'],
+                'user'         => $result['user'],
+                'guest_synced' => $result['guest_synced'] ?? false,
             ], 201);
         } catch (Exception | Throwable $e) {
             return $this->handleException($e);

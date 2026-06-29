@@ -1,29 +1,12 @@
 <?php
-
+// This migration has been consolidated into:
+// 2026_03_02_050048_create_ear_training_levels_table.php
+// It is intentionally left as a no-op to avoid breaking existing deployed
+// environments that already ran this migration.
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
-    public function up(): void
-    {
-        Schema::table('ear_training_levels', function (Blueprint $table) {
-            $table->string('completion_title', 255)->nullable()->after('description');
-            $table->text('completion_description')->nullable()->after('completion_title');
-        });
-    }
-
-    /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        Schema::table('ear_training_levels', function (Blueprint $table) {
-            $table->dropColumn(['completion_title', 'completion_description']);
-        });
-    }
+    public function up(): void {}
+    public function down(): void {}
 };

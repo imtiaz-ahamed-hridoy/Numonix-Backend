@@ -45,18 +45,18 @@ class GuestAccessSettingSeeder extends Seeder
 
         // ── Tier 1 ear training toggles ──────────────────────────────
         'tier1_ear_training_beginner_levels'     => '1',
-        'tier1_ear_training_intermediate_levels' => '1',
-        'tier1_ear_training_advanced_levels'     => '1',
+        'tier1_ear_training_intermediate_levels' => '0',
+        'tier1_ear_training_advanced_levels'     => '0',
 
         // ── Tier 2 ear training toggles ──────────────────────────────
-        'tier2_ear_training_beginner_levels'     => '1',
-        'tier2_ear_training_intermediate_levels' => '1',
-        'tier2_ear_training_advanced_levels'     => '1',
+        'tier2_ear_training_beginner_levels'     => '99',
+        'tier2_ear_training_intermediate_levels' => '99',
+        'tier2_ear_training_advanced_levels'     => '99',
 
         // ── Tier 3 ear training toggles ──────────────────────────────
-        'tier3_ear_training_beginner_levels'     => '1',
-        'tier3_ear_training_intermediate_levels' => '1',
-        'tier3_ear_training_advanced_levels'     => '1',
+        'tier3_ear_training_beginner_levels'     => '99',
+        'tier3_ear_training_intermediate_levels' => '99',
+        'tier3_ear_training_advanced_levels'     => '99',
 
         // ── Hidden categories ────────────────────────────────────────
         'hidden_categories'              => '[]',
@@ -78,32 +78,6 @@ class GuestAccessSettingSeeder extends Seeder
                 ]
             );
         }
-
-
-        //noo need this code start.
-
-        // Migrate old free_* keys to tier1_* if they still exist
-        // (handles environments where the migration hasn't run yet)
-        // Migrate old tier1_* keys to tier1_* if they still exist
-        //     'tier1_limit_lesson'              => 'tier1_limit_lesson',
-        //     'tier1_limit_core_theory'         => 'tier1_limit_core_theory',
-        //     'tier1_limit_case_study'          => 'tier1_limit_case_study',
-        //     'tier1_limit_fnh_architecture'    => 'tier1_limit_fnh_architecture',
-        //     'tier1_limit_advanced_insight'    => 'tier1_limit_advanced_insight',
-        //     'tier1_ear_training_beginner_levels'     => 'tier1_ear_training_beginner_levels',
-        //     'tier1_ear_training_intermediate_levels' => 'tier1_ear_training_intermediate_levels',
-        //     'tier1_ear_training_advanced_levels'     => 'tier1_ear_training_advanced_levels',
-        // ];
-        // foreach ($oldToNew as $oldKey => $newKey) {
-        //     $oldValue = GuestAccessSetting::get($oldKey);
-        //     if ($oldValue !== null) {
-        //         GuestAccessSetting::set($newKey, $oldValue);
-        //         GuestAccessSetting::where('key', $oldKey)->delete();
-        //     }
-        // }
-
-        //noo need this code end.
-
 
         // Clear the cache so fresh seeds are picked up immediately
         GuestAccessSetting::clearCache();
@@ -133,17 +107,17 @@ class GuestAccessSettingSeeder extends Seeder
             'tier3_limit_fnh_architecture'   => 'Number of FNH architecture items a tier-3 user can access (99 = unlimited)',
             'tier3_limit_advanced_insight'   => 'Number of advanced insights a tier-3 user can access (99 = unlimited)',
 
-            'tier1_ear_training_beginner_levels'     => 'Tier 1 ear training — beginner tier toggle (1=unlocked, 0=locked)',
-            'tier1_ear_training_intermediate_levels' => 'Tier 1 ear training — intermediate tier toggle (1=unlocked, 0=locked)',
-            'tier1_ear_training_advanced_levels'     => 'Tier 1 ear training — advanced tier toggle (1=unlocked, 0=locked)',
+            'tier1_ear_training_beginner_levels'     => 'Number of Tier 1 beginner ear training levels accessible',
+            'tier1_ear_training_intermediate_levels' => 'Number of Tier 1 intermediate ear training levels accessible',
+            'tier1_ear_training_advanced_levels'     => 'Number of Tier 1 advanced ear training levels accessible',
 
-            'tier2_ear_training_beginner_levels'     => 'Tier 2 ear training — beginner tier toggle (1=unlocked, 0=locked)',
-            'tier2_ear_training_intermediate_levels' => 'Tier 2 ear training — intermediate tier toggle (1=unlocked, 0=locked)',
-            'tier2_ear_training_advanced_levels'     => 'Tier 2 ear training — advanced tier toggle (1=unlocked, 0=locked)',
+            'tier2_ear_training_beginner_levels'     => 'Number of Tier 2 beginner ear training levels accessible (99=all)',
+            'tier2_ear_training_intermediate_levels' => 'Number of Tier 2 intermediate ear training levels accessible (99=all)',
+            'tier2_ear_training_advanced_levels'     => 'Number of Tier 2 advanced ear training levels accessible (99=all)',
 
-            'tier3_ear_training_beginner_levels'     => 'Tier 3 ear training — beginner tier toggle (1=unlocked, 0=locked)',
-            'tier3_ear_training_intermediate_levels' => 'Tier 3 ear training — intermediate tier toggle (1=unlocked, 0=locked)',
-            'tier3_ear_training_advanced_levels'     => 'Tier 3 ear training — advanced tier toggle (1=unlocked, 0=locked)',
+            'tier3_ear_training_beginner_levels'     => 'Number of Tier 3 beginner ear training levels accessible (99=all)',
+            'tier3_ear_training_intermediate_levels' => 'Number of Tier 3 intermediate ear training levels accessible (99=all)',
+            'tier3_ear_training_advanced_levels'     => 'Number of Tier 3 advanced ear training levels accessible (99=all)',
 
             'hidden_categories'              => 'JSON array of categories hidden from tier-1 users',
             'tier2_hidden_categories'        => 'JSON array of categories hidden from tier-2 users',

@@ -170,4 +170,19 @@ trait EarTrainingTestHelpers
 
         return $user;
     }
+    /**
+     * Create and authenticate a user with a specific subscription tier.
+     * Valid tiers: 'tier_1', 'tier_2', 'tier_3'
+     */
+    private function actingAsTierUser(string $tier = 'tier_1'): User
+    {
+        $user = User::factory()->create([
+            'subscription_tier' => $tier,
+            'is_subscribed'     => $tier !== 'tier_1',
+            'plan_name'         => ucfirst(str_replace('_', ' ', $tier)),
+        ]);
+        Sanctum::actingAs($user);
+
+        return $user;
+    }
 }

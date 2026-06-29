@@ -61,6 +61,7 @@ class RegistrationService
             // Sync guest device data if device_id + token provided.
             // Only sync unmigrated devices — prevents re-syncing an already-
             // migrated device if a user registers twice with the same credentials.
+            $guestSynced = false;
             if ($deviceId && $token) {
                 $device = GuestDevice::where('device_id', $deviceId)
                     ->where('token', $token)
@@ -69,6 +70,7 @@ class RegistrationService
 
                 if ($device) {
                     $this->guestDeviceSyncService->sync($user, $device);
+                    $guestSynced = true;
                 }
             }
 
@@ -76,8 +78,9 @@ class RegistrationService
             DB::commit();
 
             return [
-                'user' => $user,
-                'otp'  => $otpResult['otp'] ?? null,
+                'user'         => $user,
+                'otp'          => $otpResult['otp'] ?? null,
+                'guest_synced' => $guestSynced,
             ];
         } catch (Throwable $e) {
             DB::rollBack();

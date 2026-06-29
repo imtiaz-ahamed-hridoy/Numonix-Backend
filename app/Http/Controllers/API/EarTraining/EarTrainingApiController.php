@@ -13,6 +13,12 @@ use App\Traits\ApiResponse;
 use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\Request;
 
+/**
+ * EarTraining API Controller.
+ *
+ * Guest tracking prefers device_id + token (X-Guest-Device-Id + X-Guest-Token headers).
+ * If no device headers are present, falls back to guest_fingerprint for tracking.
+ */
 class EarTrainingApiController extends Controller
 {
     use ApiResponse;
@@ -54,26 +60,31 @@ class EarTrainingApiController extends Controller
         // Batch-load all attempts for this user/device in 1 query
         $userAttempts = $this->getAttemptsForUser($user);
 
-        // overall_progress: count answered questions, including in-progress attempts.
+        // overall_progress: count answered questions including in-progress attempts.
         $overallCompleted = $userAttempts->sum(fn ($attempt) => $this->completedQuestionCount($attempt));
 
-        // Track position per difficulty tier for free-tier gating
+        // Pre-compute level_number as running index — avoids N+1 DB query in loop
+        $levelIndex = 0;
+
+        // Track position per difficulty tier for tier gating
         $difficultyPositions = [];
 
-        $levelsData = $levels->map(function ($level) use ($userAttempts, $user, &$difficultyPositions) {
+        $levelsData = $levels->map(function ($level) use ($userAttempts, $user, &$difficultyPositions, &$levelIndex) {
+            $levelIndex++;
+
             $difficulty = strtolower($level->level ?? '');
             $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
             $positionInDifficulty = $difficultyPositions[$difficulty];
 
-            $levelQuizzes  = $level->quizzes;
-            $levelQuizIds  = $levelQuizzes->pluck('id')->toArray();
-            $totalQuizzes  = $levelQuizzes->count();
+            $levelQuizzes = $level->quizzes;
+            $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
+            $totalQuizzes = $levelQuizzes->count();
 
             // Total questions inside this level
             $totalExercises = $levelQuizzes->sum('questions_count');
 
             // Attempts for this level's quizzes
-            $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
+            $levelAttempts     = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
             $completedAttempts = $levelAttempts->where('status', 'completed');
             $completedQuizzes  = $completedAttempts->count();
 
@@ -86,26 +97,30 @@ class EarTrainingApiController extends Controller
                 ? round(($correctAnswers / $exercisesCompleted) * 100)
                 : 0;
 
-            // Best score and last practised for this level
-            $bestScore     = $levelAttempts->max('score');
+            // Best score (completed only) and last practised
+            $bestScore     = $completedAttempts->max('score');
             $lastPractised = $levelAttempts->max('updated_at');
 
-            // Level number (1-based position among all published levels)
-            $levelNumber = EarTrainingLevel::where('status', 'published')
-                ->where('id', '<=', $level->id)
-                ->count();
-
             // State logic per PDF spec:
-            //   - No attempts ever → "not-started"
-            //   - At least one attempt exists → "practised" (never reverts)
+            //   - No finished attempts ever → "not-started"
+            //   - At least one finished attempt → "practised" (never reverts)
             //   - Access gate → "locked"
-            $hasAttempts = $levelAttempts->count() > 0 || $exercisesCompleted > 0;
+            $hasFinishedAttempt = $completedAttempts->isNotEmpty();
 
-            // Content gating
+            // Content gating (fully dynamic from admin dashboard)
             $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
 
             // Convert best_score from 0-100 to 0-10 per PDF spec
             $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
+
+            // Resolve is_premium flag:
+            //   - null  = use tier toggle rule (default free for Tier 1 based on seeder)
+            //   - true  = admin explicitly locked this level
+            //   - false = admin explicitly freed this level
+            $rawPremium = $level->getRawOriginal('is_premium');
+            $isPremiumFlag = $rawPremium !== null
+                ? (bool) $level->is_premium
+                : ContentAccessConfig::isEarTrainingLevelPremium($difficulty);
 
             return [
                 'id'                  => $level->id,
@@ -115,13 +130,8 @@ class EarTrainingApiController extends Controller
                 'short_description'   => $level->short_description,
                 'description'         => $level->description,
                 'icon'                => $level->icon,
-                'level_number'        => $levelNumber,
-                // Use raw original to distinguish null (use tier toggle) from
-                // explicit false (individual override). The boolean cast in the
-                // model converts null to false, so we must check the raw value.
-                'is_premium'          => $level->getRawOriginal('is_premium') !== null
-                    ? (bool) $level->is_premium
-                    : ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
+                'level_number'        => $levelIndex,
+                'is_premium'          => $isPremiumFlag,
                 'is_locked'           => $access['is_locked'],
                 'lock_reason'         => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
@@ -134,9 +144,8 @@ class EarTrainingApiController extends Controller
                 'bestScore'           => $bestScoreOutOf10,
                 'passed'              => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
                 'lastPractised'       => $lastPractised ? $lastPractised->toIso8601String() : null,
-                'status'              => $access['is_locked'] ? 'locked' : ($hasAttempts ? 'practised' : 'not-started'),
+                'status'              => $access['is_locked'] ? 'locked' : ($hasFinishedAttempt ? 'practised' : 'not-started'),
             ];
-
         });
 
         $overallPercent = $totalQuestionsOverall > 0
@@ -208,15 +217,17 @@ class EarTrainingApiController extends Controller
             $totalQuestions = $quiz->questions_count;
             $latestAttempt  = $quizAttempts->sortByDesc('id')->first();
 
+            $completedAttempts = $quizAttempts->where('status', 'completed');
+
             // State logic per PDF spec:
-            //   - No attempt → "not-started"
-            //   - At least one attempt exists → "practised" (never reverts)
-            $hasAttempt = $latestAttempt !== null;
+            //   - No finished attempt → "not-started"
+            //   - At least one finished attempt exists → "practised" (never reverts)
+            $hasFinishedAttempt = $completedAttempts->isNotEmpty();
 
             // Compute best score, last practised, answered questions, practised count
-            $bestScore       = $quizAttempts->max('score');
-            $lastPractised   = $quizAttempts->max('updated_at');
-            $practisedCount  = $quizAttempts->count();
+            $bestScore       = $completedAttempts->max('score');
+            $lastPractised   = $quizAttempts->max('updated_at'); // updates on every attempt, regardless of score/completion
+            $practisedCount  = $completedAttempts->count();
             $answeredQIds    = $latestAttempt ? ($latestAttempt->answered_question_ids ?? []) : [];
             $answeredQCount  = count($answeredQIds);
 
@@ -238,7 +249,7 @@ class EarTrainingApiController extends Controller
                 'exercises'         => $totalQuestions,
                 'answered_questions'=> $answeredQCount,
                 'attempts'          => $practisedCount,
-                'status'            => $hasAttempt ? 'practised' : 'not-started',
+                'status'            => $hasFinishedAttempt ? 'practised' : 'not-started',
                 'bestScore'         => $bestScoreOutOf10,
                 'passed'            => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
                 'lastPractised'     => $lastPractised ? $lastPractised->toIso8601String() : null,
@@ -669,7 +680,7 @@ class EarTrainingApiController extends Controller
 
     /**
      * Resolve a GuestDevice from request headers if present.
-     * Flutter sends X-Guest-Device-Id and X-Guest-Token after /api/guest/identify.
+     * Flutter sends X-Guest-Device-Id and X-Guest-Token headers after /api/guest/identify.
      */
     private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
     {
@@ -751,9 +762,8 @@ class EarTrainingApiController extends Controller
     /**
      * Get all attempts for the current user or guest device (1 query).
      *
-     * Lookup order for guests:
-     *   1. By guest_device_id if X-Guest-Device-Id + X-Guest-Token headers are present.
-     *   2. By guest_fingerprint as fallback (older clients / no device headers).
+     * Guest lookup prefers DEVICE-ID + TOKEN (headers).
+     * Falls back to fingerprint if no headers are present.
      *
      * @return \Illuminate\Support\Collection<int, \App\Models\EarTrainingQuizAttempt>
      */
@@ -763,19 +773,14 @@ class EarTrainingApiController extends Controller
             return EarTrainingQuizAttempt::where('user_id', $user->id)->get();
         }
 
-        // Prefer device-based lookup (stable across IP/UA changes)
         $guestDevice = $this->resolveGuestDeviceFromRequest(request());
         if ($guestDevice) {
             return EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)->get();
         }
 
-        // Fallback: fingerprint-based (guests without device headers)
-        $fp = $this->getGuestFingerprint(request());
-        if ($fp) {
-            return EarTrainingQuizAttempt::where('guest_fingerprint', $fp)->get();
-        }
-
-        return collect();
+        return EarTrainingQuizAttempt::where('guest_fingerprint', $this->getGuestFingerprint(request()))
+            ->whereNull('guest_device_id')
+            ->get();
     }
 
     /**
@@ -785,9 +790,6 @@ class EarTrainingApiController extends Controller
      *   1. guest_device_id (stable) — used as the sole match key when device
      *      headers are present. The fingerprint is stored as extra metadata.
      *   2. guest_fingerprint only — fallback when no device headers sent.
-     *
-     * This prevents duplicate attempts when the guest's fingerprint changes
-     * (e.g., after a VPN change or IP rotation) but the device_id stays the same.
      */
     private function firstOrCreateAttempt($user, Request $request, int $quizId): EarTrainingQuizAttempt
     {
@@ -799,13 +801,11 @@ class EarTrainingApiController extends Controller
             $guestDevice = $this->resolveGuestDeviceFromRequest($request);
 
             if ($guestDevice) {
-                // Device is known: use device_id as the sole match key.
-                // Store fingerprint as supplementary metadata only.
+                // Device is known: use guest_device_id as the sole match key.
                 $attrs['guest_device_id'] = $guestDevice->id;
                 $guestDevice->markActivity();
 
-                // Upsert: if an existing fingerprint-only attempt exists for
-                // this quiz+device, adopt it before firstOrCreate runs.
+                // Return existing attempt if already exists for this device+quiz
                 $existing = EarTrainingQuizAttempt::where('ear_training_quiz_id', $quizId)
                     ->where('guest_device_id', $guestDevice->id)
                     ->whereNull('user_id')
@@ -815,15 +815,19 @@ class EarTrainingApiController extends Controller
                     return $existing;
                 }
 
-                // Set fingerprint on new records for analytics only (not as a match key)
-                return EarTrainingQuizAttempt::firstOrCreate(
-                    $attrs,
-                    ['guest_fingerprint' => $this->getGuestFingerprint($request)]
-                );
+                return EarTrainingQuizAttempt::firstOrCreate($attrs);
             } else {
-                // No device headers: fall back to fingerprint-only tracking
-                $fp = $this->getGuestFingerprint($request);
-                $attrs['guest_fingerprint'] = $fp;
+                $attrs['guest_fingerprint'] = $this->getGuestFingerprint($request);
+                
+                $existing = EarTrainingQuizAttempt::where('ear_training_quiz_id', $quizId)
+                    ->where('guest_fingerprint', $attrs['guest_fingerprint'])
+                    ->whereNull('user_id')
+                    ->whereNull('guest_device_id')
+                    ->first();
+                    
+                if ($existing) {
+                    return $existing;
+                }
             }
         }
 
