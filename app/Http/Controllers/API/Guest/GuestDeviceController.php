@@ -52,6 +52,8 @@ class GuestDeviceController extends Controller
             $existingByDevice->markActivity();
             return $this->success('Guest device identified.', [
                 'guest_device_id' => $existingByDevice->id,
+                'device_id'       => $existingByDevice->device_id,
+                'token'           => $existingByDevice->token,
                 'is_new'          => false,
             ]);
         }
@@ -64,6 +66,8 @@ class GuestDeviceController extends Controller
             $existingByDevice->markActivity();
             return $this->success('Guest device merged.', [
                 'guest_device_id' => $existingByDevice->id,
+                'device_id'       => $existingByDevice->device_id,
+                'token'           => $existingByDevice->token,
                 'is_new'          => false,
             ]);
         }
@@ -74,6 +78,8 @@ class GuestDeviceController extends Controller
             $existingByDevice->markActivity();
             return $this->success('Guest device token updated.', [
                 'guest_device_id' => $existingByDevice->id,
+                'device_id'       => $existingByDevice->device_id,
+                'token'           => $existingByDevice->token,
                 'is_new'          => false,
             ]);
         }
@@ -84,6 +90,8 @@ class GuestDeviceController extends Controller
             $existingByToken->markActivity();
             return $this->success('Guest device ID updated.', [
                 'guest_device_id' => $existingByToken->id,
+                'device_id'       => $existingByToken->device_id,
+                'token'           => $existingByToken->token,
                 'is_new'          => false,
             ]);
         }
@@ -100,6 +108,8 @@ class GuestDeviceController extends Controller
 
         return $this->success('Guest device registered.', [
             'guest_device_id' => $device->id,
+            'device_id'       => $device->device_id,
+            'token'           => $device->token,
             'is_new'          => true,
         ], 201);
     }

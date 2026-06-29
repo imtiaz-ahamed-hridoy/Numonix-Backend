@@ -135,7 +135,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"Test User\",\n    \"email\": \"test@gmail.com\",\n    \"password\": \"password\",\n    \"password_confirmation\": \"password\",\n    \"is_age_verified\": 1,\n    \"guest_data\": {\n        \"learning_progress\": [\n            {\n                \"learning_id\": 1,\n                \"is_completed\": true\n            }\n        ],\n        \"preferences\": {\n            \"theme\": \"dark\",\n            \"bpm\": \"120\"\n        }\n    }\n}",
+                            "raw": "{\n    \"name\": \"Test User\",\n    \"email\": \"test@gmail.com\",\n    \"password\": \"password\",\n    \"password_confirmation\": \"password\",\n    \"is_age_verified\": 1,\n    \"device_id\": \"{{guest_device_id}}\",\n    \"token\": \"{{guest_token}}\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -149,6 +149,61 @@
                             ],
                             "path": [
                                 "register"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Guest Identify",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var rs = pm.response.json();",
+                                    "if (rs && rs.status && rs.data) {",
+                                    "    pm.collectionVariables.set('guest_device_id', rs.data.device_id);",
+                                    "    pm.collectionVariables.set('guest_token', rs.data.token);",
+                                    "    console.log('✅ Guest token & device_id saved');",
+                                    "}",
+                                    "",
+                                    "pm.test('Guest Identify returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"device_id\": \"test-device-123\",\n    \"token\": \"test-token-456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/guest/identify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "guest",
+                                "identify"
                             ]
                         }
                     },
@@ -1733,6 +1788,16 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "X-Guest-Device-Id",
+                                "value": "{{guest_device_id}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "X-Guest-Token",
+                                "value": "{{guest_token}}",
+                                "type": "text"
                             }
                         ],
                         "url": {
@@ -1772,6 +1837,16 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "X-Guest-Device-Id",
+                                "value": "{{guest_device_id}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "X-Guest-Token",
+                                "value": "{{guest_token}}",
+                                "type": "text"
                             }
                         ],
                         "url": {
@@ -1813,6 +1888,16 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "X-Guest-Device-Id",
+                                "value": "{{guest_device_id}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "X-Guest-Token",
+                                "value": "{{guest_token}}",
+                                "type": "text"
                             }
                         ],
                         "url": {
@@ -1854,6 +1939,16 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "X-Guest-Device-Id",
+                                "value": "{{guest_device_id}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "X-Guest-Token",
+                                "value": "{{guest_token}}",
+                                "type": "text"
                             }
                         ],
                         "body": {
@@ -2022,6 +2117,62 @@
                             "path": [
                                 "ear-training",
                                 "previous-question"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Submit Ear Training (Guest/Auth)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Submit ET returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "X-Guest-Device-Id",
+                                "value": "{{guest_device_id}}",
+                                "type": "text"
+                            },
+                            {
+                                "key": "X-Guest-Token",
+                                "value": "{{guest_token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"answers\": [\n        {\n            \"question_id\": 1,\n            \"answer\": \"T -> S -> T\"\n        },\n        {\n            \"question_id\": 2,\n            \"answer\": \"Subdominant\"\n        }\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/submit/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "submit",
+                                "1"
                             ]
                         }
                     },
