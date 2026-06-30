@@ -110,6 +110,7 @@ class GuestDeviceController extends Controller
             'guest_device_id' => $device->id,
             'device_id'       => $device->device_id,
             'token'           => $device->token,
+            'guest_fingerprint' =>$device->guest_fingerprint,
             'is_new'          => true,
         ], 201);
     }
