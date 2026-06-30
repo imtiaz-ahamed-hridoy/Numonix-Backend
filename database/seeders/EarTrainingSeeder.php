@@ -57,7 +57,7 @@ class EarTrainingSeeder extends Seeder
                 'motivational_quote' => 'Accuracy measures answers. Awareness measures growth. Both matter.',
                 'is_premium' => null,
                 'icon' => 'music_note',
-                'is_guest_accessible' => true,
+                'is_guest_accessible' => null,
                 'quizzes' => [
                     ['title' => 'T and S', 'description' => 'Hear home, departure, and return.', 'focus' => ['T', 'S']],
                     ['title' => 'T, S and D', 'description' => 'Hear home, departure, tension, and resolution.', 'focus' => ['T', 'S', 'D']],

@@ -47,11 +47,11 @@ class ContentAccessConfig
     private const GROUP_GATED_CATEGORIES = ['case_study', 'fnh_architecture'];
 
     private const DEFAULT_TIER1_LIMITS = [
-        'lesson'           => 5,
-        'core_theory'      => 4,
-        'case_study'       => 2,
-        'fnh_architecture' => 1,
-        'advanced_insight' => 0,
+        'lesson'           => 6,
+        'core_theory'      => 6,
+        'case_study'       => 6,
+        'fnh_architecture' => 6,
+        'advanced_insight' => 6,
     ];
 
     private const DEFAULT_TIER2_LIMITS = [
@@ -382,7 +382,7 @@ class ContentAccessConfig
     /**
      * Get the appropriate hidden categories for a given user tier.
      */
-    private static function getHiddenForTier(string $tier): array
+    public static function getHiddenForTier(string $tier): array
     {
         return match ($tier) {
             'tier_2' => self::getTier2HiddenCategories(),
@@ -410,9 +410,34 @@ class ContentAccessConfig
     ): array {
         $tier = self::resolveUserTier($user);
 
+        // ─── Step 0: Admin explicit guest override ───────────────────────────
+        // Only applies to guests (consistent with the "Guest Access Override" label
+        // in the admin dashboard). Authenticated users fall through to the
+        // is_premium / category-rule checks below.
+        //   is_guest_accessible = null  → use category rules (below)
+        //   is_guest_accessible = true  → explicitly free for guests
+        //   is_guest_accessible = false → explicitly locked for guests
+        if (!$user) {
+            $rawGuest = $learning->getRawOriginal('is_guest_accessible');
+            if ($rawGuest !== null) {
+                if ((bool) $rawGuest === true) {
+                    return [
+                        'is_locked'           => false,
+                        'lock_reason'         => null,
+                        'is_guest_accessible' => true,
+                        'is_hidden'           => false,
+                    ];
+                }
+                return [
+                    'is_locked'           => true,
+                    'lock_reason'         => 'subscription_required',
+                    'is_guest_accessible' => false,
+                    'is_hidden'           => false,
+                ];
+            }
+        }
 
-
-        // ─── is_premium = true directly gates content ─────────────────
+        // ─── Step 1: Admin individual override (is_premium) ───────────
         $rawPremium = $learning->getRawOriginal('is_premium');
 
         if ($rawPremium === true || $rawPremium === 1 || $rawPremium === '1') {

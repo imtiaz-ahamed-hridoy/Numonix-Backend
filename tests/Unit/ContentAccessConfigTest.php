@@ -10,7 +10,6 @@ use App\Models\EarTrainingLevel;
 use App\Models\LearningGroup;
 use App\Models\GuestAccessSetting;
 use App\Services\ContentAccessConfig;
-use ReflectionClass;
 
 class ContentAccessConfigTest extends TestCase
 {
@@ -21,11 +20,11 @@ class ContentAccessConfigTest extends TestCase
         parent::setUp();
         $this->clearContentAccessCache();
 
-        GuestAccessSetting::set('tier1_limit_lesson', 5);
-        GuestAccessSetting::set('tier1_limit_core_theory', 4);
-        GuestAccessSetting::set('tier1_limit_advanced_insight', 0);
-        GuestAccessSetting::set('tier1_limit_case_study', 2);
-        GuestAccessSetting::set('tier1_limit_fnh_architecture', 1);
+        GuestAccessSetting::set('tier1_limit_lesson', 6);
+        GuestAccessSetting::set('tier1_limit_core_theory', 6);
+        GuestAccessSetting::set('tier1_limit_advanced_insight', 6);
+        GuestAccessSetting::set('tier1_limit_case_study', 6);
+        GuestAccessSetting::set('tier1_limit_fnh_architecture', 6);
         GuestAccessSetting::set('tier1_ear_training_beginner_levels', 2);
         GuestAccessSetting::set('tier1_ear_training_intermediate_levels', 0);
         GuestAccessSetting::set('tier1_ear_training_advanced_levels', 0);
@@ -44,10 +43,7 @@ class ContentAccessConfigTest extends TestCase
 
     private function clearContentAccessCache(): void
     {
-        $reflection = new ReflectionClass(ContentAccessConfig::class);
-        foreach (['tier1LimitsCache', 'tier2LimitsCache', 'tier1EarTrainingCache', 'tier1EarTrainingIntermediateCache', 'tier1EarTrainingAdvancedCache', 'tier2EarTrainingCache', 'tier2EarTrainingIntermediateCache', 'tier2EarTrainingAdvancedCache', 'tier1HiddenCategoriesCache', 'tier2HiddenCategoriesCache'] as $prop) {
-            $reflection->setStaticPropertyValue($prop, null);
-        }
+        ContentAccessConfig::clearCache();
         GuestAccessSetting::clearCache();
     }
 
@@ -108,6 +104,30 @@ class ContentAccessConfigTest extends TestCase
         EarTrainingLevel::query()->delete();
         LearningGroup::query()->delete();
         User::where('email', 'like', 'test-%')->delete();
+
+        // Re-apply ALL GuestAccessSetting values that setUp() sets.
+        // This ensures that even after a previous test may have changed
+        // them (within the same transaction), the values are correct.
+        GuestAccessSetting::set('tier1_limit_lesson', 6);
+        GuestAccessSetting::set('tier1_limit_core_theory', 6);
+        GuestAccessSetting::set('tier1_limit_advanced_insight', 6);
+        GuestAccessSetting::set('tier1_limit_case_study', 6);
+        GuestAccessSetting::set('tier1_limit_fnh_architecture', 6);
+        GuestAccessSetting::set('tier1_ear_training_beginner_levels', 2);
+        GuestAccessSetting::set('tier1_ear_training_intermediate_levels', 0);
+        GuestAccessSetting::set('tier1_ear_training_advanced_levels', 0);
+        GuestAccessSetting::set('hidden_categories', json_encode(['advanced_insight']));
+
+        GuestAccessSetting::set('tier2_limit_lesson', 99);
+        GuestAccessSetting::set('tier2_limit_core_theory', 99);
+        GuestAccessSetting::set('tier2_limit_advanced_insight', 99);
+        GuestAccessSetting::set('tier2_limit_case_study', 99);
+        GuestAccessSetting::set('tier2_limit_fnh_architecture', 99);
+        GuestAccessSetting::set('tier2_ear_training_beginner_levels', 1);
+        GuestAccessSetting::set('tier2_ear_training_intermediate_levels', 1);
+        GuestAccessSetting::set('tier2_ear_training_advanced_levels', 1);
+        GuestAccessSetting::set('tier2_hidden_categories', json_encode([]));
+
         $this->clearContentAccessCache();
     }
 
@@ -216,8 +236,8 @@ class ContentAccessConfigTest extends TestCase
         $this->assertCount(7, $all);
 
         $counts = $this->countLockedLearnings(null, $all);
-        $this->assertEquals(5, $counts['unlocked'], 'First 5 unlocked');
-        $this->assertEquals(2, $counts['locked'], 'Last 2 locked');
+        $this->assertEquals(6, $counts['unlocked'], 'First 6 unlocked');
+        $this->assertEquals(1, $counts['locked'], 'Last 1 locked');
     }
 
     /** @test */
@@ -231,8 +251,8 @@ class ContentAccessConfigTest extends TestCase
         $all = Learning::where('category', 'core_theory')->orderBy('id')->get();
         $counts = $this->countLockedLearnings(null, $all);
 
-        $this->assertEquals(4, $counts['unlocked'], 'First 4 unlocked');
-        $this->assertEquals(2, $counts['locked'], 'Last 2 locked');
+        $this->assertEquals(6, $counts['unlocked'], 'All 6 unlocked (limit=6)');
+        $this->assertEquals(0, $counts['locked'], '0 locked');
     }
 
     /** @test */
@@ -254,18 +274,20 @@ class ContentAccessConfigTest extends TestCase
     }
 
     /** @test */
-    public function fully_locked_category_advanced_insight_is_hidden_for_tier_1()
+    public function tier1_limit_advanced_insight_items_beyond_limit_are_hidden()
     {
         $this->resetData();
+        // With tier1 limit=6 for all categories, position 7 is beyond the limit
+        // and should be locked + hidden (advanced_insight is in hidden_categories).
         $learning = $this->createLearning([
             'category'   => 'advanced_insight',
         ]);
 
-        $access = ContentAccessConfig::isLearningAccessible($learning, null, 1);
+        $access = ContentAccessConfig::isLearningAccessible($learning, null, 7);
 
         $this->assertTrue($access['is_locked']);
         $this->assertTrue($access['is_hidden']);
-        $this->assertEquals('subscription_required', $access['lock_reason']);
+        $this->assertEquals('tier_limit_exceeded', $access['lock_reason']);
     }
 
     /** @test */
@@ -277,7 +299,7 @@ class ContentAccessConfigTest extends TestCase
         ]);
 
         $user = $this->createTieredUser('tier_2');
-        $access = ContentAccessConfig::isLearningAccessible($learning, $user, 1);
+        $access = ContentAccessConfig::isLearningAccessible($learning, $user, 7);
 
         $this->assertFalse($access['is_locked']);
         $this->assertFalse($access['is_hidden']);
@@ -575,7 +597,7 @@ class ContentAccessConfigTest extends TestCase
         $all = Learning::where('category', 'lesson')->orderBy('id')->get();
 
         $counts = $this->countLockedLearnings(null, $all);
-        $this->assertEquals(5, $counts['unlocked'], 'Default: 5 unlocked');
+        $this->assertEquals(6, $counts['unlocked'], 'Default: 6 unlocked');
 
         GuestAccessSetting::set('tier1_limit_lesson', 6);
         $this->clearContentAccessCache();
@@ -618,20 +640,21 @@ class ContentAccessConfigTest extends TestCase
     public function changing_hidden_categories_dynamically_affects_access()
     {
         $this->resetData();
+        // Use position 7 (beyond tier1 limit of 6) to test hidden status
         $learning = $this->createLearning(['category' => 'advanced_insight']);
 
         $this->assertTrue(
-            ContentAccessConfig::isLearningAccessible($learning, null, 1)['is_hidden'],
+            ContentAccessConfig::isLearningAccessible($learning, null, 7)['is_hidden'],
             'Default: hidden'
         );
 
         GuestAccessSetting::set('hidden_categories', json_encode([]));
         $this->clearContentAccessCache();
 
-        $access = ContentAccessConfig::isLearningAccessible($learning, null, 1);
+        $access = ContentAccessConfig::isLearningAccessible($learning, null, 7);
         $this->assertFalse($access['is_hidden'], 'After removal: not hidden');
-        $this->assertTrue($access['is_locked'], 'Still locked because limit=0');
-        $this->assertEquals('subscription_required', $access['lock_reason']);
+        $this->assertTrue($access['is_locked'], 'Still locked because beyond limit');
+        $this->assertEquals('tier_limit_exceeded', $access['lock_reason']);
     }
 
     /* ==================================================================

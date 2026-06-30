@@ -27,8 +27,32 @@ class EarTrainingLevel extends Model
 
     protected $casts = [
         'is_premium' => 'boolean',
-        'is_guest_accessible' => 'boolean',
+        // is_guest_accessible intentionally NOT cast as boolean.
+        // It is a tri-state field: null = "Use Category Rule",
+        // true = "Force Unlocked", false = "Force Locked".
+        // A boolean cast would convert null → false and destroy
+        // the null semantics. The custom accessor below handles
+        // the conversion instead.
     ];
+
+    /**
+     * Accessor for is_guest_accessible.
+     * Normalises raw DB values (null/1/0) to proper nullable bool
+     * so strict comparisons (===) in blade templates work correctly:
+     *   null → null  (Use Category Rule)
+     *   1    → true  (Force Unlocked)
+     *   0    → false (Force Locked)
+     *
+     * ContentAccessConfig uses getRawOriginal() which bypasses this
+     * accessor to get the raw DB value.
+     */
+    public function getIsGuestAccessibleAttribute($value): ?bool
+    {
+        if ($value === null) {
+            return null;
+        }
+        return (bool) $value;
+    }
 
     public function getActivitylogOptions(): LogOptions
     {
