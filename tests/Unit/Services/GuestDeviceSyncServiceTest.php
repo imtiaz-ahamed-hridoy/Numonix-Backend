@@ -45,10 +45,15 @@ class GuestDeviceSyncServiceTest extends TestCase
 
     private function makeGuestDevice(array $overrides = []): GuestDevice
     {
-        return GuestDevice::create(array_merge([
+        $data = array_merge([
             'device_id' => 'dev_' . uniqid(),
             'token'     => 'tok_' . uniqid(),
-        ], $overrides));
+        ], $overrides);
+
+        $data['guest_fingerprint'] = $data['guest_fingerprint']
+            ?? hash_hmac('sha256', $data['device_id'] . '|' . $data['token'], config('app.key'));
+
+        return GuestDevice::create($data);
     }
 
     /* ------------------------------------------------------------------

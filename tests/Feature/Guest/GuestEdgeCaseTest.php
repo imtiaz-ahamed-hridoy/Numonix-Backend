@@ -7,6 +7,7 @@ use App\Models\EarTrainingQuiz;
 use App\Models\EarTrainingQuizAttempt;
 use App\Models\GuestDevice;
 use App\Models\User;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,10 +19,27 @@ use Tests\TestCase;
  *   - Migrated device reuse (409 from middleware)
  *   - Token conflict resolution (same token, different device_id)
  *   - Duplicate registration attempt (already migrated device)
+ *   - Missing/invalid headers
+ *
+ * All fingerprints are computed server-side using HMAC-SHA256 of
+ * device_id|token with APP_KEY as the secret. Tests use the trait
+ * to compute the correct fingerprint for each device.
  */
 class GuestEdgeCaseTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GeneratesGuestFingerprint;
+
+    /* ------------------------------------------------------------------
+     * Helpers
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Compute the correct HMAC fingerprint for a given device_id and token.
+     */
+    private function fp(string $deviceId, string $token): string
+    {
+        return $this->computeGuestFingerprint($deviceId, $token);
+    }
 
     /* ------------------------------------------------------------------
      * Duplicate device
@@ -51,21 +69,19 @@ class GuestEdgeCaseTest extends TestCase
     }
 
     /** @test */
-    public function identifying_with_same_device_and_new_token_updates_token(): void
+    public function identifying_with_same_device_and_new_token_returns_403(): void
     {
         $this->postJson('/api/guest/identify', [
             'device_id' => 'device_token_update',
             'token'     => 'original_token',
         ])->assertStatus(201);
 
-        // Same device, new token
+        // Same device_id, different token → identity mismatch
         $response = $this->postJson('/api/guest/identify', [
             'device_id' => 'device_token_update',
             'token'     => 'updated_token',
         ]);
-        $response->assertStatus(200);
-        $this->assertEquals('updated_token', $response->json('data.token'));
-        $this->assertFalse($response->json('data.is_new'));
+        $response->assertStatus(403);
     }
 
     /* ------------------------------------------------------------------
@@ -73,7 +89,7 @@ class GuestEdgeCaseTest extends TestCase
      * ----------------------------------------------------------------*/
 
     /** @test */
-    public function same_token_with_different_device_id_reassigns_device(): void
+    public function same_token_with_different_device_id_returns_409(): void
     {
         // First device gets the token
         $this->postJson('/api/guest/identify', [
@@ -81,20 +97,15 @@ class GuestEdgeCaseTest extends TestCase
             'token'     => 'shared_token',
         ])->assertStatus(201);
 
-        // Second device with same token — reassigns to new device_id
+        // Second device with same token but different device_id → token conflict
+        // With HMAC-based fingerprints, the fingerprint will be different
+        // (derived from different device_id), so the token lookup triggers 409.
         $response = $this->postJson('/api/guest/identify', [
             'device_id' => 'device_b',
             'token'     => 'shared_token',
         ]);
-        $response->assertStatus(200);
-        $this->assertEquals('device_b', $response->json('data.device_id'));
-        $this->assertFalse($response->json('data.is_new'));
-
-        // The original device record should now point to new device_id
-        $this->assertDatabaseHas('guest_devices', [
-            'device_id' => 'device_b',
-            'token'     => 'shared_token',
-        ]);
+        $response->assertStatus(409);
+        $this->assertStringContainsString('token is already registered', $response->json('message'));
     }
 
     /* ------------------------------------------------------------------
@@ -104,11 +115,15 @@ class GuestEdgeCaseTest extends TestCase
     /** @test */
     public function migrated_device_gets_409_from_middleware(): void
     {
-        // Create device
+        $deviceId = 'migrated_dev';
+        $token    = 'migrated_token';
+        $fingerprint = $this->fp($deviceId, $token);
+
+        // Create device with correct HMAC fingerprint
         $device = GuestDevice::create([
-            'device_id'         => 'migrated_dev',
-            'token'             => 'migrated_token',
-            'guest_fingerprint' => 'migrated_fp',
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $fingerprint,
         ]);
 
         // Simulate migration (user_id is set)
@@ -117,9 +132,9 @@ class GuestEdgeCaseTest extends TestCase
 
         // Any guest API call with these headers should get 409
         $response = $this->withHeaders([
-            'X-Guest-Device-Id'   => 'migrated_dev',
-            'X-Guest-Token'       => 'migrated_token',
-            'X-Guest-Fingerprint' => 'migrated_fp',
+            'X-Guest-Device-Id'   => $deviceId,
+            'X-Guest-Token'       => $token,
+            'X-Guest-Fingerprint' => $fingerprint,
         ])->getJson('/api/ear-training/levels');
 
         $response->assertStatus(409);
@@ -129,17 +144,21 @@ class GuestEdgeCaseTest extends TestCase
     /** @test */
     public function migrated_device_gets_409_from_middleware_on_tracking_endpoint(): void
     {
+        $deviceId = 'migrated_tracking';
+        $token    = 'migrated_tok';
+        $fingerprint = $this->fp($deviceId, $token);
+
         $device = GuestDevice::create([
-            'device_id'         => 'migrated_tracking',
-            'token'             => 'migrated_tok',
-            'guest_fingerprint' => 'migrated_fp2',
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $fingerprint,
         ]);
         $device->migrateToUser(User::factory()->create());
 
         $response = $this->withHeaders([
-            'X-Guest-Device-Id'   => 'migrated_tracking',
-            'X-Guest-Token'       => 'migrated_tok',
-            'X-Guest-Fingerprint' => 'migrated_fp2',
+            'X-Guest-Device-Id'   => $deviceId,
+            'X-Guest-Token'       => $token,
+            'X-Guest-Fingerprint' => $fingerprint,
         ])->postJson('/api/ear-training/next-question', [
             'quiz_id'     => 1,
             'question_id' => 1,
@@ -156,11 +175,15 @@ class GuestEdgeCaseTest extends TestCase
     /** @test */
     public function registering_with_already_migrated_device_skips_sync(): void
     {
+        $deviceId = 'already_migrated';
+        $token    = 'already_migrated_tok';
+        $fingerprint = $this->fp($deviceId, $token);
+
         $existingUser = User::factory()->create();
         GuestDevice::create([
-            'device_id'         => 'already_migrated',
-            'token'             => 'already_migrated_tok',
-            'guest_fingerprint' => 'already_migrated_fp',
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $fingerprint,
             'user_id'           => $existingUser->id,
         ]);
 
@@ -170,9 +193,9 @@ class GuestEdgeCaseTest extends TestCase
             'password'              => 'Password@123',
             'password_confirmation' => 'Password@123',
             'is_age_verified'       => true,
-            'device_id'             => 'already_migrated',
-            'token'                 => 'already_migrated_tok',
-            'guest_fingerprint'     => 'already_migrated_fp',
+            'device_id'             => $deviceId,
+            'token'                 => $token,
+            'guest_fingerprint'     => $fingerprint,
         ]);
 
         $response->assertStatus(201);
@@ -186,10 +209,14 @@ class GuestEdgeCaseTest extends TestCase
     /** @test */
     public function duplicate_registration_after_sync_creates_new_user_without_sync(): void
     {
+        $deviceId = 'dup_reg_device';
+        $token    = 'dup_reg_token';
+        $fingerprint = $this->fp($deviceId, $token);
+
         $device = GuestDevice::create([
-            'device_id'         => 'dup_reg_device',
-            'token'             => 'dup_reg_token',
-            'guest_fingerprint' => 'dup_reg_fp',
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $fingerprint,
         ]);
 
         // First registration — syncs and deletes device
@@ -199,15 +226,15 @@ class GuestEdgeCaseTest extends TestCase
             'password'              => 'Password@123',
             'password_confirmation' => 'Password@123',
             'is_age_verified'       => true,
-            'device_id'             => 'dup_reg_device',
-            'token'                 => 'dup_reg_token',
-            'guest_fingerprint'     => 'dup_reg_fp',
+            'device_id'             => $deviceId,
+            'token'                 => $token,
+            'guest_fingerprint'     => $fingerprint,
         ]);
         $response1->assertStatus(201);
         $this->assertTrue($response1->json('data.guest_synced'));
 
         // Device should be deleted
-        $this->assertDatabaseMissing('guest_devices', ['device_id' => 'dup_reg_device']);
+        $this->assertDatabaseMissing('guest_devices', ['device_id' => $deviceId]);
 
         // Second registration with same credentials — device no longer exists
         $response2 = $this->postJson('/api/register', [
@@ -216,9 +243,9 @@ class GuestEdgeCaseTest extends TestCase
             'password'              => 'Password@123',
             'password_confirmation' => 'Password@123',
             'is_age_verified'       => true,
-            'device_id'             => 'dup_reg_device',
-            'token'                 => 'dup_reg_token',
-            'guest_fingerprint'     => 'dup_reg_fp',
+            'device_id'             => $deviceId,
+            'token'                 => $token,
+            'guest_fingerprint'     => $fingerprint,
         ]);
         $response2->assertStatus(201);
         // Sync should be false — device was already deleted
@@ -226,32 +253,49 @@ class GuestEdgeCaseTest extends TestCase
     }
 
     /* ------------------------------------------------------------------
-     * Miissing headers — all edge cases
+     * Missing headers — all edge cases
      * ----------------------------------------------------------------*/
 
     /** @test */
-    public function missing_any_one_header_returns_422(): void
+    public function missing_device_id_header_returns_422(): void
     {
-        // Missing X-Guest-Device-Id
-        $r1 = $this->withHeaders([
-            'X-Guest-Token'       => 'tok',
-            'X-Guest-Fingerprint' => 'fp',
-        ])->getJson('/api/ear-training/levels');
-        $r1->assertStatus(422);
+        $response = $this->call('GET', '/api/ear-training/levels', [], [], [], [
+            'HTTP_X_GUEST_TOKEN'       => 'tok',
+            'HTTP_X_GUEST_FINGERPRINT' => 'fp',
+            'HTTP_ACCEPT'              => 'application/json',
+        ]);
 
-        // Missing X-Guest-Token
-        $r2 = $this->withHeaders([
-            'X-Guest-Device-Id'   => 'dev',
-            'X-Guest-Fingerprint' => 'fp',
-        ])->getJson('/api/ear-training/levels');
-        $r2->assertStatus(422);
+        $response->assertStatus(422);
+        $errors = $response->json('errors.headers.0');
+        $this->assertStringContainsString('X-Guest-Device-Id', $errors);
+    }
 
-        // Missing X-Guest-Fingerprint
-        $r3 = $this->withHeaders([
-            'X-Guest-Device-Id' => 'dev',
-            'X-Guest-Token'     => 'tok',
-        ])->getJson('/api/ear-training/levels');
-        $r3->assertStatus(422);
+    /** @test */
+    public function missing_token_header_returns_422(): void
+    {
+        $response = $this->call('GET', '/api/ear-training/levels', [], [], [], [
+            'HTTP_X_GUEST_DEVICE_ID'   => 'dev',
+            'HTTP_X_GUEST_FINGERPRINT' => 'fp',
+            'HTTP_ACCEPT'              => 'application/json',
+        ]);
+
+        $response->assertStatus(422);
+        $errors = $response->json('errors.headers.0');
+        $this->assertStringContainsString('X-Guest-Token', $errors);
+    }
+
+    /** @test */
+    public function missing_fingerprint_header_returns_422(): void
+    {
+        $response = $this->call('GET', '/api/ear-training/levels', [], [], [], [
+            'HTTP_X_GUEST_DEVICE_ID' => 'dev',
+            'HTTP_X_GUEST_TOKEN'     => 'tok',
+            'HTTP_ACCEPT'            => 'application/json',
+        ]);
+
+        $response->assertStatus(422);
+        $errors = $response->json('errors.headers.0');
+        $this->assertStringContainsString('X-Guest-Fingerprint', $errors);
     }
 
     /** @test */
@@ -269,16 +313,21 @@ class GuestEdgeCaseTest extends TestCase
     /** @test */
     public function mismatched_fingerprint_returns_422(): void
     {
+        $deviceId = 'fp_mismatch_dev';
+        $token    = 'fp_mismatch_tok';
+        $correctFingerprint = $this->fp($deviceId, $token);
+
         GuestDevice::create([
-            'device_id'         => 'fp_mismatch_dev',
-            'token'             => 'fp_mismatch_tok',
-            'guest_fingerprint' => 'correct_fp',
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $correctFingerprint,
         ]);
 
+        // Send a WRONG fingerprint in the header
         $response = $this->withHeaders([
-            'X-Guest-Device-Id'   => 'fp_mismatch_dev',
-            'X-Guest-Token'       => 'fp_mismatch_tok',
-            'X-Guest-Fingerprint' => 'wrong_fp',
+            'X-Guest-Device-Id'   => $deviceId,
+            'X-Guest-Token'       => $token,
+            'X-Guest-Fingerprint' => 'tampered_fingerprint',
         ])->getJson('/api/ear-training/levels');
 
         $response->assertStatus(422);

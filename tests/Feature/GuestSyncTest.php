@@ -7,12 +7,18 @@ use App\Models\EarTrainingQuiz;
 use App\Models\EarTrainingQuizAttempt;
 use App\Models\GuestDevice;
 use App\Models\User;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class GuestSyncTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, GeneratesGuestFingerprint;
+
+    private function fp(string $deviceId, string $token): string
+    {
+        return $this->computeGuestFingerprint($deviceId, $token);
+    }
 
     public function test_guest_sync_and_ear_training_access()
     {

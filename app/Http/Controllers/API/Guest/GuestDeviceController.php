@@ -2,27 +2,42 @@
 
 namespace App\Http\Controllers\API\Guest;
 
+use App\Exceptions\DeviceConflictException;
 use App\Http\Controllers\Controller;
 use App\Models\GuestDevice;
 use App\Traits\ApiResponse;
 use App\Traits\GeneratesGuestFingerprint;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * POST /api/guest/identify
  *
  * Flutter calls this endpoint to register/identify the guest device.
- * Accepts only `device_id` and `token` — NOT guest_data, progress, etc.
+ * Accepts only `device_id` and `token` in the JSON body.
  *
- * The backend generates a unique guest_fingerprint server-side from
- * the request's IP + User-Agent (or X-Guest-Fingerprint header override).
+ * The backend computes a deterministic guest_fingerprint using
+ * HMAC-SHA256 of device_id + token with APP_KEY as the secret.
+ * This fingerprint never changes for the same device_id + token pair.
  *
- * If the device already exists, returns the existing record without
- * generating a new fingerprint.
+ * Flow:
+ *   1. Compute fingerprint = hash_hmac('sha256', device_id|token, APP_KEY)
+ *   2. Lookup by fingerprint (deterministic — always succeeds for returning devices)
+ *   3. If found, verify device_id and token match → 200
+ *   4. If not found, check device_id / token conflicts → 403 / 409
+ *   5. Create new device in a DB::transaction → 201
  *
- * Returns: guest_device_id, device_id, token, guest_fingerprint
- * Flutter must include ALL three values (as headers) in every subsequent call.
+ * Status codes:
+ *   201 - New guest created successfully
+ *   200 - Existing guest identified (credentials match)
+ *   403 - Same device_id but different token/device_id (identity mismatch)
+ *   409 - device_id or token already registered to another device
+ *   422 - Validation failure
+ *
+ * See also: GET /api/guest/device (requires validate.guest.headers middleware)
  */
 class GuestDeviceController extends Controller
 {
@@ -43,67 +58,164 @@ class GuestDeviceController extends Controller
             'token'     => 'required|string|min:1|max:255',
         ]);
 
-        $deviceId = $validated['device_id'];
-        $token    = $validated['token'];
+        $deviceId           = $validated['device_id'];
+        $token              = $validated['token'];
+        $guestFingerprint   = $this->computeGuestFingerprint($deviceId, $token);
 
-        // ── Check for existing device ───────────────────────────────────
-        $existing = GuestDevice::where('device_id', $deviceId)->first();
+        // ── 1. Check by deterministic fingerprint (fast path) ────────────
+        $existingByFingerprint = GuestDevice::where('guest_fingerprint', $guestFingerprint)->first();
 
-        if ($existing) {
-            // Update token if it changed
-            if ($existing->token !== $token) {
-                // Ensure new token isn't taken by another device
-                $tokenConflict = GuestDevice::where('token', $token)
-                    ->where('id', '!=', $existing->id)
-                    ->first();
-                if ($tokenConflict) {
-                    $tokenConflict->delete();
-                }
-                $existing->update(['token' => $token]);
+        if ($existingByFingerprint) {
+            // Fingerprint matches — this is the same device identity.
+            // Verify device_id and token haven't drifted (they shouldn't,
+            // since fingerprint is derived from them).
+            if ($existingByFingerprint->device_id !== $deviceId ||
+                $existingByFingerprint->token !== $token) {
+                // Cryptographic integrity failure: fingerprint derives from
+                // device_id+token, so this should never happen unless data
+                // corruption or manual DB tampering occurred.
+                Log::warning('Guest device fingerprint collision or data corruption', [
+                    'stored_device_id'  => $existingByFingerprint->device_id,
+                    'stored_token'      => $existingByFingerprint->token,
+                    'request_device_id' => $deviceId,
+                    'request_token'     => $token,
+                    'fingerprint'       => $guestFingerprint,
+                ]);
+                return $this->error('Device identity integrity check failed.', 500);
             }
 
-            $existing->markActivity();
+            $existingByFingerprint->markActivity();
             return $this->success('Guest device identified.', [
-                'guest_device_id'   => $existing->id,
-                'device_id'         => $existing->device_id,
-                'token'             => $existing->token,
-                'guest_fingerprint' => $existing->guest_fingerprint,
+                'guest_device_id'   => $existingByFingerprint->id,
+                'device_id'         => $existingByFingerprint->device_id,
+                'token'             => $existingByFingerprint->token,
+                'guest_fingerprint' => $existingByFingerprint->guest_fingerprint,
                 'is_new'            => false,
             ]);
         }
 
-        // ── Token uniqueness check ──────────────────────────────────────
-        $tokenExisting = GuestDevice::where('token', $token)->first();
-        if ($tokenExisting) {
-            // Token belongs to another device — reassign to this device_id
-            $tokenExisting->update(['device_id' => $deviceId]);
-            $tokenExisting->markActivity();
-            return $this->success('Guest device identified.', [
-                'guest_device_id'   => $tokenExisting->id,
-                'device_id'         => $tokenExisting->device_id,
-                'token'             => $tokenExisting->token,
-                'guest_fingerprint' => $tokenExisting->guest_fingerprint,
-                'is_new'            => false,
-            ]);
+        // ── 2. Check identity conflicts ─────────────────────────────────
+        // Same device_id with different token → 403 (identity mismatch)
+        $existingById = GuestDevice::where('device_id', $deviceId)->first();
+        if ($existingById) {
+            return $this->error(
+                'Device identity mismatch. This device_id is already registered with a different token.',
+                403
+            );
         }
 
-        // ── Create new device with server-generated fingerprint ─────────
-        $guestFingerprint = $this->getGuestFingerprint($request);
+        // Same token with different device_id → 409 (token belongs to another guest)
+        $existingByToken = GuestDevice::where('token', $token)->first();
+        if ($existingByToken) {
+            return $this->error(
+                'The provided token is already registered to another device.',
+                409
+            );
+        }
 
-        $device = GuestDevice::create([
-            'device_id'         => $deviceId,
-            'token'             => $token,
-            'guest_fingerprint' => $guestFingerprint,
-            'last_activity_at'  => now(),
-        ]);
+        // ── 3. Create new device in a transaction ────────────────────────
+        try {
+            $device = DB::transaction(function () use ($deviceId, $token, $guestFingerprint): GuestDevice {
+                // Re-check within transaction to prevent race conditions
+                $existing = GuestDevice::where('guest_fingerprint', $guestFingerprint)
+                    ->lockForUpdate()
+                    ->first();
 
-        return $this->success('Guest device registered.', [
-            'guest_device_id'   => $device->id,
-            'device_id'         => $device->device_id,
-            'token'             => $device->token,
-            'guest_fingerprint' => $device->guest_fingerprint,
-            'is_new'            => true,
-        ], 201);
+                if ($existing) {
+                    // Another concurrent request beat us to it
+                    return $existing;
+                }
+
+                // Double-check uniqueness constraints within the transaction
+                $conflictById = GuestDevice::where('device_id', $deviceId)
+                    ->lockForUpdate()
+                    ->first();
+                if ($conflictById) {
+                    throw new DeviceConflictException('device_id', $deviceId);
+                }
+
+                $conflictByToken = GuestDevice::where('token', $token)
+                    ->lockForUpdate()
+                    ->first();
+                if ($conflictByToken) {
+                    throw new DeviceConflictException('token', $token);
+                }
+
+                return GuestDevice::create([
+                    'device_id'         => $deviceId,
+                    'token'             => $token,
+                    'guest_fingerprint' => $guestFingerprint,
+                    'last_activity_at'  => now(),
+                ]);
+            });
+
+            if ($device->wasRecentlyCreated === false) {
+                // Concurrent request created it — treat as existing
+                $device->markActivity();
+                return $this->success('Guest device identified.', [
+                    'guest_device_id'   => $device->id,
+                    'device_id'         => $device->device_id,
+                    'token'             => $device->token,
+                    'guest_fingerprint' => $device->guest_fingerprint,
+                    'is_new'            => false,
+                ]);
+            }
+
+            return $this->success('Guest device registered.', [
+                'guest_device_id'   => $device->id,
+                'device_id'         => $device->device_id,
+                'token'             => $device->token,
+                'guest_fingerprint' => $device->guest_fingerprint,
+                'is_new'            => true,
+            ], 201);
+
+        } catch (DeviceConflictException $e) {
+            return $this->error(
+                $e->getField() === 'device_id'
+                    ? 'The provided device_id is already registered to another device.'
+                    : 'The provided token is already registered to another device.',
+                409
+            );
+        } catch (QueryException $e) {
+            // Handle duplicate key violations (race condition edge case)
+            if (str_contains($e->getMessage(), 'Duplicate entry') ||
+                str_contains($e->getMessage(), 'UNIQUE constraint')) {
+                // Another concurrent request created the record — try to find it
+                $device = GuestDevice::where('guest_fingerprint', $guestFingerprint)->first();
+                if ($device) {
+                    $device->markActivity();
+                    return $this->success('Guest device identified.', [
+                        'guest_device_id'   => $device->id,
+                        'device_id'         => $device->device_id,
+                        'token'             => $device->token,
+                        'guest_fingerprint' => $device->guest_fingerprint,
+                        'is_new'            => false,
+                    ]);
+                }
+
+                // Could not resolve — return a clean error instead of 500
+                Log::error('Guest device creation failed due to duplicate key', [
+                    'device_id'  => $deviceId,
+                    'token'      => $token,
+                    'fingerprint' => $guestFingerprint,
+                    'error'      => $e->getMessage(),
+                ]);
+                return $this->error(
+                    'A device with these credentials was just registered. Please retry.',
+                    409
+                );
+            }
+
+            // Unexpected database error — log and return 500
+            Log::error('Guest device creation database error', [
+                'device_id'  => $deviceId,
+                'token'      => $token,
+                'fingerprint' => $guestFingerprint,
+                'error'      => $e->getMessage(),
+                'trace'      => $e->getTraceAsString(),
+            ]);
+            return $this->error('A database error occurred. Please try again later.', 500);
+        }
     }
 
     /**
@@ -129,3 +241,5 @@ class GuestDeviceController extends Controller
         ]);
     }
 }
+
+

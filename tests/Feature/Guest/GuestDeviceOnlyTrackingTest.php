@@ -5,6 +5,7 @@ namespace Tests\Feature\Guest;
 use App\Models\EarTrainingQuizAttempt;
 use App\Models\GuestDevice;
 use App\Models\User;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Helpers\EarTrainingTestHelpers;
@@ -13,12 +14,20 @@ use Database\Seeders\GuestAccessSettingSeeder;
 
 class GuestDeviceOnlyTrackingTest extends TestCase
 {
-    use RefreshDatabase, EarTrainingTestHelpers;
+    use RefreshDatabase, EarTrainingTestHelpers, GeneratesGuestFingerprint;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->seed(GuestAccessSettingSeeder::class);
+    }
+
+    /**
+     * Compute the correct HMAC fingerprint for a given device_id and token.
+     */
+    private function fp(string $deviceId, string $token): string
+    {
+        return $this->computeGuestFingerprint($deviceId, $token);
     }
 
     public function test_guest_without_device_headers_cannot_track_attempts()
@@ -48,20 +57,24 @@ class GuestDeviceOnlyTrackingTest extends TestCase
         $level = $this->createLevelWithQuizzes(1, 2, ['level' => 'beginner']);
         $quiz = $level->quizzes->first();
         
-        // Create a guest device first (simulating POST /api/guest/identify)
+        $deviceId = 'dev_123';
+        $token    = 'token_123';
+        $fingerprint = $this->fp($deviceId, $token);
+
+        // Create a guest device with correct HMAC fingerprint
         $device = GuestDevice::create([
-            'device_id'         => 'dev_123',
-            'token'             => 'token_123',
-            'guest_fingerprint' => 'test_fingerprint_123',
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $fingerprint,
         ]);
 
         $questionId = $quiz->questions->first()->id;
 
-        // Start a quiz WITH all 3 guest headers — submit with answer 0 (correct)
+        // Start a quiz WITH all 3 guest headers
         $response = $this->withHeaders([
-            'X-Guest-Device-Id'    => 'dev_123',
-            'X-Guest-Token'        => 'token_123',
-            'X-Guest-Fingerprint'  => 'test_fingerprint_123',
+            'X-Guest-Device-Id'    => $deviceId,
+            'X-Guest-Token'        => $token,
+            'X-Guest-Fingerprint'  => $fingerprint,
         ])->postJson("/api/ear-training/next-question", [
             'quiz_id'     => $quiz->id,
             'question_id' => $questionId,
@@ -78,9 +91,9 @@ class GuestDeviceOnlyTrackingTest extends TestCase
         
         // Fetch levels -> should show the attempt progress (1 question answered)
         $response = $this->withHeaders([
-            'X-Guest-Device-Id'    => 'dev_123',
-            'X-Guest-Token'        => 'token_123',
-            'X-Guest-Fingerprint'  => 'test_fingerprint_123',
+            'X-Guest-Device-Id'    => $deviceId,
+            'X-Guest-Token'        => $token,
+            'X-Guest-Fingerprint'  => $fingerprint,
         ])->getJson('/api/ear-training/levels');
         
         $this->assertEquals(1, $response->json('data.overall_progress.answered'));
@@ -88,11 +101,15 @@ class GuestDeviceOnlyTrackingTest extends TestCase
 
     public function test_guest_registration_syncs_data_and_cleans_device()
     {
-        // 1. Create a guest device
+        $deviceId = 'dev_sync_123';
+        $token    = 'token_sync_123';
+        $fingerprint = $this->fp($deviceId, $token);
+
+        // 1. Create a guest device with correct HMAC fingerprint
         $device = GuestDevice::create([
-            'device_id'         => 'dev_sync_123',
-            'token'             => 'token_sync_123',
-            'guest_fingerprint' => 'sync_fingerprint',
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $fingerprint,
         ]);
 
         // 2. Create a level + quiz + attempt linked to this device
@@ -124,9 +141,9 @@ class GuestDeviceOnlyTrackingTest extends TestCase
             'password'              => 'Password123!',
             'password_confirmation' => 'Password123!',
             'is_age_verified'       => true,
-            'device_id'             => 'dev_sync_123',
-            'token'                 => 'token_sync_123',
-            'guest_fingerprint'     => 'sync_fingerprint',
+            'device_id'             => $deviceId,
+            'token'                 => $token,
+            'guest_fingerprint'     => $fingerprint,
         ];
 
         $response = $this->postJson('/api/register', $registerData);

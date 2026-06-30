@@ -6,12 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\UserCookieSetting;
 use App\Traits\ApiResponse;
 use App\Traits\GeneratesGuestFingerprint;
-use Illuminate\Http\{JsonResponse, Request};
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class CookieSettingsController extends Controller
 {
-    use ApiResponse;
-    use GeneratesGuestFingerprint;
+    use ApiResponse, GeneratesGuestFingerprint;
 
     /**
      * Cookie setting definitions matching Flutter UI (390w light-5.png).
@@ -105,7 +105,7 @@ class CookieSettingsController extends Controller
      * Get or create the cookie settings row for the current user or guest.
      *
      * - Authenticated user  → keyed by user_id
-     * - Guest (no token)    → keyed by guest_fingerprint (SHA-256 of IP + User-Agent)
+     * - Guest               → keyed by guest_fingerprint (HMAC-SHA256 of device_id|token with APP_KEY)
      */
     private function getOrCreateSettings(Request $request): UserCookieSetting
     {
@@ -123,8 +123,21 @@ class CookieSettingsController extends Controller
             );
         }
 
-        // Guest: find/create by fingerprint (X-Guest-Fingerprint header or IP+UA hash)
+        // Guest: compute fingerprint from validated guest headers
         $fingerprint = $this->getGuestFingerprint($request);
+
+        if (!$fingerprint) {
+            // Fallback for rare edge case where headers are missing
+            // (should not happen behind validate.guest.headers middleware)
+            return UserCookieSetting::firstOrCreate(
+                ['guest_fingerprint' => 'unknown_' . md5($request->ip() . '|' . $request->userAgent())],
+                [
+                    'user_id'           => null,
+                    'essential_cookies' => true,
+                    'analytics_cookies' => true,
+                ]
+            );
+        }
 
         return UserCookieSetting::firstOrCreate(
             ['guest_fingerprint' => $fingerprint],

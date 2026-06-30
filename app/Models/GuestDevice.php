@@ -9,6 +9,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Tracks guest devices identified by device_id + token from Flutter.
  *
+ * Each physical device has exactly ONE GuestDevice record with:
+ *   - one guest_device_id (primary key)
+ *   - one device_id (unique)
+ *   - one token (unique)
+ *   - one guest_fingerprint (unique, HMAC-SHA256 of device_id|token with APP_KEY)
+ *
+ * Once registered, these values NEVER change. If the same physical device
+ * later sends different credentials, the API returns an error instead of
+ * updating or creating a new record.
+ *
  * When a guest registers and provides device_id + token, the GuestDevice
  * record is used to find all associated guest data, sync it to the user,
  * and then the record and related data are cleaned up.
@@ -16,6 +26,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * IMPORTANT: cleanupGuestData() must NOT delete attempt records
  * (EarTrainingQuizAttempt, QuizAttempt) because they have already been
  * reassigned to the user by GuestDeviceSyncService before cleanup runs.
+ *
+ * @property int         $id
+ * @property string      $device_id
+ * @property string      $token
+ * @property string      $guest_fingerprint  HMAC-SHA256(device_id|token, APP_KEY)
+ * @property int|null    $user_id
+ * @property string|null $last_activity_at
  */
 class GuestDevice extends Model
 {
@@ -78,6 +95,14 @@ class GuestDevice extends Model
     {
         return $query->where('device_id', $deviceId)
             ->where('token', $token);
+    }
+
+    /**
+     * Find a guest device by its HMAC fingerprint.
+     */
+    public function scopeByFingerprint($query, string $fingerprint)
+    {
+        return $query->where('guest_fingerprint', $fingerprint);
     }
 
     /**
