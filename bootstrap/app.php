@@ -1,17 +1,19 @@
 <?php
 
-use Illuminate\Foundation\Application;
-use Illuminate\Foundation\Configuration\{Exceptions, Middleware};
-use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
-use Illuminate\Auth\AuthenticationException;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\Route;
+use App\Exceptions\GuestDeviceSyncException;
 use App\Helpers\Helper;
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\TrackGuestActivity;
-
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\{Exceptions, Middleware};
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,10 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__ . '/../routes/api.php',
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
-        then: function () {
+        then: function (): void {
             Route::middleware(['web', 'auth', 'Admin'])
                 ->prefix('admin')
                 ->group(base_path('routes/backend.php'));
+
             Route::middleware(['web', 'auth', 'Admin'])
                 ->prefix('admin/settings')
                 ->group(base_path('routes/settings.php'));
@@ -30,38 +33,71 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'Admin'              => AdminMiddleware::class,
+            'Admin'               => AdminMiddleware::class,
             'track.guest.activity' => TrackGuestActivity::class,
         ]);
-
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
-    })
-    ->withExceptions(function (Exceptions $exceptions) {
 
         $exceptions->render(function (Throwable $e, Request $request) {
-            if ($request->is('api/*')) {
-                if ($e instanceof ValidationException) {
-                    return Helper::jsonErrorResponse($e->getMessage(), 422, $e->errors());
-                }
 
-                if ($e instanceof ModelNotFoundException) {
-                    return Helper::jsonErrorResponse($e->getMessage(), 404);
-                }
-
-                if ($e instanceof AuthenticationException) {
-                    return Helper::jsonErrorResponse($e->getMessage(), 401);
-                }
-                if ($e instanceof AuthorizationException) {
-                    return Helper::jsonErrorResponse($e->getMessage(), 403);
-                }
-                // Dynamically determine the status code if available
-                $statusCode = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
-
-                return Helper::jsonErrorResponse($e->getMessage(), $statusCode);
-            } else {
+            // Only handle API routes
+            if (! $request->is('api/*')) {
                 return null;
             }
+
+            // ── 422 Validation ───────────────────────────────────────────
+            if ($e instanceof ValidationException) {
+                return Helper::jsonErrorResponse($e->getMessage(), 422, $e->errors());
+            }
+
+            // ── 404 Model Not Found ──────────────────────────────────────
+            if ($e instanceof ModelNotFoundException) {
+                return Helper::jsonErrorResponse('Record not found.', 404);
+            }
+
+            // ── 401 Unauthenticated ──────────────────────────────────────
+            if ($e instanceof AuthenticationException) {
+                return Helper::jsonErrorResponse('Unauthenticated. Please log in.', 401);
+            }
+
+            // ── 403 Unauthorized ─────────────────────────────────────────
+            if ($e instanceof AuthorizationException) {
+                return Helper::jsonErrorResponse('You do not have permission to perform this action.', 403);
+            }
+
+            // ── Guest sync (non-fatal domain exception) ──────────────────
+            // Should normally be caught by RegistrationService, but act as
+            // a last-resort safety net here too.
+            if ($e instanceof GuestDeviceSyncException) {
+                Log::warning('Unhandled GuestDeviceSyncException reached global handler', [
+                    'message' => $e->getMessage(),
+                ]);
+                return Helper::jsonErrorResponse('Guest data sync failed, but your account was created.', 200);
+            }
+
+            // ── 500 Database errors ──────────────────────────────────────
+            // Never expose raw SQL / driver messages to the client.
+            if ($e instanceof QueryException) {
+                Log::error('Database query exception', [
+                    'message' => $e->getMessage(),
+                    'trace'   => $e->getTraceAsString(),
+                ]);
+                return Helper::jsonErrorResponse('A database error occurred. Please try again later.', 500);
+            }
+
+            // ── Generic HTTP exceptions ──────────────────────────────────
+            $statusCode = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : 500;
+
+            if ($statusCode >= 500) {
+                Log::error('Unhandled server exception', [
+                    'message' => $e->getMessage(),
+                    'trace'   => $e->getTraceAsString(),
+                ]);
+                return Helper::jsonErrorResponse('An unexpected error occurred. Please try again later.', 500);
+            }
+
+            return Helper::jsonErrorResponse($e->getMessage(), $statusCode);
         });
-    })->create();
+    })
+    ->create();

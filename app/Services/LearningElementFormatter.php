@@ -117,46 +117,82 @@ class LearningElementFormatter
         $normalizeChord = function ($beat) use ($funcColors) {
             $func = $beat['function'] ?? 'T';
 
-            // Normalize highlighted_notes to always be [{index, color}]
+            // Normalize highlighted_notes: handle new admin dashboard string inputs and legacy object formats
             $rawHi = $beat['highlighted_notes'] ?? [];
             $highlightedNotes = [];
-            if (is_array($rawHi) && count($rawHi) > 0) {
+            $hiNoteString = null;
+
+            if (is_string($rawHi)) {
+                // New admin panel saves a comma-separated string (e.g., "3#, 5" or "(46#1)")
+                $hiNoteString = $rawHi;
+                $highlightedNotes = array_values(array_filter(array_map('trim', explode(',', $rawHi))));
+            } elseif (is_array($rawHi) && count($rawHi) > 0) {
+                // Legacy: stored as array of objects [{index, color}] or integers
                 foreach ($rawHi as $hi) {
                     if (is_array($hi) && isset($hi['index'])) {
-                        // Stored as [{index, color}] — pass through
                         $highlightedNotes[] = [
                             'index' => (int) $hi['index'],
                             'color' => $hi['color'] ?? '#DC2626',
                         ];
                     } elseif (is_int($hi) || is_numeric($hi)) {
-                        // Legacy: stored as plain index integers
                         $highlightedNotes[] = [
                             'index' => (int) $hi,
                             'color' => '#DC2626',
                         ];
+                    } elseif (is_string($hi)) {
+                        $highlightedNotes[] = trim($hi);
                     }
                 }
+            }
+
+            // Extract notes (handle both array and string inputs from new admin panel)
+            $notes = $beat['notes'] ?? [];
+            if (is_string($notes)) {
+                $notes = trim($notes) !== '' ? array_values(array_filter(array_map('trim', explode(' ', $notes)))) : [];
+            } elseif (!is_array($notes)) {
+                $notes = [];
             }
 
             $normalized = [
                 'function'          => $func,
                 'superscript'       => $beat['superscript'] ?? null,
-                'notes'             => is_array($beat['notes'] ?? null) ? $beat['notes'] : [],
+                'notes'             => $notes,
                 'highlighted_notes' => $highlightedNotes,
-                'bottom_bar_color'  => $beat['bottom_bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
-                'annotation'        => $beat['annotation'] ?? null,
+                'bottom_bar_color'  => $beat['bottom_bar_color'] ?? $beat['bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
+                'annotation'        => $beat['annotation'] ?? $beat['top_annotation'] ?? null,
             ];
 
-            // Optional new fields for held-chord and root-annotation variants
+            // New admin panel variant fields
+            if ($hiNoteString !== null) {
+                $normalized['hi_note'] = $hiNoteString;
+            } elseif (isset($beat['hi_note']) && $beat['hi_note'] !== '') {
+                $normalized['hi_note'] = $beat['hi_note'];
+            }
+            if (!empty($beat['fnc_color'])) {
+                $normalized['fnc_color'] = $beat['fnc_color'];
+            }
+            if (!empty($beat['sup_color'])) {
+                $normalized['sup_color'] = $beat['sup_color'];
+            }
+            if (!empty($beat['hi_note_color'])) {
+                $normalized['hi_note_color'] = $beat['hi_note_color'];
+            }
+            if (!empty($beat['tint_color'])) {
+                $normalized['tint_color'] = $beat['tint_color'];
+            } elseif (!empty($beat['bg_color'])) {
+                $normalized['tint_color'] = $beat['bg_color'];
+            }
+            
+            // Bottom annotation / Root label
+            if (isset($beat['root_label']) && $beat['root_label'] !== '') {
+                $normalized['root_label'] = $beat['root_label'];
+            } elseif (isset($beat['root_annotation']) && $beat['root_annotation'] !== '') {
+                $normalized['root_label'] = $beat['root_annotation'];
+            }
+
             $span = (int) ($beat['span'] ?? 1);
             if ($span > 1) {
                 $normalized['span'] = $span;
-            }
-            if (!empty($beat['bg_color'])) {
-                $normalized['bg_color'] = $beat['bg_color'];
-            }
-            if (!empty($beat['root_annotation'])) {
-                $normalized['root_annotation'] = $beat['root_annotation'];
             }
 
             return $normalized;
@@ -170,14 +206,25 @@ class LearningElementFormatter
                 $rawBeats = is_array($row['beats'] ?? null) ? array_values($row['beats']) : [];
                 foreach ($rawBeats as $current) {
                     $currentType = $current['type'] ?? 'chord';
+                    $span = (int) ($current['span'] ?? 1);
+                    $currentBeat = $beatNum;
+                    $endBeat = $currentBeat + $span - 1;
+                    $beatLabel = $span > 1 ? "{$currentBeat}-{$endBeat}" : "{$currentBeat}";
+                    
+                    $beatNum += $span;
 
                     if ($currentType === 'pair') {
                         $entry = [
-                            'beat'  => $beatNum++,
-                            'type'  => 'pair',
-                            'left'  => $normalizeChord($current['left'] ?? []),
-                            'right' => $normalizeChord($current['right'] ?? []),
+                            'beat'       => $currentBeat,
+                            'end_beat'   => $endBeat,
+                            'beat_label' => $beatLabel,
+                            'type'       => 'pair',
+                            'left'       => $normalizeChord($current['left'] ?? []),
+                            'right'      => $normalizeChord($current['right'] ?? []),
                         ];
+                        if ($span > 1) {
+                            $entry['span'] = $span;
+                        }
                         if (!empty($current['annotation'])) {
                             $entry['annotation'] = $current['annotation'];
                         }
@@ -187,18 +234,31 @@ class LearningElementFormatter
 
                     if ($currentType === 'chord') {
                         $normalized = array_merge(
-                            ['beat' => $beatNum++, 'type' => 'chord'],
+                            [
+                                'beat'       => $currentBeat,
+                                'end_beat'   => $endBeat,
+                                'beat_label' => $beatLabel,
+                                'type'       => 'chord'
+                            ],
                             $normalizeChord($current)
                         );
+                        if ($span > 1) {
+                            $normalized['span'] = $span;
+                        }
                         $grouped[] = $normalized;
                         continue;
                     }
 
                     if ($currentType === 'empty') {
                         $entry = [
-                            'beat' => $beatNum++,
-                            'type' => 'empty',
+                            'beat'       => $currentBeat,
+                            'end_beat'   => $endBeat,
+                            'beat_label' => $beatLabel,
+                            'type'       => 'empty',
                         ];
+                        if ($span > 1) {
+                            $entry['span'] = $span;
+                        }
                         if (!is_null($current['annotation'] ?? null) && $current['annotation'] !== '') {
                             $entry['annotation'] = $current['annotation'];
                         }
@@ -208,7 +268,8 @@ class LearningElementFormatter
                 }
 
                 // Build row payload — title is optional; omit when blank
-                $rowPayload = ['beats' => $grouped, 'total_beats' => count($grouped)];
+                // We calculate total_beats based on the final $beatNum - 1
+                $rowPayload = ['beats' => $grouped, 'total_beats' => $beatNum - 1];
                 $rowTitle = trim($row['title'] ?? '');
                 if ($rowTitle !== '') {
                     $rowPayload['title'] = $rowTitle;
@@ -231,29 +292,56 @@ class LearningElementFormatter
             $beatNum  = 1;
             foreach ($rawBeats as $current) {
                 $currentType = $current['type'] ?? 'chord';
+                $span = (int) ($current['span'] ?? 1);
+                $currentBeat = $beatNum;
+                $endBeat = $currentBeat + $span - 1;
+                $beatLabel = $span > 1 ? "{$currentBeat}-{$endBeat}" : "{$currentBeat}";
+                
+                $beatNum += $span;
 
                 if ($currentType === 'pair') {
                     $entry = [
-                        'beat'  => $beatNum++,
-                        'type'  => 'pair',
-                        'left'  => $normalizeChord($current['left'] ?? []),
-                        'right' => $normalizeChord($current['right'] ?? []),
+                        'beat'       => $currentBeat,
+                        'end_beat'   => $endBeat,
+                        'beat_label' => $beatLabel,
+                        'type'       => 'pair',
+                        'left'       => $normalizeChord($current['left'] ?? []),
+                        'right'      => $normalizeChord($current['right'] ?? []),
                     ];
+                    if ($span > 1) {
+                        $entry['span'] = $span;
+                    }
                     $grouped[] = $entry;
                     continue;
                 }
 
                 if ($currentType === 'chord') {
                     $normalized = array_merge(
-                        ['beat' => $beatNum++, 'type' => 'chord'],
+                        [
+                            'beat'       => $currentBeat,
+                            'end_beat'   => $endBeat,
+                            'beat_label' => $beatLabel,
+                            'type'       => 'chord'
+                        ],
                         $normalizeChord($current)
                     );
+                    if ($span > 1) {
+                        $normalized['span'] = $span;
+                    }
                     $grouped[] = $normalized;
                     continue;
                 }
 
                 if ($currentType === 'empty') {
-                    $entry = ['beat' => $beatNum++, 'type' => 'empty'];
+                    $entry = [
+                        'beat'       => $currentBeat,
+                        'end_beat'   => $endBeat,
+                        'beat_label' => $beatLabel,
+                        'type'       => 'empty'
+                    ];
+                    if ($span > 1) {
+                        $entry['span'] = $span;
+                    }
                     if (!is_null($current['annotation'] ?? null) && $current['annotation'] !== '') {
                         $entry['annotation'] = $current['annotation'];
                     }
@@ -263,9 +351,9 @@ class LearningElementFormatter
             }
 
             $data['beats']       = $grouped;
-            $data['total_beats'] = count($grouped);
+            $data['total_beats'] = $beatNum - 1;
             // Migrate legacy flat-beats to rows structure (no title — blank row)
-            $data['rows'] = [['beats' => $grouped, 'total_beats' => count($grouped)]];
+            $data['rows'] = [['beats' => $grouped, 'total_beats' => $beatNum - 1]];
         }
 
         if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
