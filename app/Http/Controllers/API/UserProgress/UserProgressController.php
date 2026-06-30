@@ -132,19 +132,6 @@ class UserProgressController extends Controller
             ];
         }
 
-        // Build categories array for response
-        $categories = [];
-        foreach ($categoryConfig as $key => $config) {
-            $categories[] = [
-                'key'       => $key,
-                'title'     => $config['title'],
-                'icon'      => $config['icon'],
-                'subtitle'  => $config['completed'] . ' of ' . $config['total'] . ' completed',
-                'completed' => $config['completed'],
-                'total'     => $config['total'],
-                'items'     => $config['items'],
-            ];
-        }
 
         $lessonsPercent = $totalLessons > 0
             ? round(($completedLessons / $totalLessons) * 100)
@@ -239,6 +226,33 @@ class UserProgressController extends Controller
             ? round(($completedExercisesOverall / $totalExercisesOverall) * 100)
             : 0;
 
+        // ─── Build Categories (Lessons + Ear Training) ───────────────────────────
+        $categories = [];
+
+        foreach ($categoryConfig as $key => $config) {
+            $categories[] = [
+                'key'       => $key,
+                'title'     => $config['title'],
+                'icon'      => $config['icon'],
+                'subtitle'  => $config['completed'] . ' of ' . $config['total'] . ' completed',
+                'completed' => $config['completed'],
+                'total'     => $config['total'],
+                'items'     => $config['items'],
+            ];
+        }
+
+        // Add Ear Training as the last category
+        $categories[] = [
+            'key'       => 'ear_training',
+            'title'     => 'Ear Training',
+            'icon'      => 'headphones',
+            'subtitle'  => $activeEarTrainingLevel
+                ?: $completedExercisesOverall . ' of ' . $totalExercisesOverall . ' exercises completed',
+            'completed' => $completedExercisesOverall,
+            'total'     => $totalExercisesOverall,
+            'items'     => $earTrainingItems,
+        ];
+
         // ─── Overall Summary ───────────────────────────────────────────────
         $totalItems = $totalLessons + $totalExercisesOverall;
         $totalCompleted = $completedLessons + $completedExercisesOverall;
@@ -250,13 +264,13 @@ class UserProgressController extends Controller
         return $this->success('User progress fetched successfully.', [
             'summary' => [
                 'total_percentage' => $overallPercent,
-                'learnings'        => [
+                'learnings' => [
                     'completed'  => $completedLessons,
                     'total'      => $totalLessons,
                     'fraction'   => $completedLessons . '/' . $totalLessons,
                     'percentage' => $lessonsPercent,
                 ],
-                'ear_training'     => [
+                'ear_training' => [
                     'completed'  => $completedExercisesOverall,
                     'total'      => $totalExercisesOverall,
                     'fraction'   => $completedExercisesOverall . '/' . $totalExercisesOverall,
@@ -264,10 +278,8 @@ class UserProgressController extends Controller
                 ],
             ],
             'items' => [
-                'categories' => $categories
+                'categories' => $categories,
             ],
-
-
         ]);
     }
 }
