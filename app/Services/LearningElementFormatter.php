@@ -278,14 +278,14 @@ class LearningElementFormatter
             }
             $data['rows'] = $formattedRows;
 
-            // For backward compatibility, expose the first row's beats at the top level
-            if (count($formattedRows) > 0) {
-                $data['beats']       = $formattedRows[0]['beats'];
-                $data['total_beats'] = $formattedRows[0]['total_beats'];
-            } else {
-                $data['beats']       = [];
-                $data['total_beats'] = 0;
-            }
+            // // For backward compatibility, expose the first row's beats at the top level
+            // if (count($formattedRows) > 0) {
+            //     $data['beats']       = $formattedRows[0]['beats'];
+            //     $data['total_beats'] = $formattedRows[0]['total_beats'];
+            // } else {
+            //     $data['beats']       = [];
+            //     $data['total_beats'] = 0;
+            // }
         } elseif (isset($data['beats']) && is_array($data['beats'])) {
             $rawBeats = array_values($data['beats']);
             $grouped  = [];
@@ -353,7 +353,7 @@ class LearningElementFormatter
             $data['beats']       = $grouped;
             $data['total_beats'] = $beatNum - 1;
             // Migrate legacy flat-beats to rows structure (no title — blank row)
-            // $data['rows'] = [['beats' => $grouped, 'total_beats' => $beatNum - 1]];
+            $data['rows'] = [['beats' => $grouped, 'total_beats' => $beatNum - 1]];
         }
 
         if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
