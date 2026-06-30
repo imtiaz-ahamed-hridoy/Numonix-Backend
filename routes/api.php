@@ -123,6 +123,9 @@ Route::middleware('track.guest.activity')->group(function () {
     Route::get('/quiz/attempt-details/{id}', [QuizApiController::class, 'attemptDetails']);
     Route::post('/quiz/retry/{learning_id}', [QuizApiController::class, 'retry']);
 
+    // ─── User Progress Dashboard ───────────────────────────────────────
+    Route::get('/user/progress', \App\Http\Controllers\API\UserProgress\UserProgressController::class);
+
 });
 
 /* --------------------------------------------------------------------------
@@ -178,9 +181,6 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
 
     // ─── Quiz (auth-only: questions listing is protected, retry is now in optional-auth) ─
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
-
-    // ─── User Progress Dashboard ───────────────────────────────────────
-    Route::get('/user/progress', UserProgressController::class);
 
     // ─── Subscription ──────────────────────────────────────────────────
     Route::get('/subscription/status', [SubscriptionController::class, 'status']);

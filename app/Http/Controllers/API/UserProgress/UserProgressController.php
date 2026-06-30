@@ -5,16 +5,37 @@ namespace App\Http\Controllers\API\UserProgress;
 use App\Http\Controllers\Controller;
 use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingQuizAttempt;
+use App\Models\GuestDevice;
 use App\Models\Learning;
 use App\Models\LearningUserProgress;
 use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class UserProgressController extends Controller
 {
     use ApiResponse;
+    use GeneratesGuestFingerprint;
+
+    /**
+     * Resolve a GuestDevice from request headers if present.
+     */
+    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    {
+        $deviceId = $request->header('X-Guest-Device-Id');
+        $token    = $request->header('X-Guest-Token');
+
+        if (!$deviceId || !$token) {
+            return null;
+        }
+
+        return GuestDevice::where('device_id', $deviceId)
+            ->where('token', $token)
+            ->unmigrated()
+            ->first();
+    }
 
     /**
      * GET /api/user/progress
@@ -26,8 +47,9 @@ class UserProgressController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
-        $user = auth()->user();
-        $userId = $user->id;
+        $user = auth('sanctum')->user();
+        $userId = $user ? $user->id : null;
+        $guestDevice = $user ? null : $this->resolveGuestDeviceFromRequest($request);
 
         // ─── Lessons Progress ──────────────────────────────────────────────
         $learnings = Learning::where('is_published', true)
@@ -37,9 +59,16 @@ class UserProgressController extends Controller
             ->get();
 
         // Batch-load ALL user progress in 1 query (eliminates N+1)
-        $allProgress = LearningUserProgress::where('user_id', $userId)
-            ->get()
-            ->keyBy('learning_id');
+        if ($user) {
+            $allProgress = LearningUserProgress::where('user_id', $userId)->get()->keyBy('learning_id');
+        } elseif ($guestDevice) {
+            $allProgress = LearningUserProgress::where('guest_device_id', $guestDevice->id)->get()->keyBy('learning_id');
+        } else {
+            $allProgress = LearningUserProgress::where('guest_fingerprint', $this->getGuestFingerprint($request))
+                ->whereNull('guest_device_id')
+                ->get()
+                ->keyBy('learning_id');
+        }
 
         $completedLearningIds = $allProgress->filter(fn($p) => $p->is_completed)->keys()->toArray();
 
@@ -131,7 +160,15 @@ class UserProgressController extends Controller
             ->orderBy('id')
             ->get();
 
-        $userAttempts = EarTrainingQuizAttempt::where('user_id', $userId)->get();
+        if ($user) {
+            $userAttempts = EarTrainingQuizAttempt::where('user_id', $userId)->get();
+        } elseif ($guestDevice) {
+            $userAttempts = EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)->get();
+        } else {
+            $userAttempts = EarTrainingQuizAttempt::where('guest_fingerprint', $this->getGuestFingerprint($request))
+                ->whereNull('guest_device_id')
+                ->get();
+        }
 
         $totalExercisesOverall = 0;
         $completedExercisesOverall = 0;

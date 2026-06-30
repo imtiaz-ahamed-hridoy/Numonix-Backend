@@ -65,7 +65,7 @@ class LearningElementFormatter
         if (isset($data['rows'])) {
             $normalizedRows = collect($data['rows'])->map(function ($row) {
                 if (!is_array($row)) return [self::normalizeTableCell($row)];
-                return collect($row)->map(fn ($cell) => self::normalizeTableCell($cell))->all();
+                return collect($row)->map(fn($cell) => self::normalizeTableCell($cell))->all();
             })->all();
 
             $numCols = !empty($normalizedRows[0]) ? count($normalizedRows[0]) : 0;
@@ -79,24 +79,24 @@ class LearningElementFormatter
                 for ($c = 0; $c < $numCols; $c++) {
                     $cell = $normalizedRows[$r][$c] ?? self::normalizeTableCell('');
                     $cell['column'] = $c + 1;
-                    
+
                     // Apply column color if cell doesn't have its own color AND row doesn't have a color
                     if (empty($cell['bg_color']) && empty($rowColors[$r]) && !empty($colColors[$c])) {
                         $cell['bg_color'] = $colColors[$c];
                     }
-                    
+
                     $columns[] = $cell;
                 }
-                
+
                 $rowPayload = [
                     'row'     => $r + 1,
                 ];
-                
+
                 // Apply row color
                 if (!empty($rowColors[$r])) {
                     $rowPayload['bg_color'] = $rowColors[$r];
                 }
-                
+
                 $rowPayload['columns'] = $columns;
                 $rows[] = $rowPayload;
             }
@@ -104,7 +104,7 @@ class LearningElementFormatter
             $data['rows']          = $rows;
             $data['total_rows']    = $numRows;
             $data['total_columns'] = $numCols;
-            
+
             unset($data['row_colors'], $data['col_colors']);
         }
         return $data;
@@ -182,7 +182,7 @@ class LearningElementFormatter
             } elseif (!empty($beat['bg_color'])) {
                 $normalized['tint_color'] = $beat['bg_color'];
             }
-            
+
             // Bottom annotation / Root label
             if (isset($beat['root_label']) && $beat['root_label'] !== '') {
                 $normalized['root_label'] = $beat['root_label'];
@@ -210,7 +210,7 @@ class LearningElementFormatter
                     $currentBeat = $beatNum;
                     $endBeat = $currentBeat + $span - 1;
                     $beatLabel = $span > 1 ? "{$currentBeat}-{$endBeat}" : "{$currentBeat}";
-                    
+
                     $beatNum += $span;
 
                     if ($currentType === 'pair') {
@@ -296,7 +296,7 @@ class LearningElementFormatter
                 $currentBeat = $beatNum;
                 $endBeat = $currentBeat + $span - 1;
                 $beatLabel = $span > 1 ? "{$currentBeat}-{$endBeat}" : "{$currentBeat}";
-                
+
                 $beatNum += $span;
 
                 if ($currentType === 'pair') {
@@ -353,7 +353,7 @@ class LearningElementFormatter
             $data['beats']       = $grouped;
             $data['total_beats'] = $beatNum - 1;
             // Migrate legacy flat-beats to rows structure (no title — blank row)
-            $data['rows'] = [['beats' => $grouped, 'total_beats' => $beatNum - 1]];
+            // $data['rows'] = [['beats' => $grouped, 'total_beats' => $beatNum - 1]];
         }
 
         if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
