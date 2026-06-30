@@ -14,6 +14,7 @@ class LearningChecklistProgress extends Model
         'user_id',
         'element_id',
         'guest_device_id',
+        'guest_fingerprint',
         'checked_items',
     ];
 

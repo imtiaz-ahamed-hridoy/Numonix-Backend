@@ -5,36 +5,23 @@ namespace App\Http\Controllers\API\UserProgress;
 use App\Http\Controllers\Controller;
 use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingQuizAttempt;
-use App\Models\GuestDevice;
 use App\Models\Learning;
 use App\Models\LearningUserProgress;
 use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class UserProgressController extends Controller
 {
     use ApiResponse;
-    use GeneratesGuestFingerprint;
 
     /**
-     * Resolve a GuestDevice from request headers if present.
+     * Get the validated guest device from the middleware.
      */
-    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    private function getGuestDevice(Request $request): ?\App\Models\GuestDevice
     {
-        $deviceId = $request->header('X-Guest-Device-Id');
-        $token    = $request->header('X-Guest-Token');
-
-        if (!$deviceId || !$token) {
-            return null;
-        }
-
-        return GuestDevice::where('device_id', $deviceId)
-            ->where('token', $token)
-            ->unmigrated()
-            ->first();
+        return $request->input('_guest_device');
     }
 
     /**
@@ -49,28 +36,27 @@ class UserProgressController extends Controller
     {
         $user = auth('sanctum')->user();
         $userId = $user ? $user->id : null;
-        $guestDevice = $user ? null : $this->resolveGuestDeviceFromRequest($request);
+        $guestDevice = $user ? null : $this->getGuestDevice($request);
 
         // ─── Lessons Progress ──────────────────────────────────────────────
         $learnings = Learning::where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
-            ->withCount('pages')  // Eliminates N+1 for page counts
+            ->withCount('pages')
             ->orderBy('id')
             ->get();
 
-        // Batch-load ALL user progress in 1 query (eliminates N+1)
+        // Batch-load ALL user/guest progress in 1 query
         if ($user) {
-            $allProgress = LearningUserProgress::where('user_id', $userId)->get()->keyBy('learning_id');
-        } elseif ($guestDevice) {
-            $allProgress = LearningUserProgress::where('guest_device_id', $guestDevice->id)->get()->keyBy('learning_id');
-        } else {
-            $allProgress = LearningUserProgress::where('guest_fingerprint', $this->getGuestFingerprint($request))
-                ->whereNull('guest_device_id')
+            $allProgress = LearningUserProgress::where('user_id', $userId)
                 ->get()
                 ->keyBy('learning_id');
+        } elseif ($guestDevice) {
+            $allProgress = LearningUserProgress::where('guest_device_id', $guestDevice->id)
+                ->get()
+                ->keyBy('learning_id');
+        } else {
+            $allProgress = collect();
         }
-
-        $completedLearningIds = $allProgress->filter(fn($p) => $p->is_completed)->keys()->toArray();
 
         // Track per-learning progress for the list — grouped by category
         $totalLessons = $learnings->count();
@@ -78,16 +64,18 @@ class UserProgressController extends Controller
 
         // Category definitions matching the Flutter UI
         $categoryConfig = [
-            'lesson'           => ['title' => 'Lessons',           'icon' => 'book',         'items' => [], 'completed' => 0, 'total' => 0],
-            'core_theory'      => ['title' => 'Core Theory',       'icon' => 'lightbulb',    'items' => [], 'completed' => 0, 'total' => 0],
-            'case_study'       => ['title' => 'Case Studies',      'icon' => 'cases',        'items' => [], 'completed' => 0, 'total' => 0],
+            'lesson' => ['title' => 'Lessons',           'icon' => 'book',         'items' => [], 'completed' => 0, 'total' => 0],
+            'core_theory' => ['title' => 'Core Theory',       'icon' => 'lightbulb',    'items' => [], 'completed' => 0, 'total' => 0],
+            'case_study' => ['title' => 'Case Studies',      'icon' => 'cases',        'items' => [], 'completed' => 0, 'total' => 0],
             'fnh_architecture' => ['title' => 'FNH Architecture',  'icon' => 'architecture', 'items' => [], 'completed' => 0, 'total' => 0],
             'advanced_insight' => ['title' => 'Advanced Insights', 'icon' => 'insights',     'items' => [], 'completed' => 0, 'total' => 0],
         ];
 
         foreach ($learnings as $learning) {
             $cat = $learning->category;
-            if (!isset($categoryConfig[$cat])) continue;
+            if (! isset($categoryConfig[$cat])) {
+                continue;
+            }
 
             $categoryConfig[$cat]['total']++;
             $itemIndex = $categoryConfig[$cat]['total'];
@@ -95,7 +83,9 @@ class UserProgressController extends Controller
             // Use ContentAccessConfig for consistent gating
             $access = ContentAccessConfig::isLearningAccessible($learning, $user, $itemIndex);
 
-            $isCompleted = in_array($learning->id, $completedLearningIds);
+            $isCompleted =
+                isset($allProgress[$learning->id]) &&
+                $allProgress[$learning->id]->is_completed;
 
             if ($isCompleted) {
                 $completedLessons++;
@@ -120,18 +110,17 @@ class UserProgressController extends Controller
             }
 
             $categoryConfig[$cat]['items'][] = [
-                'id'                  => $learning->id,
-                'title'               => $learning->title,
-                'subtitle'            => $subtitle,
+                'id' => $learning->id,
+                'title' => $learning->title,
+                'subtitle' => $subtitle,
                 'progress_percentage' => $progressPercent,
-                'state'               => $state,
-                'is_premium'          => (bool) $learning->is_premium,
-                'is_locked'           => $access['is_locked'],
-                'lock_reason'         => $access['lock_reason'],
+                'state' => $state,
+                'is_premium' => (bool) $learning->is_premium,
+                'is_locked' => $access['is_locked'],
+                'lock_reason' => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
             ];
         }
-
 
         $lessonsPercent = $totalLessons > 0
             ? round(($completedLessons / $totalLessons) * 100)
@@ -152,9 +141,7 @@ class UserProgressController extends Controller
         } elseif ($guestDevice) {
             $userAttempts = EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)->get();
         } else {
-            $userAttempts = EarTrainingQuizAttempt::where('guest_fingerprint', $this->getGuestFingerprint($request))
-                ->whereNull('guest_device_id')
-                ->get();
+            $userAttempts = collect();
         }
 
         $totalExercisesOverall = 0;
@@ -199,7 +186,7 @@ class UserProgressController extends Controller
                 $state = 'in_progress';
                 $subtitle = $exercisesCompleted . ' / ' . $totalExercises . ' exercises';
                 $progressPercent = $totalExercises > 0 ? round(($exercisesCompleted / $totalExercises) * 100) : 0;
-                if (!$activeEarTrainingLevel) {
+                if (! $activeEarTrainingLevel) {
                     $activeEarTrainingLevel = ucfirst($level->level) . ' level in progress';
                 }
             } else {
@@ -209,16 +196,16 @@ class UserProgressController extends Controller
             }
 
             $earTrainingItems[] = [
-                'id'                  => $level->id,
-                'title'               => ucfirst($level->level),
-                'subtitle'            => $subtitle,
+                'id' => $level->id,
+                'title' => ucfirst($level->level),
+                'subtitle' => $subtitle,
                 'progress_percentage' => $progressPercent,
-                'state'               => $state,
-                'is_premium'          => $level->is_premium ?? ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
-                'is_locked'           => $access['is_locked'],
-                'lock_reason'         => $access['lock_reason'],
+                'state' => $state,
+                'is_premium' => $level->is_premium ?? ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
+                'is_locked' => $access['is_locked'],
+                'lock_reason' => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'] ?? false,
-                'hide_sublisting'     => $access['hide_sublisting'] ?? false,
+                'hide_sublisting' => $access['hide_sublisting'] ?? false,
             ];
         }
 
@@ -231,26 +218,26 @@ class UserProgressController extends Controller
 
         foreach ($categoryConfig as $key => $config) {
             $categories[] = [
-                'key'       => $key,
-                'title'     => $config['title'],
-                'icon'      => $config['icon'],
-                'subtitle'  => $config['completed'] . ' of ' . $config['total'] . ' completed',
+                'key' => $key,
+                'title' => $config['title'],
+                'icon' => $config['icon'],
+                'subtitle' => $config['completed'] . ' of ' . $config['total'] . ' completed',
                 'completed' => $config['completed'],
-                'total'     => $config['total'],
-                'items'     => $config['items'],
+                'total' => $config['total'],
+                'items' => $config['items'],
             ];
         }
 
         // Add Ear Training as the last category
         $categories[] = [
-            'key'       => 'ear_training',
-            'title'     => 'Ear Training',
-            'icon'      => 'headphones',
-            'subtitle'  => $activeEarTrainingLevel
+            'key' => 'ear_training',
+            'title' => 'Ear Training',
+            'icon' => 'headphones',
+            'subtitle' => $activeEarTrainingLevel
                 ?: $completedExercisesOverall . ' of ' . $totalExercisesOverall . ' exercises completed',
             'completed' => $completedExercisesOverall,
-            'total'     => $totalExercisesOverall,
-            'items'     => $earTrainingItems,
+            'total' => $totalExercisesOverall,
+            'items' => $earTrainingItems,
         ];
 
         // ─── Overall Summary ───────────────────────────────────────────────
@@ -265,15 +252,15 @@ class UserProgressController extends Controller
             'summary' => [
                 'total_percentage' => $overallPercent,
                 'learnings' => [
-                    'completed'  => $completedLessons,
-                    'total'      => $totalLessons,
-                    'fraction'   => $completedLessons . '/' . $totalLessons,
+                    'completed' => $completedLessons,
+                    'total' => $totalLessons,
+                    'fraction' => $completedLessons . '/' . $totalLessons,
                     'percentage' => $lessonsPercent,
                 ],
                 'ear_training' => [
-                    'completed'  => $completedExercisesOverall,
-                    'total'      => $totalExercisesOverall,
-                    'fraction'   => $completedExercisesOverall . '/' . $totalExercisesOverall,
+                    'completed' => $completedExercisesOverall,
+                    'total' => $totalExercisesOverall,
+                    'fraction' => $completedExercisesOverall . '/' . $totalExercisesOverall,
                     'percentage' => $earTrainingPercent,
                 ],
             ],

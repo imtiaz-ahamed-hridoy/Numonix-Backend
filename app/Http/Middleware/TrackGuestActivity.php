@@ -33,8 +33,11 @@ class TrackGuestActivity
         try {
             $user = auth('sanctum')->user();
 
-            // Build a session fingerprint from IP + User-Agent
-            $fingerprint = hash('sha256', $request->ip() . '|' . $request->userAgent());
+            // Build a session fingerprint:
+            // 1. Prefer X-Guest-Fingerprint header (client override)
+            // 2. Fall back to SHA-256 of IP + User-Agent
+            $fingerprint = $request->header('X-Guest-Fingerprint')
+                ?: hash('sha256', $request->ip() . '|' . $request->userAgent());
 
             // Resolve guest device from headers (set by Flutter after /api/guest/identify)
             $guestDeviceId = $this->resolveGuestDeviceId($request);

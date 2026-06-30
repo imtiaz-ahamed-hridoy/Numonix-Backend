@@ -23,18 +23,17 @@ class GuestSyncTest extends TestCase
         $identifyResponse = $this->postJson('/api/guest/identify', [
             'device_id' => $deviceId,
             'token' => $token,
-            'device_type' => 'ios',
-            'app_version' => '1.0.0',
         ]);
         
-        $identifyResponse->assertStatus(200);
+        // New devices get 201 Created, existing devices get 200
+        $identifyResponse->assertStatus(201);
         $this->assertDatabaseHas('guest_devices', ['device_id' => $deviceId]);
         
         $guestDevice = GuestDevice::where('device_id', $deviceId)->first();
         
         // 2. Create some guest data (Ear Training attempt)
         $level = EarTrainingLevel::create(['level' => 'Beginner', 'is_premium' => false]);
-        $quiz = EarTrainingQuiz::create(['level_id' => $level->id, 'title' => 'Test Quiz']);
+        $quiz = EarTrainingQuiz::create(['ear_training_level_id' => $level->id, 'title' => 'Test Quiz', 'status' => 'published']);
         
         EarTrainingQuizAttempt::create([
             'guest_device_id' => $guestDevice->id,
@@ -46,7 +45,7 @@ class GuestSyncTest extends TestCase
             'status' => 'completed',
         ]);
         
-        // 3. Register user with device_id and token
+        // 3. Register user with device_id, token, and guest_fingerprint
         $registerResponse = $this->postJson('/api/register', [
             'name' => 'Test User',
             'email' => 'testuser@example.com',
@@ -55,9 +54,10 @@ class GuestSyncTest extends TestCase
             'is_age_verified' => true,
             'device_id' => $deviceId,
             'token' => $token,
+            'guest_fingerprint' => $guestDevice->guest_fingerprint,
         ]);
         
-        $registerResponse->assertStatus(200);
+        $registerResponse->assertStatus(201);
         $user = User::where('email', 'testuser@example.com')->first();
         $this->assertNotNull($user);
         

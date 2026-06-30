@@ -5,11 +5,13 @@ namespace App\Http\Controllers\API\Cookie;
 use App\Http\Controllers\Controller;
 use App\Models\UserCookieSetting;
 use App\Traits\ApiResponse;
+use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\{JsonResponse, Request};
 
 class CookieSettingsController extends Controller
 {
     use ApiResponse;
+    use GeneratesGuestFingerprint;
 
     /**
      * Cookie setting definitions matching Flutter UI (390w light-5.png).
@@ -121,8 +123,8 @@ class CookieSettingsController extends Controller
             );
         }
 
-        // Guest: find/create by fingerprint (IP + User-Agent hash)
-        $fingerprint = hash('sha256', $request->ip() . '|' . $request->userAgent());
+        // Guest: find/create by fingerprint (X-Guest-Fingerprint header or IP+UA hash)
+        $fingerprint = $this->getGuestFingerprint($request);
 
         return UserCookieSetting::firstOrCreate(
             ['guest_fingerprint' => $fingerprint],

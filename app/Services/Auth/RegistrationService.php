@@ -46,9 +46,10 @@ class RegistrationService
     public function registerUser(array $userData): array
     {
         // Extract guest-device credentials before persisting the user
-        $deviceId = $userData['device_id'] ?? null;
-        $token    = $userData['token']     ?? null;
-        unset($userData['device_id'], $userData['token']);
+        $deviceId    = $userData['device_id'] ?? null;
+        $token       = $userData['token']     ?? null;
+        $fingerprint = $userData['guest_fingerprint'] ?? $userData['fingerprint'] ?? null;
+        unset($userData['device_id'], $userData['token'], $userData['guest_fingerprint'], $userData['fingerprint']);
 
         // ── Phase 1: Create user + send OTP (atomic) ────────────────────
         DB::beginTransaction();
@@ -68,9 +69,10 @@ class RegistrationService
         // ── Phase 2: Sync guest data (non-fatal) ────────────────────────
         $guestSynced = false;
 
-        if ($deviceId && $token) {
+        if ($deviceId && $token && $fingerprint) {
             $device = GuestDevice::where('device_id', $deviceId)
                 ->where('token', $token)
+                ->where('guest_fingerprint', $fingerprint)
                 ->unmigrated()
                 ->first();
 

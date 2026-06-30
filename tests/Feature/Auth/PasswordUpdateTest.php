@@ -1,52 +1,60 @@
 <?php
 
+namespace Tests\Feature\Auth;
+
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
 
-uses(RefreshDatabase::class);
+class PasswordUpdateTest extends TestCase
+{
+    use RefreshDatabase;
 
-test('password can be updated', function () {
-    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+    public function test_password_can_be_updated(): void
+    {
+        $this->withoutMiddleware(ValidateCsrfToken::class);
 
-    $user = User::factory()->create([
-        'password' => Hash::make('password'),
-    ]);
-
-    $response = $this
-        ->actingAs($user)
-        ->from(route('profile.edit'))
-        ->put(route('password.update'), [
-            'current_password' => 'password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+        $user = User::factory()->create([
+            'password' => Hash::make('password'),
         ]);
 
-    $response
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('profile.edit'));
+        $response = $this
+            ->actingAs($user)
+            ->from(route('profile.edit'))
+            ->put(route('password.update'), [
+                'current_password' => 'password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ]);
 
-    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
-});
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('profile.edit'));
 
-test('correct password must be provided to update password', function () {
-    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+        $this->assertTrue(Hash::check('new-password', $user->refresh()->password));
+    }
 
-    $user = User::factory()->create([
-        'password' => Hash::make('password'),
-    ]);
+    public function test_correct_password_must_be_provided_to_update_password(): void
+    {
+        $this->withoutMiddleware(ValidateCsrfToken::class);
 
-    $response = $this
-        ->actingAs($user)
-        ->from(route('profile.edit'))
-        ->put(route('password.update'), [
-            'current_password' => 'wrong-password',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+        $user = User::factory()->create([
+            'password' => Hash::make('password'),
         ]);
 
-    $response
-        ->assertSessionHasErrorsIn('updatePassword', 'current_password')
-        ->assertRedirect(route('profile.edit'));
-});
+        $response = $this
+            ->actingAs($user)
+            ->from(route('profile.edit'))
+            ->put(route('password.update'), [
+                'current_password' => 'wrong-password',
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ]);
+
+        $response
+            ->assertSessionHasErrorsIn('updatePassword', 'current_password')
+            ->assertRedirect(route('profile.edit'));
+    }
+}

@@ -7,43 +7,30 @@ use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingQuiz;
 use App\Models\EarTrainingQuestion;
 use App\Models\EarTrainingQuizAttempt;
-use App\Models\GuestDevice;
 use App\Services\ContentAccessConfig;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\Request;
 
 /**
  * EarTraining API Controller.
  *
- * Guest tracking prefers device_id + token (X-Guest-Device-Id + X-Guest-Token headers).
- * If no device headers are present, falls back to guest_fingerprint for tracking.
+ * Guest authentication is handled by the ValidateGuestHeaders middleware.
+ * All guest requests must include X-Guest-Device-Id, X-Guest-Token,
+ * and X-Guest-Fingerprint headers. The resolved GuestDevice is
+ * attached to $request->_guest_device by the middleware.
  */
 class EarTrainingApiController extends Controller
 {
     use ApiResponse;
-    use GeneratesGuestFingerprint;
 
     /**
      * GET /api/ear-training/levels
      * Works for both guests and authenticated users.
-     *
-     * State logic (per level) — per PDF spec:
-     *   - "not-started"  → no quiz in the level has ever been attempted
-     *   - "practised"    → at least one quiz has been attempted (never reverts)
-     *   - "locked"       → access gate applied
-     *
-     * Score is returned on a 0-10 scale (bestScore) with a passed flag
-     * when bestScore >= 8.
-     *
-     * No "completed", "continue", or "in_progress" states are used.
-     * Levels are always replayable.
      */
     public function levels()
     {
         $user = auth('sanctum')->user();
 
-        // Eager-load quizzes (with question counts) in 2 queries — no N+1
         $levels = EarTrainingLevel::where('status', 'published')
             ->orderBy('id', 'ASC')
             ->with(['quizzes' => function ($q) {
@@ -52,21 +39,15 @@ class EarTrainingApiController extends Controller
             }])
             ->get();
 
-        // Count total questions across all levels (for overall_progress.total)
         $totalQuestionsOverall = $levels->sum(function ($level) {
             return $level->quizzes->sum('questions_count');
         });
 
-        // Batch-load all attempts for this user/device in 1 query
         $userAttempts = $this->getAttemptsForUser($user);
 
-        // overall_progress: count answered questions including in-progress attempts.
         $overallCompleted = $userAttempts->sum(fn ($attempt) => $this->completedQuestionCount($attempt));
 
-        // Pre-compute level_number as running index — avoids N+1 DB query in loop
         $levelIndex = 0;
-
-        // Track position per difficulty tier for tier gating
         $difficultyPositions = [];
 
         $levelsData = $levels->map(function ($level) use ($userAttempts, $user, &$difficultyPositions, &$levelIndex) {
@@ -80,43 +61,28 @@ class EarTrainingApiController extends Controller
             $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
             $totalQuizzes = $levelQuizzes->count();
 
-            // Total questions inside this level
             $totalExercises = $levelQuizzes->sum('questions_count');
 
-            // Attempts for this level's quizzes
             $levelAttempts     = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
             $completedAttempts = $levelAttempts->where('status', 'completed');
             $completedQuizzes  = $completedAttempts->count();
 
-            // Exercises completed = answered questions, including in-progress attempts.
             $exercisesCompleted = $levelAttempts->sum(fn ($attempt) => $this->completedQuestionCount($attempt));
 
-            // Accuracy calculation
             $correctAnswers = $levelAttempts->sum(fn ($a) => (int) $a->correct_answers);
             $accuracy = $exercisesCompleted > 0
                 ? round(($correctAnswers / $exercisesCompleted) * 100)
                 : 0;
 
-            // Best score (completed only) and last practised
             $bestScore     = $completedAttempts->max('score');
             $lastPractised = $levelAttempts->max('updated_at');
 
-            // State logic per PDF spec:
-            //   - No finished attempts ever → "not-started"
-            //   - At least one finished attempt → "practised" (never reverts)
-            //   - Access gate → "locked"
             $hasFinishedAttempt = $completedAttempts->isNotEmpty();
 
-            // Content gating (fully dynamic from admin dashboard)
             $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
 
-            // Convert best_score from 0-100 to 0-10 per PDF spec
             $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
 
-            // Resolve is_premium flag:
-            //   - null  = use tier toggle rule (default free for Tier 1 based on seeder)
-            //   - true  = admin explicitly locked this level
-            //   - false = admin explicitly freed this level
             $rawPremium = $level->getRawOriginal('is_premium');
             $isPremiumFlag = $rawPremium !== null
                 ? (bool) $level->is_premium
@@ -164,15 +130,6 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/levels/quizzes/{levelId}
-     * Works for both guests and authenticated users.
-     *
-     * State logic (per quiz) — per PDF spec:
-     *   - "not-started"  → no attempt exists
-     *   - "practised"    → at least one attempt exists (never reverts)
-     *   - "locked"       → premium gate (at the level level)
-     *
-     * Score is returned on a 0-10 scale with a passed flag
-     * when best_score >= 8.
      */
     public function quizzesByLevel($levelId)
     {
@@ -180,7 +137,6 @@ class EarTrainingApiController extends Controller
 
         $level = EarTrainingLevel::findOrFail($levelId);
 
-        // Check level access
         $positionInDifficulty = $this->getLevelPositionInDifficulty($level);
         $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
 
@@ -198,17 +154,12 @@ class EarTrainingApiController extends Controller
 
         $quizIds = $quizzes->pluck('id');
 
-        // Load ALL attempts grouped by quiz_id (multiple retries per quiz)
         $allAttempts = $this->getAttemptsForUser($user)
             ->whereIn('ear_training_quiz_id', $quizIds)
             ->groupBy('ear_training_quiz_id');
 
-        // Pre-compute quiz numbers (1-based position within the level, ordered by id)
         $quizNumbers = $quizIds->values()->mapWithKeys(fn ($id, $idx) => [$id => $idx + 1]);
 
-        // After the level gate passed (ContentAccessConfig), all quizzes are accessible.
-        // The is_premium flag is derived from ContentAccessConfig so it reflects
-        // the dashboard toggle and individual overrides correctly.
         $isLevelPremium = $level->is_premium === true
             || ContentAccessConfig::isEarTrainingLevelPremium(strtolower($level->level ?? ''));
 
@@ -218,20 +169,14 @@ class EarTrainingApiController extends Controller
             $latestAttempt  = $quizAttempts->sortByDesc('id')->first();
 
             $completedAttempts = $quizAttempts->where('status', 'completed');
-
-            // State logic per PDF spec:
-            //   - No finished attempt → "not-started"
-            //   - At least one finished attempt exists → "practised" (never reverts)
             $hasFinishedAttempt = $completedAttempts->isNotEmpty();
 
-            // Compute best score, last practised, answered questions, practised count
             $bestScore       = $completedAttempts->max('score');
-            $lastPractised   = $quizAttempts->max('updated_at'); // updates on every attempt, regardless of score/completion
+            $lastPractised   = $quizAttempts->max('updated_at');
             $practisedCount  = $completedAttempts->count();
             $answeredQIds    = $latestAttempt ? ($latestAttempt->answered_question_ids ?? []) : [];
             $answeredQCount  = count($answeredQIds);
 
-            // Convert scores from 0-100 to 0-10 per PDF spec
             $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
             $latestScoreOutOf10 = $latestAttempt ? (int) round($latestAttempt->score / 10) : 0;
 
@@ -274,7 +219,6 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/quizzes/questions/{quizId}
-     * Guest-accessible (stateless question listing).
      */
     public function questionsByQuiz($quizId)
     {
@@ -287,16 +231,6 @@ class EarTrainingApiController extends Controller
 
     /**
      * POST /api/ear-training/submit/{quizId}
-     * Bulk-submit all answers for a quiz and persist progress.
-     * Works for both guests and authenticated users.
-     *
-     * Request body:
-     *   {
-     *     "answers": [
-     *       { "question_id": 1, "answer": "T → S → T" },
-     *       { "question_id": 2, "answer": "Subdominant" }
-     *     ]
-     *   }
      */
     public function submit(Request $request, $quizId)
     {
@@ -356,7 +290,6 @@ class EarTrainingApiController extends Controller
             ? (int) round(($correctAnswers / $totalQuestions) * 100)
             : 0;
 
-        // Persist / update attempt
         $attempt = $this->firstOrCreateAttempt($user, $request, (int) $quiz->id);
         $attempt->fill([
             'total_questions'       => $totalQuestions,
@@ -368,7 +301,6 @@ class EarTrainingApiController extends Controller
         ]);
         $attempt->save();
 
-        // Find next quiz in the same level
         $nextQuiz = EarTrainingQuiz::where('ear_training_level_id', $quiz->ear_training_level_id)
             ->where('status', 'published')
             ->where('id', '>', $quiz->id)
@@ -394,13 +326,6 @@ class EarTrainingApiController extends Controller
 
     /**
      * POST /api/ear-training/next-question
-     * Works for both guests and authenticated users.
-     *
-     * Saves per-question progress so /ear-training/levels and
-     * /ear-training/levels/quizzes/{levelId} reflect live state.
-     *
-     * Returns overall_progress and level_progress so Flutter can
-     * update its UI without a separate request.
      */
     public function nextQuestion(Request $request)
     {
@@ -431,7 +356,6 @@ class EarTrainingApiController extends Controller
 
         $attempt = $this->firstOrCreateAttempt($user, $request, $quizId);
 
-        // Sync total_questions on every call (guard against stale data)
         $attempt->total_questions = $quiz->questions()->count();
 
         $isCorrect = false;
@@ -439,32 +363,26 @@ class EarTrainingApiController extends Controller
             $isCorrect   = $this->isAnswerCorrect($userAnswer, $question->correct_answer);
             $answeredIds = array_map('intval', $attempt->answered_question_ids ?? []);
 
-            // Only score/record if this question hasn't been answered yet
             if (!in_array($questionId, $answeredIds, true)) {
                 if ($isCorrect) {
                     $attempt->increment('correct_answers');
-                    // Re-read after increment so score calc is correct
                     $attempt->refresh();
                 }
                 $answeredIds[] = $questionId;
                 $attempt->answered_question_ids = $answeredIds;
             }
 
-            // Recalculate score
             if ($attempt->total_questions > 0) {
                 $attempt->score = round(($attempt->correct_answers / $attempt->total_questions) * 100);
             }
         }
 
-        // Find next question before deciding if quiz is complete
         $nextQuestion = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
             ->where('id', '>', $questionId)
             ->orderBy('id', 'ASC')
             ->first();
 
         if (!$nextQuestion) {
-            // ── Quiz finished — mark completed ──────────────────────────
-            // Ensure current question ID is recorded
             $answeredIds = array_map('intval', $attempt->answered_question_ids ?? []);
             if (!in_array($questionId, $answeredIds, true)) {
                 $answeredIds[] = $questionId;
@@ -474,7 +392,6 @@ class EarTrainingApiController extends Controller
             $attempt->current_question_index = $attempt->total_questions;
             $attempt->save();
 
-            // Next quiz in the same level
             $nextQuiz = EarTrainingQuiz::where('ear_training_level_id', $quiz->ear_training_level_id)
                 ->where('id', '>', $quizId)
                 ->orderBy('id', 'ASC')
@@ -495,7 +412,6 @@ class EarTrainingApiController extends Controller
             ]);
         }
 
-        // ── More questions remain ────────────────────────────────────────
         $attempt->current_question_index++;
         $attempt->save();
 
@@ -514,7 +430,6 @@ class EarTrainingApiController extends Controller
 
     /**
      * POST /api/ear-training/previous-question
-     * Stateless — just returns the previous question object.
      */
     public function previousQuestion(Request $request)
     {
@@ -542,7 +457,6 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/tonic-root-hint/{questionId}
-     * Works for both guests and authenticated users.
      */
     public function tonicRootHint(Request $request, $questionId)
     {
@@ -572,7 +486,6 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/level-complete/{levelId}
-     * Works for both guests and authenticated users.
      */
     public function levelComplete(Request $request, $levelId)
     {
@@ -679,28 +592,13 @@ class EarTrainingApiController extends Controller
      * ====================================================================*/
 
     /**
-     * Resolve a GuestDevice from request headers if present.
-     * Flutter sends X-Guest-Device-Id and X-Guest-Token headers after /api/guest/identify.
+     * Get the validated guest device from the middleware.
      */
-    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    private function getGuestDevice(Request $request): ?\App\Models\GuestDevice
     {
-        $deviceId = $request->header('X-Guest-Device-Id');
-        $token    = $request->header('X-Guest-Token');
-
-        if (!$deviceId || !$token) {
-            return null;
-        }
-
-        return GuestDevice::where('device_id', $deviceId)
-            ->where('token', $token)
-            ->unmigrated()
-            ->first();
+        return $request->input('_guest_device');
     }
 
-    /**
-     * Normalize user/stored answer to a comparable value.
-     * Decodes JSON strings so "0" and 0 compare correctly.
-     */
     private function normalizeAnswer($answer)
     {
         if ($answer === null) {
@@ -739,10 +637,6 @@ class EarTrainingApiController extends Controller
         return count($attempt->answered_question_ids ?? []);
     }
 
-    /**
-     * Compare user answer against the stored correct answer.
-     * Handles both scalar answers and multi-select arrays.
-     */
     private function isAnswerCorrect($userAnswer, $correctAnswer): bool
     {
         $userAnswer    = $this->normalizeAnswer($userAnswer);
@@ -760,12 +654,7 @@ class EarTrainingApiController extends Controller
     }
 
     /**
-     * Get all attempts for the current user or guest device (1 query).
-     *
-     * Guest lookup prefers DEVICE-ID + TOKEN (headers).
-     * Falls back to fingerprint if no headers are present.
-     *
-     * @return \Illuminate\Support\Collection<int, \App\Models\EarTrainingQuizAttempt>
+     * Get all attempts for the current user or guest (1 query).
      */
     private function getAttemptsForUser($user): \Illuminate\Support\Collection
     {
@@ -773,23 +662,16 @@ class EarTrainingApiController extends Controller
             return EarTrainingQuizAttempt::where('user_id', $user->id)->get();
         }
 
-        $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+        $guestDevice = request()->input('_guest_device');
         if ($guestDevice) {
             return EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)->get();
         }
 
-        return EarTrainingQuizAttempt::where('guest_fingerprint', $this->getGuestFingerprint(request()))
-            ->whereNull('guest_device_id')
-            ->get();
+        return collect();
     }
 
     /**
-     * Find or create an attempt for the current user or guest device.
-     *
-     * Match key priority for guests:
-     *   1. guest_device_id (stable) — used as the sole match key when device
-     *      headers are present. The fingerprint is stored as extra metadata.
-     *   2. guest_fingerprint only — fallback when no device headers sent.
+     * Find or create an attempt for the current user or guest.
      */
     private function firstOrCreateAttempt($user, Request $request, int $quizId): EarTrainingQuizAttempt
     {
@@ -798,14 +680,12 @@ class EarTrainingApiController extends Controller
         if ($user) {
             $attrs['user_id'] = $user->id;
         } else {
-            $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+            $guestDevice = $this->getGuestDevice($request);
 
             if ($guestDevice) {
-                // Device is known: use guest_device_id as the sole match key.
                 $attrs['guest_device_id'] = $guestDevice->id;
                 $guestDevice->markActivity();
 
-                // Return existing attempt if already exists for this device+quiz
                 $existing = EarTrainingQuizAttempt::where('ear_training_quiz_id', $quizId)
                     ->where('guest_device_id', $guestDevice->id)
                     ->whereNull('user_id')
@@ -816,27 +696,14 @@ class EarTrainingApiController extends Controller
                 }
 
                 return EarTrainingQuizAttempt::firstOrCreate($attrs);
-            } else {
-                $attrs['guest_fingerprint'] = $this->getGuestFingerprint($request);
-                
-                $existing = EarTrainingQuizAttempt::where('ear_training_quiz_id', $quizId)
-                    ->where('guest_fingerprint', $attrs['guest_fingerprint'])
-                    ->whereNull('user_id')
-                    ->whereNull('guest_device_id')
-                    ->first();
-                    
-                if ($existing) {
-                    return $existing;
-                }
             }
+
+            return EarTrainingQuizAttempt::firstOrCreate($attrs);
         }
 
         return EarTrainingQuizAttempt::firstOrCreate($attrs);
     }
 
-    /**
-     * Get access rules for a quiz via its parent level.
-     */
     private function getQuizAccess(EarTrainingQuiz $quiz, $user): array
     {
         $level = $quiz->level ?: EarTrainingLevel::findOrFail($quiz->ear_training_level_id);
@@ -845,9 +712,6 @@ class EarTrainingApiController extends Controller
         return ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
     }
 
-    /**
-     * Level-scoped progress payload: how many quizzes completed vs total.
-     */
     private function levelProgressPayload(int $levelId, $user): array
     {
         $quizIds = EarTrainingQuiz::where('ear_training_level_id', $levelId)
@@ -871,16 +735,12 @@ class EarTrainingApiController extends Controller
         ];
     }
 
-    /**
-     * Overall progress payload: total questions answered across all completed attempts.
-     */
     private function overallProgressPayload($user): array
     {
         $attempts = $this->getAttemptsForUser($user);
 
         $completed = $attempts->sum(fn ($attempt) => $this->completedQuestionCount($attempt));
 
-        // Total questions across all published levels
         $total = EarTrainingLevel::where('status', 'published')
             ->with(['quizzes' => fn ($q) => $q->where('status', 'published')->withCount('questions')])
             ->get()
@@ -895,9 +755,6 @@ class EarTrainingApiController extends Controller
         ];
     }
 
-    /**
-     * Get the 1-based position of a level within its difficulty tier.
-     */
     private function getLevelPositionInDifficulty(EarTrainingLevel $level): int
     {
         return EarTrainingLevel::where('status', 'published')

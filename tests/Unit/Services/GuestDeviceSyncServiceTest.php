@@ -62,7 +62,11 @@ class GuestDeviceSyncServiceTest extends TestCase
         $device = $this->makeGuestDevice();
 
         $level = \App\Models\EarTrainingLevel::create(['level' => 'Beginner', 'is_premium' => false]);
-        $quiz  = \App\Models\EarTrainingQuiz::create(['level_id' => $level->id, 'title' => 'Q1']);
+        $quiz  = \App\Models\EarTrainingQuiz::create([
+            'ear_training_level_id' => $level->id,
+            'title' => 'Q1',
+            'status' => 'published',
+        ]);
 
         EarTrainingQuizAttempt::create([
             'guest_device_id'      => $device->id,
@@ -87,8 +91,21 @@ class GuestDeviceSyncServiceTest extends TestCase
         $user   = $this->makeUser();
         $device = $this->makeGuestDevice();
 
+        $learning = \App\Models\Learning::create([
+            'title' => 'Test Learning',
+            'slug' => 'test-learning-' . uniqid(),
+            'category' => 'lesson',
+            'is_published' => true,
+            'status' => 'active',
+        ]);
+        $quiz = \App\Models\Quiz::create([
+            'learning_id' => $learning->id,
+            'status' => 'published',
+        ]);
+
         QuizAttempt::create([
             'guest_device_id'     => $device->id,
+            'quiz_id'             => $quiz->id,
             'total_questions'     => 5,
             'attempted_questions' => 5,
             'correct_answers'     => 5,
@@ -108,7 +125,13 @@ class GuestDeviceSyncServiceTest extends TestCase
     {
         $user    = $this->makeUser();
         $device  = $this->makeGuestDevice();
-        $learning = \App\Models\Learning::factory()->create();
+        $learning = \App\Models\Learning::create([
+            'title' => 'Test Learning',
+            'slug' => 'test-learning-' . uniqid(),
+            'category' => 'lesson',
+            'is_published' => true,
+            'status' => 'active',
+        ]);
 
         LearningUserProgress::create([
             'guest_device_id' => $device->id,
@@ -149,22 +172,25 @@ class GuestDeviceSyncServiceTest extends TestCase
     }
 
     /* ------------------------------------------------------------------
-     * Fingerprint fallback
+     * Device-linked sync
      * ----------------------------------------------------------------*/
 
     /** @test */
-    public function it_syncs_attempts_linked_only_by_fingerprint(): void
+    public function it_syncs_attempts_linked_by_guest_device_id(): void
     {
-        $fingerprint = 'fp_' . uniqid();
         $user        = $this->makeUser();
-        $device      = $this->makeGuestDevice(['guest_fingerprint' => $fingerprint]);
+        $device      = $this->makeGuestDevice();
 
-        $level = \App\Models\EarTrainingLevel::create(['level' => 'Advanced', 'is_premium' => true]);
-        $quiz  = \App\Models\EarTrainingQuiz::create(['level_id' => $level->id, 'title' => 'FP Quiz']);
+        $level = \App\Models\EarTrainingLevel::create(['level' => 'advance', 'is_premium' => true]);
+        $quiz  = \App\Models\EarTrainingQuiz::create([
+            'ear_training_level_id' => $level->id,
+            'title' => 'Device Quiz',
+            'status' => 'published',
+        ]);
 
-        // Attempt linked by fingerprint only (no guest_device_id)
+        // Attempt linked by guest_device_id
         EarTrainingQuizAttempt::create([
-            'guest_fingerprint'    => $fingerprint,
+            'guest_device_id'      => $device->id,
             'ear_training_quiz_id' => $quiz->id,
             'total_questions'      => 4,
             'correct_answers'      => 4,
@@ -207,7 +233,11 @@ class GuestDeviceSyncServiceTest extends TestCase
         $device = $this->makeGuestDevice();
 
         $level = \App\Models\EarTrainingLevel::create(['level' => 'Beginner', 'is_premium' => false]);
-        $quiz  = \App\Models\EarTrainingQuiz::create(['level_id' => $level->id, 'title' => 'Rollback Quiz']);
+        $quiz  = \App\Models\EarTrainingQuiz::create([
+            'ear_training_level_id' => $level->id,
+            'title' => 'Rollback Quiz',
+            'status' => 'published',
+        ]);
 
         EarTrainingQuizAttempt::create([
             'guest_device_id'      => $device->id,

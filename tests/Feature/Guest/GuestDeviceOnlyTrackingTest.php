@@ -28,20 +28,19 @@ class GuestDeviceOnlyTrackingTest extends TestCase
         $questionId = $quiz->questions->first()->id;
 
         // Try to start a quiz WITHOUT device headers
+        // This should be rejected by the middleware since guest headers are required
         $response = $this->postJson("/api/ear-training/next-question", [
-            'ear_training_quiz_id' => $quiz->id,
-            'is_first_question'    => true,
-            'current_question_index' => 0,
+            'quiz_id'     => $quiz->id,
+            'question_id' => $questionId,
+            'answer'      => null,
         ]);
 
-        $response->assertStatus(200);
+        // The middleware requires all 3 guest headers — unauthenticated requests without
+        // them should get 422, not 200
+        $response->assertStatus(422);
         
         // Should not have created any tracked attempt
         $this->assertEquals(0, EarTrainingQuizAttempt::count());
-        
-        // Fetch levels -> should be not-started
-        $response = $this->getJson('/api/ear-training/levels');
-        $this->assertEquals('not-started', $response->json('data.levels.0.status'));
     }
 
     public function test_guest_with_device_headers_can_track_attempts()
@@ -51,18 +50,22 @@ class GuestDeviceOnlyTrackingTest extends TestCase
         
         // Create a guest device first (simulating POST /api/guest/identify)
         $device = GuestDevice::create([
-            'device_id' => 'dev_123',
-            'token'     => 'token_123',
+            'device_id'         => 'dev_123',
+            'token'             => 'token_123',
+            'guest_fingerprint' => 'test_fingerprint_123',
         ]);
 
-        // Start a quiz WITH device headers
+        $questionId = $quiz->questions->first()->id;
+
+        // Start a quiz WITH all 3 guest headers — submit with answer 0 (correct)
         $response = $this->withHeaders([
-            'X-Guest-Device-Id' => 'dev_123',
-            'X-Guest-Token'     => 'token_123',
+            'X-Guest-Device-Id'    => 'dev_123',
+            'X-Guest-Token'        => 'token_123',
+            'X-Guest-Fingerprint'  => 'test_fingerprint_123',
         ])->postJson("/api/ear-training/next-question", [
-            'ear_training_quiz_id' => $quiz->id,
-            'is_first_question'    => true,
-            'current_question_index' => 0,
+            'quiz_id'     => $quiz->id,
+            'question_id' => $questionId,
+            'answer'      => 0,
         ]);
 
         $response->assertStatus(200);
@@ -73,10 +76,11 @@ class GuestDeviceOnlyTrackingTest extends TestCase
         $this->assertEquals($device->id, $attempt->guest_device_id);
         $this->assertNull($attempt->user_id);
         
-        // Fetch levels -> should show the attempt progress
+        // Fetch levels -> should show the attempt progress (1 question answered)
         $response = $this->withHeaders([
-            'X-Guest-Device-Id' => 'dev_123',
-            'X-Guest-Token'     => 'token_123',
+            'X-Guest-Device-Id'    => 'dev_123',
+            'X-Guest-Token'        => 'token_123',
+            'X-Guest-Fingerprint'  => 'test_fingerprint_123',
         ])->getJson('/api/ear-training/levels');
         
         $this->assertEquals(1, $response->json('data.overall_progress.answered'));
@@ -86,13 +90,25 @@ class GuestDeviceOnlyTrackingTest extends TestCase
     {
         // 1. Create a guest device
         $device = GuestDevice::create([
-            'device_id' => 'dev_sync_123',
-            'token'     => 'token_sync_123',
+            'device_id'         => 'dev_sync_123',
+            'token'             => 'token_sync_123',
+            'guest_fingerprint' => 'sync_fingerprint',
         ]);
 
-        // 2. Create some guest data linked to this device
+        // 2. Create a level + quiz + attempt linked to this device
+        $level = \App\Models\EarTrainingLevel::create([
+            'level' => 'Beginner',
+            'is_premium' => false,
+            'status' => 'published',
+        ]);
+        $quiz = \App\Models\EarTrainingQuiz::create([
+            'ear_training_level_id' => $level->id,
+            'title' => 'Test Sync Quiz',
+            'status' => 'published',
+        ]);
+
         EarTrainingQuizAttempt::create([
-            'ear_training_quiz_id' => 1,
+            'ear_training_quiz_id' => $quiz->id,
             'guest_device_id'      => $device->id,
             'total_questions'      => 10,
             'correct_answers'      => 5,
@@ -101,7 +117,7 @@ class GuestDeviceOnlyTrackingTest extends TestCase
             'status'               => 'in_progress',
         ]);
 
-        // 3. Register user with this device_id and token
+        // 3. Register user with all three guest credentials
         $registerData = [
             'name'                  => 'Test User',
             'email'                 => 'testsync@example.com',
@@ -110,9 +126,10 @@ class GuestDeviceOnlyTrackingTest extends TestCase
             'is_age_verified'       => true,
             'device_id'             => 'dev_sync_123',
             'token'                 => 'token_sync_123',
+            'guest_fingerprint'     => 'sync_fingerprint',
         ];
 
-        $response = $this->postJson('/api/auth/register', $registerData);
+        $response = $this->postJson('/api/register', $registerData);
         $response->assertStatus(201);
         
         // Verify guest_synced flag is true
@@ -120,10 +137,13 @@ class GuestDeviceOnlyTrackingTest extends TestCase
         
         $userId = $response->json('data.user.id');
 
-        // 4. Verify data was synced
+        // 4. Verify data was synced — user_id is set on the attempt
         $attempt = EarTrainingQuizAttempt::first();
         $this->assertEquals($userId, $attempt->user_id);
-        $this->assertEquals($device->id, $attempt->guest_device_id); // Kept for audit
+
+        // guest_device_id is nulled by cleanupGuestData() before the device
+        // is deleted to prevent cascadeOnDelete from removing reassigned data.
+        $this->assertNull($attempt->guest_device_id);
 
         // 5. Verify the device record is cleaned up (deleted)
         $this->assertNull(GuestDevice::find($device->id));

@@ -13,12 +13,16 @@ use Illuminate\Http\Request;
  * POST /api/guest/identify
  *
  * Flutter calls this endpoint to register/identify the guest device.
- * Sends `device_id` and `token` — both must be unique system-wide.
+ * Accepts only `device_id` and `token` — NOT guest_data, progress, etc.
  *
- * Creates a new GuestDevice record or returns the existing one.
- * All subsequent guest activity (learnings, quizzes, ear training)
- * is tagged with this device identity so it can be migrated when
- * the user registers.
+ * The backend generates a unique guest_fingerprint server-side from
+ * the request's IP + User-Agent (or X-Guest-Fingerprint header override).
+ *
+ * If the device already exists, returns the existing record without
+ * generating a new fingerprint.
+ *
+ * Returns: guest_device_id, device_id, token, guest_fingerprint
+ * Flutter must include ALL three values (as headers) in every subsequent call.
  */
 class GuestDeviceController extends Controller
 {
@@ -27,11 +31,10 @@ class GuestDeviceController extends Controller
     /**
      * POST /api/guest/identify
      *
-     * Request: { "device_id": "...", "token": "..." }
+     * Request body (JSON):
+     *   { "device_id": "...", "token": "..." }
      *
-     * Returns the guest device identity that Flutter should include
-     * in subsequent API calls (as X-Guest-Device-Id and X-Guest-Token headers
-     * or forwarded automatically).
+     * Returns the guest identity: guest_device_id, device_id, token, guest_fingerprint.
      */
     public function identify(Request $request): JsonResponse
     {
@@ -43,60 +46,48 @@ class GuestDeviceController extends Controller
         $deviceId = $validated['device_id'];
         $token    = $validated['token'];
 
-        // Check for uniqueness conflicts
-        $existingByDevice = GuestDevice::where('device_id', $deviceId)->first();
-        $existingByToken  = GuestDevice::where('token', $token)->first();
+        // ── Check for existing device ───────────────────────────────────
+        $existing = GuestDevice::where('device_id', $deviceId)->first();
 
-        // If both exist and they're the same record, return it
-        if ($existingByDevice && $existingByToken && $existingByDevice->id === $existingByToken->id) {
-            $existingByDevice->markActivity();
+        if ($existing) {
+            // Update token if it changed
+            if ($existing->token !== $token) {
+                // Ensure new token isn't taken by another device
+                $tokenConflict = GuestDevice::where('token', $token)
+                    ->where('id', '!=', $existing->id)
+                    ->first();
+                if ($tokenConflict) {
+                    $tokenConflict->delete();
+                }
+                $existing->update(['token' => $token]);
+            }
+
+            $existing->markActivity();
             return $this->success('Guest device identified.', [
-                'guest_device_id' => $existingByDevice->id,
-                'device_id'       => $existingByDevice->device_id,
-                'token'           => $existingByDevice->token,
-                'is_new'          => false,
+                'guest_device_id'   => $existing->id,
+                'device_id'         => $existing->device_id,
+                'token'             => $existing->token,
+                'guest_fingerprint' => $existing->guest_fingerprint,
+                'is_new'            => false,
             ]);
         }
 
-        // Conflict: device_id belongs to one device, token to another
-        if ($existingByDevice && $existingByToken && $existingByDevice->id !== $existingByToken->id) {
-            // Merge: keep the device_id record, update its token, delete the old token record
-            $existingByToken->delete();
-            $existingByDevice->update(['token' => $token]);
-            $existingByDevice->markActivity();
-            return $this->success('Guest device merged.', [
-                'guest_device_id' => $existingByDevice->id,
-                'device_id'       => $existingByDevice->device_id,
-                'token'           => $existingByDevice->token,
-                'is_new'          => false,
+        // ── Token uniqueness check ──────────────────────────────────────
+        $tokenExisting = GuestDevice::where('token', $token)->first();
+        if ($tokenExisting) {
+            // Token belongs to another device — reassign to this device_id
+            $tokenExisting->update(['device_id' => $deviceId]);
+            $tokenExisting->markActivity();
+            return $this->success('Guest device identified.', [
+                'guest_device_id'   => $tokenExisting->id,
+                'device_id'         => $tokenExisting->device_id,
+                'token'             => $tokenExisting->token,
+                'guest_fingerprint' => $tokenExisting->guest_fingerprint,
+                'is_new'            => false,
             ]);
         }
 
-        // Device ID exists but token is new → update token
-        if ($existingByDevice && !$existingByToken) {
-            $existingByDevice->update(['token' => $token]);
-            $existingByDevice->markActivity();
-            return $this->success('Guest device token updated.', [
-                'guest_device_id' => $existingByDevice->id,
-                'device_id'       => $existingByDevice->device_id,
-                'token'           => $existingByDevice->token,
-                'is_new'          => false,
-            ]);
-        }
-
-        // Token exists but device_id is new → update device_id
-        if (!$existingByDevice && $existingByToken) {
-            $existingByToken->update(['device_id' => $deviceId]);
-            $existingByToken->markActivity();
-            return $this->success('Guest device ID updated.', [
-                'guest_device_id' => $existingByToken->id,
-                'device_id'       => $existingByToken->device_id,
-                'token'           => $existingByToken->token,
-                'is_new'          => false,
-            ]);
-        }
-
-        // Completely new device — create record
+        // ── Create new device with server-generated fingerprint ─────────
         $guestFingerprint = $this->getGuestFingerprint($request);
 
         $device = GuestDevice::create([
@@ -107,23 +98,23 @@ class GuestDeviceController extends Controller
         ]);
 
         return $this->success('Guest device registered.', [
-            'guest_device_id' => $device->id,
-            'device_id'       => $device->device_id,
-            'token'           => $device->token,
-            'guest_fingerprint' =>$device->guest_fingerprint,
-            'is_new'          => true,
+            'guest_device_id'   => $device->id,
+            'device_id'         => $device->device_id,
+            'token'             => $device->token,
+            'guest_fingerprint' => $device->guest_fingerprint,
+            'is_new'            => true,
         ], 201);
     }
 
     /**
      * GET /api/guest/device
      *
-     * Returns the guest device info for the given device_id + token.
-     * Requires X-Guest-Device-Id and X-Guest-Token headers.
+     * Returns the guest device info for the given authenticated guest.
+     * Requires X-Guest-Device-Id, X-Guest-Token, and X-Guest-Fingerprint headers.
      */
     public function device(Request $request): JsonResponse
     {
-        $device = $this->resolveGuestDevice($request);
+        $device = $request->input('_guest_device');
 
         if (!$device) {
             return $this->error('Guest device not found.', 404);
@@ -136,29 +127,5 @@ class GuestDeviceController extends Controller
             'is_migrated'        => $device->isMigrated(),
             'last_activity_at'   => $device->last_activity_at?->toIso8601String(),
         ]);
-    }
-
-    /* ------------------------------------------------------------------
-     * Helpers
-     * ----------------------------------------------------------------*/
-
-    /**
-     * Resolve a GuestDevice from request headers or body.
-     */
-    public function resolveGuestDevice(Request $request): ?GuestDevice
-    {
-        // Prefer headers (set by Flutter after identify call)
-        $deviceId = $request->header('X-Guest-Device-Id')
-                 ?? $request->input('device_id');
-        $token    = $request->header('X-Guest-Token')
-                 ?? $request->input('guest_token');
-
-        if (!$deviceId || !$token) {
-            return null;
-        }
-
-        return GuestDevice::where('device_id', $deviceId)
-            ->where('token', $token)
-            ->first();
     }
 }

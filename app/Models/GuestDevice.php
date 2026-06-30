@@ -119,8 +119,13 @@ class GuestDevice extends Model
     /**
      * Clean up guest tracking data after successful migration.
      *
+     * Before deleting the device, clears guest_device_id on all child
+     * records (EarTrainingQuizAttempt, QuizAttempt, etc.) so the
+     * cascadeOnDelete foreign key constraint does not delete data that
+     * was already reassigned to the registered user.
+     *
      * Deletes only:
-     *   - Activity logs (analytics data, safe to remove)
+     *   - Activity logs (analytics only, safe to remove)
      *   - The device record itself
      *
      * Does NOT delete EarTrainingQuizAttempt or QuizAttempt records
@@ -129,6 +134,13 @@ class GuestDevice extends Model
      */
     public function cleanupGuestData(): void
     {
+        // Clear foreign key references on child records so cascade does
+        // not delete data already reassigned to the registered user.
+        $this->earTrainingAttempts()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
+        $this->quizAttempts()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
+        $this->learningUserProgress()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
+        $this->learningChecklistProgress()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
+
         // Delete activity logs for this device (analytics only, no user data impact)
         $this->activityLogs()->delete();
 

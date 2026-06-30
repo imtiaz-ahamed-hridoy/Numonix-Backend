@@ -32,13 +32,17 @@ class RegisterController extends Controller
     {
         try {
             $data = $request->validated();
+
+            // Read guest credentials from headers if not in request body
             if (empty($data['device_id']) && empty($data['token'])) {
-                // Try headers
-                $deviceId = $request->header('X-Guest-Device-Id');
-                $token    = $request->header('X-Guest-Token');
-                if ($deviceId && $token) {
-                    $data['device_id'] = $deviceId;
-                    $data['token']     = $token;
+                $deviceId    = $request->header('X-Guest-Device-Id');
+                $token       = $request->header('X-Guest-Token');
+                $fingerprint = $request->header('X-Guest-Fingerprint');
+
+                if ($deviceId && $token && $fingerprint) {
+                    $data['device_id']         = $deviceId;
+                    $data['token']             = $token;
+                    $data['guest_fingerprint'] = $fingerprint;
                 }
             }
 

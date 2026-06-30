@@ -33,8 +33,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'Admin'               => AdminMiddleware::class,
-            'track.guest.activity' => TrackGuestActivity::class,
+            'Admin'                => AdminMiddleware::class,
+            'track.guest.activity'  => TrackGuestActivity::class,
+            'validate.guest.headers' => \App\Http\Middleware\ValidateGuestHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -7,21 +7,20 @@ use App\Models\Learning;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
-use App\Models\GuestDevice;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\Request;
 
 /**
  * Quiz API Controller.
  *
- * Guest tracking prefers device_id + token (X-Guest-Device-Id + X-Guest-Token headers).
- * If no device headers are present, falls back to guest_fingerprint for tracking.
+ * Guest authentication is handled by the ValidateGuestHeaders middleware.
+ * All guest requests must include X-Guest-Device-Id, X-Guest-Token,
+ * and X-Guest-Fingerprint headers. The resolved GuestDevice is
+ * attached to $request->_guest_device by the middleware.
  */
 class QuizApiController extends Controller
 {
     use ApiResponse;
-    use GeneratesGuestFingerprint;
 
     /**
      * GET /api/quiz/by-learning/{learningId}
@@ -44,7 +43,7 @@ class QuizApiController extends Controller
             return $this->error('No quiz found for this learning.', 404);
         }
 
-        // Optional auth — check previous attempt by user_id or guest_device_id (device-id+token only)
+        // Optional auth — check previous attempt by user_id or guest_device_id
         $user = auth('sanctum')->user();
 
         $lastAttempt = QuizAttempt::where('quiz_id', $quiz->id);
@@ -52,11 +51,9 @@ class QuizApiController extends Controller
         if ($user) {
             $lastAttempt->where('user_id', $user->id);
         } else {
-            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            $guestDevice = $this->getGuestDevice(request());
             if ($guestDevice) {
                 $lastAttempt->where('guest_device_id', $guestDevice->id);
-            } else {
-                $lastAttempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
             }
         }
 
@@ -194,8 +191,7 @@ class QuizApiController extends Controller
         if ($user) {
             $attemptData['user_id'] = $userId;
         } else {
-            $attemptData['guest_fingerprint'] = $this->getGuestFingerprint($request);
-            $guestDevice = $this->resolveGuestDeviceFromRequest($request);
+            $guestDevice = $this->getGuestDevice($request);
             if ($guestDevice) {
                 $attemptData['guest_device_id'] = $guestDevice->id;
                 $guestDevice->markActivity();
@@ -289,11 +285,9 @@ class QuizApiController extends Controller
         if ($user) {
             $attempt->where('user_id', $user->id);
         } else {
-            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            $guestDevice = $this->getGuestDevice(request());
             if ($guestDevice) {
                 $attempt->where('guest_device_id', $guestDevice->id);
-            } else {
-                $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
             }
         }
 
@@ -378,11 +372,9 @@ class QuizApiController extends Controller
         if ($user) {
             $attempt->where('user_id', $user->id);
         } else {
-            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            $guestDevice = $this->getGuestDevice(request());
             if ($guestDevice) {
                 $attempt->where('guest_device_id', $guestDevice->id);
-            } else {
-                $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
             }
         }
 
@@ -415,11 +407,9 @@ class QuizApiController extends Controller
         if ($user) {
             $query->where('user_id', $user->id);
         } else {
-            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            $guestDevice = $this->getGuestDevice(request());
             if ($guestDevice) {
                 $query->where('guest_device_id', $guestDevice->id);
-            } else {
-                $query->where('guest_fingerprint', $this->getGuestFingerprint(request()));
             }
         }
 
@@ -448,11 +438,9 @@ class QuizApiController extends Controller
         if ($user) {
             $attempt->where('user_id', $user->id);
         } else {
-            $guestDevice = $this->resolveGuestDeviceFromRequest(request());
+            $guestDevice = $this->getGuestDevice(request());
             if ($guestDevice) {
                 $attempt->where('guest_device_id', $guestDevice->id);
-            } else {
-                $attempt->where('guest_fingerprint', $this->getGuestFingerprint(request()));
             }
         }
 
@@ -492,25 +480,11 @@ class QuizApiController extends Controller
     // ─── Private Helpers ───────────────────────────────────────────────────
 
     /**
-     * Resolve a GuestDevice from request headers.
-     *
-     * Flutter sends X-Guest-Device-Id and X-Guest-Token headers after calling
-     * POST /api/guest/identify. Both must be present and match a known, un-migrated
-     * guest device record. Returns null if headers are missing or no match is found.
+     * Get the validated guest device from the middleware.
      */
-    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    private function getGuestDevice(Request $request): ?\App\Models\GuestDevice
     {
-        $deviceId = $request->header('X-Guest-Device-Id');
-        $token    = $request->header('X-Guest-Token');
-
-        if (!$deviceId || !$token) {
-            return null;
-        }
-
-        return GuestDevice::where('device_id', $deviceId)
-            ->where('token', $token)
-            ->unmigrated()
-            ->first();
+        return $request->input('_guest_device');
     }
 
     /**

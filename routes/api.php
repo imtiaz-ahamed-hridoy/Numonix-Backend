@@ -32,7 +32,8 @@ use App\Http\Controllers\API\HomeController;
  * GUEST DEVICE ROUTES — For guest device identification (no auth required)
  * ========================================================================== */
 Route::post('/guest/identify', [GuestDeviceController::class, 'identify']);
-Route::get('/guest/device', [GuestDeviceController::class, 'device']);
+Route::get('/guest/device', [GuestDeviceController::class, 'device'])
+    ->middleware('validate.guest.headers');
 
 /* ==========================================================================
  * PUBLIC ROUTES — No authentication required
@@ -74,10 +75,15 @@ Route::prefix('cms')->group(function () {
 
 
 /* --------------------------------------------------------------------------
- * LEARNING, EAR TRAINING & QUIZ — Tracked for analytics
- * Controllers use optional auth: auth('sanctum')->user() may return null
+ * GUEST-AWARE ROUTES — Require guest headers (or authentication)
+ * --------------------------------------------------------------------------
+ * Unauthenticated requests MUST provide all three guest headers:
+ *   X-Guest-Device-Id, X-Guest-Token, X-Guest-Fingerprint
+ *
+ * The validate.guest.headers middleware wraps all guest-accessible routes.
+ * For authenticated users, auth:sanctum takes priority.
  * -------------------------------------------------------------------------- */
-Route::middleware('track.guest.activity')->group(function () {
+Route::middleware(['track.guest.activity', 'validate.guest.headers'])->group(function () {
 
     // Home — Aggregated home page with modules
     Route::get('/home', [HomeController::class, 'index']);
@@ -129,10 +135,14 @@ Route::middleware('track.guest.activity')->group(function () {
 });
 
 /* --------------------------------------------------------------------------
- * COOKIE SETTINGS — Optional auth (guests use fingerprint, users use user_id)
+ * COOKIE SETTINGS — Guest or authenticated
+ * --------------------------------------------------------------------------
+ * Unauthenticated requests MUST provide all three guest headers.
  * -------------------------------------------------------------------------- */
-Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
-Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
+Route::middleware('validate.guest.headers')->group(function () {
+    Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
+    Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
+});
 
 /* --------------------------------------------------------------------------
  * REVENUECAT WEBHOOK — Server-to-server (no user auth)

@@ -18,6 +18,7 @@ class LearningUserProgress extends Model
         'user_id',
         'learning_id',
         'guest_device_id',
+        'guest_fingerprint',
         'is_completed',
         'last_viewed_page',
     ];

@@ -51,10 +51,13 @@ class ApiRegistrationTest extends TestCase
 
     private function makeGuestDevice(array $overrides = []): GuestDevice
     {
-        return GuestDevice::create(array_merge([
-            'device_id' => 'test_device_' . uniqid(),
-            'token'     => 'test_token_'  . uniqid(),
-        ], $overrides));
+        $defaults = [
+            'device_id'         => 'test_device_' . uniqid(),
+            'token'             => 'test_token_'  . uniqid(),
+            'guest_fingerprint' => 'test_fp_' . uniqid(),
+        ];
+
+        return GuestDevice::create(array_merge($defaults, $overrides));
     }
 
     /* ------------------------------------------------------------------
@@ -118,7 +121,7 @@ class ApiRegistrationTest extends TestCase
 
         // Create a guest ear training attempt
         $level = EarTrainingLevel::create(['level' => 'Beginner', 'is_premium' => false]);
-        $quiz  = EarTrainingQuiz::create(['level_id' => $level->id, 'title' => 'Test Quiz']);
+        $quiz  = EarTrainingQuiz::create(['ear_training_level_id' => $level->id, 'title' => 'Test Quiz', 'status' => 'published']);
 
         EarTrainingQuizAttempt::create([
             'guest_device_id'      => $device->id,
@@ -131,7 +134,8 @@ class ApiRegistrationTest extends TestCase
 
         $response = $this->postJson('/api/register', $this->validPayload([
             'device_id' => $device->device_id,
-            'token'     => $device->token,
+            'token'             => $device->token,
+            'guest_fingerprint' => $device->guest_fingerprint,
         ]));
 
         $response->assertStatus(201)
@@ -155,8 +159,21 @@ class ApiRegistrationTest extends TestCase
     {
         $device = $this->makeGuestDevice();
 
+        $learning = \App\Models\Learning::create([
+            'title' => 'Test Learning',
+            'slug' => 'test-learning-' . uniqid(),
+            'category' => 'lesson',
+            'is_published' => true,
+            'status' => 'active',
+        ]);
+        $quiz = \App\Models\Quiz::create([
+            'learning_id' => $learning->id,
+            'status' => 'published',
+        ]);
+
         QuizAttempt::create([
             'guest_device_id'      => $device->id,
+            'quiz_id'              => $quiz->id,
             'total_questions'      => 5,
             'attempted_questions'  => 5,
             'correct_answers'      => 4,
@@ -164,8 +181,9 @@ class ApiRegistrationTest extends TestCase
         ]);
 
         $response = $this->postJson('/api/register', $this->validPayload([
-            'device_id' => $device->device_id,
-            'token'     => $device->token,
+            'device_id'         => $device->device_id,
+            'token'             => $device->token,
+            'guest_fingerprint' => $device->guest_fingerprint,
         ]));
 
         $response->assertStatus(201)
@@ -187,8 +205,9 @@ class ApiRegistrationTest extends TestCase
         $device = $this->makeGuestDevice(['user_id' => $existingUser->id]);
 
         $response = $this->postJson('/api/register', $this->validPayload([
-            'device_id' => $device->device_id,
-            'token'     => $device->token,
+            'device_id'         => $device->device_id,
+            'token'             => $device->token,
+            'guest_fingerprint' => $device->guest_fingerprint,
         ]));
 
         $response->assertStatus(201)
@@ -211,8 +230,9 @@ class ApiRegistrationTest extends TestCase
         Log::shouldReceive('error')->atLeast()->once();
 
         $response = $this->postJson('/api/register', $this->validPayload([
-            'device_id' => $device->device_id,
-            'token'     => $device->token,
+            'device_id'         => $device->device_id,
+            'token'             => $device->token,
+            'guest_fingerprint' => $device->guest_fingerprint,
         ]));
 
         // Registration must still succeed (201) even though sync failed
@@ -229,8 +249,9 @@ class ApiRegistrationTest extends TestCase
         $device = $this->makeGuestDevice();
 
         $response = $this->withHeaders([
-            'X-Guest-Device-Id' => $device->device_id,
-            'X-Guest-Token'     => $device->token,
+            'X-Guest-Device-Id'   => $device->device_id,
+            'X-Guest-Token'       => $device->token,
+            'X-Guest-Fingerprint' => $device->guest_fingerprint,
         ])->postJson('/api/register', $this->validPayload());
 
         $response->assertStatus(201)
@@ -242,17 +263,17 @@ class ApiRegistrationTest extends TestCase
      * ----------------------------------------------------------------*/
 
     /** @test */
-    public function it_syncs_attempts_by_fingerprint_fallback(): void
+    public function it_syncs_attempts_by_guest_device_id(): void
     {
         $fingerprint = 'test_fp_' . uniqid();
         $device      = $this->makeGuestDevice(['guest_fingerprint' => $fingerprint]);
 
         $level = EarTrainingLevel::create(['level' => 'Intermediate', 'is_premium' => false]);
-        $quiz  = EarTrainingQuiz::create(['level_id' => $level->id, 'title' => 'FP Quiz']);
+        $quiz  = EarTrainingQuiz::create(['ear_training_level_id' => $level->id, 'title' => 'FP Quiz', 'status' => 'published']);
 
-        // Attempt linked by fingerprint only (guest_device_id = null)
+        // Attempt linked by guest_device_id (the standard flow)
         EarTrainingQuizAttempt::create([
-            'guest_fingerprint'    => $fingerprint,
+            'guest_device_id'      => $device->id,
             'ear_training_quiz_id' => $quiz->id,
             'total_questions'      => 5,
             'correct_answers'      => 3,
@@ -261,8 +282,9 @@ class ApiRegistrationTest extends TestCase
         ]);
 
         $response = $this->postJson('/api/register', $this->validPayload([
-            'device_id' => $device->device_id,
-            'token'     => $device->token,
+            'device_id'         => $device->device_id,
+            'token'             => $device->token,
+            'guest_fingerprint' => $device->guest_fingerprint,
         ]));
 
         $response->assertStatus(201)

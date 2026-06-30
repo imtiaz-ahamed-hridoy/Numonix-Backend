@@ -1,45 +1,54 @@
 <?php
 
+namespace Tests\Feature\Auth;
+
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
-
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
 
-uses(RefreshDatabase::class);
+class PasswordConfirmationTest extends TestCase
+{
+    use RefreshDatabase;
 
-test('confirm password screen can be rendered', function () {
-    $user = User::factory()->create();
+    public function test_confirm_password_screen_can_be_rendered(): void
+    {
+        $user = User::factory()->create();
 
-    $response = $this->actingAs($user)->get(route('password.confirm'));
+        $response = $this->actingAs($user)->get(route('password.confirm'));
 
-    $response->assertStatus(200);
-});
+        $response->assertStatus(200);
+    }
 
-test('password can be confirmed', function () {
-    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+    public function test_password_can_be_confirmed(): void
+    {
+        $this->withoutMiddleware(ValidateCsrfToken::class);
 
-    $user = User::factory()->create([
-        'password' => Hash::make('password'),
-    ]);
+        $user = User::factory()->create([
+            'password' => Hash::make('password'),
+        ]);
 
-    $response = $this->actingAs($user)->post(route('password.confirm'), [
-        'password' => 'password',
-    ]);
+        $response = $this->actingAs($user)->post(route('password.confirm'), [
+            'password' => 'password',
+        ]);
 
-    $response->assertRedirect();
-    $response->assertSessionHasNoErrors();
-});
+        $response->assertRedirect();
+        $response->assertSessionHasNoErrors();
+    }
 
-test('password is not confirmed with invalid password', function () {
-    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+    public function test_password_is_not_confirmed_with_invalid_password(): void
+    {
+        $this->withoutMiddleware(ValidateCsrfToken::class);
 
-    $user = User::factory()->create([
-        'password' => Hash::make('password'),
-    ]);
+        $user = User::factory()->create([
+            'password' => Hash::make('password'),
+        ]);
 
-    $response = $this->actingAs($user)->post(route('password.confirm'), [
-        'password' => 'wrong-password',
-    ]);
+        $response = $this->actingAs($user)->post(route('password.confirm'), [
+            'password' => 'wrong-password',
+        ]);
 
-    $response->assertSessionHasErrors();
-});
+        $response->assertSessionHasErrors();
+    }
+}

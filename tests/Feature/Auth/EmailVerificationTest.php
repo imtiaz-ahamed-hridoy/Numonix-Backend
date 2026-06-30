@@ -1,56 +1,63 @@
 <?php
 
+namespace Tests\Feature\Auth;
+
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Facades\Hash;
+use Tests\TestCase;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+class EmailVerificationTest extends TestCase
+{
+    use RefreshDatabase;
 
-uses(RefreshDatabase::class);
+    public function test_verified_user_stays_verified_after_login(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
 
-test('verified user stays verified after login', function () {
-    $user = User::factory()->create([
-        'email_verified_at' => now(),
-    ]);
+        $this->actingAs($user);
 
-    $this->actingAs($user);
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
 
-    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
-});
+    public function test_email_can_be_verified_via_signed_route(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => null,
+        ]);
 
-test('email can be verified via signed route', function () {
-    $user = User::factory()->create([
-        'email_verified_at' => null,
-    ]);
+        Event::fake();
 
-    Event::fake();
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1($user->email)]
+        );
 
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1($user->email)]
-    );
+        $response = $this->actingAs($user)->get($verificationUrl);
 
-    $response = $this->actingAs($user)->get($verificationUrl);
+        Event::assertDispatched(Verified::class);
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
 
-    Event::assertDispatched(Verified::class);
-    expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
-});
+    public function test_email_is_not_verified_with_invalid_hash(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => null,
+        ]);
 
-test('email is not verified with invalid hash', function () {
-    $user = User::factory()->create([
-        'email_verified_at' => null,
-    ]);
+        $verificationUrl = URL::temporarySignedRoute(
+            'verification.verify',
+            now()->addMinutes(60),
+            ['id' => $user->id, 'hash' => sha1('wrong-email')]
+        );
 
-    $verificationUrl = URL::temporarySignedRoute(
-        'verification.verify',
-        now()->addMinutes(60),
-        ['id' => $user->id, 'hash' => sha1('wrong-email')]
-    );
+        $this->actingAs($user)->get($verificationUrl);
 
-    $this->actingAs($user)->get($verificationUrl);
-
-    expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
-});
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+}

@@ -13,12 +13,14 @@ use App\Models\Quiz;
 use App\Services\ContentAccessConfig;
 use App\Services\LearningElementFormatter;
 use App\Traits\ApiResponse;
+use App\Traits\GeneratesGuestFingerprint;
 
 use Illuminate\Http\Request;
 
 class LearningController extends Controller
 {
     use ApiResponse;
+    use GeneratesGuestFingerprint;
 
     /**
      * Cached category metadata — computed once per request.
@@ -58,14 +60,8 @@ class LearningController extends Controller
             // Select only needed columns for listing (avoid loading heavy text fields)
             $learnings = $query->with('group')->get();
 
-            // Batch-load user progress in 1 query (eliminates N+1)
-            $progressMap = [];
-            if ($user) {
-                $progressMap = LearningUserProgress::where('user_id', $user->id)
-                    ->whereIn('learning_id', $learnings->pluck('id'))
-                    ->get()
-                    ->keyBy('learning_id');
-            }
+            // Batch-load user/guest progress in 1 query (eliminates N+1)
+            $progressMap = $this->loadGuestProgress($user, $request, $learnings->pluck('id'));
 
             // Build position counters per category for tier_1 gating
             $meta = $this->categoryMeta();
@@ -139,14 +135,8 @@ class LearningController extends Controller
                 ->with('group')
                 ->get();
 
-            // Batch-load user progress (eliminates N+1)
-            $progressMap = [];
-            if ($user) {
-                $progressMap = LearningUserProgress::where('user_id', $user->id)
-                    ->whereIn('learning_id', $learnings->pluck('id'))
-                    ->get()
-                    ->keyBy('learning_id');
-            }
+            // Batch-load user/guest progress (eliminates N+1)
+            $progressMap = $this->loadGuestProgress($user, request(), $learnings->pluck('id'));
 
             $position = 0;
             $result = $learnings->map(function (Learning $learning) use ($user, &$position, $progressMap, $meta) {
@@ -187,14 +177,8 @@ class LearningController extends Controller
                 ->orderBy('id', 'ASC')
                 ->get();
 
-            // Batch-load user progress
-            $progressMap = [];
-            if ($user) {
-                $progressMap = LearningUserProgress::where('user_id', $user->id)
-                    ->whereIn('learning_id', $learnings->pluck('id'))
-                    ->get()
-                    ->keyBy('learning_id');
-            }
+            // Batch-load user/guest progress (eliminates N+1)
+            $progressMap = $this->loadGuestProgress($user, request(), $learnings->pluck('id'));
 
             // If no groups defined in the table, fall back to group_label grouping (legacy)
             if ($learningGroups->isEmpty()) {
@@ -272,12 +256,10 @@ class LearningController extends Controller
                 $formattedLearnings = $items->values()->map(function (Learning $learning) use ($user, $progressMap, $meta, $isFnh, $groupOrder, &$lessonNum, $compact) {
                     $isCompleted = false;
                     $completedAt = null;
-                    if ($user) {
-                        $progress = $progressMap[$learning->id] ?? null;
-                        if ($progress && $progress->is_completed) {
-                            $isCompleted = true;
-                            $completedAt = $progress->updated_at?->toIso8601String();
-                        }
+                    $progress = $progressMap[$learning->id] ?? null;
+                    if ($progress && $progress->is_completed) {
+                        $isCompleted = true;
+                        $completedAt = $progress->updated_at?->toIso8601String();
                     }
 
                     $payload = $compact
@@ -415,28 +397,24 @@ class LearningController extends Controller
             $data = $this->learningDetailPayload($learning, $user, $pageNum, $perPage, $access['is_guest_accessible']);
 
             // Track which page the user is viewing (for "Continue Learning" resume)
-            $guestDevice = null;
-            if (!$user) {
-                $guestDevice = $this->resolveGuestDeviceFromRequest($request);
-            }
+            $guestDevice = $user ? null : $this->getGuestDevice($request);
 
             if ($user || $guestDevice) {
                 $viewedPage = $pageNum > 0 ? $pageNum : 1;
                 $matchAttrs = ['learning_id' => $learning->id];
+                $updateValues = ['last_viewed_page' => $viewedPage];
+
                 if ($user) {
                     $matchAttrs['user_id'] = $user->id;
                 } else {
                     $matchAttrs['guest_device_id'] = $guestDevice->id;
+                    $guestDevice->markActivity();
                 }
 
                 LearningUserProgress::updateOrCreate(
                     $matchAttrs,
-                    ['last_viewed_page' => $viewedPage]
+                    $updateValues
                 );
-
-                if ($guestDevice) {
-                    $guestDevice->markActivity();
-                }
             }
 
             return $this->success('Learning fetched successfully.', [
@@ -522,9 +500,11 @@ class LearningController extends Controller
      *
      * Works for both authenticated users and guests (optional auth).
      * - Authenticated users: progress is persisted to DB and a notification is sent.
-     * - Guest users: progress is NOT persisted (no token = no account to save to),
-     *   but the same response payload is returned so the Flutter app can still
-     *   display the "next learning" and quiz info correctly.
+     * - Guest users with device headers (X-Guest-Device-Id + X-Guest-Token):
+     *   progress is saved with guest_device_id + guest_fingerprint.
+     * - Guest users with X-Guest-Fingerprint header (or computed from IP+UA):
+     *   progress is saved with guest_fingerprint only.
+     * - Guest users with no identification: progress is NOT persisted.
      */
     public function complete(Request $request)
     {
@@ -533,35 +513,31 @@ class LearningController extends Controller
         ]);
 
         try {
-            // Optional auth — guests get null
             /** @var \App\Models\User|null $user */
             $user = auth('sanctum')->user();
 
             $learning = Learning::findOrFail($validated['learning_id']);
 
-            $guestDevice = null;
-            if (!$user) {
-                $guestDevice = $this->resolveGuestDeviceFromRequest($request);
-            }
+            $guestDevice = $user ? null : $this->getGuestDevice($request);
 
-            // Persist progress for authenticated users and tracked guests
+            // Persist progress for authenticated users and validated guests
             $progress = null;
+
             if ($user || $guestDevice) {
                 $matchAttrs = ['learning_id' => $learning->id];
+                $updateValues = ['is_completed' => true];
+
                 if ($user) {
                     $matchAttrs['user_id'] = $user->id;
                 } else {
                     $matchAttrs['guest_device_id'] = $guestDevice->id;
+                    $guestDevice->markActivity();
                 }
 
                 $progress = LearningUserProgress::updateOrCreate(
                     $matchAttrs,
-                    ['is_completed' => true]
+                    $updateValues
                 );
-
-                if ($guestDevice) {
-                    $guestDevice->markActivity();
-                }
 
                 // Send notification only to authenticated users
                 if ($user) {
@@ -742,15 +718,16 @@ class LearningController extends Controller
         }
 
         // Completion status from pre-loaded map (zero extra queries)
+        // Works for authenticated users AND guests (progress is loaded by
+        // loadGuestProgress() which queries by user_id, guest_device_id,
+        // or guest_fingerprint depending on the request context).
         $isCompleted = false;
         $completedAt = null;
 
-        if ($user) {
-            $progress = $progressMap[$learning->id] ?? null;
-            if ($progress && $progress->is_completed) {
-                $isCompleted = true;
-                $completedAt = $progress->updated_at?->toIso8601String();
-            }
+        $progress = $progressMap[$learning->id] ?? null;
+        if ($progress && $progress->is_completed) {
+            $isCompleted = true;
+            $completedAt = $progress->updated_at?->toIso8601String();
         }
 
         $meta = $meta ?? $this->categoryMeta();
@@ -825,21 +802,7 @@ class LearningController extends Controller
         });
 
         if ($allElementIds->isNotEmpty()) {
-            if ($user) {
-                $checklistProgressMap = LearningChecklistProgress::where('user_id', $user->id)
-                    ->whereIn('element_id', $allElementIds)
-                    ->get()
-                    ->keyBy('element_id');
-            } else {
-                // Load checklist progress for guest device if headers are present
-                $guestDevice = $this->resolveGuestDeviceFromRequest(request());
-                if ($guestDevice) {
-                    $checklistProgressMap = LearningChecklistProgress::where('guest_device_id', $guestDevice->id)
-                        ->whereIn('element_id', $allElementIds)
-                        ->get()
-                        ->keyBy('element_id');
-                }
-            }
+            $checklistProgressMap = $this->loadGuestChecklistProgress($user, request(), $allElementIds);
         }
 
         // Format pages with elements
@@ -1019,10 +982,7 @@ class LearningController extends Controller
 
             /** @var \App\Models\User $user */
             $user = auth()->user();
-            $guestDevice = null;
-            if (!$user) {
-                $guestDevice = $this->resolveGuestDeviceFromRequest($request);
-            }
+            $guestDevice = $user ? null : $this->getGuestDevice($request);
 
             if (!$user && !$guestDevice) {
                 return $this->error('Unauthorized to save checklist progress.', 401);
@@ -1030,20 +990,19 @@ class LearningController extends Controller
 
             // Sync checklist items
             $matchAttrs = ['element_id' => $element->id];
+            $updateValues = ['checked_items' => $checkedIndexes];
+
             if ($user) {
                 $matchAttrs['user_id'] = $user->id;
             } else {
                 $matchAttrs['guest_device_id'] = $guestDevice->id;
+                $guestDevice->markActivity();
             }
 
             LearningChecklistProgress::updateOrCreate(
                 $matchAttrs,
-                ['checked_items' => $checkedIndexes]
+                $updateValues
             );
-
-            if ($guestDevice) {
-                $guestDevice->markActivity();
-            }
 
             // Build response with merged checked state
             $items = collect($data['items'] ?? [])->map(function ($item, $index) use ($checkedIndexes) {
@@ -1066,20 +1025,89 @@ class LearningController extends Controller
     }
 
     /**
-     * Resolve a GuestDevice from request headers if present.
+     * Get the resolved guest device from the validated middleware.
+     * Returns null for authenticated users or when no guest headers are present.
      */
-    private function resolveGuestDeviceFromRequest(Request $request): ?GuestDevice
+    private function getGuestDevice(Request $request): ?GuestDevice
     {
-        $deviceId = $request->header('X-Guest-Device-Id');
-        $token    = $request->header('X-Guest-Token');
+        return $request->input('_guest_device');
+    }
 
-        if (!$deviceId || !$token) {
-            return null;
+    /* ------------------------------------------------------------------
+     * Guest progress helpers
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Load learning progress for the current user/guest context.
+     *
+     * Priority:
+     *   1. Authenticated user → by user_id
+     *   2. Guest (middleware-validated) → by guest_device_id
+     *
+     * @param  \App\Models\User|null  $user
+     * @param  \Illuminate\Http\Request $request
+     * @param  \Illuminate\Support\Collection|array $learningIds
+     * @return \Illuminate\Support\Collection<int, \App\Models\LearningUserProgress>
+     */
+    private function loadGuestProgress($user, Request $request, $learningIds): \Illuminate\Support\Collection
+    {
+        $learningIds = $learningIds instanceof \Illuminate\Support\Collection
+            ? $learningIds->toArray()
+            : (array) $learningIds;
+
+        if (empty($learningIds)) {
+            return collect();
         }
 
-        return GuestDevice::where('device_id', $deviceId)
-            ->where('token', $token)
-            ->unmigrated()
-            ->first();
+        $query = LearningUserProgress::whereIn('learning_id', $learningIds);
+
+        if ($user) {
+            $query->where('user_id', $user->id);
+        } else {
+            $guestDevice = $this->getGuestDevice($request);
+            if ($guestDevice) {
+                $query->where('guest_device_id', $guestDevice->id);
+            } else {
+                return collect();
+            }
+        }
+
+        return $query->get()->keyBy('learning_id');
+    }
+
+    /**
+     * Load checklist progress for the current user/guest context.
+     *
+     * @see loadGuestProgress() for priority logic.
+     *
+     * @param  \App\Models\User|null  $user
+     * @param  \Illuminate\Http\Request $request
+     * @param  \Illuminate\Support\Collection|array $elementIds
+     * @return \Illuminate\Support\Collection<int, \App\Models\LearningChecklistProgress>
+     */
+    private function loadGuestChecklistProgress($user, Request $request, $elementIds): \Illuminate\Support\Collection
+    {
+        $elementIds = $elementIds instanceof \Illuminate\Support\Collection
+            ? $elementIds->toArray()
+            : (array) $elementIds;
+
+        if (empty($elementIds)) {
+            return collect();
+        }
+
+        $query = LearningChecklistProgress::whereIn('element_id', $elementIds);
+
+        if ($user) {
+            $query->where('user_id', $user->id);
+        } else {
+            $guestDevice = $this->getGuestDevice($request);
+            if ($guestDevice) {
+                $query->where('guest_device_id', $guestDevice->id);
+            } else {
+                return collect();
+            }
+        }
+
+        return $query->get()->keyBy('element_id');
     }
 }

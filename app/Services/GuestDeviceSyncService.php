@@ -17,17 +17,17 @@ use Illuminate\Support\Facades\Log;
  *
  *  1. Sync: reassign all server-side guest data (ear training attempts,
  *     quiz attempts, learning progress, checklist progress) to the new user.
- *     Matches primarily by guest_device_id, falling back to guest_fingerprint
- *     if needed to prevent data mismatch or loss.
+ *     Matches by guest_device_id only — the ValidateGuestHeaders middleware
+ *     ensures all guest data is linked to a validated device record.
  *
  *  2. Mark: set user_id on the GuestDevice so it is no longer "unmigrated".
  *
  *  3. Clean up: delete the guest device activity log entries; the GuestDevice
  *     record itself is deleted after migration.
  *
- * This runs ONCE during registration when the user provides device_id + token.
- * It runs OUTSIDE the user-creation transaction so a sync failure never
- * prevents registration from completing.
+ * This runs ONCE during registration when the user provides device_id + token
+ * + guest_fingerprint. It runs OUTSIDE the user-creation transaction so a
+ * sync failure never prevents registration from completing.
  */
 class GuestDeviceSyncService
 {
@@ -89,17 +89,12 @@ class GuestDeviceSyncService
 
     /**
      * Reassign ear training quiz attempts from guest device to registered user.
-     * Matches by guest_device_id; falls back to guest_fingerprint when set.
+     * Matches by guest_device_id only.
      */
     private function reassignEarTrainingAttempts(User $user, GuestDevice $device): void
     {
-        $updated = EarTrainingQuizAttempt::whereNull('user_id')
-            ->where(function ($query) use ($device): void {
-                $query->where('guest_device_id', $device->id);
-                if ($device->guest_fingerprint) {
-                    $query->orWhere('guest_fingerprint', $device->guest_fingerprint);
-                }
-            })
+        $updated = EarTrainingQuizAttempt::where('guest_device_id', $device->id)
+            ->whereNull('user_id')
             ->update(['user_id' => $user->id]);
 
         if ($updated > 0) {
@@ -113,17 +108,12 @@ class GuestDeviceSyncService
 
     /**
      * Reassign quiz attempts from guest device to registered user.
-     * Matches by guest_device_id; falls back to guest_fingerprint when set.
+     * Matches by guest_device_id only.
      */
     private function reassignQuizAttempts(User $user, GuestDevice $device): void
     {
-        $updated = QuizAttempt::whereNull('user_id')
-            ->where(function ($query) use ($device): void {
-                $query->where('guest_device_id', $device->id);
-                if ($device->guest_fingerprint) {
-                    $query->orWhere('guest_fingerprint', $device->guest_fingerprint);
-                }
-            })
+        $updated = QuizAttempt::where('guest_device_id', $device->id)
+            ->whereNull('user_id')
             ->update(['user_id' => $user->id]);
 
         if ($updated > 0) {
@@ -137,16 +127,12 @@ class GuestDeviceSyncService
 
     /**
      * Reassign learning progress records from guest device to registered user.
+     * Matches by guest_device_id only.
      */
     private function reassignLearningProgress(User $user, GuestDevice $device): void
     {
-        $updated = LearningUserProgress::whereNull('user_id')
-            ->where(function ($query) use ($device): void {
-                $query->where('guest_device_id', $device->id);
-                if ($device->guest_fingerprint) {
-                    $query->orWhere('guest_fingerprint', $device->guest_fingerprint);
-                }
-            })
+        $updated = LearningUserProgress::where('guest_device_id', $device->id)
+            ->whereNull('user_id')
             ->update(['user_id' => $user->id]);
 
         if ($updated > 0) {
@@ -160,16 +146,12 @@ class GuestDeviceSyncService
 
     /**
      * Reassign learning checklist progress records from guest device to registered user.
+     * Matches by guest_device_id only.
      */
     private function reassignChecklistProgress(User $user, GuestDevice $device): void
     {
-        $updated = LearningChecklistProgress::whereNull('user_id')
-            ->where(function ($query) use ($device): void {
-                $query->where('guest_device_id', $device->id);
-                if ($device->guest_fingerprint) {
-                    $query->orWhere('guest_fingerprint', $device->guest_fingerprint);
-                }
-            })
+        $updated = LearningChecklistProgress::where('guest_device_id', $device->id)
+            ->whereNull('user_id')
             ->update(['user_id' => $user->id]);
 
         if ($updated > 0) {

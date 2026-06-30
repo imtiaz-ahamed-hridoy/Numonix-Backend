@@ -57,10 +57,11 @@ class RegistrationServiceTest extends TestCase
      * Helpers
      * ----------------------------------------------------------------*/
 
-    private function fakeUser(int $id = 1): User
+    private function fakeUser(int $id = 1, string $email = 'test@example.com'): User
     {
-        $user     = Mockery::mock(User::class)->makePartial();
-        $user->id = $id;
+        $user       = Mockery::mock(User::class)->makePartial();
+        $user->id    = $id;
+        $user->email = $email;
         return $user;
     }
 
@@ -106,8 +107,9 @@ class RegistrationServiceTest extends TestCase
     {
         $user   = User::factory()->create();
         $device = GuestDevice::create([
-            'device_id' => 'dev_abc',
-            'token'     => 'tok_xyz',
+            'device_id'         => 'dev_abc',
+            'token'             => 'tok_xyz',
+            'guest_fingerprint' => 'fp_abc',
         ]);
 
         $this->userRepo
@@ -131,6 +133,7 @@ class RegistrationServiceTest extends TestCase
             'password'  => 'Password@123',
             'device_id' => 'dev_abc',
             'token'     => 'tok_xyz',
+            'guest_fingerprint' => 'fp_abc',
         ]);
 
         $this->assertTrue($result['guest_synced']);
@@ -153,6 +156,7 @@ class RegistrationServiceTest extends TestCase
             'password'  => 'Password@123',
             'device_id' => 'non_existent_device',
             'token'     => 'non_existent_token',
+            'guest_fingerprint' => 'does_not_match',
         ]);
 
         $this->assertFalse($result['guest_synced']);
@@ -166,9 +170,10 @@ class RegistrationServiceTest extends TestCase
 
         // Device already migrated (user_id is set)
         GuestDevice::create([
-            'device_id' => 'dev_migrated',
-            'token'     => 'tok_migrated',
-            'user_id'   => $existingUser->id,
+            'device_id'         => 'dev_migrated',
+            'token'             => 'tok_migrated',
+            'guest_fingerprint' => 'fp_migrated',
+            'user_id'           => $existingUser->id,
         ]);
 
         $this->userRepo->shouldReceive('create')->once()->andReturn($user);
@@ -183,6 +188,7 @@ class RegistrationServiceTest extends TestCase
             'password'  => 'Password@123',
             'device_id' => 'dev_migrated',
             'token'     => 'tok_migrated',
+            'guest_fingerprint' => 'fp_migrated',
         ]);
 
         $this->assertFalse($result['guest_synced']);
@@ -197,8 +203,9 @@ class RegistrationServiceTest extends TestCase
     {
         $user   = User::factory()->create();
         $device = GuestDevice::create([
-            'device_id' => 'dev_fail',
-            'token'     => 'tok_fail',
+            'device_id'         => 'dev_fail',
+            'token'             => 'tok_fail',
+            'guest_fingerprint' => 'fp_fail',
         ]);
 
         $this->userRepo->shouldReceive('create')->once()->andReturn($user);
@@ -218,6 +225,7 @@ class RegistrationServiceTest extends TestCase
             'password'  => 'Password@123',
             'device_id' => 'dev_fail',
             'token'     => 'tok_fail',
+            'guest_fingerprint' => 'fp_fail',
         ]);
 
         // Registration succeeded
@@ -231,8 +239,9 @@ class RegistrationServiceTest extends TestCase
     {
         $user   = User::factory()->create();
         $device = GuestDevice::create([
-            'device_id' => 'dev_unexpected',
-            'token'     => 'tok_unexpected',
+            'device_id'         => 'dev_unexpected',
+            'token'             => 'tok_unexpected',
+            'guest_fingerprint' => 'fp_unexpected',
         ]);
 
         $this->userRepo->shouldReceive('create')->once()->andReturn($user);
@@ -252,6 +261,7 @@ class RegistrationServiceTest extends TestCase
             'password'  => 'Password@123',
             'device_id' => 'dev_unexpected',
             'token'     => 'tok_unexpected',
+            'guest_fingerprint' => 'fp_unexpected',
         ]);
 
         $this->assertFalse($result['guest_synced']);
@@ -276,12 +286,15 @@ class RegistrationServiceTest extends TestCase
         $this->emailService->shouldReceive('sendVerificationOtp')->once()
             ->andReturn(['status' => true, 'otp' => '9999', 'code' => 200]);
 
-        $this->service->registerUser([
+        $result = $this->service->registerUser([
             'name'      => 'Strip Test',
             'email'     => 'strip@example.com',
             'password'  => 'Password@123',
             'device_id' => 'should_be_stripped',
             'token'     => 'should_be_stripped_too',
+            'guest_fingerprint' => 'should_be_stripped_too',
         ]);
+
+        $this->assertFalse($result['guest_synced']);
     }
 }

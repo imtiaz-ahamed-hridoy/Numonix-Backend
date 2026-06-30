@@ -1,25 +1,32 @@
 <?php
 
+namespace Tests\Feature\Auth;
+
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
-uses(RefreshDatabase::class);
+class RegistrationTest extends TestCase
+{
+    use RefreshDatabase;
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
+    public function test_registration_requires_name_email_and_password(): void
+    {
+        $response = $this->postJson('/api/register', []);
 
-    $response->assertStatus(200);
-});
+        $response->assertStatus(422);
+    }
 
-test('new users can register', function () {
-    $this->withoutMiddleware(\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class);
+    public function test_registration_with_valid_data_returns_201(): void
+    {
+        $response = $this->postJson('/api/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'is_age_verified' => true,
+        ]);
 
-    $response = $this->post(route('register'), [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $response->assertRedirect(route('dashboard', absolute: false));
-    $this->assertAuthenticated();
-});
+        $response->assertStatus(201);
+        $this->assertArrayHasKey('user', $response->json('data'));
+    }
+}
