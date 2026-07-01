@@ -5,8 +5,8 @@ namespace App\Http\Controllers\API\Guest;
 use App\Exceptions\DeviceConflictException;
 use App\Http\Controllers\Controller;
 use App\Models\GuestDevice;
+use App\Services\GuestFingerprintService;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Log;
  * This fingerprint never changes for the same device_id + token pair.
  *
  * Flow:
- *   1. Compute fingerprint = hash_hmac('sha256', device_id|token, APP_KEY)
+ *   1. Compute fingerprint = HMAC-SHA256(device_id | token, APP_KEY)
  *   2. Lookup by fingerprint (deterministic — always succeeds for returning devices)
  *   3. If found, verify device_id and token match → 200
  *   4. If not found, check device_id / token conflicts → 403 / 409
@@ -41,7 +41,14 @@ use Illuminate\Support\Facades\Log;
  */
 class GuestDeviceController extends Controller
 {
-    use ApiResponse, GeneratesGuestFingerprint;
+    use ApiResponse;
+
+    private GuestFingerprintService $fingerprintService;
+
+    public function __construct(GuestFingerprintService $fingerprintService)
+    {
+        $this->fingerprintService = $fingerprintService;
+    }
 
     /**
      * POST /api/guest/identify
@@ -60,7 +67,7 @@ class GuestDeviceController extends Controller
 
         $deviceId           = $validated['device_id'];
         $token              = $validated['token'];
-        $guestFingerprint   = $this->computeGuestFingerprint($deviceId, $token);
+        $guestFingerprint   = $this->fingerprintService->compute($deviceId, $token);
 
         // ── 1. Check by deterministic fingerprint (fast path) ────────────
         $existingByFingerprint = GuestDevice::where('guest_fingerprint', $guestFingerprint)->first();

@@ -3,18 +3,26 @@
 namespace Tests\Feature\Guest;
 
 use App\Models\GuestDevice;
-use App\Traits\GeneratesGuestFingerprint;
+use App\Services\GuestFingerprintService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class GuestDeviceIdentifyTest extends TestCase
 {
-    use RefreshDatabase, GeneratesGuestFingerprint;
+    use RefreshDatabase;
+
+    private GuestFingerprintService $fingerprintService;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fingerprintService = app(GuestFingerprintService::class);
+    }
 
     private function fp(string $deviceId, string $token): string
     {
-        return $this->computeGuestFingerprint($deviceId, $token);
+        return $this->fingerprintService->compute($deviceId, $token);
     }
 
     private function assertSuccessResponse($response, int $statusCode): void
@@ -485,5 +493,183 @@ class GuestDeviceIdentifyTest extends TestCase
             'token'             => 'fp_unique_tok_2',
             'guest_fingerprint' => $fingerprint,
         ]);
+    }
+
+    /** @test */
+    public function fingerprint_round_trip_identify_then_use_as_header(): void
+    {
+        // 1. Identify a new device
+        $deviceId = 'roundtrip_device';
+        $token    = 'roundtrip_token';
+
+        $identifyResponse = $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ]);
+        $identifyResponse->assertStatus(201);
+
+        $data = $identifyResponse->json('data');
+        $returnedDeviceId   = $data['device_id'];
+        $returnedToken      = $data['token'];
+        $returnedFingerprint = $data['guest_fingerprint'];
+
+        // 2. Use EXACTLY those returned values as headers to call another endpoint
+        // The fingerprint MUST be accepted without modification
+        $endpointResponse = $this->withHeaders([
+            'X-Guest-Device-Id' => $returnedDeviceId,
+            'X-Guest-Token'     => $returnedToken,
+            'X-Guest-Fingerprint' => $returnedFingerprint,
+        ])->getJson('/api/ear-training/levels');
+
+        // 3. Verify the request is accepted (not 401/422/500)
+        $endpointResponse->assertStatus(200);
+        $this->assertNotEquals(422, $endpointResponse->getStatusCode(),
+            'Fingerprint from /guest/identify should be accepted by other endpoints');
+        $this->assertNotEquals(401, $endpointResponse->getStatusCode(),
+            'Fingerprint from /guest/identify should authenticate successfully');
+        $this->assertNotEquals(500, $endpointResponse->getStatusCode(),
+            'Fingerprint from /guest/identify should not cause server error');
+    }
+
+    /** @test */
+    public function fingerprint_round_trip_with_existing_device(): void
+    {
+        // 1. Identify device first time
+        $deviceId = 'existing_roundtrip';
+        $token    = 'existing_roundtrip_tok';
+
+        $firstResponse = $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ]);
+        $firstResponse->assertStatus(201);
+        $fingerprint = $firstResponse->json('data.guest_fingerprint');
+
+        // 2. Identify again (returns existing)
+        $secondResponse = $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ]);
+        $secondResponse->assertStatus(200);
+
+        // 3. Verify fingerprint is identical across both calls
+        $this->assertEquals(
+            $fingerprint,
+            $secondResponse->json('data.guest_fingerprint'),
+            'Fingerprint must be identical across identify calls'
+        );
+
+        // 4. Use both responses' fingerprints as headers — both must work
+        foreach ([$firstResponse, $secondResponse] as $i => $resp) {
+            $fp = $resp->json('data.guest_fingerprint');
+            $endpointResponse = $this->withHeaders([
+                'X-Guest-Device-Id' => $deviceId,
+                'X-Guest-Token'     => $token,
+                'X-Guest-Fingerprint' => $fp,
+            ])->getJson('/api/ear-training/levels');
+
+            $endpointResponse->assertStatus(200);
+            $this->assertNotEquals(422, $endpointResponse->getStatusCode(),
+                "Attempt {$i}: fingerprint from identify call {$i} should be accepted");
+        }
+
+        // 5. Verify there is exactly 1 device record (no duplicates)
+        $this->assertEquals(1, GuestDevice::where('device_id', $deviceId)->count());
+    }
+
+    /** @test */
+    public function fingerprint_case_is_normalized_by_middleware(): void
+    {
+        // The middleware lowercases both the client fingerprint and the
+        // server-computed fingerprint before comparison, so case differences
+        // should be accepted.
+        $deviceId = 'case_norm_test';
+        $token    = 'case_norm_test_tok';
+
+        $response = $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ]);
+        $response->assertStatus(201);
+        $fingerprint = $response->json('data.guest_fingerprint');
+
+        // Send with UPPERCASE fingerprint — middleware normalizes with strtolower
+        $upperResponse = $this->withHeaders([
+            'X-Guest-Device-Id' => $deviceId,
+            'X-Guest-Token'     => $token,
+            'X-Guest-Fingerprint' => strtoupper($fingerprint),
+        ])->getJson('/api/ear-training/levels');
+
+        // Should be accepted because middleware lowercases before comparison
+        $upperResponse->assertStatus(200);
+    }
+
+    /** @test */
+    public function fingerprint_with_extra_whitespace_is_normalized(): void
+    {
+        $deviceId = 'whitespace_norm_test';
+        $token    = 'whitespace_norm_test_tok';
+
+        $response = $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ]);
+        $response->assertStatus(201);
+        $fingerprint = $response->json('data.guest_fingerprint');
+
+        // Send with leading/trailing whitespace — middleware normalizes with trim()
+        $wsResponse = $this->withHeaders([
+            'X-Guest-Device-Id' => $deviceId,
+            'X-Guest-Token'     => $token,
+            'X-Guest-Fingerprint' => '  ' . $fingerprint . '  ',
+        ])->getJson('/api/ear-training/levels');
+
+        // Should be accepted because middleware trims before comparison
+        $wsResponse->assertStatus(200);
+    }
+
+    /** @test */
+    public function tampered_fingerprint_is_rejected(): void
+    {
+        $deviceId = 'tampered_fp_test';
+        $token    = 'tampered_fp_test_tok';
+
+        $identifyResponse = $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ]);
+        $identifyResponse->assertStatus(201);
+
+        // Send with a slightly different fingerprint (append 'x' to the end)
+        $realFingerprint = $identifyResponse->json('data.guest_fingerprint');
+        $tamperedFingerprint = $realFingerprint . 'x';
+
+        $tamperedResponse = $this->withHeaders([
+            'X-Guest-Device-Id' => $deviceId,
+            'X-Guest-Token'     => $token,
+            'X-Guest-Fingerprint' => $tamperedFingerprint,
+        ])->getJson('/api/ear-training/levels');
+
+        $tamperedResponse->assertStatus(422);
+    }
+
+    /** @test */
+    public function missing_one_header_after_identify_returns_422(): void
+    {
+        $deviceId = 'missing_header_test';
+        $token    = 'missing_header_test_tok';
+
+        $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ])->assertStatus(201);
+
+        // Try without X-Guest-Fingerprint header
+        $response = $this->withHeaders([
+            'X-Guest-Device-Id' => $deviceId,
+            'X-Guest-Token'     => $token,
+        ])->getJson('/api/ear-training/levels');
+
+        $response->assertStatus(422);
     }
 }

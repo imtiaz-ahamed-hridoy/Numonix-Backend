@@ -134,7 +134,7 @@ class LevelListingStateTest extends TestCase
         $this->createLevel(['level' => 'beginner', 'is_premium' => true]);
 
         // Create an intermediate level, but explicitly freed (is_premium = false)
-        // Even though tier_1 has an intermediate limit of 0, the explicit free wins.
+        // Even though tier_1 has an intermediate limit of 0, the explicit unlock wins.
         $this->createLevel(['level' => 'intermediate', 'is_premium' => false]);
 
         $response = $this->getJson('/api/ear-training/levels');
@@ -145,7 +145,7 @@ class LevelListingStateTest extends TestCase
         $this->assertTrue($levels[0]['is_locked']);
         $this->assertEquals('subscription_required', $levels[0]['lock_reason']);
         
-        // Second level explicitly free
+        // Second level explicitly accessible
         $this->assertFalse($levels[1]['is_locked']);
         $this->assertEquals('not-started', $levels[1]['status']);
     }

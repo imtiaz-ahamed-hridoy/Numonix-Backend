@@ -19,7 +19,7 @@ return new class extends Migration
                 ->on('guest_devices')
                 ->onDelete('set null');
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('guest_fingerprint', 64)->nullable()->comment('SHA-256 hash of IP+UserAgent for guest identification');
+            $table->string('guest_fingerprint', 64)->nullable()->comment('HMAC-SHA256 hash of device_id|token with APP_KEY for guest identification');
             $table->foreignId('ear_training_quiz_id')->constrained('ear_training_quizzes')->cascadeOnDelete();
             $table->json('answered_question_ids')->nullable();
             $table->json('hint_used_question_ids')->nullable();

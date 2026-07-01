@@ -18,12 +18,10 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use App\Http\Controllers\Controller;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 
 class SocialLoginController extends Controller
 {
     use ApiResponse;
-    use GeneratesGuestFingerprint;
 
     public function redirectCallbackApple(): \Illuminate\Http\JsonResponse
     {

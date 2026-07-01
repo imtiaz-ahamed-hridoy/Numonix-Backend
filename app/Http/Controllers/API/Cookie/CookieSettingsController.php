@@ -4,14 +4,21 @@ namespace App\Http\Controllers\API\Cookie;
 
 use App\Http\Controllers\Controller;
 use App\Models\UserCookieSetting;
+use App\Services\GuestFingerprintService;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CookieSettingsController extends Controller
 {
-    use ApiResponse, GeneratesGuestFingerprint;
+    use ApiResponse;
+
+    private GuestFingerprintService $fingerprintService;
+
+    public function __construct(GuestFingerprintService $fingerprintService)
+    {
+        $this->fingerprintService = $fingerprintService;
+    }
 
     /**
      * Cookie setting definitions matching Flutter UI (390w light-5.png).
@@ -105,7 +112,7 @@ class CookieSettingsController extends Controller
      * Get or create the cookie settings row for the current user or guest.
      *
      * - Authenticated user  → keyed by user_id
-     * - Guest               → keyed by guest_fingerprint (HMAC-SHA256 of device_id|token with APP_KEY)
+     * - Guest               → keyed by guest_fingerprint from the middleware-validated device
      */
     private function getOrCreateSettings(Request $request): UserCookieSetting
     {
@@ -123,14 +130,19 @@ class CookieSettingsController extends Controller
             );
         }
 
-        // Guest: compute fingerprint from validated guest headers
-        $fingerprint = $this->getGuestFingerprint($request);
+        // Guest: use the middleware-validated guest device
+        // The validate.guest.headers middleware attaches the resolved
+        // GuestDevice to $request->_guest_device. Use it directly.
+        $guestDevice = $request->input('_guest_device');
 
-        if (!$fingerprint) {
-            // Fallback for rare edge case where headers are missing
-            // (should not happen behind validate.guest.headers middleware)
+        if ($guestDevice) {
+            $fingerprint = $this->fingerprintService->compute(
+                $guestDevice->device_id,
+                $guestDevice->token
+            );
+
             return UserCookieSetting::firstOrCreate(
-                ['guest_fingerprint' => 'unknown_' . md5($request->ip() . '|' . $request->userAgent())],
+                ['guest_fingerprint' => $fingerprint],
                 [
                     'user_id'           => null,
                     'essential_cookies' => true,
@@ -139,10 +151,11 @@ class CookieSettingsController extends Controller
             );
         }
 
+        // No guest device and no authenticated user — create a record
+        // without any guest_fingerprint (should never happen behind the middleware)
         return UserCookieSetting::firstOrCreate(
-            ['guest_fingerprint' => $fingerprint],
+            ['user_id' => null, 'guest_fingerprint' => null],
             [
-                'user_id'           => null,
                 'essential_cookies' => true,
                 'analytics_cookies' => true,
             ]

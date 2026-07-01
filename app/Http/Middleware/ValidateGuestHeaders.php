@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\GuestDevice;
-use App\Traits\GeneratesGuestFingerprint;
+use App\Services\GuestFingerprintService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  * This middleware:
  *   1. Verifies all three headers are present and non-empty.
  *   2. Confirms a matching GuestDevice record exists.
- *   3. Recomputes the fingerprint server-side from device_id + token + APP_KEY.
+ *   3. Recomputes the fingerprint server-side via GuestFingerprintService.
  *   4. Compares BOTH the client-provided fingerprint AND the stored fingerprint
  *      against the server-computed authoritative fingerprint using hash_equals().
  *   5. Confirms the device has NOT been migrated to a user.
@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * SECURITY:
  *   - Never trust the fingerprint sent by the client.
- *   - Always recompute using HMAC-SHA256 with APP_KEY.
+ *   - Always recompute using GuestFingerprintService (HMAC-SHA256 with APP_KEY).
  *   - Use hash_equals() for secure comparison (timing-attack resistant).
  *   - Compare both client and stored values against the authoritative server
  *     computation, never compare client input directly against stored values.
@@ -35,7 +35,23 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ValidateGuestHeaders
 {
-    use GeneratesGuestFingerprint;
+    private GuestFingerprintService $fingerprintService;
+
+    public function __construct(GuestFingerprintService $fingerprintService)
+    {
+        $this->fingerprintService = $fingerprintService;
+    }
+
+    private const REQUIRED_HEADERS = [
+        'X-Guest-Device-Id',
+        'X-Guest-Token',
+        'X-Guest-Fingerprint',
+    ];
+
+    private function normalizeHeaderValue(mixed $value): string
+    {
+        return trim((string) ($value ?? ''));
+    }
 
     /**
      * Handle an incoming request.
@@ -50,9 +66,9 @@ class ValidateGuestHeaders
             return $next($request);
         }
 
-        $deviceId          = $request->header('X-Guest-Device-Id');
-        $token             = $request->header('X-Guest-Token');
-        $clientFingerprint = $request->header('X-Guest-Fingerprint');
+        $deviceId          = $this->normalizeHeaderValue($request->header('X-Guest-Device-Id'));
+        $token             = $this->normalizeHeaderValue($request->header('X-Guest-Token'));
+        $clientFingerprint = strtolower($this->normalizeHeaderValue($request->header('X-Guest-Fingerprint')));
 
         // ── 1. All three headers must be present and non-empty ────────────
         $missing = [];
@@ -61,10 +77,12 @@ class ValidateGuestHeaders
         if (empty($clientFingerprint)) $missing[] = 'X-Guest-Fingerprint';
 
         if (!empty($missing)) {
+            $requiredHeaders = 'The following guest headers are required: ' . implode(', ', self::REQUIRED_HEADERS);
+
             return response()->json([
-                'message' => 'Missing required guest headers.',
+                'message' => $requiredHeaders,
                 'errors'  => [
-                    'headers' => ['The following guest headers are required: ' . implode(', ', $missing)],
+                    'headers' => [$requiredHeaders],
                 ],
                 'status'  => 422,
             ], 422);
@@ -91,7 +109,7 @@ class ValidateGuestHeaders
         // stored value must match it. Never compare client input directly
         // against the stored value — compare both against the known-good
         // server computation.
-        $serverFingerprint = $this->computeGuestFingerprint($deviceId, $token);
+        $serverFingerprint = $this->fingerprintService->compute($deviceId, $token);
 
         if (empty($device->guest_fingerprint) || !hash_equals($serverFingerprint, $clientFingerprint)) {
             return response()->json([

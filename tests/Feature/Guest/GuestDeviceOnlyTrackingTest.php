@@ -5,7 +5,7 @@ namespace Tests\Feature\Guest;
 use App\Models\EarTrainingQuizAttempt;
 use App\Models\GuestDevice;
 use App\Models\User;
-use App\Traits\GeneratesGuestFingerprint;
+use App\Services\GuestFingerprintService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\Helpers\EarTrainingTestHelpers;
@@ -14,11 +14,14 @@ use Database\Seeders\GuestAccessSettingSeeder;
 
 class GuestDeviceOnlyTrackingTest extends TestCase
 {
-    use RefreshDatabase, EarTrainingTestHelpers, GeneratesGuestFingerprint;
+    use RefreshDatabase, EarTrainingTestHelpers;
+
+    private GuestFingerprintService $fingerprintService;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fingerprintService = app(GuestFingerprintService::class);
         $this->seed(GuestAccessSettingSeeder::class);
     }
 
@@ -27,7 +30,7 @@ class GuestDeviceOnlyTrackingTest extends TestCase
      */
     private function fp(string $deviceId, string $token): string
     {
-        return $this->computeGuestFingerprint($deviceId, $token);
+        return $this->fingerprintService->compute($deviceId, $token);
     }
 
     public function test_guest_without_device_headers_cannot_track_attempts()

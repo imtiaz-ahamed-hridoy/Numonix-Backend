@@ -415,7 +415,7 @@ class ContentAccessConfig
         // in the admin dashboard). Authenticated users fall through to the
         // is_premium / category-rule checks below.
         //   is_guest_accessible = null  → use category rules (below)
-        //   is_guest_accessible = true  → explicitly free for guests
+        //   is_guest_accessible = true  → explicitly accessible for guests
         //   is_guest_accessible = false → explicitly locked for guests
         if (!$user) {
             $rawGuest = $learning->getRawOriginal('is_guest_accessible');
@@ -591,7 +591,7 @@ class ContentAccessConfig
         // ─── Step 2: Admin individual override (is_premium on the level) ────
         // This has HIGH priority — overrides tier toggles and position checks.
         //   is_premium = true  → explicitly locked (only tier 2+ bypass)
-        //   is_premium = false → explicitly free for everyone
+        //   is_premium = false → explicitly accessible for everyone
         //   is_premium = null  → use category rule (tier toggle + position)
         $rawPremium = $level->getRawOriginal('is_premium');
 

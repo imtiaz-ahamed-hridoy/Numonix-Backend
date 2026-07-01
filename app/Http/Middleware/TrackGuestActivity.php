@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\GuestDevice;
+use App\Services\GuestFingerprintService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +18,18 @@ use Symfony\Component\HttpFoundation\Response;
  * If Flutter sends X-Guest-Device-Id and X-Guest-Token headers
  * (from the /api/guest/identify response), the activity log is
  * tagged with the guest_device_id so it can be migrated later.
+ *
+ * Fingerprint computation delegates to GuestFingerprintService.
  */
 class TrackGuestActivity
 {
+    private GuestFingerprintService $fingerprintService;
+
+    public function __construct(GuestFingerprintService $fingerprintService)
+    {
+        $this->fingerprintService = $fingerprintService;
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         return $next($request);
@@ -33,14 +43,23 @@ class TrackGuestActivity
         try {
             $user = auth('sanctum')->user();
 
-            // Build a session fingerprint:
-            // 1. Prefer X-Guest-Fingerprint header (client override)
-            // 2. Fall back to SHA-256 of IP + User-Agent
-            $fingerprint = $request->header('X-Guest-Fingerprint')
-                ?: hash('sha256', $request->ip() . '|' . $request->userAgent());
+            $deviceId = $this->normalizeHeaderValue($request->header('X-Guest-Device-Id'));
+            $token    = $this->normalizeHeaderValue($request->header('X-Guest-Token'));
+            $fingerprint = $this->normalizeHeaderValue($request->header('X-Guest-Fingerprint'));
 
-            // Resolve guest device from headers (set by Flutter after /api/guest/identify)
-            $guestDeviceId = $this->resolveGuestDeviceId($request);
+            if (!$user && ($deviceId === '' || $token === '' || $fingerprint === '')) {
+                return;
+            }
+
+            $fingerprint = $user
+                ? 'auth:' . $user->id
+                : $this->fingerprintService->compute($deviceId, $token);
+
+            $guestDeviceId = $user ? null : $this->resolveGuestDeviceId($deviceId, $token, $fingerprint);
+
+            if (!$user && $guestDeviceId === null) {
+                return;
+            }
 
             // Detect content type and ID from the request path
             $path = $request->path();
@@ -69,20 +88,23 @@ class TrackGuestActivity
         }
     }
 
+    private function normalizeHeaderValue(mixed $value): string
+    {
+        return trim((string) ($value ?? ''));
+    }
+
     /**
      * Resolve the guest device ID from request headers.
      * Flutter sends these after calling /api/guest/identify.
      */
-    private function resolveGuestDeviceId(Request $request): ?int
+    private function resolveGuestDeviceId(string $deviceId, string $token, string $fingerprint): ?int
     {
-        $deviceId = $request->header('X-Guest-Device-Id');
-        $token    = $request->header('X-Guest-Token');
-
-        if (!$deviceId || !$token) {
+        if ($deviceId === '' || $token === '' || $fingerprint === '') {
             return null;
         }
 
-        $device = GuestDevice::where('device_id', $deviceId)
+        $device = GuestDevice::where('guest_fingerprint', $fingerprint)
+            ->where('device_id', $deviceId)
             ->where('token', $token)
             ->first();
 

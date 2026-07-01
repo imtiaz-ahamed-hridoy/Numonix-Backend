@@ -57,7 +57,7 @@
                         <div class="col-md-4 mb-3">
                             <label class="form-label fw-semibold">Is Premium? (Requires Subscription)</label>
                             <select name="is_premium" class="form-select">
-                                <option value="0" @selected(!$group->is_premium)>No (Free)</option>
+                                <option value="0" @selected(!$group->is_premium)>No (Tier 1)</option>
                                 <option value="1" @selected($group->is_premium)>Yes (Locked)</option>
                             </select>
                         </div>

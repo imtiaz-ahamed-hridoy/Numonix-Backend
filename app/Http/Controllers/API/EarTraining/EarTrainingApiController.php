@@ -194,6 +194,7 @@ class EarTrainingApiController extends Controller
                 'exercises'         => $totalQuestions,
                 'answered_questions'=> $answeredQCount,
                 'attempts'          => $practisedCount,
+                'last_attempted_at' => $lastPractised ? $lastPractised->toIso8601String() : null,
                 'status'            => $hasFinishedAttempt ? 'practised' : 'not-started',
                 'bestScore'         => $bestScoreOutOf10,
                 'passed'            => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,

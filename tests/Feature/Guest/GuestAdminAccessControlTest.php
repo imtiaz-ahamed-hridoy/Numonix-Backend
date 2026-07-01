@@ -9,7 +9,7 @@ use App\Models\Learning;
 use App\Models\LearningGroup;
 use App\Models\User;
 use App\Services\ContentAccessConfig;
-use App\Traits\GeneratesGuestFingerprint;
+use App\Services\GuestFingerprintService;
 use Database\Seeders\GuestAccessSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -26,21 +26,23 @@ use Tests\TestCase;
  */
 class GuestAdminAccessControlTest extends TestCase
 {
-    use RefreshDatabase, EarTrainingTestHelpers, GeneratesGuestFingerprint;
+    use RefreshDatabase, EarTrainingTestHelpers;
 
     private GuestDevice $device;
     private string $fingerprint;
+    private GuestFingerprintService $fingerprintService;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fingerprintService = app(GuestFingerprintService::class);
         $this->seed(GuestAccessSettingSeeder::class);
         ContentAccessConfig::clearCache();
         GuestAccessSetting::clearCache();
 
         $deviceId   = 'access_control_' . Str::random(6);
         $token      = 'access_token_' . Str::random(6);
-        $this->fingerprint = $this->computeGuestFingerprint($deviceId, $token);
+        $this->fingerprint = $this->fingerprintService->compute($deviceId, $token);
 
         $this->device = GuestDevice::create([
             'device_id'         => $deviceId,
@@ -258,14 +260,11 @@ class GuestAdminAccessControlTest extends TestCase
     public function free_group_case_study_is_unlocked_for_guest(): void
     {
         $group = LearningGroup::create([
-            'category'   => 'case_study',
-            'label'      => 'Free Case Studies',
+            'category'   => 'case_study','label' => 'Tier 1 Case Studies',
             'is_premium' => false,
         ]);
-        Learning::create([
-            'title'        => 'Free Case Study',
-            'subtitle'     => 'Test',
-            'slug'         => 'free-case-study',
+        Learning::create(['title' => 'Tier 1 Case Study',
+            'subtitle'     => 'Test','slug' => 'tier-1-case-study',
             'category'     => 'case_study',
             'read_time'    => '5 min',
             'summary'      => 'Test',
@@ -279,7 +278,7 @@ class GuestAdminAccessControlTest extends TestCase
 
         $response->assertStatus(200);
         $groups = $response->json('data.groups');
-        $this->assertFalse($groups[0]['is_locked'], 'Free group should be unlocked for guest');
+        $this->assertFalse($groups[0]['is_locked'], 'Tier 1 group should be unlocked for guest');
     }
 
     /* ==================================================================

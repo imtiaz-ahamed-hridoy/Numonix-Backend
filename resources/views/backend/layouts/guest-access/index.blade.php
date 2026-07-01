@@ -205,7 +205,7 @@
                                         </a>
                                     </div>
                                 </div>
-                                <p class="text-muted fs-13 mb-3">Set premium status at the group level. Free users can access all learnings in Free groups. Premium groups require a subscription. Toggle each group below to control access.</p>
+                                <p class="text-muted fs-13 mb-3">Set premium status at the group level. Tier 1 users can access all learnings in Tier 1 groups. Premium groups require a subscription. Toggle each group below to control access.</p>
 
                                 @if($caseStudyGroups->isEmpty() && $fnhArchitectureGroups->isEmpty())
                                     <div class="alert alert-warning py-2 mb-0">
@@ -627,7 +627,7 @@
 
                         <div class="row mb-3">
                             <div class="col-12">
-                                <h6 class="fw-semibold mb-2">Tier 1 (Guest / Free)</h6>
+                                <h6 class="fw-semibold mb-2">Tier 1 (Guest / Tier 1)</h6>
                             </div>
                             @foreach($categories as $catKey => $catLabel)
                                 <div class="col-md-4 mb-2">
@@ -767,7 +767,7 @@
                                             @if($learning->is_premium)
                                                 <span class="badge bg-warning-transparent">Premium</span>
                                             @else
-                                                <span class="badge bg-light text-dark">Free</span>
+                                                <span class="badge bg-light text-dark">Tier 1</span>
                                             @endif
                                         </td>
                                         <td>

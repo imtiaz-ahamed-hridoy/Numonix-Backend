@@ -13,14 +13,12 @@ use App\Models\Quiz;
 use App\Services\ContentAccessConfig;
 use App\Services\LearningElementFormatter;
 use App\Traits\ApiResponse;
-use App\Traits\GeneratesGuestFingerprint;
 
 use Illuminate\Http\Request;
 
 class LearningController extends Controller
 {
     use ApiResponse;
-    use GeneratesGuestFingerprint;
 
     /**
      * Cached category metadata — computed once per request.

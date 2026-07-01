@@ -44,7 +44,7 @@
                                     @if($group->is_premium)
                                         <span class="badge bg-danger"><i class="fa fa-lock"></i> Premium</span>
                                     @else
-                                        <span class="badge bg-success"><i class="fa fa-unlock"></i> Free</span>
+                                        <span class="badge bg-success"><i class="fa fa-unlock"></i> Tier 1</span>
                                     @endif
                                 </td>
                                 <td>{{ $group->learnings()->count() }}</td>

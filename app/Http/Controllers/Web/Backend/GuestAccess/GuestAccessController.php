@@ -307,7 +307,7 @@ class GuestAccessController extends Controller
 
             // Sync is_premium with the admin's intent:
             //   false (restrict) → set is_premium=true (locked)
-            //   true  (accessible) → set is_premium=false (explicitly free)
+            //   true  (accessible) → set is_premium=false (explicitly accessible for all)
             //   null  (default) → clear is_premium (let category rules decide)
             // This ensures is_premium always reflects the dashboard toggle
             // and the API never returns is_premium=false + is_locked=true.

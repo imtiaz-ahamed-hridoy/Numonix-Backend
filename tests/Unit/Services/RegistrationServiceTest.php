@@ -9,6 +9,7 @@ use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Services\Auth\EmailVerificationService;
 use App\Services\Auth\RegistrationService;
 use App\Services\GuestDeviceSyncService;
+use App\Services\GuestFingerprintService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -30,20 +31,23 @@ class RegistrationServiceTest extends TestCase
     private UserRepositoryInterface $userRepo;
     private EmailVerificationService $emailService;
     private GuestDeviceSyncService $syncService;
+    private GuestFingerprintService $fingerprintService;
 
     protected function setUp(): void
     {
         parent::setUp();
         Mail::fake();
 
-        $this->userRepo     = Mockery::mock(UserRepositoryInterface::class);
-        $this->emailService = Mockery::mock(EmailVerificationService::class);
-        $this->syncService  = Mockery::mock(GuestDeviceSyncService::class);
+        $this->userRepo           = Mockery::mock(UserRepositoryInterface::class);
+        $this->emailService       = Mockery::mock(EmailVerificationService::class);
+        $this->syncService        = Mockery::mock(GuestDeviceSyncService::class);
+        $this->fingerprintService = Mockery::mock(GuestFingerprintService::class);
 
         $this->service = new RegistrationService(
             $this->userRepo,
             $this->emailService,
-            $this->syncService
+            $this->syncService,
+            $this->fingerprintService
         );
     }
 
@@ -122,6 +126,13 @@ class RegistrationServiceTest extends TestCase
             ->once()
             ->andReturn(['status' => true, 'otp' => '5678', 'code' => 200]);
 
+        // Server recomputes fingerprint to verify client-provided value
+        $this->fingerprintService
+            ->shouldReceive('compute')
+            ->once()
+            ->with('dev_abc', 'tok_xyz')
+            ->andReturn('fp_abc');
+
         $this->syncService
             ->shouldReceive('sync')
             ->once()
@@ -147,6 +158,13 @@ class RegistrationServiceTest extends TestCase
         $this->userRepo->shouldReceive('create')->once()->andReturn($user);
         $this->emailService->shouldReceive('sendVerificationOtp')->once()
             ->andReturn(['status' => true, 'otp' => '0000', 'code' => 200]);
+
+        // Server recomputes fingerprint, which won't match the client value
+        $this->fingerprintService
+            ->shouldReceive('compute')
+            ->once()
+            ->with('non_existent_device', 'non_existent_token')
+            ->andReturn('server_computed_fp');
 
         $this->syncService->shouldNotReceive('sync');
 
@@ -180,6 +198,13 @@ class RegistrationServiceTest extends TestCase
         $this->emailService->shouldReceive('sendVerificationOtp')->once()
             ->andReturn(['status' => true, 'otp' => '1111', 'code' => 200]);
 
+        // Server recomputes fingerprint
+        $this->fingerprintService
+            ->shouldReceive('compute')
+            ->once()
+            ->with('dev_migrated', 'tok_migrated')
+            ->andReturn('fp_migrated');
+
         $this->syncService->shouldNotReceive('sync');
 
         $result = $this->service->registerUser([
@@ -211,6 +236,13 @@ class RegistrationServiceTest extends TestCase
         $this->userRepo->shouldReceive('create')->once()->andReturn($user);
         $this->emailService->shouldReceive('sendVerificationOtp')->once()
             ->andReturn(['status' => true, 'otp' => '2222', 'code' => 200]);
+
+        // Server recomputes fingerprint
+        $this->fingerprintService
+            ->shouldReceive('compute')
+            ->once()
+            ->with('dev_fail', 'tok_fail')
+            ->andReturn('fp_fail');
 
         $this->syncService
             ->shouldReceive('sync')
@@ -247,6 +279,13 @@ class RegistrationServiceTest extends TestCase
         $this->userRepo->shouldReceive('create')->once()->andReturn($user);
         $this->emailService->shouldReceive('sendVerificationOtp')->once()
             ->andReturn(['status' => true, 'otp' => '3333', 'code' => 200]);
+
+        // Server recomputes fingerprint
+        $this->fingerprintService
+            ->shouldReceive('compute')
+            ->once()
+            ->with('dev_unexpected', 'tok_unexpected')
+            ->andReturn('fp_unexpected');
 
         $this->syncService
             ->shouldReceive('sync')
@@ -285,6 +324,13 @@ class RegistrationServiceTest extends TestCase
 
         $this->emailService->shouldReceive('sendVerificationOtp')->once()
             ->andReturn(['status' => true, 'otp' => '9999', 'code' => 200]);
+
+        // Server recomputes fingerprint — client value won't match
+        $this->fingerprintService
+            ->shouldReceive('compute')
+            ->once()
+            ->with('should_be_stripped', 'should_be_stripped_too')
+            ->andReturn('server_fingerprint');
 
         $result = $this->service->registerUser([
             'name'      => 'Strip Test',

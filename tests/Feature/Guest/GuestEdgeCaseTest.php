@@ -7,7 +7,7 @@ use App\Models\EarTrainingQuiz;
 use App\Models\EarTrainingQuizAttempt;
 use App\Models\GuestDevice;
 use App\Models\User;
-use App\Traits\GeneratesGuestFingerprint;
+use App\Services\GuestFingerprintService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -27,7 +27,9 @@ use Tests\TestCase;
  */
 class GuestEdgeCaseTest extends TestCase
 {
-    use RefreshDatabase, GeneratesGuestFingerprint;
+    use RefreshDatabase;
+
+    private GuestFingerprintService $fingerprintService;
 
     /* ------------------------------------------------------------------
      * Helpers
@@ -38,7 +40,13 @@ class GuestEdgeCaseTest extends TestCase
      */
     private function fp(string $deviceId, string $token): string
     {
-        return $this->computeGuestFingerprint($deviceId, $token);
+        return $this->fingerprintService->compute($deviceId, $token);
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->fingerprintService = app(GuestFingerprintService::class);
     }
 
     /* ------------------------------------------------------------------
@@ -346,4 +354,58 @@ class GuestEdgeCaseTest extends TestCase
         $response->assertStatus(401);
         $this->assertStringContainsString('Invalid guest credentials', $response->json('message'));
     }
+
+    /* ------------------------------------------------------------------
+     * Rate limiting on identify endpoint
+     * ----------------------------------------------------------------*/
+
+    /** @test */
+    public function identify_endpoint_is_rate_limited_after_5_requests(): void
+    {
+        // 5 requests within the limit (throttle:5,1)
+        for ($i = 0; $i < 5; $i++) {
+            $response = $this->postJson('/api/guest/identify', [
+                'device_id' => "rate_test_dev_{$i}",
+                'token'     => "rate_test_tok_{$i}",
+            ]);
+            // First request creates (201), subsequent requests with new devices also create (201)
+            $response->assertStatus(201);
+        }
+
+        // 6th request should exceed the limit → 429 Too Many Requests
+        $response = $this->postJson('/api/guest/identify', [
+            'device_id' => 'rate_limit_exceeded_dev',
+            'token'     => 'rate_limit_exceeded_tok',
+        ]);
+        $response->assertStatus(429);
+    }
+
+    /** @test */
+    public function identify_rate_limit_resets_after_minute(): void
+    {
+        // Use all 5 allowed requests
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/guest/identify', [
+                'device_id' => "rate_reset_dev_{$i}",
+                'token'     => "rate_reset_tok_{$i}",
+            ])->assertStatus(201);
+        }
+
+        // 6th should be blocked
+        $this->postJson('/api/guest/identify', [
+            'device_id' => 'rate_reset_blocked_dev',
+            'token'     => 'rate_reset_blocked_tok',
+        ])->assertStatus(429);
+
+        // Simulate time passing beyond the 1-minute window
+        $this->travel(80)->seconds(function () {
+            // After the window expires, requests should succeed again
+            $response = $this->postJson('/api/guest/identify', [
+                'device_id' => 'rate_reset_dev_after',
+                'token'     => 'rate_reset_tok_after',
+            ]);
+            $response->assertStatus(201);
+        });
+    }
 }
+

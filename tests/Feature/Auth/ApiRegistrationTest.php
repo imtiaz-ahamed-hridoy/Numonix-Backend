@@ -12,6 +12,7 @@ use App\Models\LearningUserProgress;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Services\GuestDeviceSyncService;
+use App\Services\GuestFingerprintService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -27,11 +28,14 @@ class ApiRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    private GuestFingerprintService $fingerprintService;
+
     protected function setUp(): void
     {
         parent::setUp();
         // Prevent real emails from being sent during tests
         Mail::fake();
+        $this->fingerprintService = app(GuestFingerprintService::class);
     }
 
     /* ------------------------------------------------------------------
@@ -49,12 +53,22 @@ class ApiRegistrationTest extends TestCase
         ], $overrides);
     }
 
+    /**
+     * Create a GuestDevice with a correct HMAC fingerprint.
+     *
+     * IMPORTANT: The fingerprint is computed server-side using
+     * GuestFingerprintService::compute(device_id, token). This ensures
+     * the RegistrationService's hash_equals() verification passes.
+     */
     private function makeGuestDevice(array $overrides = []): GuestDevice
     {
+        $deviceId = 'test_device_' . uniqid();
+        $token    = 'test_token_'  . uniqid();
+
         $defaults = [
-            'device_id'         => 'test_device_' . uniqid(),
-            'token'             => 'test_token_'  . uniqid(),
-            'guest_fingerprint' => 'test_fp_' . uniqid(),
+            'device_id'         => $deviceId,
+            'token'             => $token,
+            'guest_fingerprint' => $this->fingerprintService->compute($deviceId, $token),
         ];
 
         return GuestDevice::create(array_merge($defaults, $overrides));
@@ -133,7 +147,7 @@ class ApiRegistrationTest extends TestCase
         ]);
 
         $response = $this->postJson('/api/register', $this->validPayload([
-            'device_id' => $device->device_id,
+            'device_id'         => $device->device_id,
             'token'             => $device->token,
             'guest_fingerprint' => $device->guest_fingerprint,
         ]));
@@ -265,8 +279,7 @@ class ApiRegistrationTest extends TestCase
     /** @test */
     public function it_syncs_attempts_by_guest_device_id(): void
     {
-        $fingerprint = 'test_fp_' . uniqid();
-        $device      = $this->makeGuestDevice(['guest_fingerprint' => $fingerprint]);
+        $device = $this->makeGuestDevice();
 
         $level = EarTrainingLevel::create(['level' => 'Intermediate', 'is_premium' => false]);
         $quiz  = EarTrainingQuiz::create(['ear_training_level_id' => $level->id, 'title' => 'FP Quiz', 'status' => 'published']);

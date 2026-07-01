@@ -6,6 +6,7 @@ use App\Exceptions\GuestDeviceSyncException;
 use App\Models\GuestDevice;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Services\GuestDeviceSyncService;
+use App\Services\GuestFingerprintService;
 use App\Traits\ApiResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,14 +22,18 @@ class RegistrationService
 
     protected GuestDeviceSyncService $guestDeviceSyncService;
 
+    protected GuestFingerprintService $fingerprintService;
+
     public function __construct(
         UserRepositoryInterface $userRepository,
         EmailVerificationService $emailVerificationService,
-        GuestDeviceSyncService $guestDeviceSyncService
+        GuestDeviceSyncService $guestDeviceSyncService,
+        GuestFingerprintService $fingerprintService
     ) {
         $this->userRepository          = $userRepository;
         $this->emailVerificationService = $emailVerificationService;
         $this->guestDeviceSyncService  = $guestDeviceSyncService;
+        $this->fingerprintService      = $fingerprintService;
     }
 
     /**
@@ -48,8 +53,8 @@ class RegistrationService
         // Extract guest-device credentials before persisting the user
         $deviceId    = $userData['device_id'] ?? null;
         $token       = $userData['token']     ?? null;
-        $fingerprint = $userData['guest_fingerprint'] ?? $userData['fingerprint'] ?? null;
-        unset($userData['device_id'], $userData['token'], $userData['guest_fingerprint'], $userData['fingerprint']);
+        $fingerprint = $userData['guest_fingerprint'] ?? null;
+        unset($userData['device_id'], $userData['token'], $userData['guest_fingerprint']);
 
         // ── Phase 1: Create user + send OTP (atomic) ────────────────────
         DB::beginTransaction();
@@ -70,40 +75,51 @@ class RegistrationService
         $guestSynced = false;
 
         if ($deviceId && $token && $fingerprint) {
-            $device = GuestDevice::where('device_id', $deviceId)
-                ->where('token', $token)
-                ->where('guest_fingerprint', $fingerprint)
-                ->unmigrated()
-                ->first();
+            // Server is source of truth: recompute fingerprint and compare
+            // using the centralized GuestFingerprintService.
+            $serverFingerprint = $this->fingerprintService->compute($deviceId, $token);
 
-            if ($device) {
-                try {
-                    $this->guestDeviceSyncService->sync($user, $device);
-                    $guestSynced = true;
-                } catch (GuestDeviceSyncException $e) {
-                    // Sync failure is non-fatal; user was already committed.
-                    Log::error('Guest device sync failed during registration — user created successfully', [
-                        'user_id'         => $user->id,
-                        'guest_device_id' => $device->id,
-                        'error'           => $e->getMessage(),
-                    ]);
-                } catch (Throwable $e) {
-                    // Catch any unexpected exception so registration is never aborted.
-                    Log::error('Unexpected error during guest sync — user created successfully', [
-                        'user_id' => $user->id,
-                        'error'   => $e->getMessage(),
-                        'trace'   => $e->getTraceAsString(),
+            if (!hash_equals($serverFingerprint, $fingerprint)) {
+                Log::warning('Guest device sync skipped during registration: fingerprint mismatch', [
+                    'device_id'          => $deviceId,
+                    'fingerprint_match'  => false,
+                ]);
+            } else {
+                $device = GuestDevice::where('device_id', $deviceId)
+                    ->where('token', $token)
+                    ->where('guest_fingerprint', $serverFingerprint)
+                    ->unmigrated()
+                    ->first();
+
+                if ($device) {
+                    try {
+                        $this->guestDeviceSyncService->sync($user, $device);
+                        $guestSynced = true;
+                    } catch (GuestDeviceSyncException $e) {
+                        // Sync failure is non-fatal; user was already committed.
+                        Log::error('Guest device sync failed during registration — user created successfully', [
+                            'user_id'         => $user->id,
+                            'guest_device_id' => $device->id,
+                            'error'           => $e->getMessage(),
+                        ]);
+                    } catch (Throwable $e) {
+                        // Catch any unexpected exception so registration is never aborted.
+                        Log::error('Unexpected error during guest sync — user created successfully', [
+                            'user_id' => $user->id,
+                            'error'   => $e->getMessage(),
+                            'trace'   => $e->getTraceAsString(),
+                        ]);
+                    }
+                } else {
+                    // Log exactly why it was skipped to help debugging
+                    $exists = GuestDevice::where('device_id', $deviceId)->where('token', $token)->exists();
+                    Log::warning('Guest device sync skipped during registration: Device not found or already migrated', [
+                        'device_id' => $deviceId,
+                        'token_provided' => !empty($token),
+                        'device_exists_in_db_at_all' => $exists,
+                        'reason' => $exists ? 'Device exists but is already migrated (user_id is not null)' : 'Device does not exist at all (might have been deleted in a previous sync)',
                     ]);
                 }
-            } else {
-                // Log exactly why it was skipped to help debugging
-                $exists = GuestDevice::where('device_id', $deviceId)->where('token', $token)->exists();
-                Log::warning('Guest device sync skipped during registration: Device not found or already migrated', [
-                    'device_id' => $deviceId,
-                    'token_provided' => !empty($token),
-                    'device_exists_in_db_at_all' => $exists,
-                    'reason' => $exists ? 'Device exists but is already migrated (user_id is not null)' : 'Device does not exist at all (might have been deleted in a previous sync)',
-                ]);
             }
         }
 

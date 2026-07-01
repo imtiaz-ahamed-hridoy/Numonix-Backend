@@ -423,7 +423,7 @@
         var tierOptions = {
             chart: { type: 'donut', height: 320, fontFamily: 'inherit' },
             series: totalTierUsers > 0 ? [tierData.tier_1 || 0, tierData.tier_2 || 0, tierData.tier_3 || 0] : [1],
-            labels: totalTierUsers > 0 ? ['Tier 1 (Free)', 'Tier 2 (Premium)', 'Tier 3 (Full)'] : ['No Users Yet'],
+            labels: totalTierUsers > 0 ? ['Tier 1', 'Tier 2 (Premium)', 'Tier 3 (Full)'] : ['No Users Yet'],
             colors: totalTierUsers > 0 ? ['#ffa502', '#2ed573', '#3742fa'] : ['#e9ecef'],
             plotOptions: {
                 pie: {
@@ -562,7 +562,7 @@
                     // Update tier distribution
                     var newTotal = (resp.tier_distribution.tier_1 || 0) + (resp.tier_distribution.tier_2 || 0) + (resp.tier_distribution.tier_3 || 0);
                     if (newTotal > 0) {
-                        tierChart.updateOptions({ labels: ['Tier 1 (Free)', 'Tier 2 (Premium)', 'Tier 3 (Full)'], colors: ['#ffa502', '#2ed573', '#3742fa'] });
+                        tierChart.updateOptions({ labels: ['Tier 1', 'Tier 2 (Premium)', 'Tier 3 (Full)'], colors: ['#ffa502', '#2ed573', '#3742fa'] });
                         tierChart.updateSeries([resp.tier_distribution.tier_1 || 0, resp.tier_distribution.tier_2 || 0, resp.tier_distribution.tier_3 || 0]);
                     }
                 },

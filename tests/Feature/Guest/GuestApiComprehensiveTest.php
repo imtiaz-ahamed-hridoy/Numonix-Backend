@@ -11,7 +11,7 @@ use App\Models\LearningPage;
 use App\Models\LearningPageElement;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
-use App\Traits\GeneratesGuestFingerprint;
+use App\Services\GuestFingerprintService;
 use Database\Seeders\GuestAccessSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -38,22 +38,24 @@ use Tests\TestCase;
  */
 class GuestApiComprehensiveTest extends TestCase
 {
-    use RefreshDatabase, EarTrainingTestHelpers, GeneratesGuestFingerprint;
+    use RefreshDatabase, EarTrainingTestHelpers;
 
     protected GuestDevice $device;
     protected string $deviceId;
     protected string $token;
     protected string $fingerprint;
+    private GuestFingerprintService $fingerprintService;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fingerprintService = app(GuestFingerprintService::class);
         $this->seed(GuestAccessSettingSeeder::class);
 
         // Create a single reusable guest device for tests that need valid credentials
         $this->deviceId   = 'test_device_' . Str::random(8);
         $this->token      = 'test_token_' . Str::random(8);
-        $this->fingerprint = $this->computeGuestFingerprint($this->deviceId, $this->token);
+        $this->fingerprint = $this->fingerprintService->compute($this->deviceId, $this->token);
 
         $this->device = GuestDevice::create([
             'device_id'         => $this->deviceId,
@@ -151,12 +153,24 @@ class GuestApiComprehensiveTest extends TestCase
     }
 
     /** @test */
+    public function fingerprint_header_whitespace_is_normalized(): void
+    {
+        $response = $this->withHeaders([
+            'X-Guest-Device-Id'   => '  ' . $this->deviceId . '  ',
+            'X-Guest-Token'       => "\t" . $this->token . "\n",
+            'X-Guest-Fingerprint' => '  ' . $this->fingerprint . '  ',
+        ])->getJson('/api/learnings');
+
+        $response->assertStatus(200);
+    }
+
+    /** @test */
     public function non_existent_device_returns_401(): void
     {
         $response = $this->withHeaders([
             'X-Guest-Device-Id'   => 'non_existent_device',
             'X-Guest-Token'       => 'non_existent_token',
-            'X-Guest-Fingerprint' => $this->computeGuestFingerprint('non_existent_device', 'non_existent_token'),
+            'X-Guest-Fingerprint' =>        $this->fingerprintService->compute('non_existent_device', 'non_existent_token'),
         ])->getJson('/api/learnings');
 
         $response->assertStatus(401);
@@ -1096,7 +1110,7 @@ class GuestApiComprehensiveTest extends TestCase
     /** @test */
     public function fingerprint_is_deterministic_hmac(): void
     {
-        $expected = $this->computeGuestFingerprint('deterministic_test', 'deterministic_token');
+        $expected = $this->fingerprintService->compute('deterministic_test', 'deterministic_token');
 
         $response = $this->postJson('/api/guest/identify', [
             'device_id' => 'deterministic_test',
@@ -1145,7 +1159,7 @@ class GuestApiComprehensiveTest extends TestCase
 
         // Try to access a guest route with device_b + header_token
         // This should fail because the device_id + token combo doesn't match any record
-        $wrongFingerprint = $this->computeGuestFingerprint('header_test_b', 'header_token');
+        $wrongFingerprint = $this->fingerprintService->compute('header_test_b', 'header_token');
         $response = $this->withHeaders([
             'X-Guest-Device-Id'   => 'header_test_b',
             'X-Guest-Token'       => 'header_token',

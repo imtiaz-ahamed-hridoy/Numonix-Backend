@@ -32,7 +32,7 @@ class EarTrainingLevelController extends Controller
             'status'                 => 'required|in:draft,published',
         ]);
 
-        // is_premium: null = use category/tier rule (default free), true = locked, false = explicitly free
+        // is_premium: null = use category/tier rule (default Tier 1), true = locked, false = explicitly accessible for all
         $isPremium = null;
         if ($request->has('is_premium') && $request->input('is_premium') !== '') {
             $isPremium = filter_var($request->input('is_premium'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
@@ -74,7 +74,7 @@ class EarTrainingLevelController extends Controller
 
         $level = EarTrainingLevel::findOrFail($id);
 
-        // is_premium: null = use category/tier rule (default free), true = locked, false = explicitly free
+        // is_premium: null = use category/tier rule (default Tier 1), true = locked, false = explicitly accessible for all
         $isPremium = null;
         if ($request->has('is_premium') && $request->input('is_premium') !== '') {
             $isPremium = filter_var($request->input('is_premium'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
