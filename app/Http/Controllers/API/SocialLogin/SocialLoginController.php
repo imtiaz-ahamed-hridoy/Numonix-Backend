@@ -6,6 +6,7 @@ use Exception;
 use App\Models\User;
 use App\Models\GuestDevice;
 use App\Services\GuestDeviceSyncService;
+use App\Services\GuestFingerprintService;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Firebase\JWT\ExpiredException;
@@ -34,11 +35,12 @@ class SocialLoginController extends Controller
     public function socialLogin(Request $request): \Illuminate\Http\JsonResponse
     {
         $request->validate([
-            'provider'   => 'required|in:google,facebook,apple',
-            'token'      => 'required|string',
+            'provider'          => 'required|in:google,facebook,apple',
+            'token'             => 'required|string',
             // Guest device identity — Flutter sends these to sync server-side guest data
-            'device_id'  => 'sometimes|nullable|string|max:255',
-            'guest_token'=> 'sometimes|nullable|string|max:255',
+            'device_id'         => 'sometimes|nullable|string|max:255',
+            'guest_token'       => 'sometimes|nullable|string|max:255',
+            'guest_fingerprint' => 'sometimes|nullable|string|max:255',
         ]);
 
         $provider = $request->provider;
@@ -65,19 +67,33 @@ class SocialLoginController extends Controller
 
             [$user, $isNewAccount] = $this->createOrUpdateUser($socialUser, $provider);
 
-            // Sync server-side guest data if device_id + guest_token provided
+            // Sync server-side guest data if device_id + guest_token + fingerprint provided
             // Flutter should send these after calling /api/guest/identify
+            // Server recomputes the fingerprint and validates it for security.
             if ($isNewAccount) {
                 $deviceId   = $request->input('device_id');
                 $guestToken = $request->input('guest_token');
+                $guestFingerprint = $request->input('guest_fingerprint');
 
-                if ($deviceId && $guestToken) {
-                    $device = GuestDevice::where('device_id', $deviceId)
-                        ->where('token', $guestToken)
-                        ->first();
+                if ($deviceId && $guestToken && $guestFingerprint) {
+                    $serverFingerprint = app(GuestFingerprintService::class)
+                        ->compute($deviceId, $guestToken);
 
-                    if ($device) {
-                        app(GuestDeviceSyncService::class)->sync($user, $device);
+                    // Validate fingerprint server-side before syncing
+                    if (!hash_equals($serverFingerprint, $guestFingerprint)) {
+                        \Illuminate\Support\Facades\Log::warning('Social login guest sync skipped: fingerprint mismatch', [
+                            'device_id' => $deviceId,
+                        ]);
+                    } else {
+                        $device = GuestDevice::where('device_id', $deviceId)
+                            ->where('token', $guestToken)
+                            ->where('guest_fingerprint', $serverFingerprint)
+                            ->unmigrated()
+                            ->first();
+
+                        if ($device) {
+                            app(GuestDeviceSyncService::class)->sync($user, $device);
+                        }
                     }
                 }
             }

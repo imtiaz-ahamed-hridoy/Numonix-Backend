@@ -4,7 +4,6 @@ namespace App\Http\Controllers\API\Cookie;
 
 use App\Http\Controllers\Controller;
 use App\Models\UserCookieSetting;
-use App\Services\GuestFingerprintService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -12,13 +11,6 @@ use Illuminate\Http\Request;
 class CookieSettingsController extends Controller
 {
     use ApiResponse;
-
-    private GuestFingerprintService $fingerprintService;
-
-    public function __construct(GuestFingerprintService $fingerprintService)
-    {
-        $this->fingerprintService = $fingerprintService;
-    }
 
     /**
      * Cookie setting definitions matching Flutter UI (390w light-5.png).
@@ -133,13 +125,12 @@ class CookieSettingsController extends Controller
         // Guest: use the middleware-validated guest device
         // The validate.guest.headers middleware attaches the resolved
         // GuestDevice to $request->_guest_device. Use it directly.
+        // Use the device's pre-computed fingerprint (already validated) instead
+        // of recomputing it from device_id and token.
         $guestDevice = $request->input('_guest_device');
 
         if ($guestDevice) {
-            $fingerprint = $this->fingerprintService->compute(
-                $guestDevice->device_id,
-                $guestDevice->token
-            );
+            $fingerprint = $guestDevice->guest_fingerprint;
 
             return UserCookieSetting::firstOrCreate(
                 ['guest_fingerprint' => $fingerprint],

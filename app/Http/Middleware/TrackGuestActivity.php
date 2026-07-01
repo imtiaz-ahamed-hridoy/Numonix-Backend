@@ -2,8 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\GuestDevice;
-use App\Services\GuestFingerprintService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,21 +13,11 @@ use Symfony\Component\HttpFoundation\Response;
  * Uses the terminate() method to log AFTER the response is sent,
  * so it does not add latency to API responses.
  *
- * If Flutter sends X-Guest-Device-Id and X-Guest-Token headers
- * (from the /api/guest/identify response), the activity log is
- * tagged with the guest_device_id so it can be migrated later.
- *
- * Fingerprint computation delegates to GuestFingerprintService.
+ * Uses the middleware-validated GuestDevice from $request->_guest_device
+ * (set by ValidateGuestHeaders middleware) instead of re-querying the database.
  */
 class TrackGuestActivity
 {
-    private GuestFingerprintService $fingerprintService;
-
-    public function __construct(GuestFingerprintService $fingerprintService)
-    {
-        $this->fingerprintService = $fingerprintService;
-    }
-
     public function handle(Request $request, Closure $next): Response
     {
         return $next($request);
@@ -43,22 +31,21 @@ class TrackGuestActivity
         try {
             $user = auth('sanctum')->user();
 
-            $deviceId = $this->normalizeHeaderValue($request->header('X-Guest-Device-Id'));
-            $token    = $this->normalizeHeaderValue($request->header('X-Guest-Token'));
-            $fingerprint = $this->normalizeHeaderValue($request->header('X-Guest-Fingerprint'));
+            // Use the middleware-validated guest device (set by ValidateGuestHeaders)
+            $guestDevice = $request->input('_guest_device');
 
-            if (!$user && ($deviceId === '' || $token === '' || $fingerprint === '')) {
+            // If not authenticated and no validated guest device, skip tracking
+            if (!$user && !$guestDevice) {
                 return;
             }
 
-            $fingerprint = $user
-                ? 'auth:' . $user->id
-                : $this->fingerprintService->compute($deviceId, $token);
+            // For authenticated users, use user ID as session identifier
+            // For guests, use the validated device's fingerprint
+            $sessionId = $user ? 'auth:' . $user->id : $guestDevice->guest_fingerprint;
 
-            $guestDeviceId = $user ? null : $this->resolveGuestDeviceId($deviceId, $token, $fingerprint);
-
-            if (!$user && $guestDeviceId === null) {
-                return;
+            // Touch last activity timestamp on the device
+            if ($guestDevice) {
+                $guestDevice->markActivity();
             }
 
             // Detect content type and ID from the request path
@@ -69,8 +56,8 @@ class TrackGuestActivity
             $wasLocked = $response->getStatusCode() === 403;
 
             DB::table('guest_activity_logs')->insert([
-                'guest_device_id'        => $guestDeviceId,
-                'session_id'             => $fingerprint,
+                'guest_device_id'        => $guestDevice?->id,
+                'session_id'             => $sessionId,
                 'ip_address'             => $request->ip(),
                 'user_agent'             => substr((string) $request->userAgent(), 0, 500),
                 'endpoint'               => substr($path, 0, 255),
@@ -86,34 +73,6 @@ class TrackGuestActivity
             // Silently fail — tracking should never break the API
             report($e);
         }
-    }
-
-    private function normalizeHeaderValue(mixed $value): string
-    {
-        return trim((string) ($value ?? ''));
-    }
-
-    /**
-     * Resolve the guest device ID from request headers.
-     * Flutter sends these after calling /api/guest/identify.
-     */
-    private function resolveGuestDeviceId(string $deviceId, string $token, string $fingerprint): ?int
-    {
-        if ($deviceId === '' || $token === '' || $fingerprint === '') {
-            return null;
-        }
-
-        $device = GuestDevice::where('guest_fingerprint', $fingerprint)
-            ->where('device_id', $deviceId)
-            ->where('token', $token)
-            ->first();
-
-        if ($device) {
-            $device->markActivity();
-            return $device->id;
-        }
-
-        return null;
     }
 
     /**

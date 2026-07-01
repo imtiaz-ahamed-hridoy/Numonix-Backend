@@ -130,17 +130,7 @@ class LearningController extends Controller
                 'is_published' => $request->boolean('is_published'),
             ];
             
-            $guestOverride = $validated['guest_access_override'] ?? 'null';
-            if ($guestOverride === 'true') {
-                $data['is_guest_accessible'] = true;
-                $data['is_premium'] = false;
-            } elseif ($guestOverride === 'false') {
-                $data['is_guest_accessible'] = false;
-                $data['is_premium'] = true;
-            } else {
-                $data['is_guest_accessible'] = null;
-                $data['is_premium'] = $request->has('is_premium') ? $request->boolean('is_premium') : null;
-            }
+            $this->applyGuestAccessOverride($validated['guest_access_override'] ?? 'null', $data, $request);
             $data['group_id'] = $validated['group_id'] ?? null;
 
             if (!empty($validated['slug'])) {
@@ -245,17 +235,7 @@ class LearningController extends Controller
                 'group_id'     => $validated['group_id'] ?? $learning->group_id,
             ];
             
-            $guestOverride = $validated['guest_access_override'] ?? 'null';
-            if ($guestOverride === 'true') {
-                $data['is_guest_accessible'] = true;
-                $data['is_premium'] = false;
-            } elseif ($guestOverride === 'false') {
-                $data['is_guest_accessible'] = false;
-                $data['is_premium'] = true;
-            } else {
-                $data['is_guest_accessible'] = null;
-                $data['is_premium'] = $request->has('is_premium') ? $request->boolean('is_premium') : null;
-            }
+            $this->applyGuestAccessOverride($validated['guest_access_override'] ?? 'null', $data, $request);
 
             if (!empty($validated['slug'])) {
                 $slug = Str::slug($validated['slug']);
@@ -344,6 +324,30 @@ class LearningController extends Controller
         }
 
         return redirect()->route('learning.index')->with('success', 'Learning deleted successfully.');
+    }
+
+    /**
+     * Apply the guest_access_override three-state logic to the data array.
+     *
+     * Syncing is_guest_accessible with is_premium, matching the
+     * GuestAccessController::toggleItem() logic.
+     *
+     * @param  string   $guestOverride  The override value ('null', 'true', 'false')
+     * @param  array    $data           The data array to modify (by reference)
+     * @param  Request  $request        The current request (for is_premium fallback)
+     */
+    private function applyGuestAccessOverride(string $guestOverride, array &$data, Request $request): void
+    {
+        if ($guestOverride === 'true') {
+            $data['is_guest_accessible'] = true;
+            $data['is_premium'] = false;
+        } elseif ($guestOverride === 'false') {
+            $data['is_guest_accessible'] = false;
+            $data['is_premium'] = true;
+        } else {
+            $data['is_guest_accessible'] = null;
+            $data['is_premium'] = $request->has('is_premium') ? $request->boolean('is_premium') : null;
+        }
     }
 
     private function savePagesAndElements(Learning $learning, array $pages, Request $request): void

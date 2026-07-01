@@ -698,6 +698,44 @@ class ContentAccessConfig
         return $tierLimit === 0;
     }
 
+    /* ------------------------------------------------------------------
+     * Home Module access
+     * ----------------------------------------------------------------*/
+
+    /**
+     * Determine whether a HomeModule is accessible to a given user.
+     *
+     * HomeModule premium status is simpler than learning/ear-training:
+     * it's a direct on/off toggle on the module record itself, not
+     * position-based or tier-limits-based.
+     *
+     * @param  bool      $moduleIsPremium  The HomeModule->is_premium value
+     * @param  User|null $user
+     * @return array{is_locked: bool, lock_reason: string|null}
+     */
+    public static function isHomeModuleAccessible(bool $moduleIsPremium, ?User $user): array
+    {
+        if (!$moduleIsPremium) {
+            return [
+                'is_locked'   => false,
+                'lock_reason' => null,
+            ];
+        }
+
+        // Module is premium — tier_2+ users bypass, tier_1/guest are locked
+        if ($user && $user->hasTier('tier_2')) {
+            return [
+                'is_locked'   => false,
+                'lock_reason' => null,
+            ];
+        }
+
+        return [
+            'is_locked'   => true,
+            'lock_reason' => 'subscription_required',
+        ];
+    }
+
     /**
      * Clear the per-request in-memory cache and also flush
      * the underlying GuestAccessSetting cache entries.

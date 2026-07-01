@@ -29,6 +29,7 @@ class EarTrainingLevelController extends Controller
             'completion_description' => 'nullable|string',
             'motivational_quote'     => 'nullable|string|max:500',
             'is_premium'             => 'nullable|boolean',
+            'is_guest_accessible'    => 'nullable|in:null,true,false',
             'status'                 => 'required|in:draft,published',
         ]);
 
@@ -36,6 +37,20 @@ class EarTrainingLevelController extends Controller
         $isPremium = null;
         if ($request->has('is_premium') && $request->input('is_premium') !== '') {
             $isPremium = filter_var($request->input('is_premium'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        }
+
+        // Sync is_guest_accessible with is_premium (matching GuestAccessController::toggleItem logic)
+        $guestOverride = $request->input('is_guest_accessible', 'null');
+        $isGuestAccessible = null;
+        if ($guestOverride === 'true') {
+            $isGuestAccessible = true;
+            $isPremium = false;
+        } elseif ($guestOverride === 'false') {
+            $isGuestAccessible = false;
+            $isPremium = true;
+        } else {
+            $isGuestAccessible = null;
+            // is_premium from request (or null) is used as-is
         }
 
         EarTrainingLevel::create([
@@ -46,6 +61,7 @@ class EarTrainingLevelController extends Controller
             'completion_description' => $request->completion_description,
             'motivational_quote'     => $request->motivational_quote,
             'is_premium'             => $isPremium,
+            'is_guest_accessible'    => $isGuestAccessible,
             'status'                 => $request->status,
         ]);
 
@@ -68,7 +84,7 @@ class EarTrainingLevelController extends Controller
             'completion_description' => 'nullable|string',
             'motivational_quote'     => 'nullable|string|max:500',
             'is_premium'             => 'nullable|boolean',
-            'is_guest_accessible'    => 'nullable|boolean',
+            'is_guest_accessible'    => 'nullable|in:null,true,false',
             'status'                 => 'required|in:draft,published',
         ]);
 
@@ -80,9 +96,18 @@ class EarTrainingLevelController extends Controller
             $isPremium = filter_var($request->input('is_premium'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
         }
         
+        // Sync is_guest_accessible with is_premium (matching GuestAccessController::toggleItem logic)
+        $guestOverride = $request->input('is_guest_accessible', 'null');
         $isGuestAccessible = null;
-        if ($request->has('is_guest_accessible') && $request->input('is_guest_accessible') !== '') {
-            $isGuestAccessible = filter_var($request->input('is_guest_accessible'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($guestOverride === 'true') {
+            $isGuestAccessible = true;
+            $isPremium = false;
+        } elseif ($guestOverride === 'false') {
+            $isGuestAccessible = false;
+            $isPremium = true;
+        } else {
+            $isGuestAccessible = null;
+            // is_premium from request (or null) is used as-is
         }
 
         $level->update([

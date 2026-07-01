@@ -276,16 +276,9 @@ class HomeController extends Controller
      */
     private function formatModule(HomeModule $module, $user): array
     {
-        $isLocked = false;
-        $lockReason = null;
-
-        if (!$user || !$user->hasTier('tier_2')) {
-            // Simple premium check — admin controls this toggle
-            if ($module->is_premium) {
-                $isLocked = true;
-                $lockReason = 'subscription_required';
-            }
-        }
+        $access = ContentAccessConfig::isHomeModuleAccessible((bool) $module->is_premium, $user);
+        $isLocked = $access['is_locked'];
+        $lockReason = $access['lock_reason'];
         $badgeText = $module->badge_text;
         if ($module->module_type === 'learning_category') {
             $dynamicBadge = $this->dynamicBadgeText($module, $user);
