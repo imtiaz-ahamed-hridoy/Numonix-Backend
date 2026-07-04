@@ -28,11 +28,11 @@ class SubmitQuizTest extends TestCase
         $response->assertStatus(200);
         $data = $response->json('data.result');
 
-        $this->assertEquals(50, $data['score']); // 1/2 correct
-        $this->assertEquals(5, $data['score_out_of_10']);
+        $this->assertEquals(5, $data['score']); // 1/2 correct (out of 10)
+        $this->assertEquals(50, $data['raw_score']);
         $this->assertEquals(50, $data['accuracy']);
-        $this->assertEquals(50, $data['best_score']);
-        $this->assertEquals(5, $data['best_score_out_of_10']);
+        $this->assertEquals(5, $data['bestScore']);
+        $this->assertEquals(50, $data['raw_bestScore']);
         $this->assertEquals(1, $data['total_attempts']);
         $this->assertFalse($data['is_guest']);
 
@@ -72,7 +72,8 @@ class SubmitQuizTest extends TestCase
         $response->assertStatus(200);
         $data = $response->json('data.result');
 
-        $this->assertEquals(100, $data['score']); // 2/2 correct
+        $this->assertEquals(10, $data['score']); // 2/2 correct (out of 10)
+        $this->assertEquals(100, $data['raw_score']);
         $this->assertTrue($data['is_guest']);
 
         $this->assertDatabaseHas('ear_training_quiz_attempts', [
@@ -107,7 +108,7 @@ class SubmitQuizTest extends TestCase
 
         $data = $response->json('data.result');
         $this->assertEquals(2, $data['total_attempts']);
-        $this->assertEquals(100, $data['best_score']);
+        $this->assertEquals(10, $data['bestScore']);
 
         // Attempt 3: 0%
         $response2 = $this->postJson("/api/ear-training/submit/{$quiz->id}", [
@@ -119,7 +120,7 @@ class SubmitQuizTest extends TestCase
 
         $data2 = $response2->json('data.result');
         $this->assertEquals(3, $data2['total_attempts']);
-        $this->assertEquals(100, $data2['best_score']); // Best score is still 100
+        $this->assertEquals(10, $data2['bestScore']); // Best score is still 10 (100%)
 
         // Verify there are exactly 3 attempt records
         $this->assertEquals(3, EarTrainingQuizAttempt::where('user_id', $user->id)->count());

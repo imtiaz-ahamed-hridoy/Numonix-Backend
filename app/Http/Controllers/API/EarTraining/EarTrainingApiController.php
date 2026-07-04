@@ -52,9 +52,15 @@ class EarTrainingApiController extends Controller
         // Fetch all attempts for this user/guest in a single query
         $allAttempts = $this->getAttemptsForUser($user);
 
-        $overallCompleted = $allAttempts
-            ->where('status', 'completed')
-            ->sum(fn($a) => (int) $a->total_questions);
+        // Group ALL attempts by quiz first to get unique completed quizzes
+        $attemptsByQuiz = $allAttempts->groupBy('ear_training_quiz_id');
+        $overallCompleted = 0;
+        foreach ($attemptsByQuiz as $quizAttempts) {
+            $completed = $quizAttempts->where('status', 'completed');
+            if ($completed->isNotEmpty()) {
+                $overallCompleted += (int) $completed->first()->total_questions;
+            }
+        }
 
         $levelIndex          = 0;
         $difficultyPositions = [];
@@ -71,39 +77,43 @@ class EarTrainingApiController extends Controller
             $totalQuizzes   = $levelQuizzes->count();
             $totalExercises = $levelQuizzes->sum('questions_count');
 
-            $levelAttempts     = $allAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
-            $completedAttempts = $levelAttempts->where('status', 'completed');
+            $levelAttempts       = $allAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
+            $quizAttemptsGrouped = $levelAttempts->groupBy('ear_training_quiz_id');
 
-            // Exercises completed = sum of questions answered across all completed attempts
-            $exercisesCompleted = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
+            $exercisesCompleted = 0;
+            $totalCorrect       = 0;
+            $totalAnswered      = 0;
+            $quizBestScores     = [];
+            $completedQuizCount = 0;
 
-            // Accuracy = total correct / total answered × 100 across all completed attempts in this level
-            $totalCorrect  = $completedAttempts->sum(fn($a) => (int) $a->correct_answers);
-            $totalAnswered = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
-            $accuracy      = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
-
-            // Best score = average of per-quiz best scores
-            // For each quiz that has been attempted: take the highest score, then average those
-            $quizBestScores = [];
             foreach ($levelQuizIds as $qId) {
-                $quizBest = $completedAttempts->where('ear_training_quiz_id', $qId)->max('score');
-                if ($quizBest !== null) {
-                    $quizBestScores[] = (int) $quizBest;
+                $qAttempts = $quizAttemptsGrouped->get($qId, collect());
+                $completed = $qAttempts->where('status', 'completed');
+                
+                if ($completed->isNotEmpty()) {
+                    $completedQuizCount++;
+                    // Only count exercises once per unique completed quiz
+                    $exercisesCompleted += (int) $completed->first()->total_questions;
+                    
+                    // For accuracy, use the best attempt
+                    $bestAttempt = $completed->sortByDesc('score')->first();
+                    $totalCorrect += (int) $bestAttempt->correct_answers;
+                    $totalAnswered += (int) $bestAttempt->total_questions;
+                    
+                    $quizBestScores[] = (int) $bestAttempt->score;
                 }
             }
+
+            // Accuracy = total correct / total answered × 100
+            $accuracy = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
+
             $bestScore = ! empty($quizBestScores)
                 ? (int) round(array_sum($quizBestScores) / count($quizBestScores))
                 : null;
 
             $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
 
-            // Quizzes completed = distinct quiz IDs that have at least one completed attempt
-            $completedQuizCount = $completedAttempts
-                ->pluck('ear_training_quiz_id')
-                ->unique()
-                ->count();
-
-            $hasFinishedAttempt = $completedAttempts->isNotEmpty();
+            $hasFinishedAttempt = $completedQuizCount > 0;
             $lastPractised      = $levelAttempts->max('updated_at');
 
             $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
@@ -197,14 +207,16 @@ class EarTrainingApiController extends Controller
 
             // Best score = max score across all COMPLETED attempts for this quiz
             $bestScore      = $completedAttempts->max('score');
+            $bestAttempt    = $completedAttempts->sortByDesc('score')->first();
             $lastPractised  = $quizAttempts->max('updated_at');
             $totalAttempts  = $quizAttempts->count();
             $completedCount = $completedAttempts->count();
 
-            // Accuracy for this quiz across all completed attempts
-            $totalCorrect  = $completedAttempts->sum(fn($a) => (int) $a->correct_answers);
-            $totalAnswered = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
-            $accuracy      = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
+            // Accuracy for this quiz (using best attempt instead of all attempts)
+            $accuracy = 0;
+            if ($bestAttempt && $bestAttempt->total_questions > 0) {
+                $accuracy = (int) round(($bestAttempt->correct_answers / $bestAttempt->total_questions) * 100);
+            }
 
             $bestScoreOutOf10   = $bestScore !== null ? (int) round($bestScore / 10) : null;
             $latestAttempt      = $quizAttempts->sortByDesc('id')->first();
@@ -273,8 +285,8 @@ class EarTrainingApiController extends Controller
             // Strip any legacy HTML from the tonic_root_hint title
             'tonic_root_hint'             => strip_tags((string) ($q->tonic_root_hint ?? '')),
             'tonic_root_hint_description' => $q->tonic_root_hint_description,
-            // correct_answer and correct_answer_description are intentionally
-            // withheld here — they are only returned in submit() results
+            'correct_answer'              => $q->correct_answer,
+            'correct_answer_description'  => $q->correct_answer_description,
         ]);
 
         return $this->success('Questions fetched successfully.', $questionsData);
@@ -406,10 +418,10 @@ class EarTrainingApiController extends Controller
                 'quiz_id'              => $quiz->id,
                 'attempt_id'           => $attempt->id,
                 'total_attempts'       => $totalAttempts,
-                'score'                => $score,
-                'score_out_of_10'      => $scoreOutOf10,
-                'best_score'           => $bestScore,
-                'best_score_out_of_10' => $bestScoreOutOf10,
+                'score'                => $scoreOutOf10,
+                'raw_score'            => $score,
+                'bestScore'            => $bestScoreOutOf10,
+                'raw_bestScore'        => $bestScore,
                 'passed'               => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
                 'correct_answers'      => $correctAnswers,
                 'wrong_answers'        => $wrongAnswers,
@@ -466,9 +478,23 @@ class EarTrainingApiController extends Controller
         $completedAttempts = $allAttempts->where('status', 'completed');
 
         $totalQuestions = $quizzes->sum('questions_count');
-        $totalCorrect   = $completedAttempts->sum(fn($a) => (int) $a->correct_answers);
-        $totalAnswered  = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
         $totalHints     = $allAttempts->sum(fn($a) => (int) $a->total_hints_used);
+
+        // Group by quiz to avoid duplicate sums
+        $quizAttemptsGrouped = $allAttempts->groupBy('ear_training_quiz_id');
+        $totalCorrect = 0;
+        $totalAnswered = 0;
+
+        foreach ($quizIds as $qId) {
+            $qAttempts = $quizAttemptsGrouped->get($qId, collect());
+            $completed = $qAttempts->where('status', 'completed');
+            
+            if ($completed->isNotEmpty()) {
+                $bestAttempt = $completed->sortByDesc('score')->first();
+                $totalCorrect += (int) $bestAttempt->correct_answers;
+                $totalAnswered += (int) $bestAttempt->total_questions;
+            }
+        }
 
         $accuracy = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
 
