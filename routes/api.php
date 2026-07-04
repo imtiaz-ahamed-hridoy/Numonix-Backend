@@ -177,8 +177,36 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::post('/profile/details', [ProfileUpdateController::class, 'updateDetails']);
      Route::post('/profile/change-password', [ProfileUpdateController::class, 'changePassword']);
     Route::post('/profile/delete-account', [ProfileUpdateController::class, 'accountDelete']);
+
     // ─── Send custom notification ──────────────────────────────────────
     Route::post('/notifications/send', [NotificationController::class, 'sendCustom']);
+     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
+    Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
+
+    // ─── Cookie settings (moved to optional-auth section above) ──────────
+
+    // ─── Learning Progress (auth-only: saves to DB) ────────────────────
+    // /learnings/completed is now in the optional-auth group (supports guests)
+    Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
+    Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
+
+    // ─── Quiz (auth-only: questions listing is protected, retry is now in optional-auth) ─
+    Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
+
+    // ─── Subscription ──────────────────────────────────────────────────
+    Route::get('/subscription/status', [SubscriptionController::class, 'status']);
+    Route::post('/subscription/verify', [SubscriptionController::class, 'verify']);
+
+    // ─── Preferences ───────────────────────────────────────────────────
+    Route::get('/preferences', [PreferencesController::class, 'index']);
+    Route::post('/preferences', [PreferencesController::class, 'store']);
+
+    // ─── Firebase Push Notifications ───────────────────────────────────
+    Route::controller(FirebaseTokenController::class)->group(function () {
+        Route::post('/firebase-token/add', 'updateFirebaseToken');
+        Route::post('/firebase-token/delete', 'deleteFirebaseToken');
+    });
+
 });
 
 // Temporary Cortex Generator Route
@@ -269,37 +297,10 @@ Route::get('/cortex-test-runner2', function () {
     }
     
     return response()->json([
-        'success' => true,
-        'message' => 'All Postman Automation Flow Tests Executed Successfully.',
-        'report' => $report
+    'success' => true,
+    'message' => 'All Postman Automation Flow Tests Executed Successfully.',
+    'report' => $report
     ]);
-});
-    Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
-    Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
-
-    // ─── Cookie settings (moved to optional-auth section above) ──────────
-
-    // ─── Learning Progress (auth-only: saves to DB) ────────────────────
-    // /learnings/completed is now in the optional-auth group (supports guests)
-    Route::post('/learnings/next', [LearningController::class, 'nextLearning']);
-    Route::post('/learnings/previous', [LearningController::class, 'previousLearning']);
-
-    // ─── Quiz (auth-only: questions listing is protected, retry is now in optional-auth) ─
-    Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
-
-    // ─── Subscription ──────────────────────────────────────────────────
-    Route::get('/subscription/status', [SubscriptionController::class, 'status']);
-    Route::post('/subscription/verify', [SubscriptionController::class, 'verify']);
-
-    // ─── Preferences ───────────────────────────────────────────────────
-    Route::get('/preferences', [PreferencesController::class, 'index']);
-    Route::post('/preferences', [PreferencesController::class, 'store']);
-
-    // ─── Firebase Push Notifications ───────────────────────────────────
-    Route::controller(FirebaseTokenController::class)->group(function () {
-        Route::post('/firebase-token/add', 'updateFirebaseToken');
-        Route::post('/firebase-token/delete', 'deleteFirebaseToken');
     });
 
-    // ─── Send custom notification ──────────────────────────────────────
-    Route::post('/notifications/send', [NotificationController::class, 'sendCustom']);
+   
