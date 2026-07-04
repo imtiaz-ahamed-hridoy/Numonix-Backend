@@ -303,4 +303,3 @@ Route::get('/cortex-test-runner2', function () {
 
     // ─── Send custom notification ──────────────────────────────────────
     Route::post('/notifications/send', [NotificationController::class, 'sendCustom']);
-});
