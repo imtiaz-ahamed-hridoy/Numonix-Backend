@@ -37,7 +37,8 @@ class EarTrainingApiController extends Controller
      */
     public function levels()
     {
-        $user = auth('sanctum')->user();
+        $user        = auth('sanctum')->user();
+        $guestDevice = $user ? null : $this->getGuestDevice(request());
 
         $levels = EarTrainingLevel::where('status', 'published')
             ->orderBy('id', 'ASC')
@@ -50,7 +51,7 @@ class EarTrainingApiController extends Controller
         $totalQuestionsOverall = $levels->sum(fn($level) => $level->quizzes->sum('questions_count'));
 
         // Fetch all attempts for this user/guest in a single query
-        $allAttempts = $this->getAttemptsForUser($user);
+        $allAttempts = $this->getAttemptsForUser($user, $guestDevice);
 
         // Group ALL attempts by quiz first to get unique completed quizzes
         $attemptsByQuiz = $allAttempts->groupBy('ear_training_quiz_id');
@@ -58,7 +59,8 @@ class EarTrainingApiController extends Controller
         foreach ($attemptsByQuiz as $quizAttempts) {
             $completed = $quizAttempts->where('status', 'completed');
             if ($completed->isNotEmpty()) {
-                $overallCompleted += (int) $completed->first()->total_questions;
+                $bestQuiz = $completed->sortByDesc('score')->first();
+                $overallCompleted += (int) ($bestQuiz->attempted_questions ?: $bestQuiz->total_questions);
             }
         }
 
@@ -77,32 +79,10 @@ class EarTrainingApiController extends Controller
             $totalQuizzes   = $levelQuizzes->count();
             $totalExercises = $levelQuizzes->sum('questions_count');
 
-            $levelAttempts       = $allAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
-            $quizAttemptsGrouped = $levelAttempts->groupBy('ear_training_quiz_id');
+            $levelAttempts = $allAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
 
-            $exercisesCompleted  = 0;
-            $totalCorrect        = 0;
-            $totalAttemptedAcross = 0;
-            $quizBestScores      = [];
-            $completedQuizCount  = 0;
-
-            foreach ($levelQuizIds as $qId) {
-                $qAttempts = $quizAttemptsGrouped->get($qId, collect());
-                $completed = $qAttempts->where('status', 'completed');
-                
-                if ($completed->isNotEmpty()) {
-                    $completedQuizCount++;
-                    // Only count exercises once per unique completed quiz
-                    $exercisesCompleted += (int) $completed->first()->total_questions;
-                    
-                    // For accuracy, use the best attempt with attempted_questions
-                    $bestAttempt = $completed->sortByDesc('score')->first();
-                    $totalCorrect += (int) $bestAttempt->correct_answers;
-                    $totalAttemptedAcross += (int) ($bestAttempt->attempted_questions ?: $bestAttempt->total_questions);
-                    
-                    $quizBestScores[] = (int) $bestAttempt->score;
-                }
-            }
+            [$totalCorrect, $totalAttemptedAcross, $quizBestScores, $completedQuizCount, $exercisesCompleted]
+                = $this->computeBestAttemptStats($levelQuizIds, $levelAttempts);
 
             // Accuracy = total correct / total attempted across quizzes × 100
             $accuracy = $totalAttemptedAcross > 0 ? round(($totalCorrect / $totalAttemptedAcross) * 100) : 0;
@@ -170,7 +150,8 @@ class EarTrainingApiController extends Controller
      */
     public function quizzesByLevel($levelId)
     {
-        $user = auth('sanctum')->user();
+        $user        = auth('sanctum')->user();
+        $guestDevice = $user ? null : $this->getGuestDevice(request());
 
         $level = EarTrainingLevel::findOrFail($levelId);
 
@@ -191,7 +172,7 @@ class EarTrainingApiController extends Controller
 
         $quizIds = $quizzes->pluck('id');
 
-        $allAttempts = $this->getAttemptsForUser($user)
+        $allAttempts = $this->getAttemptsForUser($user, $guestDevice)
             ->whereIn('ear_training_quiz_id', $quizIds->toArray())
             ->groupBy('ear_training_quiz_id');
 
@@ -405,12 +386,12 @@ class EarTrainingApiController extends Controller
 
         // ── Compute best score across ALL completed attempts for this quiz ──────────
         // Re-query from DB after insert to ensure accuracy
-        $allCompletedForQuiz = $this->getAttemptsForUser($user)
+        $allCompletedForQuiz = $this->getAttemptsForUser($user, $guestDevice)
             ->where('ear_training_quiz_id', (int) $quiz->id)
             ->where('status', 'completed');
 
         $bestScore          = $allCompletedForQuiz->max('score');
-        $totalAttempts      = $this->getAttemptsForUser($user)
+        $totalAttempts      = $this->getAttemptsForUser($user, $guestDevice)
             ->where('ear_training_quiz_id', (int) $quiz->id)
             ->count();
         $bestScoreOutOf10   = $bestScore !== null ? (int) round($bestScore / 10) : null;
@@ -442,7 +423,7 @@ class EarTrainingApiController extends Controller
             ],
             'results'        => $results,
             'next_quiz_id'   => $nextQuiz?->id,
-            'level_progress' => $this->levelProgressPayload($quiz->ear_training_level_id, $user),
+            'level_progress' => $this->levelProgressPayload($quiz->ear_training_level_id, $user, $guestDevice),
         ]);
     }
 
@@ -475,35 +456,21 @@ class EarTrainingApiController extends Controller
      */
     public function levelComplete(Request $request, $levelId)
     {
-        $user  = auth('sanctum')->user();
-        $level = EarTrainingLevel::findOrFail($levelId);
+        $user        = auth('sanctum')->user();
+        $guestDevice = $user ? null : $this->getGuestDevice($request);
+        $level       = EarTrainingLevel::findOrFail($levelId);
 
         $quizzes = $level->quizzes()->where('status', 'published')
             ->withCount('questions')
             ->get();
         $quizIds = $quizzes->pluck('id')->toArray();
 
-        $allAttempts       = $this->getAttemptsForUser($user)->whereIn('ear_training_quiz_id', $quizIds);
-        $completedAttempts = $allAttempts->where('status', 'completed');
+        $allAttempts = $this->getAttemptsForUser($user, $guestDevice)->whereIn('ear_training_quiz_id', $quizIds);
 
         $totalQuestions = $quizzes->sum('questions_count');
         $totalHints     = $allAttempts->sum(fn($a) => (int) $a->total_hints_used);
 
-        // Group by quiz to avoid duplicate sums
-        $quizAttemptsGrouped = $allAttempts->groupBy('ear_training_quiz_id');
-        $totalCorrect = 0;
-        $totalAttemptedAcross = 0;
-
-        foreach ($quizIds as $qId) {
-            $qAttempts = $quizAttemptsGrouped->get($qId, collect());
-            $completed = $qAttempts->where('status', 'completed');
-            
-            if ($completed->isNotEmpty()) {
-                $bestAttempt = $completed->sortByDesc('score')->first();
-                $totalCorrect += (int) $bestAttempt->correct_answers;
-                $totalAttemptedAcross += (int) ($bestAttempt->attempted_questions ?: $bestAttempt->total_questions);
-            }
-        }
+        [$totalCorrect, $totalAttemptedAcross] = $this->computeBestAttemptStats($quizIds, $allAttempts);
 
         $accuracy = $totalAttemptedAcross > 0 ? round(($totalCorrect / $totalAttemptedAcross) * 100) : 0;
 
@@ -640,15 +607,17 @@ class EarTrainingApiController extends Controller
 
     /**
      * Get all attempts for the current user or guest (1 DB query).
+     *
+     * Requires explicit $guestDevice so auth context is resolved once by
+     * each public method and passed down — eliminating resolution drift.
      * For guests, strictly scopes to guest_device_id with no user_id.
      */
-    private function getAttemptsForUser($user): \Illuminate\Support\Collection
+    private function getAttemptsForUser($user, $guestDevice = null): \Illuminate\Support\Collection
     {
         if ($user) {
             return EarTrainingQuizAttempt::where('user_id', $user->id)->get();
         }
 
-        $guestDevice = request()->input('_guest_device');
         if ($guestDevice) {
             return EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)
                 ->whereNull('user_id')
@@ -656,6 +625,45 @@ class EarTrainingApiController extends Controller
         }
 
         return collect();
+    }
+
+    /**
+     * Iterate over quiz IDs, find the best completed attempt for each,
+     * and return aggregate stats.
+     *
+     * Used by levels() and levelComplete() — eliminates the identical
+     * iteration-and-accumulation pattern in both methods.
+     *
+     * @return array{0: int, 1: int, 2: int[], 3: int, 4: int}
+     *         [totalCorrect, totalAttemptedAcross, quizBestScores,
+     *          completedQuizCount, exercisesCompleted]
+     */
+    private function computeBestAttemptStats(array $quizIds, \Illuminate\Support\Collection $allAttempts): array
+    {
+        $quizAttemptsGrouped = $allAttempts->groupBy('ear_training_quiz_id');
+
+        $totalCorrect        = 0;
+        $totalAttemptedAcross = 0;
+        $quizBestScores      = [];
+        $completedQuizCount  = 0;
+        $exercisesCompleted  = 0;
+
+        foreach ($quizIds as $qId) {
+            $qAttempts = $quizAttemptsGrouped->get($qId, collect());
+            $completed = $qAttempts->where('status', 'completed');
+
+            if ($completed->isNotEmpty()) {
+                $bestAttempt = $completed->sortByDesc('score')->first();
+
+                $completedQuizCount++;
+                $exercisesCompleted  += (int) ($bestAttempt->attempted_questions ?: $bestAttempt->total_questions);
+                $totalCorrect        += (int) $bestAttempt->correct_answers;
+                $totalAttemptedAcross += (int) ($bestAttempt->attempted_questions ?: $bestAttempt->total_questions);
+                $quizBestScores[]      = (int) $bestAttempt->score;
+            }
+        }
+
+        return [$totalCorrect, $totalAttemptedAcross, $quizBestScores, $completedQuizCount, $exercisesCompleted];
     }
 
     private function getQuizAccess(EarTrainingQuiz $quiz, $user): array
@@ -670,7 +678,7 @@ class EarTrainingApiController extends Controller
      * Build a level progress payload.
      * "Practised" = distinct quiz IDs with at least one completed attempt.
      */
-    private function levelProgressPayload(int $levelId, $user): array
+    private function levelProgressPayload(int $levelId, $user, $guestDevice = null): array
     {
         $quizIds = EarTrainingQuiz::where('ear_training_level_id', $levelId)
             ->where('status', 'published')
@@ -678,7 +686,7 @@ class EarTrainingApiController extends Controller
 
         $total = $quizIds->count();
 
-        $completedQuizCount = $this->getAttemptsForUser($user)
+        $completedQuizCount = $this->getAttemptsForUser($user, $guestDevice)
             ->whereIn('ear_training_quiz_id', $quizIds->toArray())
             ->where('status', 'completed')
             ->pluck('ear_training_quiz_id')

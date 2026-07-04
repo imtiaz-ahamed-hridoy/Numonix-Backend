@@ -42,11 +42,11 @@ class QuizApiController extends Controller
      * Shared between byLearning() and retry() so both flows resolve
      * auth/guest context exactly once and use the same logic.
      */
-    private function buildQuizResponse($learningId, $user, $guestDevice): \Illuminate\Http\JsonResponse
+    private function buildQuizResponse($learningId, $user, $guestDevice, $prefetchedQuiz = null): \Illuminate\Http\JsonResponse
     {
         $learning = Learning::findOrFail($learningId);
 
-        $quiz = Quiz::with(['questions' => function ($q) {
+        $quiz = $prefetchedQuiz ?? Quiz::with(['questions' => function ($q) {
             $q->orderBy('id');
         }])
             ->where('learning_id', $learningId)
@@ -426,7 +426,10 @@ class QuizApiController extends Controller
      */
     public function retry($learningId)
     {
-        $quiz = Quiz::where('learning_id', $learningId)
+        $quiz = Quiz::with(['questions' => function ($q) {
+            $q->orderBy('id');
+        }])
+            ->where('learning_id', $learningId)
             ->where('status', 'published')
             ->firstOrFail();
 
@@ -444,9 +447,9 @@ class QuizApiController extends Controller
 
         $query->delete();
 
-        // Return fresh quiz data — uses the same resolved user/guestDevice
-        // so there's no risk of auth resolution drift between deletion and read.
-        return $this->buildQuizResponse($learningId, $user, $guestDevice);
+        // Return fresh quiz data — pass the already-fetched quiz (with questions
+        // eager-loaded) to buildQuizResponse, eliminating the double query.
+        return $this->buildQuizResponse($learningId, $user, $guestDevice, $quiz);
     }
 
     /**

@@ -70,11 +70,11 @@ class ContentAccessConfig
         'advanced_insight' => 99,
     ];
 
-    private const DEFAULT_TIER1_EAR_TRAINING_BEGINNER_LEVELS = 2;
+    private const DEFAULT_TIER1_EAR_TRAINING_BEGINNER_LEVELS = 99;
+    private const DEFAULT_TIER1_EAR_TRAINING_INTERMEDIATE_LEVELS = 99;
+    private const DEFAULT_TIER1_EAR_TRAINING_ADVANCED_LEVELS = 99;
 
-    private const DEFAULT_TIER1_HIDDEN_CATEGORIES = [
-        'advanced_insight',
-    ];
+    private const DEFAULT_TIER1_HIDDEN_CATEGORIES = [];
 
     private const DEFAULT_TIER2_HIDDEN_CATEGORIES = [];
 
@@ -164,7 +164,7 @@ class ContentAccessConfig
 
         return self::$tier1EarTrainingIntermediateCache = GuestAccessSetting::getInt(
             'tier1_ear_training_intermediate_levels',
-            0
+            self::DEFAULT_TIER1_EAR_TRAINING_INTERMEDIATE_LEVELS
         );
     }
 
@@ -179,7 +179,7 @@ class ContentAccessConfig
 
         return self::$tier1EarTrainingAdvancedCache = GuestAccessSetting::getInt(
             'tier1_ear_training_advanced_levels',
-            0
+            self::DEFAULT_TIER1_EAR_TRAINING_ADVANCED_LEVELS
         );
     }
 

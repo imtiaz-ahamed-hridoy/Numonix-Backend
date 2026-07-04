@@ -164,12 +164,22 @@ class UserProgressController extends Controller
             $totalExercises = $levelQuizzes->sum('questions_count');
             $totalExercisesOverall += $totalExercises;
 
-            $exercisesCompleted = 0;
             $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
-            // Use attempted_questions if available, fall back to counting answered_question_ids
-            foreach ($levelAttempts as $attempt) {
-                $exercisesCompleted += (int) ($attempt->attempted_questions ?? count($attempt->answered_question_ids ?? []));
+
+            // Count exercises from unique completed quizzes only (best attempt per quiz)
+            // to match the levels() logic exactly — prevents double-counting from retries.
+            $completedQuizExercises = 0;
+            foreach ($levelQuizIds as $qId) {
+                $completed = $levelAttempts
+                    ->where('ear_training_quiz_id', $qId)
+                    ->where('status', 'completed');
+                if ($completed->isNotEmpty()) {
+                    $bestAttempt = $completed->sortByDesc('score')->first();
+                    $completedQuizExercises += (int) ($bestAttempt->attempted_questions
+                        ?? count($bestAttempt->answered_question_ids ?? []));
+                }
             }
+            $exercisesCompleted = $completedQuizExercises;
             $completedExercisesOverall += $exercisesCompleted;
 
             // Use ContentAccessConfig for consistent gating

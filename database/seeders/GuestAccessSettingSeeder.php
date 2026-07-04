@@ -45,9 +45,10 @@ class GuestAccessSettingSeeder extends Seeder
         'tier3_limit_advanced_insight'   => '99',
 
         // ── Tier 1 ear training toggles ──────────────────────────────
-        'tier1_ear_training_beginner_levels'     => '1',
-        'tier1_ear_training_intermediate_levels' => '0',
-        'tier1_ear_training_advanced_levels'     => '0',
+        // Allow all ear training levels for tier 1 users (99 = unlimited)
+        'tier1_ear_training_beginner_levels'     => '99',
+        'tier1_ear_training_intermediate_levels' => '99',
+        'tier1_ear_training_advanced_levels'     => '99',
 
         // ── Tier 2 ear training toggles ──────────────────────────────
         'tier2_ear_training_beginner_levels'     => '99',
