@@ -28,11 +28,13 @@ class EarTrainingQuestionController extends Controller
             'question_text' => 'required|string',
             'audio' => 'required|file|mimes:mp3,wav,ogg,m4a|max:5120',
             'tonic_root_hint' => 'required|string',
+            'tonic_root_hint_description' => 'nullable|string',
             'mcq_options' => 'required|array|min:2',
             'mcq_correct' => 'required|integer',
+            'correct_answer_description' => 'nullable|string',
         ]);
 
-        $data = $request->only(['question_text', 'tonic_root_hint']);
+        $data = $request->only(['question_text', 'tonic_root_hint', 'tonic_root_hint_description', 'correct_answer_description']);
         $data['ear_training_quiz_id'] = $quizId;
         $data['options'] = $request->mcq_options;
         $data['correct_answer'] = $request->mcq_correct;
@@ -60,12 +62,14 @@ class EarTrainingQuestionController extends Controller
             'question_text' => 'required|string',
             'audio' => 'nullable|file|mimes:mp3,wav,ogg,m4a|max:5120',
             'tonic_root_hint' => 'nullable|string',
+            'tonic_root_hint_description' => 'nullable|string',
             'mcq_options' => 'required|array|min:2',
             'mcq_correct' => 'required|integer',
+            'correct_answer_description' => 'nullable|string',
         ]);
 
         $question = EarTrainingQuestion::findOrFail($id);
-        $data = $request->only(['question_text', 'tonic_root_hint']);
+        $data = $request->only(['question_text', 'tonic_root_hint', 'tonic_root_hint_description', 'correct_answer_description']);
         $data['options'] = $request->mcq_options;
         $data['correct_answer'] = $request->mcq_correct;
 

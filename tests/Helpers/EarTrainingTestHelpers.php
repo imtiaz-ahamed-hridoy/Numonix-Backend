@@ -90,12 +90,14 @@ trait EarTrainingTestHelpers
     private function createQuestion(EarTrainingQuiz $quiz, array $overrides = []): EarTrainingQuestion
     {
         return EarTrainingQuestion::create(array_merge([
-            'ear_training_quiz_id' => $quiz->id,
-            'question_text'        => 'Which flow do you hear?',
-            'audio_url'            => 'https://example.com/audio.mp3',
-            'tonic_root_hint'      => 'TONIC ROOT 1 (Tonic)<br>Listen for the home chord and the direction of motion.',
-            'options'              => ['T -> S -> T', 'T -> D -> T', 'S -> T -> S', 'T -> S -> D -> T'],
-            'correct_answer'       => 0,
+            'ear_training_quiz_id'        => $quiz->id,
+            'question_text'               => 'Which flow do you hear?',
+            'audio_url'                   => 'https://example.com/audio.mp3',
+            'tonic_root_hint'             => 'TONIC ROOT 1 (Tonic)',
+            'tonic_root_hint_description' => 'Listen for the home chord and the direction of motion.',
+            'options'                     => ['T -> S -> T', 'T -> D -> T', 'S -> T -> S', 'T -> S -> D -> T'],
+            'correct_answer'              => 0,
+            'correct_answer_description'  => 'Tonic is home.',
         ], $overrides));
     }
 

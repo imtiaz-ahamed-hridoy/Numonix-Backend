@@ -44,9 +44,26 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label for="tonic_root_hint">Tonic Root Hint (Rich Text)</label>
-                                    <textarea name="tonic_root_hint" id="tonic_root_hint"
-                                        class="form-control summernote">{{ old('tonic_root_hint') }}</textarea>
+                                    <label for="tonic_root_hint">Tonic Root Hint Title</label>
+                                    <input type="text" name="tonic_root_hint" id="tonic_root_hint"
+                                        class="form-control" value="{{ old('tonic_root_hint') }}" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="tonic_root_hint_description">Tonic Root Hint Description</label>
+                                    <textarea name="tonic_root_hint_description" id="tonic_root_hint_description"
+                                        class="form-control" rows="3">{{ old('tonic_root_hint_description') }}</textarea>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="correct_answer_description">Correct Answer Description</label>
+                                    <textarea name="correct_answer_description" id="correct_answer_description"
+                                        class="form-control" rows="3">{{ old('correct_answer_description') }}</textarea>
                                 </div>
                             </div>
                         </div>
@@ -89,10 +106,6 @@
 @push('scripts')
     <script>
         $(document).ready(function () {
-            $('.summernote').summernote({
-                height: 150
-            });
-
             $('#add_mcq_option').click(function () {
                 let index = $('#mcq_options_container .input-group').length;
                 $('#mcq_options_container').append(`

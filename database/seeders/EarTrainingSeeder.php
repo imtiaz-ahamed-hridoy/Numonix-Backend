@@ -116,9 +116,11 @@ class EarTrainingSeeder extends Seeder
                 'ear_training_quiz_id' => $quiz->id,
                 'question_text' => $title . ': identify pattern ' . $i . '.',
                 'audio_url' => self::AUDIO_URLS[($i - 1) % count(self::AUDIO_URLS)],
-                'tonic_root_hint' => 'TONIC ROOT ' . $i . ' (Tonic)<br>Listen for the home chord and the direction of motion.',
+                'tonic_root_hint' => 'TONIC ROOT ' . $i . ' (Tonic)',
+                'tonic_root_hint_description' => 'Listen for the home chord and the direction of motion.',
                 'options' => $options,
                 'correct_answer' => $correct,
+                'correct_answer_description' => 'The pattern follows the progression ' . $options[$correct] . '.',
             ]);
         }
     }

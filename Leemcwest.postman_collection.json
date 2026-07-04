@@ -1641,68 +1641,6 @@
                     "response": []
                 },
                 {
-                    "name": "Next Question",
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Next Question returns 200', function () {",
-                                    "    pm.response.to.have.status(200);",
-                                    "});"
-                                ]
-                            }
-                        }
-                    ],
-                    "request": {
-                        "method": "POST",
-                        "header": [{"key": "Accept", "value": "application/json"}],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"quiz_id\": {{ear_training_quiz_id}},\n    \"current_question_id\": {{ear_training_question_id}}\n}",
-                            "options": {"raw": {"language": "json"}}
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/ear-training/next-question",
-                            "host": ["{{base_url}}"],
-                            "path": ["ear-training", "next-question"]
-                        }
-                    },
-                    "response": []
-                },
-                {
-                    "name": "Previous Question",
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Previous Question returns 200', function () {",
-                                    "    pm.response.to.have.status(200);",
-                                    "});"
-                                ]
-                            }
-                        }
-                    ],
-                    "request": {
-                        "method": "POST",
-                        "header": [{"key": "Accept", "value": "application/json"}],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"quiz_id\": {{ear_training_quiz_id}},\n    \"current_question_id\": {{ear_training_question_id}}\n}",
-                            "options": {"raw": {"language": "json"}}
-                        },
-                        "url": {
-                            "raw": "{{base_url}}/ear-training/previous-question",
-                            "host": ["{{base_url}}"],
-                            "path": ["ear-training", "previous-question"]
-                        }
-                    },
-                    "response": []
-                },
-                {
                     "name": "Get Tonic Root Hint",
                     "event": [
                         {

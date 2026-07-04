@@ -115,8 +115,6 @@ Route::middleware(['track.guest.activity', 'validate.guest.headers'])->group(fun
     Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
     Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
     Route::post('/ear-training/submit/{quizId}', [EarTrainingApiController::class, 'submit']);
-    Route::post('/ear-training/next-question', [EarTrainingApiController::class, 'nextQuestion']);
-    Route::post('/ear-training/previous-question', [EarTrainingApiController::class, 'previousQuestion']);
     Route::get('/ear-training/tonic-root-hint/{questionId}', [EarTrainingApiController::class, 'tonicRootHint']);
     Route::get('/ear-training/level-complete/{levelId}', [EarTrainingApiController::class, 'levelComplete']);
 

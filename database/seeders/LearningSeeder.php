@@ -117,6 +117,7 @@ class LearningSeeder extends Seeder
                 ]]],
                 ['type' => 'info_box',        'data' => ['title' => 'Key Point', 'text' => 'Functions describe the role of a sound in context. The same pitch can be Tonic in one key and Dominant in another. Always think in terms of function, not absolute pitch.']],
                 ['type' => 'key_insight',     'data' => ['title' => 'Core Insight', 'text' => 'The three functions mirror the three core notes: T = 3 (stable), S = 6 (floating), D = 5 (tense). Memorise this triad of numbers — it is the foundation of everything that follows.']],
+
                 ['type' => 'sentence_visual', 'data' => ['title' => 'T → S → D → T in Four Beats', 'playback_label' => 'Hear the Cycle', 'sentence' => ['rows' => [
                     ['Beat',     '1',   '2',   '3',   '4'],
                     ['Function', 'T',   'S',   'D',   'T'],
@@ -585,7 +586,7 @@ class LearningSeeder extends Seeder
                 ['type' => 'image',           'data' => ['alt' => 'Complex Analysis Diagram', 'caption' => 'Visual map of a song with multiple reframing points and borrowed chords.'], 'file_url' => 'https://placehold.co/600x300/DC2626/ffffff?text=Advanced+Analysis'],
                 ['type' => 'transparent_image', 'data' => ['alt' => 'Reframing Reference Card', 'caption' => 'Reference: how functions map when the centre shifts.'], 'file_url' => 'https://placehold.co/400x200/transparent/DC2626?text=Reframing+Guide'],
                 ['type' => 'audio',           'data' => ['title' => 'Reframing Example Walkthrough', 'duration' => '1:00', 'caption' => 'A full walkthrough of a song that reframes twice. Listen for the centre shifts and track the changing functions.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3'],
-                ['type' => 'divider',         'data' => ['style' => 'dashed']],
+
                 ['type' => 'info_box',        'data' => ['title' => 'Analysis Framework', 'text' => 'Always use the four-step framework: (1) establish the initial centre, (2) find all stable T points, (3) identify reframing moments, (4) map the full journey. This framework works for any song in any genre.']],
             ],
             'Complex Progressions',
@@ -663,20 +664,19 @@ class LearningSeeder extends Seeder
                 'is_published' => true,
             ]);
 
-            // ── Page 1 — FNH Analysis (standard + ALL FNH types) ─────────
+            // ── Page 1 — FNH Analysis (Overview) ─────────
             $p1 = LearningPage::create([
                 'learning_id' => $learning->id,
                 'page_number' => 1,
                 'title'       => 'FNH Analysis',
             ]);
             $this->insertElements($p1->id, [
-                // Opening header
-                ['type' => 'case_study_header',    'data' => ['text' => "{$songTitle} — {$songArtist}"]],
-                ['type' => 'title',                'data' => ['text' => 'Functional Analysis']],
+                ['type' => 'title',                'data' => ['text' => "{$songTitle} — {$songArtist}"]],
+                ['type' => 'subtitle',             'data' => ['text' => 'Functional Analysis Overview']],
+                ['type' => 'text',                 'data' => ['text' => "Key: {$def['key']} | Tempo: {$def['tempo']} | Genre: {$def['genre']} | Era: {$def['era']}"]],
                 ['type' => 'section_heading',      'data' => ['text' => 'OVERVIEW']],
                 ['type' => 'text',                 'data' => ['text' => "This case study applies Functional Numeric Harmony to \"{$songTitle}\" by {$songArtist}. We examine how T, S, and D functions shape the song's harmonic landscape, where the centres sit, and what FNH reveals about the compositional choices."]],
-                ['type' => 'quick_stats',          'data' => ['text' => "Key: {$def['key']} | Tempo: {$def['tempo']} | Genre: {$def['genre']} | Era: {$def['era']}"]],
-                // Defining Behaviours card
+                
                 ['type' => 'defining_behaviours_card', 'data' => [
                     'number'        => '1',
                     'title'         => $songTitle,
@@ -690,31 +690,7 @@ class LearningSeeder extends Seeder
                     'best_for_label' => 'Best for:',
                     'best_for_text'  => 'Studying how pop/rock/ jazz harmony maps onto FNH principles.',
                 ]],
-                // What FNH Reveals
                 ['type' => 'what_fnh_reveals',     'data' => ['label' => 'WHAT FNH REVEALS', 'text' => "FNH reveals how {$songTitle} uses functional harmony to create its distinctive emotional arc — the core notes define the harmonic gravity, and the functional flow reveals the narrative structure.", 'label_color' => '#7C3AED']],
-                // Section Overview table
-                ['type' => 'table',                'data' => ['title' => 'Section Overview', 'rounded' => true, 'rows' => [
-                    [['text' => 'Section', 'bold' => true], ['text' => 'Function', 'bold' => true], ['text' => 'Key Centre', 'bold' => true], ['text' => 'Role', 'bold' => true]],
-                    ['Verse', 'T', '3', 'Establish home'],
-                    ['Pre-Chorus', 'S → D', '6 → 5', 'Build tension'],
-                    ['Chorus', 'D → T', '5 → 3', 'Release'],
-                    ['Bridge', 'S♯ → D → T', '6♯ → 5 → 3', 'Reframe & resolve'],
-                ]]],
-                // Movement Quality table
-                ['type' => 'movement_quality_table', 'data' => ['rows' => [
-                    [['text' => 'Movement'], ['text' => 'Quality'], ['text' => 'Emotional Arc']],
-                    [['text' => 'T → S'], ['text' => 'Opening up, leaving home'], ['text' => 'Curiosity']],
-                    [['text' => 'S → D'], ['text' => 'Building tension, expectation'], ['text' => 'Anticipation']],
-                    [['text' => 'D → T'], ['text' => 'Resolving, returning home'], ['text' => 'Satisfaction']],
-                ]]],
-                // Centre Character table
-                ['type' => 'centre_character_table', 'data' => ['rows' => [
-                    [['text' => 'Centre'], ['text' => 'Character'], ['text' => 'Sound']],
-                    [['text' => 'T (Tonic)'], ['text' => 'Stable, Grounded, Rest'], ['text' => 'Warm, resolved']],
-                    [['text' => 'S (Subdominant)'], ['text' => 'Motion, Floating, Transitional'], ['text' => 'Open, airy']],
-                    [['text' => 'D (Dominant)'], ['text' => 'Tense, Active, Unresolved'], ['text' => 'Sharp, urgent']],
-                ]]],
-                // Centre Identity Card
                 ['type' => 'centre_identity_card',   'data' => ['centre_identity_card_json' => json_encode([
                     'title' => 'Primary Centre: ' . (explode(' ', $def['key'])[0] ?? 'C'),
                     'core_note' => '3',
@@ -722,26 +698,55 @@ class LearningSeeder extends Seeder
                     'character' => 'Stable, grounded — the gravitational centre of the song',
                     'colour' => '#059669',
                 ])]],
-                // Info box
-                ['type' => 'info_box',             'data' => ['title' => 'Analysis Note', 'text' => "The functional analysis of {$songTitle} reveals a {$def['label']}-level harmonic structure. The interplay between T, S, and D creates an emotional journey that mirrors the lyrical narrative."]],
-                // Key Insight
-                ['type' => 'key_insight',          'data' => ['title' => 'Key Insight', 'text' => 'The most powerful moments in this song come from delayed resolutions — holding the Dominant tension longer than expected. This is a hallmark of sophisticated songwriting across all genres.']],
             ]);
 
-            // ── Page 2 — Structural Deep Dive (more FNH-specific types) ─
+            // ── Page 2 — Deep Dive (Quality & Character) ─────────
             $p2 = LearningPage::create([
                 'learning_id' => $learning->id,
                 'page_number' => 2,
-                'title'       => 'Structural Deep Dive',
+                'title'       => 'Deep Dive',
             ]);
             $this->insertElements($p2->id, [
+                ['type' => 'table',                'data' => ['title' => 'Section Overview', 'rounded' => true, 'rows' => [
+                    [['text' => 'Section', 'bold' => true], ['text' => 'Function', 'bold' => true], ['text' => 'Key Centre', 'bold' => true], ['text' => 'Role', 'bold' => true]],
+                    ['Verse', 'T', '3', 'Establish home'],
+                    ['Pre-Chorus', 'S → D', '6 → 5', 'Build tension'],
+                    ['Chorus', 'D → T', '5 → 3', 'Release'],
+                    ['Bridge', 'S♯ → D → T', '6♯ → 5 → 3', 'Reframe & resolve'],
+                ]]],
+                ['type' => 'movement_quality_table', 'data' => ['rows' => [
+                    [['text' => 'Movement'], ['text' => 'Quality'], ['text' => 'Emotional Arc']],
+                    [['text' => 'T → S'], ['text' => 'Opening up, leaving home'], ['text' => 'Curiosity']],
+                    [['text' => 'S → D'], ['text' => 'Building tension, expectation'], ['text' => 'Anticipation']],
+                    [['text' => 'D → T'], ['text' => 'Resolving, returning home'], ['text' => 'Satisfaction']],
+                ]]],
+                ['type' => 'centre_character_table', 'data' => ['rows' => [
+                    [['text' => 'Centre'], ['text' => 'Character'], ['text' => 'Sound']],
+                    [['text' => 'T (Tonic)'], ['text' => 'Stable, Grounded, Rest'], ['text' => 'Warm, resolved']],
+                    [['text' => 'S (Subdominant)'], ['text' => 'Motion, Floating, Transitional'], ['text' => 'Open, airy']],
+                    [['text' => 'D (Dominant)'], ['text' => 'Tense, Active, Unresolved'], ['text' => 'Sharp, urgent']],
+                ]]],
+                ['type' => 'info_box',             'data' => ['title' => 'Analysis Note', 'text' => "The functional analysis of {$songTitle} reveals a {$def['label']}-level harmonic structure. The interplay between T, S, and D creates an emotional journey that mirrors the lyrical narrative."]],
+                ['type' => 'key_insight',          'data' => ['title' => 'Key Insight', 'text' => 'The most powerful moments in this song come from delayed resolutions — holding the Dominant tension longer than expected. This is a hallmark of sophisticated songwriting across all genres.']],
+                ['type' => 'bullet_list',          'data' => ['items' => ['Tension builds through the Pre-Chorus.', 'Resolution is delayed in the Chorus.', 'The Bridge introduces new harmonic colours.']]],
+                ['type' => 'image',                'data' => ['alt' => 'Harmonic Arc Diagram', 'caption' => 'The emotional contour of the song.'], 'file_url' => 'https://placehold.co/600x300/F59E0B/ffffff?text=Harmonic+Arc'],
+                ['type' => 'transparent_image',      'data' => ['alt' => 'Functional Summary', 'caption' => 'Quick reference of the functional flow.'], 'file_url' => 'https://placehold.co/400x200/transparent/F59E0B?text=Function+Flow'],
+                ['type' => 'audio',                'data' => ['title' => 'Chorus Harmonic Reduction', 'duration' => '0:15', 'caption' => 'Listen to the functional essence of the chorus.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'],
+                ['type' => 'sentence_visual',      'data' => ['title' => 'Chorus Sentence', 'playback_label' => 'Hear the Cycle', 'sentence' => ['rows' => [['Beat', '1', '2', '3', '4'], ['Function', 'D', 'T', 'D', 'T']]]]],
+            ]);
+
+            // ── Page 3 — Structural Deep Dive ─────────
+            $p3 = LearningPage::create([
+                'learning_id' => $learning->id,
+                'page_number' => 3,
+                'title'       => 'Structural Framework',
+            ]);
+            $this->insertElements($p3->id, [
                 ['type' => 'section_label',        'data' => ['text' => 'STRUCTURAL ANALYSIS']],
                 ['type' => 'section_heading',      'data' => ['text' => 'BUILDING THE FRAMEWORK']],
-                // Track Structure
-                ['type' => 'track_structure',      'data' => ['text' => $def['structure']]],
-                // Song Parts
-                ['type' => 'song_parts',           'data' => ['text' => "Main Sections: " . implode(', ', array_map('trim', explode('→', $def['structure'])))]],
-                // Template Form Table
+                ['type' => 'text',                 'data' => ['text' => "Track Structure: " . $def['structure']]],
+                ['type' => 'text',                 'data' => ['text' => "Main Sections: " . implode(', ', array_map('trim', explode('→', $def['structure'])))]],
+                
                 ['type' => 'template_form_table',   'data' => ['template_form_table_json' => json_encode([
                     'title' => 'TEMPLATE / T FORM / T# FORM',
                     'rows' => [
@@ -752,9 +757,8 @@ class LearningSeeder extends Seeder
                         ['Bridge', 'S♯ → D → T', '6♯ → 5 → 3', 'Shift → Tense → Rest'],
                     ],
                 ])]],
-                // Exploring Section
                 ['type' => 'exploring_section',    'data' => ['title' => 'Exploring the Chorus', 'content' => "The chorus of {$songTitle} provides the emotional peak, anchored by repetitive D → T motion. The delayed resolution within each phrase creates a build-release cycle that mirrors the lyrical hook."]],
-                // Functional Flow
+                
                 ['type' => 'functional_flow',       'data' => ['functional_flow_json' => json_encode([
                     'title' => 'Functional Flow Map',
                     'nodes' => [
@@ -769,9 +773,7 @@ class LearningSeeder extends Seeder
                         ['from' => '3', 'to' => '4', 'label' => 'resolve'],
                     ],
                 ])]],
-                // Functional Analysis
-                ['type' => 'functional_analysis',  'data' => ['text' => "{$songTitle} consistently uses the T → S → D → T cycle, with the bridge section introducing a reframed centre that adds emotional depth. The {$def['label']} analysis reveals a sophisticated handling of functional expectations."]],
-                // Form Identity Card
+                ['type' => 'text',                 'data' => ['text' => "Functional Analysis: {$songTitle} consistently uses the T → S → D → T cycle, with the bridge section introducing a reframed centre that adds emotional depth."]],
                 ['type' => 'form_identity_card',    'data' => ['form_identity_card_json' => json_encode([
                     'title' => 'Structural Form: Verse-Chorus with Bridge',
                     'form_type' => 'Sectional',
@@ -782,12 +784,9 @@ class LearningSeeder extends Seeder
                         ['name' => 'Bridge', 'function' => 'S♯ → D → T', 'length' => '8 bars'],
                     ],
                 ])]],
-                // Takeaway Box
-                ['type' => 'takeaway_box',         'data' => ['text' => "{$songTitle} demonstrates how a simple functional framework can support sophisticated emotional storytelling. The interplay between T, S, and D is the engine of musical narrative."]],
-                // Developer Note
+                ['type' => 'info_box',             'data' => ['title' => 'Takeaway', 'text' => "{$songTitle} demonstrates how a simple functional framework can support sophisticated emotional storytelling. The interplay between T, S, and D is the engine of musical narrative."]],
                 ['type' => 'developer_note',       'data' => ['text' => 'Analysis methodology: FNH sentence skeleton analysis with functional flow mapping. All functions determined by core note assignment.']],
-                // Divider + Checklist
-                ['type' => 'divider',              'data' => ['style' => 'dashed']],
+
                 ['type' => 'checklist',            'data' => ['items' => [
                     ['text' => 'I can identify the verse-chorus structure in this song.', 'checked' => false],
                     ['text' => 'I understand the functional role of each section.', 'checked' => false],
@@ -887,7 +886,7 @@ class LearningSeeder extends Seeder
                 ['type' => 'subtitle',               'data' => ['text' => $def['description']]],
                 ['type' => 'section_heading',        'data' => ['text' => 'FOUNDATIONS']],
                 ['type' => 'text',                   'data' => ['text' => $def['intro']]],
-                // Defining Behaviours Card
+                
                 ['type' => 'defining_behaviours_card', 'data' => [
                     'number'        => '1',
                     'title'         => $lessonTitle,
@@ -901,14 +900,22 @@ class LearningSeeder extends Seeder
                     'best_for_label' => 'Best for:',
                     'best_for_text'  => 'Learning how song sections function within the FNH architectural framework.',
                 ]],
-                // What FNH Reveals
                 ['type' => 'what_fnh_reveals',       'data' => ['label' => 'WHAT FNH REVEALS', 'text' => 'FNH reveals the underlying architecture of a song without relying on absolute pitch or traditional chord names. The functional relationships between sections tell the true story of how music works.', 'label_color' => '#7C3AED']],
-                // Architecture Reference Table
                 ['type' => 'table',                  'data' => ['title' => 'Architecture Overview', 'rounded' => true, 'rows' => array_merge(
                     [[['text' => 'Element', 'bold' => true], ['text' => 'Function', 'bold' => true], ['text' => 'Example', 'bold' => true], ['text' => 'Role', 'bold' => true]]],
                     array_map(fn($a) => [$a['element'], $a['function'], $a['example'], $a['note']], $def['architectures'])
                 )]],
-                // Centre Identity Card
+                ['type' => 'info_box',               'data' => ['title' => 'Architecture Note', 'text' => "In the {$def['label']} module, each section type has a characteristic functional profile. Learning to recognise these profiles by ear is the goal of architectural ear training."]],
+                ['type' => 'key_insight',            'data' => ['title' => 'Key Insight', 'text' => 'The most sophisticated songs use architectural reframing — shifting the perceived centre mid-song — to create emotional depth and complexity. This is the difference between a functional song and a transformative one.']],
+            ]);
+
+            // ── Page 2 — Architectural Forms ──────────────────
+            $p2 = LearningPage::create([
+                'learning_id' => $learning->id,
+                'page_number' => 2,
+                'title'       => 'Architectural Forms',
+            ]);
+            $this->insertElements($p2->id, [
                 ['type' => 'centre_identity_card',    'data' => ['centre_identity_card_json' => json_encode([
                     'title' => 'Architectural Centre: ' . $def['label'],
                     'core_note' => '3 (T)',
@@ -916,7 +923,6 @@ class LearningSeeder extends Seeder
                     'character' => 'The architectural centre is the gravitational anchor around which all sections orbit',
                     'colour' => $def['color'],
                 ])]],
-                // Form Identity Card
                 ['type' => 'form_identity_card',     'data' => ['form_identity_card_json' => json_encode([
                     'title' => 'Architectural Form',
                     'form_type' => $def['label'],
@@ -926,28 +932,10 @@ class LearningSeeder extends Seeder
                         'example' => $a['example'],
                     ], $def['architectures']),
                 ])]],
-                // Info box & Key Insight
-                ['type' => 'info_box',               'data' => ['title' => 'Architecture Note', 'text' => "In the {$def['label']} module, each section type has a characteristic functional profile. Learning to recognise these profiles by ear is the goal of architectural ear training."]],
-                ['type' => 'key_insight',            'data' => ['title' => 'Key Insight', 'text' => 'The most sophisticated songs use architectural reframing — shifting the perceived centre mid-song — to create emotional depth and complexity. This is the difference between a functional song and a transformative one.']],
-                // Divider + Sentence Visual
-                ['type' => 'divider',                'data' => ['style' => 'line']],
                 ['type' => 'sentence_visual',        'data' => ['title' => 'Structural Flow: ' . $def['label'], 'playback_label' => 'View Flow', 'sentence' => ['rows' => [
                     ['Section', ...array_map(fn($a) => $a['element'], array_slice($def['architectures'], 0, 5))],
                     ['Function', ...array_map(fn($a) => explode(' ', $a['function'])[0], array_slice($def['architectures'], 0, 5))],
                 ]]]],
-            ]);
-
-            // ── Page 2 — Applied Analysis (all remaining FNH types) ─────
-            $p2 = LearningPage::create([
-                'learning_id' => $learning->id,
-                'page_number' => 2,
-                'title'       => 'Applied Analysis',
-            ]);
-            $this->insertElements($p2->id, [
-                ['type' => 'section_label',          'data' => ['text' => 'APPLIED ANALYSIS']],
-                ['type' => 'section_heading',        'data' => ['text' => 'IN PRACTICE']],
-                ['type' => 'text',                   'data' => ['text' => "Apply the {$def['label']} architectural principles to real musical examples. The following analysis demonstrates how understanding {$def['description']} enables deeper listening and more confident composition."]],
-                // Template Form Table
                 ['type' => 'template_form_table',     'data' => ['template_form_table_json' => json_encode([
                     'title' => 'TEMPLATE FORM ANALYSIS',
                     'rows' => array_merge(
@@ -960,7 +948,19 @@ class LearningSeeder extends Seeder
                         ], $def['architectures'], array_keys($def['architectures']))
                     ),
                 ])]],
-                // Functional Flow
+            ]);
+
+            // ── Page 3 — Applied Analysis ─────────────────────
+            $p3 = LearningPage::create([
+                'learning_id' => $learning->id,
+                'page_number' => 3,
+                'title'       => 'Applied Analysis',
+            ]);
+            $this->insertElements($p3->id, [
+                ['type' => 'section_label',          'data' => ['text' => 'APPLIED ANALYSIS']],
+                ['type' => 'section_heading',        'data' => ['text' => 'IN PRACTICE']],
+                ['type' => 'text',                   'data' => ['text' => "Apply the {$def['label']} architectural principles to real musical examples. The following analysis demonstrates how understanding {$def['description']} enables deeper listening and more confident composition."]],
+                
                 ['type' => 'functional_flow',         'data' => ['functional_flow_json' => json_encode([
                     'title' => 'Architectural Flow Map',
                     'nodes' => array_map(fn($a, $i) => [
@@ -975,16 +975,15 @@ class LearningSeeder extends Seeder
                         'label' => '→',
                     ], range(0, min(3, count($def['architectures']) - 2))),
                 ])]],
-                // Exploring Section
                 ['type' => 'exploring_section',      'data' => ['title' => 'Exploring ' . $def['label'], 'content' => "The {$def['label']} module reveals how song sections function architecturally within FNH. By mapping the functional flow across sections, we can see the larger narrative arc that defines a song's emotional journey."]],
-                // Functional Analysis
-                ['type' => 'functional_analysis',    'data' => ['text' => "The architectural principles of {$def['label']} reveal how {$def['description']}. By mapping functions across sections using FNH, we can see the larger narrative arc and understand why certain structural choices create specific emotional responses."]],
-                // Developer Note
+                ['type' => 'text',                   'data' => ['text' => "Functional Analysis: The architectural principles of {$def['label']} reveal how {$def['description']}. By mapping functions across sections using FNH, we can see the larger narrative arc and understand why certain structural choices create specific emotional responses."]],
+                
                 ['type' => 'developer_note',         'data' => ['text' => 'Architecture module. FNH methodology applied to song structure analysis.']],
-                // Takeaway Box
-                ['type' => 'takeaway_box',           'data' => ['text' => "Understanding {$def['label']} is key to moving from passive listening to active architectural analysis. Every song tells a structural story — FNH gives you the vocabulary to read it."]],
-                // Divider + Checklist
-                ['type' => 'divider',                'data' => ['style' => 'dashed']],
+                ['type' => 'info_box',               'data' => ['title' => 'Takeaway', 'text' => "Understanding {$def['label']} is key to moving from passive listening to active architectural analysis. Every song tells a structural story — FNH gives you the vocabulary to read it."]],
+                ['type' => 'bullet_list',            'data' => ['items' => ['Identify the primary function of each section.', 'Observe how functions shift across boundaries.', 'Track the resolution point for maximum impact.']]],
+                ['type' => 'transparent_image',      'data' => ['alt' => 'Functional Core Summary', 'caption' => 'The essence of FNH architecture in one view.'], 'file_url' => 'https://placehold.co/400x200/transparent/059669?text=FNH+Core'],
+                ['type' => 'audio',                  'data' => ['title' => 'Architectural Walkthrough', 'duration' => '1:00', 'caption' => 'Listen to a step-by-step breakdown of a functional cycle.'], 'file_url' => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3'],
+
                 ['type' => 'checklist',              'data' => ['items' => [
                     ['text' => 'I understand the architectural role of each section type.', 'checked' => false],
                     ['text' => 'I can identify structural patterns across different songs.', 'checked' => false],
@@ -992,7 +991,6 @@ class LearningSeeder extends Seeder
                     ['text' => 'I can describe the functional flow of a song section by section.', 'checked' => false],
                     ['text' => 'I can apply these architectural principles to my own analysis.', 'checked' => false],
                 ]]],
-                // Image
                 ['type' => 'image',                  'data' => ['alt' => 'Architecture Diagram', 'caption' => "Architectural diagram showing how sections relate within the {$def['label']} framework."], 'file_url' => 'https://placehold.co/600x300/' . str_replace('#', '', $def['color']) . '/ffffff?text=' . urlencode($def['label'])],
             ]);
         }

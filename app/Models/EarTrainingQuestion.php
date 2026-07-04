@@ -16,8 +16,10 @@ class EarTrainingQuestion extends Model
         'question_text',
         'audio_url',
         'tonic_root_hint',
+        'tonic_root_hint_description',
         'options',
         'correct_answer',
+        'correct_answer_description',
     ];
 
     public function getActivitylogOptions(): LogOptions

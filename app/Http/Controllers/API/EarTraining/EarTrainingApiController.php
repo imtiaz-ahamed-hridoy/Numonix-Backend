@@ -18,10 +18,18 @@ use Illuminate\Http\Request;
  * All guest requests must include X-Guest-Device-Id, X-Guest-Token,
  * and X-Guest-Fingerprint headers. The resolved GuestDevice is
  * attached to $request->_guest_device by the middleware.
+ *
+ * ARCHITECTURE: POST /api/ear-training/submit/{quizId} is the SINGLE
+ * SOURCE OF TRUTH for all attempt persistence, scoring, accuracy,
+ * best score, and statistics. All other endpoints are read-only.
  */
 class EarTrainingApiController extends Controller
 {
     use ApiResponse;
+
+    /* ======================================================================
+     * Public API Methods
+     * ====================================================================*/
 
     /**
      * GET /api/ear-training/levels
@@ -39,51 +47,68 @@ class EarTrainingApiController extends Controller
             }])
             ->get();
 
-        $totalQuestionsOverall = $levels->sum(function ($level) {
-            return $level->quizzes->sum('questions_count');
-        });
+        $totalQuestionsOverall = $levels->sum(fn($level) => $level->quizzes->sum('questions_count'));
 
-        $userAttempts = $this->getAttemptsForUser($user);
+        // Fetch all attempts for this user/guest in a single query
+        $allAttempts = $this->getAttemptsForUser($user);
 
-        $overallCompleted = $userAttempts->sum(fn ($attempt) => $this->completedQuestionCount($attempt));
+        $overallCompleted = $allAttempts
+            ->where('status', 'completed')
+            ->sum(fn($a) => (int) $a->total_questions);
 
-        $levelIndex = 0;
+        $levelIndex          = 0;
         $difficultyPositions = [];
 
-        $levelsData = $levels->map(function ($level) use ($userAttempts, $user, &$difficultyPositions, &$levelIndex) {
+        $levelsData = $levels->map(function ($level) use ($allAttempts, $user, &$difficultyPositions, &$levelIndex) {
             $levelIndex++;
 
-            $difficulty = strtolower($level->level ?? '');
+            $difficulty                   = strtolower($level->level ?? '');
             $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
-            $positionInDifficulty = $difficultyPositions[$difficulty];
+            $positionInDifficulty         = $difficultyPositions[$difficulty];
 
-            $levelQuizzes = $level->quizzes;
-            $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
-            $totalQuizzes = $levelQuizzes->count();
-
+            $levelQuizzes   = $level->quizzes;
+            $levelQuizIds   = $levelQuizzes->pluck('id')->toArray();
+            $totalQuizzes   = $levelQuizzes->count();
             $totalExercises = $levelQuizzes->sum('questions_count');
 
-            $levelAttempts     = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
+            $levelAttempts     = $allAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
             $completedAttempts = $levelAttempts->where('status', 'completed');
-            $completedQuizzes  = $completedAttempts->count();
 
-            $exercisesCompleted = $levelAttempts->sum(fn ($attempt) => $this->completedQuestionCount($attempt));
+            // Exercises completed = sum of questions answered across all completed attempts
+            $exercisesCompleted = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
 
-            $correctAnswers = $levelAttempts->sum(fn ($a) => (int) $a->correct_answers);
-            $accuracy = $exercisesCompleted > 0
-                ? round(($correctAnswers / $exercisesCompleted) * 100)
-                : 0;
+            // Accuracy = total correct / total answered × 100 across all completed attempts in this level
+            $totalCorrect  = $completedAttempts->sum(fn($a) => (int) $a->correct_answers);
+            $totalAnswered = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
+            $accuracy      = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
 
-            $bestScore     = $completedAttempts->max('score');
-            $lastPractised = $levelAttempts->max('updated_at');
-
-            $hasFinishedAttempt = $completedAttempts->isNotEmpty();
-
-            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
+            // Best score = average of per-quiz best scores
+            // For each quiz that has been attempted: take the highest score, then average those
+            $quizBestScores = [];
+            foreach ($levelQuizIds as $qId) {
+                $quizBest = $completedAttempts->where('ear_training_quiz_id', $qId)->max('score');
+                if ($quizBest !== null) {
+                    $quizBestScores[] = (int) $quizBest;
+                }
+            }
+            $bestScore = ! empty($quizBestScores)
+                ? (int) round(array_sum($quizBestScores) / count($quizBestScores))
+                : null;
 
             $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
 
-            $rawPremium = $level->getRawOriginal('is_premium');
+            // Quizzes completed = distinct quiz IDs that have at least one completed attempt
+            $completedQuizCount = $completedAttempts
+                ->pluck('ear_training_quiz_id')
+                ->unique()
+                ->count();
+
+            $hasFinishedAttempt = $completedAttempts->isNotEmpty();
+            $lastPractised      = $levelAttempts->max('updated_at');
+
+            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
+
+            $rawPremium    = $level->getRawOriginal('is_premium');
             $isPremiumFlag = $rawPremium !== null
                 ? (bool) $level->is_premium
                 : ContentAccessConfig::isEarTrainingLevelPremium($difficulty);
@@ -105,12 +130,14 @@ class EarTrainingApiController extends Controller
                 'accuracy'            => $accuracy,
                 'exercises_completed' => $exercisesCompleted,
                 'total_exercises'     => $totalExercises,
-                'quizzes_completed'   => $completedQuizzes,
+                'quizzes_completed'   => $completedQuizCount,
                 'total_quizzes'       => $totalQuizzes,
                 'bestScore'           => $bestScoreOutOf10,
                 'passed'              => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
                 'lastPractised'       => $lastPractised ? $lastPractised->toIso8601String() : null,
-                'status'              => $access['is_locked'] ? 'locked' : ($hasFinishedAttempt ? 'practised' : 'not-started'),
+                'status'              => $access['is_locked']
+                    ? 'locked'
+                    : ($hasFinishedAttempt ? 'practised' : 'not-started'),
             ];
         });
 
@@ -138,7 +165,7 @@ class EarTrainingApiController extends Controller
         $level = EarTrainingLevel::findOrFail($levelId);
 
         $positionInDifficulty = $this->getLevelPositionInDifficulty($level);
-        $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
+        $access               = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
 
         if ($access['is_locked']) {
             return $this->error('This level requires a subscription to access.', 403, [
@@ -155,51 +182,55 @@ class EarTrainingApiController extends Controller
         $quizIds = $quizzes->pluck('id');
 
         $allAttempts = $this->getAttemptsForUser($user)
-            ->whereIn('ear_training_quiz_id', $quizIds)
+            ->whereIn('ear_training_quiz_id', $quizIds->toArray())
             ->groupBy('ear_training_quiz_id');
 
-        $quizNumbers = $quizIds->values()->mapWithKeys(fn ($id, $idx) => [$id => $idx + 1]);
+        $quizNumbers = $quizIds->values()->mapWithKeys(fn($id, $idx) => [$id => $idx + 1]);
 
         $isLevelPremium = $level->is_premium === true
             || ContentAccessConfig::isEarTrainingLevelPremium(strtolower($level->level ?? ''));
 
         $quizzesData = $quizzes->map(function ($quiz) use ($allAttempts, $isLevelPremium, $level, $quizNumbers) {
-            $quizAttempts   = $allAttempts->get($quiz->id, collect());
-            $totalQuestions = $quiz->questions_count;
-            $latestAttempt  = $quizAttempts->sortByDesc('id')->first();
-
+            $quizAttempts      = $allAttempts->get($quiz->id, collect());
             $completedAttempts = $quizAttempts->where('status', 'completed');
             $hasFinishedAttempt = $completedAttempts->isNotEmpty();
 
-            $bestScore       = $completedAttempts->max('score');
-            $lastPractised   = $quizAttempts->max('updated_at');
-            $practisedCount  = $completedAttempts->count();
-            $answeredQIds    = $latestAttempt ? ($latestAttempt->answered_question_ids ?? []) : [];
-            $answeredQCount  = count($answeredQIds);
+            // Best score = max score across all COMPLETED attempts for this quiz
+            $bestScore      = $completedAttempts->max('score');
+            $lastPractised  = $quizAttempts->max('updated_at');
+            $totalAttempts  = $quizAttempts->count();
+            $completedCount = $completedAttempts->count();
 
-            $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
+            // Accuracy for this quiz across all completed attempts
+            $totalCorrect  = $completedAttempts->sum(fn($a) => (int) $a->correct_answers);
+            $totalAnswered = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
+            $accuracy      = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
+
+            $bestScoreOutOf10   = $bestScore !== null ? (int) round($bestScore / 10) : null;
+            $latestAttempt      = $quizAttempts->sortByDesc('id')->first();
             $latestScoreOutOf10 = $latestAttempt ? (int) round($latestAttempt->score / 10) : 0;
 
             return [
-                'id'                => $quiz->id,
-                'title'             => $quiz->title,
-                'subtitle'          => $quiz->description,
-                'description'       => $quiz->description,
-                'level_id'          => $level->id,
-                'level_name'        => $level->level,
-                'quiz_number'       => $quizNumbers[$quiz->id],
-                'is_premium'        => $isLevelPremium,
-                'is_locked'         => false,
-                'lock_reason'       => null,
-                'exercises'         => $totalQuestions,
-                'answered_questions'=> $answeredQCount,
-                'attempts'          => $practisedCount,
-                'last_attempted_at' => $lastPractised ? $lastPractised->toIso8601String() : null,
-                'status'            => $hasFinishedAttempt ? 'practised' : 'not-started',
-                'bestScore'         => $bestScoreOutOf10,
-                'passed'            => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
-                'lastPractised'     => $lastPractised ? $lastPractised->toIso8601String() : null,
-                'score'             => $latestScoreOutOf10,
+                'id'                 => $quiz->id,
+                'title'              => $quiz->title,
+                'subtitle'           => $quiz->description,
+                'description'        => $quiz->description,
+                'level_id'           => $level->id,
+                'level_name'         => $level->level,
+                'quiz_number'        => $quizNumbers[$quiz->id],
+                'is_premium'         => $isLevelPremium,
+                'is_locked'          => false,
+                'lock_reason'        => null,
+                'exercises'          => $quiz->questions_count,
+                'total_attempts'     => $totalAttempts,
+                'completed_attempts' => $completedCount,
+                'accuracy'           => $accuracy,
+                'last_attempted_at'  => $lastPractised ? $lastPractised->toIso8601String() : null,
+                'status'             => $hasFinishedAttempt ? 'practised' : 'not-started',
+                'bestScore'          => $bestScoreOutOf10,
+                'passed'             => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
+                'lastPractised'      => $lastPractised ? $lastPractised->toIso8601String() : null,
+                'score'              => $latestScoreOutOf10,
             ];
         });
 
@@ -220,18 +251,47 @@ class EarTrainingApiController extends Controller
 
     /**
      * GET /api/ear-training/quizzes/questions/{quizId}
+     *
+     * Returns questions without revealing correct_answer or correct_answer_description.
+     * Those are only disclosed in the submit() response after the user has answered.
+     * Never returns HTML — tonic_root_hint is stripped of any legacy HTML tags.
      */
     public function questionsByQuiz($quizId)
     {
-        $questions = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
-            ->get()
-            ->makeHidden(['created_at', 'updated_at']);
+        EarTrainingQuiz::where('status', 'published')->findOrFail($quizId);
 
-        return $this->success('Questions fetched successfully.', $questions);
+        $questions = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
+            ->orderBy('id', 'ASC')
+            ->get();
+
+        $questionsData = $questions->map(fn($q) => [
+            'id'                          => $q->id,
+            'ear_training_quiz_id'        => $q->ear_training_quiz_id,
+            'question_text'               => $q->question_text,
+            'audio_url'                   => $q->audio_url,
+            'options'                     => $q->options,
+            // Strip any legacy HTML from the tonic_root_hint title
+            'tonic_root_hint'             => strip_tags((string) ($q->tonic_root_hint ?? '')),
+            'tonic_root_hint_description' => $q->tonic_root_hint_description,
+            // correct_answer and correct_answer_description are intentionally
+            // withheld here — they are only returned in submit() results
+        ]);
+
+        return $this->success('Questions fetched successfully.', $questionsData);
     }
 
     /**
      * POST /api/ear-training/submit/{quizId}
+     *
+     * THE SINGLE SOURCE OF TRUTH for:
+     *   - Attempt persistence (always creates a NEW record — append-only ledger)
+     *   - Score calculation
+     *   - Accuracy calculation
+     *   - Best score calculation (per-quiz max across all completed attempts)
+     *   - Progress updates (level progress returned in response)
+     *   - Statistics (total_attempts, correct_answers, wrong_answers, etc.)
+     *
+     * Works for both authenticated users and guests.
      */
     public function submit(Request $request, $quizId)
     {
@@ -254,17 +314,18 @@ class EarTrainingApiController extends Controller
             ]);
         }
 
-        $questions      = $quiz->questions->keyBy('id');
-        $totalQuestions = $questions->count();
-        $correctAnswers = 0;
+        $questions          = $quiz->questions->keyBy('id');
+        $totalQuestions     = $questions->count();
+        $correctAnswers     = 0;
+        $wrongAnswers       = 0;
         $attemptedQuestions = 0;
-        $results        = [];
+        $results            = [];
 
         foreach ($request->input('answers', []) as $submitted) {
             $questionId = (int) $submitted['question_id'];
             $question   = $questions->get($questionId);
 
-            if (!$question) {
+            if (! $question) {
                 continue;
             }
 
@@ -274,33 +335,65 @@ class EarTrainingApiController extends Controller
 
             if ($hasAnswer) {
                 $attemptedQuestions++;
-            }
-            if ($isCorrect) {
-                $correctAnswers++;
+                if ($isCorrect) {
+                    $correctAnswers++;
+                } else {
+                    $wrongAnswers++;
+                }
             }
 
             $results[] = [
-                'question_id'    => $questionId,
-                'user_answer'    => $userAnswer,
-                'is_correct'     => $isCorrect,
-                'correct_answer' => $question->correct_answer,
+                'question_id'                => $questionId,
+                'user_answer'                => $userAnswer,
+                'is_correct'                 => $isCorrect,
+                'correct_answer'             => $question->correct_answer,
+                'correct_answer_description' => $question->correct_answer_description,
             ];
         }
 
-        $score = $totalQuestions > 0
-            ? (int) round(($correctAnswers / $totalQuestions) * 100)
-            : 0;
+        // Score = (correct / total) × 100, measured against ALL questions (not just attempted)
+        $score    = $totalQuestions > 0 ? (int) round(($correctAnswers / $totalQuestions) * 100) : 0;
+        // Accuracy = (correct / attempted) × 100, reflects quality of answered questions
+        $accuracy = $attemptedQuestions > 0 ? (int) round(($correctAnswers / $attemptedQuestions) * 100) : 0;
 
-        $attempt = $this->firstOrCreateAttempt($user, $request, (int) $quiz->id);
-        $attempt->fill([
-            'total_questions'       => $totalQuestions,
-            'correct_answers'       => $correctAnswers,
-            'answered_question_ids' => $questions->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
-            'current_question_index'=> $totalQuestions,
-            'score'                 => $score,
-            'status'                => 'completed',
-        ]);
-        $attempt->save();
+        // ── Persist attempt — ALWAYS create a new record (append-only ledger) ──────
+        $attemptData = [
+            'ear_training_quiz_id'   => (int) $quiz->id,
+            'total_questions'        => $totalQuestions,
+            'correct_answers'        => $correctAnswers,
+            'answered_question_ids'  => $questions->keys()->map(fn($id) => (int) $id)->values()->all(),
+            'current_question_index' => $totalQuestions,
+            'score'                  => $score,
+            'status'                 => 'completed',
+        ];
+
+        $guestDevice = null;
+
+        if ($user) {
+            $attemptData['user_id'] = $user->id;
+        } else {
+            $guestDevice = $this->getGuestDevice($request);
+            if ($guestDevice) {
+                $attemptData['guest_device_id']  = $guestDevice->id;
+                $attemptData['guest_fingerprint'] = $guestDevice->guest_fingerprint;
+                $guestDevice->markActivity();
+            }
+        }
+
+        $attempt = EarTrainingQuizAttempt::create($attemptData);
+
+        // ── Compute best score across ALL completed attempts for this quiz ──────────
+        // Re-query from DB after insert to ensure accuracy
+        $allCompletedForQuiz = $this->getAttemptsForUser($user)
+            ->where('ear_training_quiz_id', (int) $quiz->id)
+            ->where('status', 'completed');
+
+        $bestScore          = $allCompletedForQuiz->max('score');
+        $totalAttempts      = $this->getAttemptsForUser($user)
+            ->where('ear_training_quiz_id', (int) $quiz->id)
+            ->count();
+        $bestScoreOutOf10   = $bestScore !== null ? (int) round($bestScore / 10) : null;
+        $scoreOutOf10       = (int) round($score / 10);
 
         $nextQuiz = EarTrainingQuiz::where('ear_training_level_id', $quiz->ear_training_level_id)
             ->where('status', 'published')
@@ -310,14 +403,21 @@ class EarTrainingApiController extends Controller
 
         return $this->success('Ear training quiz submitted successfully.', [
             'result' => [
-                'quiz_id'             => $quiz->id,
-                'attempt_id'          => $attempt->id,
-                'score'               => $score,
-                'correct_answers'     => $correctAnswers,
-                'total_questions'     => $totalQuestions,
-                'attempted_questions' => $attemptedQuestions,
-                'summary_text'        => 'You answered ' . $correctAnswers . ' out of ' . $totalQuestions . ' correctly',
-                'is_guest'            => $user === null,
+                'quiz_id'              => $quiz->id,
+                'attempt_id'           => $attempt->id,
+                'total_attempts'       => $totalAttempts,
+                'score'                => $score,
+                'score_out_of_10'      => $scoreOutOf10,
+                'best_score'           => $bestScore,
+                'best_score_out_of_10' => $bestScoreOutOf10,
+                'passed'               => $bestScoreOutOf10 !== null && $bestScoreOutOf10 >= 8,
+                'correct_answers'      => $correctAnswers,
+                'wrong_answers'        => $wrongAnswers,
+                'total_questions'      => $totalQuestions,
+                'attempted_questions'  => $attemptedQuestions,
+                'accuracy'             => $accuracy,
+                'summary_text'         => 'You answered ' . $correctAnswers . ' out of ' . $totalQuestions . ' correctly',
+                'is_guest'             => $user === null,
             ],
             'results'        => $results,
             'next_quiz_id'   => $nextQuiz?->id,
@@ -326,138 +426,10 @@ class EarTrainingApiController extends Controller
     }
 
     /**
-     * POST /api/ear-training/next-question
-     */
-    public function nextQuestion(Request $request)
-    {
-        $validated = $request->validate([
-            'quiz_id'     => 'required|exists:ear_training_quizzes,id',
-            'question_id' => 'required|exists:ear_training_questions,id',
-            'answer'      => 'nullable',
-        ]);
-
-        $user       = auth('sanctum')->user();
-        $quizId     = (int) $validated['quiz_id'];
-        $questionId = (int) $validated['question_id'];
-        $userAnswer = $validated['answer'];
-
-        $question = EarTrainingQuestion::findOrFail($questionId);
-        $quiz     = $question->quiz;
-
-        if ((int) $question->ear_training_quiz_id !== $quizId) {
-            return $this->error('Question does not belong to this quiz.', 422);
-        }
-
-        $access = $this->getQuizAccess($quiz, $user);
-        if ($access['is_locked']) {
-            return $this->error('This level requires a subscription to access.', 403, [
-                'lock_reason' => $access['lock_reason'],
-            ]);
-        }
-
-        $attempt = $this->firstOrCreateAttempt($user, $request, $quizId);
-
-        $attempt->total_questions = $quiz->questions()->count();
-
-        $isCorrect = false;
-        if ($userAnswer !== null) {
-            $isCorrect   = $this->isAnswerCorrect($userAnswer, $question->correct_answer);
-            $answeredIds = array_map('intval', $attempt->answered_question_ids ?? []);
-
-            if (!in_array($questionId, $answeredIds, true)) {
-                if ($isCorrect) {
-                    $attempt->increment('correct_answers');
-                    $attempt->refresh();
-                }
-                $answeredIds[] = $questionId;
-                $attempt->answered_question_ids = $answeredIds;
-            }
-
-            if ($attempt->total_questions > 0) {
-                $attempt->score = round(($attempt->correct_answers / $attempt->total_questions) * 100);
-            }
-        }
-
-        $nextQuestion = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
-            ->where('id', '>', $questionId)
-            ->orderBy('id', 'ASC')
-            ->first();
-
-        if (!$nextQuestion) {
-            $answeredIds = array_map('intval', $attempt->answered_question_ids ?? []);
-            if (!in_array($questionId, $answeredIds, true)) {
-                $answeredIds[] = $questionId;
-                $attempt->answered_question_ids = $answeredIds;
-            }
-            $attempt->status                 = 'completed';
-            $attempt->current_question_index = $attempt->total_questions;
-            $attempt->save();
-
-            $nextQuiz = EarTrainingQuiz::where('ear_training_level_id', $quiz->ear_training_level_id)
-                ->where('id', '>', $quizId)
-                ->orderBy('id', 'ASC')
-                ->first();
-
-            $levelProgress   = $this->levelProgressPayload($quiz->ear_training_level_id, $user);
-            $overallProgress = $this->overallProgressPayload($user);
-
-            return $this->success('Quiz completed.', [
-                'quiz_completed'   => true,
-                'score'            => $attempt->score,
-                'correct_answers'  => $attempt->correct_answers,
-                'total_questions'  => $attempt->total_questions,
-                'hints_used'       => $attempt->total_hints_used,
-                'next_quiz_id'     => $nextQuiz ? $nextQuiz->id : null,
-                'level_progress'   => $levelProgress,
-                'overall_progress' => $overallProgress,
-            ]);
-        }
-
-        $attempt->current_question_index++;
-        $attempt->save();
-
-        $levelProgress   = $this->levelProgressPayload($quiz->ear_training_level_id, $user);
-        $overallProgress = $this->overallProgressPayload($user);
-
-        return $this->success('Next question fetched.', [
-            'quiz_completed'   => false,
-            'next_question'    => $nextQuestion->makeHidden(['correct_answer', 'tonic_root_hint', 'created_at', 'updated_at']),
-            'current_score'    => $attempt->score,
-            'is_answer_correct'=> $userAnswer !== null ? $isCorrect : null,
-            'level_progress'   => $levelProgress,
-            'overall_progress' => $overallProgress,
-        ]);
-    }
-
-    /**
-     * POST /api/ear-training/previous-question
-     */
-    public function previousQuestion(Request $request)
-    {
-        $validated = $request->validate([
-            'quiz_id'     => 'required|exists:ear_training_quizzes,id',
-            'question_id' => 'required|exists:ear_training_questions,id',
-        ]);
-
-        $quizId     = $validated['quiz_id'];
-        $questionId = $validated['question_id'];
-
-        $previousQuestion = EarTrainingQuestion::where('ear_training_quiz_id', $quizId)
-            ->where('id', '<', $questionId)
-            ->orderBy('id', 'DESC')
-            ->first();
-
-        if (!$previousQuestion) {
-            return $this->error('No previous question found in this quiz.', 404);
-        }
-
-        return $this->success('Previous question fetched.', [
-            'previous_question' => $previousQuestion->makeHidden(['correct_answer', 'tonic_root_hint', 'created_at', 'updated_at']),
-        ]);
-    }
-
-    /**
      * GET /api/ear-training/tonic-root-hint/{questionId}
+     *
+     * Returns both the hint title and description as structured plain text.
+     * Strips any legacy HTML from tonic_root_hint.
      */
     public function tonicRootHint(Request $request, $questionId)
     {
@@ -471,17 +443,9 @@ class EarTrainingApiController extends Controller
             ]);
         }
 
-        $attempt = $this->firstOrCreateAttempt($user, $request, $question->ear_training_quiz_id);
-
-        $hintIds = $attempt->hint_used_question_ids ?? [];
-        if (!in_array((int) $questionId, array_map('intval', $hintIds), true)) {
-            $hintIds[] = (int) $questionId;
-            $attempt->hint_used_question_ids = $hintIds;
-            $attempt->increment('total_hints_used');
-        }
-
         return $this->success('Tonic root hint fetched successfully.', [
-            'tonic_root_hint' => $question->tonic_root_hint,
+            'tonic_root_hint'             => strip_tags((string) ($question->tonic_root_hint ?? '')),
+            'tonic_root_hint_description' => $question->tonic_root_hint_description,
         ]);
     }
 
@@ -498,19 +462,13 @@ class EarTrainingApiController extends Controller
             ->get();
         $quizIds = $quizzes->pluck('id')->toArray();
 
-        $attempts = $this->getAttemptsForUser($user)
-            ->whereIn('ear_training_quiz_id', $quizIds);
+        $allAttempts       = $this->getAttemptsForUser($user)->whereIn('ear_training_quiz_id', $quizIds);
+        $completedAttempts = $allAttempts->where('status', 'completed');
 
         $totalQuestions = $quizzes->sum('questions_count');
-        $totalCorrect   = 0;
-        $totalAnswered  = 0;
-        $totalHints     = 0;
-
-        foreach ($attempts as $attempt) {
-            $totalCorrect  += $attempt->correct_answers ?? 0;
-            $totalAnswered += count($attempt->answered_question_ids ?? []);
-            $totalHints    += $attempt->total_hints_used ?? 0;
-        }
+        $totalCorrect   = $completedAttempts->sum(fn($a) => (int) $a->correct_answers);
+        $totalAnswered  = $completedAttempts->sum(fn($a) => (int) $a->total_questions);
+        $totalHints     = $allAttempts->sum(fn($a) => (int) $a->total_hints_used);
 
         $accuracy = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
 
@@ -527,9 +485,9 @@ class EarTrainingApiController extends Controller
         ];
 
         $description = $defaultDescription;
-        if (!empty($level->completion_description)) {
+        if (! empty($level->completion_description)) {
             $parsed = array_filter(array_map('trim', explode('|', $level->completion_description)));
-            if (!empty($parsed)) {
+            if (! empty($parsed)) {
                 $description = array_values($parsed);
             }
         }
@@ -620,7 +578,7 @@ class EarTrainingApiController extends Controller
     {
         $value = $this->normalizeAnswer($value);
 
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return (string) $value;
         }
 
@@ -629,21 +587,12 @@ class EarTrainingApiController extends Controller
         }, array_values($value));
     }
 
-    private function completedQuestionCount(EarTrainingQuizAttempt $attempt): int
-    {
-        if ($attempt->status === 'completed') {
-            return (int) $attempt->total_questions;
-        }
-
-        return count($attempt->answered_question_ids ?? []);
-    }
-
     private function isAnswerCorrect($userAnswer, $correctAnswer): bool
     {
         $userAnswer    = $this->normalizeAnswer($userAnswer);
         $correctAnswer = $this->normalizeAnswer($correctAnswer);
 
-        if (!is_array($userAnswer) && is_array($correctAnswer)) {
+        if (! is_array($userAnswer) && is_array($correctAnswer)) {
             return in_array((string) $userAnswer, array_map('strval', $correctAnswer), true);
         }
 
@@ -655,7 +604,8 @@ class EarTrainingApiController extends Controller
     }
 
     /**
-     * Get all attempts for the current user or guest (1 query).
+     * Get all attempts for the current user or guest (1 DB query).
+     * For guests, strictly scopes to guest_device_id with no user_id.
      */
     private function getAttemptsForUser($user): \Illuminate\Support\Collection
     {
@@ -665,54 +615,26 @@ class EarTrainingApiController extends Controller
 
         $guestDevice = request()->input('_guest_device');
         if ($guestDevice) {
-            return EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)->get();
+            return EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)
+                ->whereNull('user_id')
+                ->get();
         }
 
         return collect();
     }
 
-    /**
-     * Find or create an attempt for the current user or guest.
-     */
-    private function firstOrCreateAttempt($user, Request $request, int $quizId): EarTrainingQuizAttempt
-    {
-        $attrs = ['ear_training_quiz_id' => $quizId];
-
-        if ($user) {
-            $attrs['user_id'] = $user->id;
-        } else {
-            $guestDevice = $this->getGuestDevice($request);
-
-            if ($guestDevice) {
-                $attrs['guest_device_id'] = $guestDevice->id;
-                $guestDevice->markActivity();
-
-                $existing = EarTrainingQuizAttempt::where('ear_training_quiz_id', $quizId)
-                    ->where('guest_device_id', $guestDevice->id)
-                    ->whereNull('user_id')
-                    ->first();
-
-                if ($existing) {
-                    return $existing;
-                }
-
-                return EarTrainingQuizAttempt::firstOrCreate($attrs);
-            }
-
-            return EarTrainingQuizAttempt::firstOrCreate($attrs);
-        }
-
-        return EarTrainingQuizAttempt::firstOrCreate($attrs);
-    }
-
     private function getQuizAccess(EarTrainingQuiz $quiz, $user): array
     {
-        $level = $quiz->level ?: EarTrainingLevel::findOrFail($quiz->ear_training_level_id);
+        $level                = $quiz->level ?: EarTrainingLevel::findOrFail($quiz->ear_training_level_id);
         $positionInDifficulty = $this->getLevelPositionInDifficulty($level);
 
         return ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
     }
 
+    /**
+     * Build a level progress payload.
+     * "Practised" = distinct quiz IDs with at least one completed attempt.
+     */
     private function levelProgressPayload(int $levelId, $user): array
     {
         $quizIds = EarTrainingQuiz::where('ear_training_level_id', $levelId)
@@ -721,38 +643,20 @@ class EarTrainingApiController extends Controller
 
         $total = $quizIds->count();
 
-        $completed = $this->getAttemptsForUser($user)
+        $completedQuizCount = $this->getAttemptsForUser($user)
             ->whereIn('ear_training_quiz_id', $quizIds->toArray())
             ->where('status', 'completed')
+            ->pluck('ear_training_quiz_id')
+            ->unique()
             ->count();
 
-        $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
+        $percent = $total > 0 ? (int) round(($completedQuizCount / $total) * 100) : 0;
 
         return [
-            'practised'     => $completed,
+            'practised'     => $completedQuizCount,
             'total'         => $total,
             'percent'       => $percent,
-            'progress_text' => $completed . '/' . $total . ' practised',
-        ];
-    }
-
-    private function overallProgressPayload($user): array
-    {
-        $attempts = $this->getAttemptsForUser($user);
-
-        $completed = $attempts->sum(fn ($attempt) => $this->completedQuestionCount($attempt));
-
-        $total = EarTrainingLevel::where('status', 'published')
-            ->with(['quizzes' => fn ($q) => $q->where('status', 'published')->withCount('questions')])
-            ->get()
-            ->sum(fn ($l) => $l->quizzes->sum('questions_count'));
-
-        $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
-
-        return [
-            'completed' => $completed,
-            'total'     => $total,
-            'percent'   => $percent,
+            'progress_text' => $completedQuizCount . '/' . $total . ' practised',
         ];
     }
 
