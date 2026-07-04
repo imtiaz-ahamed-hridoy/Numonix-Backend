@@ -80,11 +80,11 @@ class EarTrainingApiController extends Controller
             $levelAttempts       = $allAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
             $quizAttemptsGrouped = $levelAttempts->groupBy('ear_training_quiz_id');
 
-            $exercisesCompleted = 0;
-            $totalCorrect       = 0;
-            $totalAnswered      = 0;
-            $quizBestScores     = [];
-            $completedQuizCount = 0;
+            $exercisesCompleted  = 0;
+            $totalCorrect        = 0;
+            $totalAttemptedAcross = 0;
+            $quizBestScores      = [];
+            $completedQuizCount  = 0;
 
             foreach ($levelQuizIds as $qId) {
                 $qAttempts = $quizAttemptsGrouped->get($qId, collect());
@@ -95,20 +95,20 @@ class EarTrainingApiController extends Controller
                     // Only count exercises once per unique completed quiz
                     $exercisesCompleted += (int) $completed->first()->total_questions;
                     
-                    // For accuracy, use the best attempt
+                    // For accuracy, use the best attempt with attempted_questions
                     $bestAttempt = $completed->sortByDesc('score')->first();
                     $totalCorrect += (int) $bestAttempt->correct_answers;
-                    $totalAnswered += (int) $bestAttempt->total_questions;
+                    $totalAttemptedAcross += (int) ($bestAttempt->attempted_questions ?: $bestAttempt->total_questions);
                     
                     $quizBestScores[] = (int) $bestAttempt->score;
                 }
             }
 
-            // Accuracy = total correct / total answered × 100
-            $accuracy = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
+            // Accuracy = total correct / total attempted across quizzes × 100
+            $accuracy = $totalAttemptedAcross > 0 ? round(($totalCorrect / $totalAttemptedAcross) * 100) : 0;
 
             $bestScore = ! empty($quizBestScores)
-                ? (int) round(array_sum($quizBestScores) / count($quizBestScores))
+                ? (int) max($quizBestScores)
                 : null;
 
             $bestScoreOutOf10 = $bestScore !== null ? (int) round($bestScore / 10) : null;
@@ -212,10 +212,13 @@ class EarTrainingApiController extends Controller
             $totalAttempts  = $quizAttempts->count();
             $completedCount = $completedAttempts->count();
 
-            // Accuracy for this quiz (using best attempt instead of all attempts)
+            // Accuracy for this quiz (using best attempt with attempted_questions)
             $accuracy = 0;
-            if ($bestAttempt && $bestAttempt->total_questions > 0) {
-                $accuracy = (int) round(($bestAttempt->correct_answers / $bestAttempt->total_questions) * 100);
+            if ($bestAttempt) {
+                $denominator = (int) ($bestAttempt->attempted_questions ?: $bestAttempt->total_questions);
+                if ($denominator > 0) {
+                    $accuracy = (int) round(($bestAttempt->correct_answers / $denominator) * 100);
+                }
             }
 
             $bestScoreOutOf10   = $bestScore !== null ? (int) round($bestScore / 10) : null;
@@ -372,8 +375,14 @@ class EarTrainingApiController extends Controller
         $attemptData = [
             'ear_training_quiz_id'   => (int) $quiz->id,
             'total_questions'        => $totalQuestions,
+            'attempted_questions'    => $attemptedQuestions,
             'correct_answers'        => $correctAnswers,
-            'answered_question_ids'  => $questions->keys()->map(fn($id) => (int) $id)->values()->all(),
+            'answered_question_ids'  => collect($request->input('answers', []))
+                ->pluck('question_id')
+                ->filter(fn($id) => $questions->has((int) $id))
+                ->map(fn($id) => (int) $id)
+                ->values()
+                ->all(),
             'current_question_index' => $totalQuestions,
             'score'                  => $score,
             'status'                 => 'completed',
@@ -483,7 +492,7 @@ class EarTrainingApiController extends Controller
         // Group by quiz to avoid duplicate sums
         $quizAttemptsGrouped = $allAttempts->groupBy('ear_training_quiz_id');
         $totalCorrect = 0;
-        $totalAnswered = 0;
+        $totalAttemptedAcross = 0;
 
         foreach ($quizIds as $qId) {
             $qAttempts = $quizAttemptsGrouped->get($qId, collect());
@@ -492,11 +501,11 @@ class EarTrainingApiController extends Controller
             if ($completed->isNotEmpty()) {
                 $bestAttempt = $completed->sortByDesc('score')->first();
                 $totalCorrect += (int) $bestAttempt->correct_answers;
-                $totalAnswered += (int) $bestAttempt->total_questions;
+                $totalAttemptedAcross += (int) ($bestAttempt->attempted_questions ?: $bestAttempt->total_questions);
             }
         }
 
-        $accuracy = $totalAnswered > 0 ? round(($totalCorrect / $totalAnswered) * 100) : 0;
+        $accuracy = $totalAttemptedAcross > 0 ? round(($totalCorrect / $totalAttemptedAcross) * 100) : 0;
 
         $nextLevel = EarTrainingLevel::where('status', 'published')
             ->where('id', '>', $level->id)

@@ -18,6 +18,7 @@ class EarTrainingQuizAttempt extends Model
         'guest_fingerprint',
         'ear_training_quiz_id',
         'total_questions',
+        'attempted_questions',
         'correct_answers',
         'current_question_index',
         'score',

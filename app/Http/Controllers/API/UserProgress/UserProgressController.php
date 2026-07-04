@@ -166,8 +166,9 @@ class UserProgressController extends Controller
 
             $exercisesCompleted = 0;
             $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
+            // Use attempted_questions if available, fall back to counting answered_question_ids
             foreach ($levelAttempts as $attempt) {
-                $exercisesCompleted += count($attempt->answered_question_ids ?? []);
+                $exercisesCompleted += (int) ($attempt->attempted_questions ?? count($attempt->answered_question_ids ?? []));
             }
             $completedExercisesOverall += $exercisesCompleted;
 

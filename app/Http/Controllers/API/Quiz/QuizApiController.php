@@ -30,6 +30,20 @@ class QuizApiController extends Controller
      */
     public function byLearning($learningId)
     {
+        $user        = auth('sanctum')->user();
+        $guestDevice = $user ? null : $this->getGuestDevice(request());
+
+        return $this->buildQuizResponse($learningId, $user, $guestDevice);
+    }
+
+    /**
+     * Build the quiz data + attempt statistics response.
+     *
+     * Shared between byLearning() and retry() so both flows resolve
+     * auth/guest context exactly once and use the same logic.
+     */
+    private function buildQuizResponse($learningId, $user, $guestDevice): \Illuminate\Http\JsonResponse
+    {
         $learning = Learning::findOrFail($learningId);
 
         $quiz = Quiz::with(['questions' => function ($q) {
@@ -43,45 +57,55 @@ class QuizApiController extends Controller
             return $this->error('No quiz found for this learning.', 404);
         }
 
-        // Optional auth — check previous attempt by user_id or guest_device_id
-        $user = auth('sanctum')->user();
-
-        $lastAttempt = QuizAttempt::where('quiz_id', $quiz->id);
+        // Scope attempts to the resolved user or guest device
+        $attemptsQuery = QuizAttempt::where('quiz_id', $quiz->id);
 
         if ($user) {
-            $lastAttempt->where('user_id', $user->id);
+            $attemptsQuery->where('user_id', $user->id);
+        } elseif ($guestDevice) {
+            $attemptsQuery->where('guest_device_id', $guestDevice->id);
         } else {
-            $guestDevice = $this->getGuestDevice(request());
-            if ($guestDevice) {
-                $lastAttempt->where('guest_device_id', $guestDevice->id);
-            }
+            // Neither user nor guest device — only possible if middleware was bypassed (e.g., internal call without context)
+            return $this->error('Authentication required.', 422);
         }
 
-        $lastAttempt = $lastAttempt->latest()->first();
+        $allAttempts = $attemptsQuery->get();
+
+        // Compute aggregate stats from all attempts
+        $bestScore    = $allAttempts->max('score');
+        $bestAttempt  = $allAttempts->sortByDesc('score')->first();
+        $attemptsCount = $allAttempts->count();
+        $latestAttempt = $allAttempts->sortByDesc('attempt_id')->first();
+
+        // Accuracy from best attempt: correct / attempted * 100
+        $bestAccuracy = 0;
+        if ($bestAttempt && $bestAttempt->attempted_questions > 0) {
+            $bestAccuracy = (int) round(($bestAttempt->correct_answers / $bestAttempt->attempted_questions) * 100);
+        }
 
         $questions = $quiz->questions->values()->map(function ($question, $index) {
-            $data = [
+            return [
                 'id'            => $question->id,
                 'number'        => $index + 1,
                 'type'          => $question->type,
                 'question_text' => $question->question_text,
                 'image_url'     => $question->image_url,
                 'options'       => $question->options,
-                'id'    => $question->id,
             ];
-
-            return $data;
         });
 
         return $this->success('Quiz fetched successfully.', [
             'quiz' => [
-                'id'              => $quiz->id,
-                'learning_id'     => $quiz->learning_id,
-                'learning_title'  => $learning->title,
-                'status'          => $quiz->status,
-                'total_questions' => $questions->count(),
-                'has_previous_attempt' => $lastAttempt !== null,
-                'previous_score'       => $lastAttempt?->score,
+                'id'               => $quiz->id,
+                'learning_id'      => $quiz->learning_id,
+                'learning_title'   => $learning->title,
+                'status'           => $quiz->status,
+                'total_questions'  => $questions->count(),
+                'has_previous_attempt' => $attemptsCount > 0,
+                'attempts_count'       => $attemptsCount,
+                'best_score'           => $bestScore !== null ? (int) round($bestScore) : null,
+                'best_accuracy'        => $bestAccuracy,
+                'previous_score'       => $latestAttempt?->score ? (int) round($latestAttempt->score) : null,
                 'is_guest'             => $user === null,
             ],
             'questions' => $questions,
@@ -210,6 +234,11 @@ class QuizApiController extends Controller
             ));
         }
 
+        // Accuracy = (correct / attempted) × 100, reflects quality of answered questions
+        $accuracy = $attemptedQuestionsCount > 0
+            ? (int) round(($correctAnswersCount / $attemptedQuestionsCount) * 100)
+            : 0;
+
         // Determine result title
         $resultTitle = $correctAnswersCount === $totalQuestions ? 'Perfect!' : 'Results';
 
@@ -256,6 +285,7 @@ class QuizApiController extends Controller
                 'title'               => $resultTitle,
                 'attempt_id'          => $attempt->attempt_id,
                 'score'               => $score,
+                'accuracy'            => $accuracy,
                 'correct_answers'     => $correctAnswersCount,
                 'total_questions'     => $totalQuestions,
                 'attempted_questions' => $attemptedQuestionsCount,
@@ -391,7 +421,8 @@ class QuizApiController extends Controller
      * POST /api/quiz/retry/{learningId}
      *
      * Resets quiz state so the user can retake it.
-     * Returns the fresh quiz data.
+     * Returns the fresh quiz data using the same buildQuizResponse method
+     * as byLearning(), ensuring consistent stats computation.
      */
     public function retry($learningId)
     {
@@ -399,24 +430,23 @@ class QuizApiController extends Controller
             ->where('status', 'published')
             ->firstOrFail();
 
-        $user = auth('sanctum')->user();
+        $user        = auth('sanctum')->user();
+        $guestDevice = $user ? null : $this->getGuestDevice(request());
 
-        // Delete previous attempts for this user/device and quiz
+        // Scope deletion to the resolved user or guest device
         $query = QuizAttempt::where('quiz_id', $quiz->id);
 
         if ($user) {
             $query->where('user_id', $user->id);
-        } else {
-            $guestDevice = $this->getGuestDevice(request());
-            if ($guestDevice) {
-                $query->where('guest_device_id', $guestDevice->id);
-            }
+        } elseif ($guestDevice) {
+            $query->where('guest_device_id', $guestDevice->id);
         }
 
         $query->delete();
 
-        // Return fresh quiz data
-        return $this->byLearning($learningId);
+        // Return fresh quiz data — uses the same resolved user/guestDevice
+        // so there's no risk of auth resolution drift between deletion and read.
+        return $this->buildQuizResponse($learningId, $user, $guestDevice);
     }
 
     /**

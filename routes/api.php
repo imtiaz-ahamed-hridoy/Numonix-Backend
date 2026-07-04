@@ -249,7 +249,7 @@ Route::get('/cortex-test-runner2', function () {
         'token' => 'test_token_' . uniqid()
     ]);
     
-    if ($guestRes['status'] !== 200) return response()->json(['error' => 'Guest Identify Failed', 'res' => $guestRes]);
+    if ($guestRes['status'] !== 200 && $guestRes['status'] !== 201) return response()->json(['error' => 'Guest Identify Failed', 'res' => $guestRes]);
     
     $guestDeviceId = $guestRes['body']['data']['device_id'];
     $guestToken = $guestRes['body']['data']['token'];
