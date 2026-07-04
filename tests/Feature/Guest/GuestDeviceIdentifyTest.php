@@ -672,4 +672,41 @@ class GuestDeviceIdentifyTest extends TestCase
 
         $response->assertStatus(422);
     }
+
+    /** @test */
+    public function missing_stored_fingerprint_returns_409(): void
+    {
+        $deviceId = 'null_fp_device';
+        $token    = 'null_fp_token';
+
+        // 1. Create a legitimate device using the endpoint
+        $identifyResponse = $this->postJson('/api/guest/identify', [
+            'device_id' => $deviceId,
+            'token'     => $token,
+        ]);
+        $identifyResponse->assertStatus(201);
+        $realFingerprint = $identifyResponse->json('data.guest_fingerprint');
+
+        // 2. Tamper with the database directly to set fingerprint to NULL
+        // This simulates a legacy device created before the fingerprint column was NOT NULL
+        $device = GuestDevice::where('device_id', $deviceId)->firstOrFail();
+        
+        // We have to use DB::table to bypass Eloquent mutators or potential validation rules
+        \Illuminate\Support\Facades\DB::table('guest_devices')
+            ->where('id', $device->id)
+            ->update(['guest_fingerprint' => null]);
+
+        // 3. Attempt a request with the CORRECT client-side headers
+        $response = $this->withHeaders([
+            'X-Guest-Device-Id' => $deviceId,
+            'X-Guest-Token'     => $token,
+            'X-Guest-Fingerprint' => $realFingerprint, // Client sends the correct one
+        ])->getJson('/api/ear-training/levels');
+
+        // 4. Verify it is rejected with 409 (integrity check failure), NOT 422
+        $response->assertStatus(409);
+        $response->assertJsonFragment([
+            'message' => 'Device identity integrity check failed. Please re-identify the device via POST /api/guest/identify.'
+        ]);
+    }
 }

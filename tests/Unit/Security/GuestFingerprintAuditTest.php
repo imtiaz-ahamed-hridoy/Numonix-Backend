@@ -163,6 +163,66 @@ class GuestFingerprintAuditTest extends TestCase
         $this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $fp1);
     }
 
+    /** @test */
+    public function matches_returns_true_for_valid_fingerprint(): void
+    {
+        $service  = app(GuestFingerprintService::class);
+        $deviceId = 'matches_device';
+        $token    = 'matches_token';
+
+        $fingerprint = $service->compute($deviceId, $token);
+
+        $this->assertTrue(
+            $service->matches($deviceId, $token, $fingerprint),
+            'matches() must return true when the provided fingerprint equals the server computation'
+        );
+    }
+
+    /** @test */
+    public function matches_returns_false_for_invalid_fingerprint(): void
+    {
+        $service  = app(GuestFingerprintService::class);
+        $deviceId = 'matches_invalid_device';
+        $token    = 'matches_invalid_token';
+
+        $this->assertFalse(
+            $service->matches($deviceId, $token, 'completely_wrong_fingerprint'),
+            'matches() must return false when the provided fingerprint is wrong'
+        );
+
+        $this->assertFalse(
+            $service->matches($deviceId, $token, ''),
+            'matches() must return false for an empty fingerprint'
+        );
+    }
+
+    /** @test */
+    public function matches_handles_case_and_whitespace_normalization(): void
+    {
+        $service     = app(GuestFingerprintService::class);
+        $deviceId    = 'case_ws_device';
+        $token       = 'case_ws_token';
+        $fingerprint = $service->compute($deviceId, $token);
+
+        // Uppercase variant should still match (normalized internally)
+        $this->assertTrue(
+            $service->matches($deviceId, $token, strtoupper($fingerprint)),
+            'matches() must accept uppercase fingerprints via strtolower normalization'
+        );
+
+        // Whitespace-wrapped variant should still match (trimmed internally)
+        $this->assertTrue(
+            $service->matches($deviceId, $token, '  ' . $fingerprint . '  '),
+            'matches() must accept whitespace-padded fingerprints via trim normalization'
+        );
+
+        // Mixed case + whitespace
+        $this->assertTrue(
+            $service->matches($deviceId, $token, '  ' . strtoupper($fingerprint) . '  '),
+            'matches() must handle combined case + whitespace normalization'
+        );
+    }
+
     /* ------------------------------------------------------------------
      * Helpers
      * ----------------------------------------------------------------*/

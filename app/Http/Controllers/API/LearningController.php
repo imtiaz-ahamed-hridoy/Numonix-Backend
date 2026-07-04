@@ -498,10 +498,8 @@ class LearningController extends Controller
      *
      * Works for both authenticated users and guests (optional auth).
      * - Authenticated users: progress is persisted to DB and a notification is sent.
-     * - Guest users with device headers (X-Guest-Device-Id + X-Guest-Token):
-     *   progress is saved with guest_device_id + guest_fingerprint.
-     * - Guest users with X-Guest-Fingerprint header (or computed from IP+UA):
-     *   progress is saved with guest_fingerprint only.
+     * - Guest users (validated via X-Guest-Device-Id + X-Guest-Token + X-Guest-Fingerprint headers):
+     *   progress is saved with guest_device_id from the middleware-resolved GuestDevice.
      * - Guest users with no identification: progress is NOT persisted.
      */
     public function complete(Request $request)

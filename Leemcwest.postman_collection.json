@@ -27,13 +27,16 @@
                     "// Always attach guest device headers if they exist",
                     "var guestDeviceId = pm.collectionVariables.get('guest_device_id');",
                     "var guestToken = pm.collectionVariables.get('guest_token');",
+                    "var guestFingerprint = pm.collectionVariables.get('guest_fingerprint');",
                     "if (guestDeviceId) {",
                     "    pm.request.headers.upsert({ key: 'X-Guest-Device-Id', value: guestDeviceId });",
                     "}",
                     "if (guestToken) {",
                     "    pm.request.headers.upsert({ key: 'X-Guest-Token', value: guestToken });",
                     "}",
-                    "pm.request.headers.upsert({ key: 'X-Guest-Fingerprint', value: 'postman_test_fingerprint' });"
+                    "if (guestFingerprint) {",
+                    "    pm.request.headers.upsert({ key: 'X-Guest-Fingerprint', value: guestFingerprint });",
+                    "}"
                 ]
             }
         }
@@ -57,11 +60,13 @@
                                     "if (rs && rs.data) {",
                                     "    pm.collectionVariables.set('guest_device_id', rs.data.device_id);",
                                     "    pm.collectionVariables.set('guest_token', rs.data.token);",
+                                    "    pm.collectionVariables.set('guest_fingerprint', rs.data.guest_fingerprint);",
                                     "    console.log('✅ Guest credentials saved: ' + rs.data.device_id);",
                                     "}",
-                                    "pm.test('Response has device_id and token', function () {",
+                                    "pm.test('Response has device_id, token, and guest_fingerprint', function () {",
                                     "    pm.expect(rs.data).to.have.property('device_id');",
                                     "    pm.expect(rs.data).to.have.property('token');",
+                                    "    pm.expect(rs.data).to.have.property('guest_fingerprint');",
                                     "});"
                                 ]
                             }
@@ -167,7 +172,7 @@
                             {"key": "Accept", "value": "application/json"},
                             {"key": "X-Guest-Device-Id", "value": "{{guest_device_id}}"},
                             {"key": "X-Guest-Token", "value": "{{guest_token}}"},
-                            {"key": "X-Guest-Fingerprint", "value": "postman_test_fingerprint"}
+                            {"key": "X-Guest-Fingerprint", "value": "{{guest_fingerprint}}"}
                         ],
                         "body": {
                             "mode": "raw",
@@ -498,6 +503,38 @@
                             "raw": "{{base_url}}/social/login",
                             "host": ["{{base_url}}"],
                             "path": ["social", "login"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Social Login (Apple Callback)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Apple Callback returns 200/Redirect', function () {",
+                                    "    pm.expect(pm.response.code).to.be.oneOf([200, 302]);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {"type": "noauth"},
+                        "method": "POST",
+                        "header": [{"key": "Accept", "value": "application/json"}],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}",
+                            "options": {"raw": {"language": "json"}}
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/social/apple/callback",
+                            "host": ["{{base_url}}"],
+                            "path": ["social", "apple", "callback"]
                         }
                     },
                     "response": []
@@ -856,6 +893,37 @@
                             "raw": "{{base_url}}/notification-settings-update",
                             "host": ["{{base_url}}"],
                             "path": ["notification-settings-update"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Send Custom Notification",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Send Custom Notification returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [{"key": "Accept", "value": "application/json"}],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"title\": \"Hello\",\n    \"body\": \"World\",\n    \"user_id\": 1\n}",
+                            "options": {"raw": {"language": "json"}}
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/notifications/send",
+                            "host": ["{{base_url}}"],
+                            "path": ["notifications", "send"]
                         }
                     },
                     "response": []
@@ -1916,6 +1984,32 @@
                         }
                     },
                     "response": []
+                },
+                {
+                    "name": "Get Quiz Questions (Auth Only)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Get Quiz Questions returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "GET",
+                        "header": [{"key": "Accept", "value": "application/json"}],
+                        "url": {
+                            "raw": "{{base_url}}/quiz/questions",
+                            "host": ["{{base_url}}"],
+                            "path": ["quiz", "questions"]
+                        }
+                    },
+                    "response": []
                 }
             ]
         },
@@ -1979,6 +2073,38 @@
                             "raw": "{{base_url}}/subscription/verify",
                             "host": ["{{base_url}}"],
                             "path": ["subscription", "verify"]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "RevenueCat Webhook",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('RevenueCat Webhook returns 200', function () {",
+                                    "    pm.response.to.have.status(200);",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {"type": "noauth"},
+                        "method": "POST",
+                        "header": [{"key": "Accept", "value": "application/json"}],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{}",
+                            "options": {"raw": {"language": "json"}}
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/webhooks/revenuecat",
+                            "host": ["{{base_url}}"],
+                            "path": ["webhooks", "revenuecat"]
                         }
                     },
                     "response": []
@@ -2391,6 +2517,11 @@
         },
         {
             "key": "guest_token",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "guest_fingerprint",
             "value": "",
             "type": "string"
         },

@@ -37,6 +37,8 @@ class GuestFingerprintService
      *
      * Pure function: same inputs always produce the same 64-char hex output,
      * regardless of request context.
+     *
+     * The returned value is lowercase hex (hash_hmac always returns lowercase).
      */
     public function compute(string $deviceId, string $token): string
     {
@@ -44,6 +46,28 @@ class GuestFingerprintService
         $token    = $this->normalize($token);
 
         return hash_hmac('sha256', $deviceId . '|' . $token, config('app.key'));
+    }
+
+    /**
+     * Validate a client-provided fingerprint against the server-computed one.
+     *
+     * Both values are lowercased and trimmed before comparison so that
+     * minor transport-layer variations (case, whitespace) are absorbed here
+     * rather than scattered across callers.
+     *
+     * Uses hash_equals() for timing-attack-resistant comparison.
+     *
+     * @param  string $deviceId           The device_id sent by the client.
+     * @param  string $token              The token sent by the client.
+     * @param  string $providedFingerprint The fingerprint sent by the client (or stored in DB).
+     * @return bool   True if the provided fingerprint matches the server computation.
+     */
+    public function matches(string $deviceId, string $token, string $providedFingerprint): bool
+    {
+        $serverFingerprint  = $this->compute($deviceId, $token);
+        $normalizedProvided = strtolower(trim($providedFingerprint));
+
+        return hash_equals($serverFingerprint, $normalizedProvided);
     }
 
     /**

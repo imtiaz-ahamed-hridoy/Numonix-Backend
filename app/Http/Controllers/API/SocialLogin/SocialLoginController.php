@@ -71,20 +71,24 @@ class SocialLoginController extends Controller
             // Flutter should send these after calling /api/guest/identify
             // Server recomputes the fingerprint and validates it for security.
             if ($isNewAccount) {
-                $deviceId   = $request->input('device_id');
-                $guestToken = $request->input('guest_token');
+                $deviceId         = $request->input('device_id');
+                $guestToken       = $request->input('guest_token');
                 $guestFingerprint = $request->input('guest_fingerprint');
 
                 if ($deviceId && $guestToken && $guestFingerprint) {
-                    $serverFingerprint = app(GuestFingerprintService::class)
-                        ->compute($deviceId, $guestToken);
+                    $fingerprintService = app(GuestFingerprintService::class);
 
-                    // Validate fingerprint server-side before syncing
-                    if (!hash_equals($serverFingerprint, $guestFingerprint)) {
+                    // Validate fingerprint via centralized service (handles
+                    // trim, strtolower, and hash_equals() internally).
+                    if (!$fingerprintService->matches($deviceId, $guestToken, $guestFingerprint)) {
                         \Illuminate\Support\Facades\Log::warning('Social login guest sync skipped: fingerprint mismatch', [
                             'device_id' => $deviceId,
                         ]);
                     } else {
+                        // Re-compute for the DB lookup (matches() normalises
+                        // internally but does not expose the computed value).
+                        $serverFingerprint = $fingerprintService->compute($deviceId, $guestToken);
+
                         $device = GuestDevice::where('device_id', $deviceId)
                             ->where('token', $guestToken)
                             ->where('guest_fingerprint', $serverFingerprint)

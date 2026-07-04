@@ -75,16 +75,19 @@ class RegistrationService
         $guestSynced = false;
 
         if ($deviceId && $token && $fingerprint) {
-            // Server is source of truth: recompute fingerprint and compare
-            // using the centralized GuestFingerprintService.
-            $serverFingerprint = $this->fingerprintService->compute($deviceId, $token);
-
-            if (!hash_equals($serverFingerprint, $fingerprint)) {
+            // Server is source of truth: validate fingerprint via the
+            // centralized GuestFingerprintService::matches() which handles
+            // normalization (trim + strtolower) and hash_equals() internally.
+            if (!$this->fingerprintService->matches($deviceId, $token, $fingerprint)) {
                 Log::warning('Guest device sync skipped during registration: fingerprint mismatch', [
                     'device_id'          => $deviceId,
                     'fingerprint_match'  => false,
                 ]);
             } else {
+                // Re-compute server fingerprint for the DB lookup (matches()
+                // normalises internally but does not expose the computed value).
+                $serverFingerprint = $this->fingerprintService->compute($deviceId, $token);
+
                 $device = GuestDevice::where('device_id', $deviceId)
                     ->where('token', $token)
                     ->where('guest_fingerprint', $serverFingerprint)
