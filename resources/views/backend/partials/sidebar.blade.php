@@ -63,7 +63,7 @@
 
                     <ul class="slide-menu">
                         <li><a href="{{ route('guest-access.index') }}" class="slide-item {{ request()->routeIs('guest-access.*') ? 'active' : '' }}">Access Control</a></li>
-                        <li><a href="{{ route('guest-analytics.index') }}" class="slide-item {{ request()->routeIs('guest-analytics.*') ? 'active' : '' }}">User Analytics</a></li>
+                        {{-- <li><a href="{{ route('guest-analytics.index') }}" class="slide-item {{ request()->routeIs('guest-analytics.*') ? 'active' : '' }}">User Analytics</a></li> --}}
                     </ul>
                 </li>
 
