@@ -24,11 +24,11 @@ class GuestAccessSettingSeeder extends Seeder
         // How many items in each category a tier-1 user can access
         // (0 = none, high number = all)
         // These match ContentAccessConfig::DEFAULT_TIER1_LIMITS
-        'tier1_limit_lesson'              => '6',
-        'tier1_limit_core_theory'         => '6',
-        'tier1_limit_case_study'          => '6',
-        'tier1_limit_fnh_architecture'    => '6',
-        'tier1_limit_advanced_insight'    => '6',
+        'tier1_limit_lesson'              => '99',
+        'tier1_limit_core_theory'         => '99',
+        'tier1_limit_case_study'          => '99',
+        'tier1_limit_fnh_architecture'    => '99',
+        'tier1_limit_advanced_insight'    => '99',
 
         // ── Tier 2 (partial premium) learning limits ─────────────────
         'tier2_limit_lesson'             => '99',
