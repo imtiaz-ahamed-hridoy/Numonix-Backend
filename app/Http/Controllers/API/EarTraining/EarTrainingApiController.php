@@ -44,7 +44,7 @@ class EarTrainingApiController extends Controller
             ->orderBy('id', 'ASC')
             ->with(['quizzes' => function ($q) {
                 $q->where('status', 'published')
-                  ->withCount('questions');
+                    ->withCount('questions');
             }])
             ->get();
 
@@ -239,7 +239,7 @@ class EarTrainingApiController extends Controller
                 'practised'     => $practisedCount,
                 'total'         => $totalQuizzes,
                 'percent'       => $levelPercent,
-                'progress_text' => $practisedCount . 'of' . $totalQuizzes . ' practised',
+                'progress_text' => $practisedCount . ' of ' . $totalQuizzes . ' practised',
             ],
             'quizzes' => $quizzesData->values(),
         ]);
