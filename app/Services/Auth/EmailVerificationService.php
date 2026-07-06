@@ -9,6 +9,7 @@ use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Traits\ApiResponse;
 use Exception;
 use Ichtrojan\Otp\Otp;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class EmailVerificationService
@@ -69,7 +70,12 @@ class EmailVerificationService
     }
 
     /**
-     * Generate OTP and send notification
+     * Generate OTP and attempt to send it via email.
+     *
+     * Email delivery failure is NON-FATAL — the OTP is still stored in the
+     * database (by the ichtrojan/laravel-otp package), so the email-verify
+     * endpoint can validate it regardless.  This keeps registration working
+     * even when the configured SMTP server is temporarily unreachable.
      *
      * @param  string  $notificationType  The notification class to use
      * @param  int  $digits  Number of OTP digits
@@ -82,8 +88,16 @@ class EmailVerificationService
         // Generate OTP
         $otp = $this->otp->generate($user->email, 'numeric', $digits, $expiry);
 
-        // Send mail directly
-        Mail::to($user->email)->send(new \App\Mail\OTP($otp->token, $user, 'Verify Your Email Address', 'verify'));
+        // Attempt to send the email — failure is non-fatal
+        try {
+            Mail::to($user->email)->send(new \App\Mail\OTP($otp->token, $user, 'Verify Your Email Address', 'verify'));
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send verification email', [
+                'user_id' => $user->id,
+                'email'   => $user->email,
+                'error'   => $e->getMessage(),
+            ]);
+        }
 
         return $otp->token;
     }

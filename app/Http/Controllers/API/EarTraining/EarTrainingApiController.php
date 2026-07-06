@@ -239,7 +239,7 @@ class EarTrainingApiController extends Controller
                 'practised'     => $practisedCount,
                 'total'         => $totalQuizzes,
                 'percent'       => $levelPercent,
-                'progress_text' => $practisedCount . '/' . $totalQuizzes . ' practised',
+                'progress_text' => $practisedCount . 'of' . $totalQuizzes . ' practised',
             ],
             'quizzes' => $quizzesData->values(),
         ]);
