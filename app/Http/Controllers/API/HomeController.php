@@ -27,6 +27,7 @@ class HomeController extends Controller
     {
         try {
             $user = auth('sanctum')->user();
+            $guestDevice = $user ? null : $this->getGuestDevice($request);
             $tier = ContentAccessConfig::resolveUserTier($user);
 
             // ── Greeting ─────────────────────────────────────────────────
@@ -39,12 +40,12 @@ class HomeController extends Controller
                 $greeting = 'Good evening';
             }
 
-            // ── Continue Learning (authenticated users only) ─────────────
+            // ── Continue Learning (authenticated users and guests) ───────
             $continueLearning = null;
             $continueLearningModuleKey = null;
 
-            if ($user) {
-                $continueLearning = $this->buildContinueLearning($user);
+            if ($user || $guestDevice) {
+                $continueLearning = $this->buildContinueLearning($user, $guestDevice);
                 if ($continueLearning) {
                     $continueLearningModuleKey = $continueLearning['module_key'] ?? null;
                 }
@@ -54,8 +55,8 @@ class HomeController extends Controller
             $modules = HomeModule::active()->ordered()->get();
 
             $formattedModules = $modules
-                ->map(function (HomeModule $module) use ($user) {
-                    return $this->formatModule($module, $user);
+                ->map(function (HomeModule $module) use ($user, $guestDevice) {
+                    return $this->formatModule($module, $user, $guestDevice);
                 })
                 ->all();
 
@@ -90,15 +91,21 @@ class HomeController extends Controller
      *   - progress_percent = completed items ÷ total items  (category progress)
      *   - subtitle = "<ItemLabel> <position> of <totalInCategory>"
      */
-    private function buildContinueLearning($user): ?array
+    private function buildContinueLearning($user, $guestDevice = null): ?array
     {
-        if (!$user) {
+        if (!$user && !$guestDevice) {
             return null;
         }
 
-        $allProgress = LearningUserProgress::where('user_id', $user->id)
-            ->get()
-            ->keyBy('learning_id');
+        if ($user) {
+            $allProgress = LearningUserProgress::where('user_id', $user->id)
+                ->get()
+                ->keyBy('learning_id');
+        } else {
+            $allProgress = LearningUserProgress::where('guest_device_id', $guestDevice->id)
+                ->get()
+                ->keyBy('learning_id');
+        }
 
         // New user — no progress at all
         if ($allProgress->isEmpty()) {
@@ -274,14 +281,14 @@ class HomeController extends Controller
      *  - If module has is_premium = true → locked for tier_1 users
      *  - For learning_category modules, also checks ContentAccessConfig
      */
-    private function formatModule(HomeModule $module, $user): array
+    private function formatModule(HomeModule $module, $user, $guestDevice = null): array
     {
         $access = ContentAccessConfig::isHomeModuleAccessible((bool) $module->is_premium, $user);
         $isLocked = $access['is_locked'];
         $lockReason = $access['lock_reason'];
         $badgeText = $module->badge_text;
         if ($module->module_type === 'learning_category') {
-            $dynamicBadge = $this->dynamicBadgeText($module, $user);
+            $dynamicBadge = $this->dynamicBadgeText($module, $user, $guestDevice);
             if ($dynamicBadge) {
                 $badgeText = $dynamicBadge;
             }
@@ -306,7 +313,7 @@ class HomeController extends Controller
     /**
      * Generate dynamic badge text based on user progress (or 1 for guests).
      */
-    private function dynamicBadgeText(HomeModule $module, $user): ?string
+    private function dynamicBadgeText(HomeModule $module, $user, $guestDevice = null): ?string
     {
         $categoryKey = $module->module_key;
 
@@ -331,6 +338,11 @@ class HomeController extends Controller
                 ->where('is_completed', true)
                 ->whereHas('learning', fn($q) => $q->where('category', $categoryKey))
                 ->count();
+        } elseif ($guestDevice) {
+            $completedCount = LearningUserProgress::where('guest_device_id', $guestDevice->id)
+                ->where('is_completed', true)
+                ->whereHas('learning', fn($q) => $q->where('category', $categoryKey))
+                ->count();
         }
 
         $currentPosition = $completedCount + 1;
@@ -345,6 +357,14 @@ class HomeController extends Controller
     }
 
 
+
+    /**
+     * Get the validated guest device from the middleware.
+     */
+    private function getGuestDevice(Request $request): ?\App\Models\GuestDevice
+    {
+        return $request->input('_guest_device');
+    }
 
     /**
      * Map a learning category key to its API listing route.
