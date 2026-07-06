@@ -238,7 +238,7 @@
             </a>
         </div>
 
-        <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
+        {{-- <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
             <a href="{{ route('guest-analytics.index') }}" class="card-link">
                 <div class="card overflow-hidden">
                     <div class="card-body">
@@ -259,9 +259,9 @@
                     </div>
                 </div>
             </a>
-        </div>
+        </div> --}}
 
-        <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
+        {{-- <div class="col-lg-6 col-sm-12 col-md-6 col-xl-3">
             <a href="{{ route('guest-analytics.index') }}" class="card-link">
                 <div class="card overflow-hidden">
                     <div class="card-body">
@@ -282,7 +282,7 @@
                     </div>
                 </div>
             </a>
-        </div>
+        </div> --}}
 
     </div>
 

@@ -41,7 +41,6 @@ class UserProgressController extends Controller
         // ─── Lessons Progress ──────────────────────────────────────────────
         $learnings = Learning::where('is_published', true)
             ->whereIn('status', ['active', 'coming_soon'])
-            ->withCount('pages')
             ->orderBy('id')
             ->get();
 
@@ -94,19 +93,13 @@ class UserProgressController extends Controller
                 $state = 'completed';
                 $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Complete';
             } else {
-                // Check progress from pre-loaded map (zero extra queries)
-                $hasProgress = isset($allProgress[$learning->id]);
-
-                if ($hasProgress) {
-                    $totalPages = $learning->pages_count; // From withCount
-                    $progressPercent = $totalPages > 0 ? round((1 / $totalPages) * 100) : 0;
-                    $state = 'in_progress';
-                    $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- In Progress';
-                } else {
-                    $progressPercent = 0;
-                    $state = 'not_started';
-                    $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Not started';
-                }
+                // Non-completed learnings are always "not_started" in User Progress.
+                // A LearningUserProgress record may exist solely for resume tracking
+                // (last_viewed_page from GET /api/learnings/show/{id}), but that is
+                // NOT learning progress — only is_completed = true counts.
+                $progressPercent = 0;
+                $state = 'not_started';
+                $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Not started';
             }
 
             $categoryConfig[$cat]['items'][] = [
