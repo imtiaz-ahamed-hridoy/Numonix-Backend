@@ -235,10 +235,6 @@ class HomeController extends Controller
 
             $totalInCategory = $allInCategory->count();
 
-            // 1-based position of the next learning
-            $positionIndex = $allInCategory->search(fn($item) => $item->id === $nextLearning->id);
-            $position = ($positionIndex === false) ? 1 : $positionIndex + 1;
-
             // Category-level progress = completed ÷ total for this category
             $completedInCategory = $allInCategory
                 ->whereIn('id', $completedLearningIds)
@@ -254,7 +250,8 @@ class HomeController extends Controller
                 'label'             => 'START LEARNING',
                 'learning_id'       => $nextLearning->id,
                 'title'             => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
-                'subtitle'          => $itemLabel . ' ' . $position . ' of ' . $totalInCategory,
+                // Subtitle reflects the user's completed progress (min 1 for first position)
+                'subtitle'          => $itemLabel . ' ' . max(1, $completedInCategory) . ' of ' . $totalInCategory,
                 'progress_percent'  => $progressPercent,
                 'accent_color'      => $accentColors[$category] ?? '#2457E6',
                 'module_key'        => $category,
