@@ -17,15 +17,15 @@ class SentenceBlockServiceTest extends TestCase
             'beats' => [
                 ['label' => '1', 'strong' => true],
                 ['label' => '2'],
-                ['label' => '3', 'span' => 2],
+                ['label' => '3'],
             ],
             'tap_to_play' => true,
             'show_root_toggle' => true,
             'show_reframe_labels' => true,
-            'colour_notes' => false,
             'rows' => [[
                 'mode' => 'cells',
                 'cells' => [[
+                    'type' => 'pair_v_a',
                     'beat' => 3,
                     'functions' => [
                         ['world' => 'T#', 'reframe_role' => 'old', 'notes' => [['number' => '3#', 'leading' => true]]],
@@ -44,8 +44,8 @@ class SentenceBlockServiceTest extends TestCase
 
         $this->assertSame('sentence_block', $block['type']);
         $this->assertSame('A', $block['rows'][0]['cells'][0]['reframe']['variant']);
-        $this->assertSame(500, $block['playback']['beat_duration_ms']);
-        $this->assertFalse($block['playback']['loop']);
+        $this->assertArrayNotHasKey('playback', $block);
+        $this->assertArrayNotHasKey('colour_notes', $block);
     }
 
     public function test_it_accepts_variant_b_paired_mini_cells(): void
@@ -54,17 +54,17 @@ class SentenceBlockServiceTest extends TestCase
             'type' => 'sentence_block',
             'label' => 'Variant B paired mini-cells',
             'beats' => [
-                ['label' => '1', 'strong' => true, 'span' => 2],
+                ['label' => '1', 'strong' => true],
                 ['label' => '2'],
                 ['label' => '3'],
             ],
             'tap_to_play' => true,
             'show_root_toggle' => false,
             'show_reframe_labels' => true,
-            'colour_notes' => false,
             'rows' => [[
                 'mode' => 'cells',
                 'cells' => [[
+                    'type' => 'pair_v_b',
                     'beat' => 1,
                     'functions' => [
                         ['world' => 'T#', 'reframe_role' => 'old', 'notes' => [['number' => '3#', 'leading' => true]]],
@@ -86,6 +86,8 @@ class SentenceBlockServiceTest extends TestCase
         $this->assertSame('new', $block['rows'][0]['cells'][0]['functions'][1]['reframe_role']);
     }
 
+
+
     public function test_it_accepts_held_mode_full_controls_from_client_visual(): void
     {
         $block = app(SentenceBlockService::class)->format([
@@ -106,7 +108,6 @@ class SentenceBlockServiceTest extends TestCase
             'tap_to_play' => true,
             'show_root_toggle' => true,
             'show_reframe_labels' => true,
-            'colour_notes' => false,
             'rows' => [[
                 'mode' => 'held',
                 'segments' => [

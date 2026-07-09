@@ -223,12 +223,7 @@ class LearningElementFormatter
         // Build beats from the first row
         $beatNum = 1;
         foreach (array_values($firstRowBeats) as $raw) {
-            $span = (int) ($raw['span'] ?? 1);
-            if ($span > 1) {
-                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false, 'span' => $span];
-            } else {
-                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
-            }
+            $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
             $beatNum++;
         }
 
@@ -275,12 +270,7 @@ class LearningElementFormatter
         $allBeats = [];
         $beatNum = 1;
         foreach ($rawBeats as $raw) {
-            $span = (int) ($raw['span'] ?? 1);
-            if ($span > 1) {
-                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false, 'span' => $span];
-            } else {
-                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
-            }
+            $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
             $beatNum++;
         }
 
@@ -355,16 +345,8 @@ class LearningElementFormatter
                 'tap_to_play'         => false,
                 'show_root_toggle'    => false,
                 'show_reframe_labels' => true,
-                'colour_notes'        => false,
                 'rows'                => [],
                 'playback_label'      => null,
-                'playback'            => [
-                    'beat_duration_ms'          => 500,
-                    'loop'                      => false,
-                    'row_order'                 => 'sequential',
-                    'auto_scroll'               => true,
-                    'highlight_reframe_as_unit' => true,
-                ],
             ],
             $overrides
         );

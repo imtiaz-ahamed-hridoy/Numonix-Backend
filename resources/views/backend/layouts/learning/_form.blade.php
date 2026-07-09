@@ -255,7 +255,7 @@
         const cat = getCurrentCategory();
         if (fnhCategories.includes(cat)) {
             // Merge shared standard labels into FNH labels so both appear in the dropdown
-            let labels = {...fnhElementLabels, ...sharedStandardElementLabels};
+            let labels = {...fnhElementLabels, ''.sharedStandardElementLabels};
             if (cat === 'case_study') {
                 labels['audio'] = standardElementLabels['audio'];
             }
@@ -545,11 +545,6 @@
                     </div>
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Colour Notes</label>
-                        <div class="form-check form-switch mt-1">
-                            <input class="form-check-input bg-colour-notes" type="checkbox" id="cn_${gridId}"
-                                data-bg="${gridId}" ${data.colour_notes ? 'checked' : ''}>
-                            <label class="form-check-label" for="cn_${gridId}">Enable</label>
-                        </div>
                     </div>
                     <div class="col-md-2">
                         <label class="form-label fw-semibold">Playback Label</label>
@@ -570,9 +565,8 @@
                 <textarea name="pages[${pId}][elements][${eId}][data][sentence_json]" class="d-none" id="json_${gridId}"></textarea>
                 <div class="d-flex gap-2 flex-wrap mt-1">
                     <button type="button" class="btn btn-outline-success btn-sm bg-add-row" data-bg="${gridId}">＋ Add Row</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm bg-add-held-row" data-bg="${gridId}">+ Add Held Row</button>
                 </div>
-                <small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong>, <strong>Empty</strong> (–), or <strong>Pair</strong> (Chord › Chord). <strong>Span</strong> = number of beat positions this chord holds (e.g. 4 = "held chord"). <strong>BG tint</strong> = the coloured swatch sets the cell background (green for S♯, red for D). <strong>Root</strong> = text shown below the chord when "Show Root" is active (e.g. <em>1 = A♯</em>). Row title is optional — leave blank and it won't appear in the app.</small>
+                <small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong>, <strong>Empty</strong> (–), or <strong>Pair</strong> (Chord › Chord). <strong>BG tint</strong> = the coloured swatch sets the cell background (green for S♯, red for D). <strong>Root</strong> = text shown below the chord when "Show Root" is active (e.g. <em>1 = A♯</em>). Row title is optional — leave blank and it won't appear in the app.</small>
                 ${commonFields(pId, eId, data)}`;
         }
 
@@ -1398,34 +1392,20 @@
      * ═══════════════════════════════════════════════════════════════════════ */
 
     function newChordBeat() {
-        return { type:'chord', function:'T', superscript:'', notes:'1 3 5', highlighted_notes:'', highlight_color:'#DC2626', bottom_bar_color:FUNC_COLORS.T, annotation:'', span:1, bg_color:'', root_annotation:'' };
+        return { type:'normal', function:'T', superscript:'', notes:'1 3 5', highlighted_notes:'', highlight_color:'#DC2626', bottom_bar_color:FUNC_COLORS.T, annotation:'', bg_color:'', root_annotation:'' };
     }
     function newEmptyBeat() {
         return { type:'empty', function:'', superscript:'', notes:'', highlighted_notes:'', highlight_color:'', bottom_bar_color:'', annotation:'' };
     }
-    function newPairBeat() {
+    function newPairBeat(variant = 'B') {
         return {
-            type: 'pair',
-            variant: 'B',
+            type: variant === 'A' ? 'pair_v_a' : 'pair_v_b',
+            variant: variant,
             left:  { function:'T', superscript:'', notes:'1 3 5', highlighted_notes:'', highlight_color:'#DC2626', bottom_bar_color:FUNC_COLORS.T, annotation:'OLD', span:1, bg_color:'', root_annotation:'' },
             right: { function:'D', superscript:'', notes:'5 7 2', highlighted_notes:'', highlight_color:'#DC2626', bottom_bar_color:FUNC_COLORS.D, annotation:'NEW', span:1, bg_color:'', root_annotation:'' },
         };
     }
-    function newHeldSegment(world, from, to, weight, notes, root) {
-        return { world, beat_from: from, beat_to: to, weight, notes, root: root || '' };
-    }
-    function newHeldRow() {
-        return {
-            title: '',
-            mode: 'held',
-            segments: [
-                newHeldSegment('T#', 0, 3, 4, '1 3# 5', '1 = A#'),
-                newHeldSegment('S#', 4, 5, 2, '4 6 1', '1 = E'),
-                newHeldSegment('D', 6, 7, 2, '7 2 4', '1 = D'),
-                newHeldSegment('T#', 8, 8, 1, '1 3# 5', '1 = A#'),
-            ]
-        };
-    }
+
     // Helper: normalise a raw chord sub-object from stored data
     function normChordSub(b) {
         if (!b || typeof b !== 'object') return newChordBeat();
@@ -1449,22 +1429,24 @@
             sup_color:        b.sup_color || '',
             bottom_bar_color: b.bottom_bar_color || FUNC_COLORS[b.function] || '#2457E6',
             annotation:       b.annotation || '',
-            span:             (parseInt(b.span) > 1) ? parseInt(b.span) : 1,
             bg_color:         b.bg_color || '',
             root_annotation:  b.root_annotation || '',
         };
     }
 
     function normBeat(b) {
-        if (b.type === 'pair') {
-            return { type: 'pair', variant: b.variant || 'B', left: normChordSub(b.left), right: normChordSub(b.right) };
+        const isPair = b.type === 'pair_v_a' || b.type === 'pair_v_b' || b.type === 'pair';
+        const isEmpty = b.type === 'empty';
+        if (isPair) {
+            const resolvedType = b.type === 'pair' ? 'pair_v_b' : b.type;
+            return { type: resolvedType, variant: b.variant || (b.type === 'pair_v_a' ? 'A' : 'B'), left: normChordSub(b.left), right: normChordSub(b.right) };
         }
-        if (b.type === 'empty') {
+        if (isEmpty) {
             return { type: 'empty', annotation: b.annotation || '' };
         }
-        // chord (default)
+        // normal or chord (backward compat)
         return {
-            type:             'chord',
+            type:             b.type === 'chord' ? 'normal' : (b.type || 'normal'),
             function:         b.function || 'T',
             superscript:      b.superscript || '',
             notes:            Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
@@ -1482,7 +1464,6 @@
             sup_color:        b.sup_color || '',
             bottom_bar_color: b.bottom_bar_color || FUNC_COLORS[b.function] || '#2457E6',
             annotation:       b.annotation || '',
-            span:             (parseInt(b.span) > 1) ? parseInt(b.span) : 1,
             bg_color:         b.bg_color || '',
             root_annotation:  b.root_annotation || '',
         };
@@ -1510,17 +1491,21 @@
 
     function canonicalCellToBeat(cell) {
         const functions = Array.isArray(cell.functions) ? cell.functions : [];
-        if (functions.length === 0) return newEmptyBeat();
-        if (functions.length === 2) {
+        const cellType = cell.type || (functions.length === 2 ? ((cell.reframe || {}).variant === 'A' ? 'pair_v_a' : 'pair_v_b') : (functions.length === 0 ? 'empty' : 'normal'));
+
+        if (cellType === 'empty' || functions.length === 0) return newEmptyBeat();
+
+        if (cellType === 'pair_v_a' || cellType === 'pair_v_b' || functions.length === 2) {
+            const resolvedType = cellType === 'pair_v_a' ? 'pair_v_a' : 'pair_v_b';
             return {
-                type: 'pair',
-                variant: (cell.reframe || {}).variant || 'B',
+                type: resolvedType,
+                variant: cellType === 'pair_v_a' ? 'A' : 'B',
                 left: {
-                    ...canonicalFunctionToChord(functions.find(f => f.reframe_role === 'old') || functions[0], 'old'),
+                    ''.canonicalFunctionToChord(functions.find(f => f.reframe_role === 'old') || functions[0], 'old'),
                     root_annotation: rootToText(((cell.reframe || {}).roots || {}).old),
                 },
                 right: {
-                    ...canonicalFunctionToChord(functions.find(f => f.reframe_role === 'new') || functions[1], 'new'),
+                    ''.canonicalFunctionToChord(functions.find(f => f.reframe_role === 'new') || functions[1], 'new'),
                     root_annotation: rootToText(((cell.reframe || {}).roots || {}).new),
                 },
             };
@@ -1529,7 +1514,7 @@
         return canonicalFunctionToChord(functions[0]);
     }
 
-    function canonicalRowsToEditorRows(rows) {
+    function canonicalRowsToEditorRows(rows, rulerBeats) {
         return rows.map(r => {
             if ((r.mode || 'cells') === 'held') {
                 return {
@@ -1546,12 +1531,20 @@
                 };
             }
 
-            const maxBeat = Math.max(...(r.cells || []).map(c => parseInt(c.beat) || 1), 1);
-            const beats = Array.from({ length: maxBeat }, () => newEmptyBeat());
+            const cellsByBeat = {};
             (r.cells || []).forEach(c => {
-                const idx = Math.max(0, (parseInt(c.beat) || 1) - 1);
-                beats[idx] = canonicalCellToBeat(c);
+                cellsByBeat[Math.max(1, parseInt(c.beat) || 1)] = c;
             });
+            const maxBeat = Math.max(
+                Array.isArray(rulerBeats) ? rulerBeats.length : 0,
+                ''.(r.cells || []).map(c => parseInt(c.beat) || 1),
+                1
+            );
+            const beats = [];
+            for (let beatNumber = 1; beatNumber <= maxBeat; beatNumber++) {
+                const editorBeat = cellsByBeat[beatNumber] ? canonicalCellToBeat(cellsByBeat[beatNumber]) : newEmptyBeat();
+                beats.push(editorBeat);
+            }
             return { title: r.label || '', mode: 'cells', beats };
         });
     }
@@ -1559,7 +1552,7 @@
     function initBeatGrid(gridId, data) {
         let rows = [];
         if (data.type === 'sentence_block' && data.rows && Array.isArray(data.rows)) {
-            rows = canonicalRowsToEditorRows(data.rows);
+            rows = canonicalRowsToEditorRows(data.rows, data.beats || []);
             if ($(`.bg-title[data-bg="${gridId}"]`).length && data.label) {
                 $(`.bg-title[data-bg="${gridId}"]`).val(data.label);
             }
@@ -1580,7 +1573,7 @@
             rows = [{
                 title: '',
                 mode: 'cells',
-                beats: [newChordBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()]
+                beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()]
             }];
         }
         beatGrids[gridId] = { rows };
@@ -1652,11 +1645,16 @@
         grid.rows.forEach((row, rowIdx) => {
             html += `<div class="beat-grid-row-container mb-3 border-bottom pb-2">`;
             html += `<div class="d-flex justify-content-between align-items-center mb-2" style="position: sticky; left: 0;">`;
-            html += `<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="${gridId}" data-row="${rowIdx}" value="${escapeHtml(row.title)}" placeholder="Row title (optional – leave blank to hide)" style="width: 260px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:${row.title ? '1' : '0.45'};">`;            html += `<span class="text-muted ms-1" style="font-size:10px;" title="Row title is optional. Leave blank and it won't appear in the app.">ℹ</span>`;
+            html += `<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="${gridId}" data-row="${rowIdx}" value="${escapeHtml(row.title)}" placeholder="Row label" style="width: 220px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:${row.title ? '1' : '0.45'};">`;
+            html += `<select class="form-select form-select-sm bg-row-mode" data-bg="${gridId}" data-row="${rowIdx}" style="width:130px"><option value="cells" ${(row.mode || 'cells') === 'cells' ? 'selected' : ''}>Normal</option><option value="held" ${(row.mode || 'cells') === 'held' ? 'selected' : ''}>Held mode</option></select>`;
             html += `<div>`;
-            html += `<button type="button" class="btn btn-sm btn-outline-success bg-add-beat me-2" data-bg="${gridId}" data-row="${rowIdx}">＋ Add Beat</button>`;
-            html += `<button type="button" class="btn btn-sm btn-outline-danger bg-del-beat me-2" data-bg="${gridId}" data-row="${rowIdx}">− Remove Beat</button>`;
-            html += `<button type="button" class="btn btn-sm btn-outline-danger bg-del-row" data-bg="${gridId}" data-row="${rowIdx}">✕ Remove Row</button>`;
+            if ((row.mode || 'cells') === 'held') {
+                html += `<button type="button" class="btn btn-sm btn-outline-success bg-held-add-segment me-2" data-bg="${gridId}" data-row="${rowIdx}">+ Segment</button>`;
+            } else {
+                html += `<button type="button" class="btn btn-sm btn-outline-success bg-add-beat me-2" data-bg="${gridId}" data-row="${rowIdx}">+ Add Beat</button>`;
+                html += `<button type="button" class="btn btn-sm btn-outline-danger bg-del-beat me-2" data-bg="${gridId}" data-row="${rowIdx}">- Remove Beat</button>`;
+            }
+            html += `<button type="button" class="btn btn-sm btn-outline-danger bg-del-row" data-bg="${gridId}" data-row="${rowIdx}">Remove Row</button>`;
             html += `</div>`;
             html += `</div>`;
             html += `<div class="beat-grid-row">`;
@@ -1681,14 +1679,10 @@
 
             let beatNum = 1;
             row.beats.forEach((beat, i) => {
-                if (beat.type === 'pair') {
-                    const thisSpan = parseInt(beat.span) > 1 ? parseInt(beat.span) : 1;
-                    const beatNumLabel = thisSpan > 1
-                        ? `${beatNum}<span style="font-size:8px;color:#94a3b8;margin-left:1px;">–${beatNum + thisSpan - 1}</span><span style="font-size:8px;color:#c7d2fe;margin-left:2px;">×${thisSpan}</span>`
-                        : `${beatNum}`;
+                if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
                     html += `<div class="beat-card beat-pair" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}">`;
-                    html += `<div class="beat-num">${beatNumLabel}</div>`;
-                    beatNum += thisSpan;
+                    html += `<div class="beat-num">${beatNum}</div>`;
+                    beatNum++;
                     html += `<div class="d-flex align-items-stretch gap-0">`;
                     html += buildChordSubHtml(gridId, rowIdx, i, 'left',  beat.left);
                     html += `<div class="pair-arrow">&#x276F;</div>`;
@@ -1698,37 +1692,30 @@
                     html += `<div class="beat-fields mt-1">`;
                     html += `<div class="d-flex gap-1 align-items-end">`;
                     html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div><select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="width:auto">`;
-                    html += `<option value="chord">Chord</option>`;
+                    html += `<option value="normal">Normal</option>`;
                     html += `<option value="empty">Empty</option>`;
-                    html += `<option value="pair" selected>Pair</option>`;
+                    html += `<option value="pair_v_a" ${(beat.variant || 'B') === 'A' ? 'selected' : ''}>Pair V-A</option>`;
+                    html += `<option value="pair_v_b" ${(beat.variant || 'B') === 'B' ? 'selected' : ''}>Pair V-B</option>`;
                     html += `</select></div>`;
-                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Variant</div><select class="form-select form-select-sm bg-pair-variant" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="width:96px">`;
-                    html += `<option value="A" ${(beat.variant || 'B') === 'A' ? 'selected' : ''}>A Split</option>`;
-                    html += `<option value="B" ${(beat.variant || 'B') === 'B' ? 'selected' : ''}>B Mini</option>`;
-                    html += `</select></div>`;
-                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Span</div><input type="number" min="1" max="16" class="form-control form-control-sm bg-span-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.span || 1}" style="width:42px" title="Span"></div>`;
                     html += `</div>`;
                     html += `</div>`;
                     html += `</div>`;
                     return;
                 }
 
-                const isChord = beat.type === 'chord';
+                const isChord = beat.type === 'chord' || beat.type === 'normal';
                 const isEmpty = beat.type === 'empty';
-                const thisSpan = isChord && parseInt(beat.span) > 1 ? parseInt(beat.span) : 1;
                 const fcText = isChord ? (beat.func_color || FUNC_COLORS[beat.function] || beat.bottom_bar_color || '#94a3b8') : '#94a3b8';
                 const fcSup = isChord ? (beat.sup_color || fcText) : '#94a3b8';
                 const fcBar = isChord ? (beat.bottom_bar_color || FUNC_COLORS[beat.function] || '#94a3b8') : '#94a3b8';
                 // Beat background tint (hex color + 22 alpha suffix for ~13% opacity)
                 const beatBgStyle = isChord && beat.bg_color ? `background:${beat.bg_color}22;border-color:${beat.bg_color}88;` : '';
 
-                const beatNumLabel = thisSpan > 1
-                    ? `${beatNum}<span style="font-size:8px;color:#94a3b8;margin-left:1px;">–${beatNum + thisSpan - 1}</span><span style="font-size:8px;color:#c7d2fe;margin-left:2px;">×${thisSpan}</span>`
-                    : `${beatNum}`;
+                const beatNumLabel = `${beatNum}`;
 
                 html += `<div class="beat-card" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="${beatBgStyle}">`;
                 html += `<div class="beat-num">${beatNumLabel}</div>`;
-                beatNum += thisSpan;
+                beatNum += 1;
 
                 // Preview
                 html += `<div class="beat-preview ${isEmpty ? 'is-empty' : ''}">`;
@@ -1755,10 +1742,10 @@
                 // Edit fields
                 html += `<div class="beat-fields">`;
                 html += `<select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}">`;
-                html += `<option value="chord" ${isChord ? 'selected' : ''}>Chord</option>`;
-                html += `<option value="empty" ${isEmpty ? 'selected' : ''}>Empty</option>`;
-                html += `<option value="pair">Pair</option>`;
-                html += `</select>`;
+                html += `<option value="normal" ${isChord ? 'selected' : ''}>Normal</option>
+                html += `<option value="empty" ${isEmpty ? 'selected' : ''}>Empty</option>
+                html += `<option value="pair_v_a">Pair V-A</option>
+                html += `<option value="pair_v_b">Pair V-B</option>`;
 
                 if (isChord) {
                     html += `<div class="d-flex gap-1 align-items-end" style="margin-top:4px">`;
@@ -1769,7 +1756,6 @@
                     html += `<option value="_custom" ${!['T','S','D',''].includes(beat.function) ? 'selected' : ''}>Other</option>`;
                     html += `</select></div>`;
                     html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div><input type="text" class="form-control form-control-sm bg-super-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.superscript)}" placeholder="#" style="width:38px" title="Superscript"></div>`;
-                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Span</div><input type="number" min="1" max="16" class="form-control form-control-sm bg-span-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${beat.span || 1}" style="width:42px" title="Span: how many beat positions this chord holds (e.g. 4 = held chord over 4 beats)"></div>`;
                     html += `</div>`;
                     if (!['T','S','D',''].includes(beat.function)) {
                         html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div><input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.function)}" placeholder="Label"></div>`;
@@ -1836,57 +1822,21 @@
             if (role) payload.reframe_role = role;
             return payload;
         };
-        const maxSlots = Math.max(1, ...grid.rows.map(row => {
             if ((row.mode || 'cells') === 'held') {
-                return Math.max(1, ...(row.segments || []).map(s => (parseInt(s.beat_to) || 0) + 1));
+                return Math.max(1, ''.(row.segments || []).map(s => (parseInt(s.beat_to) || 0) + 1));
             }
-            let slots = 0;
-            (row.beats || []).forEach(beat => { slots += Math.max(1, parseInt(beat.span) || 1); });
-            return slots;
-        }));
-        const wideSlots = new Set();
-        grid.rows.forEach(row => {
-            if ((row.mode || 'cells') !== 'cells') return;
-            let slot = 1;
-            (row.beats || []).forEach(beat => {
-                if (beat.type === 'pair' || (parseInt(beat.span) || 1) > 1) wideSlots.add(slot);
-                slot += Math.max(1, parseInt(beat.span) || 1);
-            });
-        });
-        const beats = Array.from({ length: maxSlots }, (_, idx) => {
-            const slot = idx + 1;
-            const beat = {
-                label: (maxSlots === 9 && slot === 9) || (maxSlots === 17 && slot === 17)
-                    ? '1'
-                    : String(((slot - 1) % 8) + 1),
-                strong: slot === 1 || ((slot - 1) % 8) === 0,
-            };
-            if (wideSlots.has(slot)) beat.span = 2;
-            return beat;
-        });
-        const canonicalRows = grid.rows.map(row => {
-            if ((row.mode || 'cells') === 'held') {
-                const heldRow = {
-                    mode: 'held',
-                    segments: (row.segments || []).map(segment => ({
-                        world: segment.world || 'T',
-                        notes: noteObjects(segment.notes || '', segment.world || 'T'),
-                        beat_from: parseInt(segment.beat_from) || 0,
-                        beat_to: parseInt(segment.beat_to) || 0,
-                        weight: parseFloat(segment.weight) || 1,
-                        root: rootObject(segment.root || ''),
-                    }))
-                };
-                if (row.title && row.title.trim()) heldRow.label = row.title.trim();
                 return heldRow;
             }
 
-            let beatNumber = 1;
-            const cells = (row.beats || []).map(beat => {
-                const cell = { beat: beatNumber, functions: [] };
-                if (beat.type === 'chord') {
+            const cells = (row.beats || []).map((beat, slotIdx) => {
+                const slot = slotIdx + 1;
+                let cellType = 'normal';
+                if (beat.type === 'pair') cellType = beat.variant === 'A' ? 'pair_v_a' : 'pair_v_b';
+                else if (beat.type === 'empty') cellType = 'empty';
+                const cell = { type: cellType, beat: slot, functions: [] };
+                if (beat.type === 'chord' || beat.type === 'normal') {
                     cell.functions = [chordFunction(beat)];
-                } else if (beat.type === 'pair') {
+                } else if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
                     cell.functions = [chordFunction(beat.left || {}, 'old'), chordFunction(beat.right || {}, 'new')];
                     cell.reframe = {
                         variant: beat.variant || 'B',
@@ -1896,7 +1846,6 @@
                         }
                     };
                 }
-                beatNumber += Math.max(1, parseInt(beat.span) || 1);
                 return cell;
             });
             const rowPayload = { mode: 'cells', cells };
@@ -1912,12 +1861,10 @@
             tap_to_play: tapToPlay,
             show_root_toggle: showRoot,
             show_reframe_labels: showReframeLabels,
-            colour_notes: colourNotes,
             rows: canonicalRows
         }));
         return;
 
-        const serializeChordSub = (chord) => {
             const notes = chord.notes ? chord.notes.split(/\s+/).filter(n => n) : [];
             const o = {
                 function: chord.function || 'T',
@@ -1948,7 +1895,7 @@
 
         const rows = grid.rows.map(row => {
             const rowBeats = row.beats.map(beat => {
-                if (beat.type === 'pair') {
+                if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
                     return { type: 'pair', left: serializeChordSub(beat.left), right: serializeChordSub(beat.right) };
                 }
                 if (beat.type === 'empty') {
@@ -1979,7 +1926,7 @@
                     }
                 }
                 // New variant fields — only persist if meaningful
-                if (beat.span && parseInt(beat.span) > 1) o.span = parseInt(beat.span);
+                
                 if (beat.bg_color)        o.bg_color        = beat.bg_color;
                 if (beat.root_annotation) o.root_annotation = beat.root_annotation;
                 if (beat.func_color)      o.func_color      = beat.func_color;
@@ -2000,21 +1947,18 @@
             tap_to_play: tapToPlay,
             show_root_toggle: showRoot,
             show_reframe_labels: showReframeLabels,
-            colour_notes: colourNotes,
-            playback_label: playbackLabel,
             rows
         }));
     }
-
     // ─── Beat Grid Event Handlers ─────────────────────────────────────────
     // Type change → re-render
     $(document).on('change', '.bg-type-sel', function() {
         const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         const v = $(this).val();
-        if (v === 'pair') {
-            beatGrids[g].rows[r].beats[i] = newPairBeat();
-        } else if (v === 'chord') {
+        if (v === 'pair_v_a' || v === 'pair_v_b') {
+            beatGrids[g].rows[r].beats[i] = newPairBeat('B');
+        } else if (v === 'normal') {
             beatGrids[g].rows[r].beats[i] = newChordBeat();
         } else if (v === 'empty') {
             beatGrids[g].rows[r].beats[i] = newEmptyBeat();
@@ -2108,14 +2052,23 @@
         renderBeatGrid(g);
     });
     // Title / Show Root / Playback Label changes just serialize
-    $(document).on('input change', '.bg-title, .bg-example-title, .bg-example-desc, .bg-tap-play, .bg-show-root, .bg-reframe-labels, .bg-colour-notes, .bg-playback', function() {
+    $(document).on('input change', '.bg-title, .bg-example-title, .bg-example-desc, .bg-tap-play, .bg-show-root, .bg-reframe-labels, .bg-playback', function() {
         const g = $(this).data('bg');
         if (g && beatGrids[g]) serializeBeatGrid(g);
     });
-    $(document).on('click', '.bg-add-held-row', function() {
-        const g = $(this).data('bg');
-        if (!beatGrids[g]) return;
-        beatGrids[g].rows.push(newHeldRow());
+    $(document).on('change', '.bg-row-mode', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row'));
+        if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
+        const title = beatGrids[g].rows[r].title || '';
+        if ($(this).val() === 'held') {
+            beatGrids[g].rows[r] = { title, mode: "held", segments: [] };
+        } else {
+            beatGrids[g].rows[r] = {
+                title,
+                mode: 'cells',
+                beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()]
+            };
+        }
         renderBeatGrid(g);
     });
     $(document).on('click', '.bg-held-add-segment', function() {
@@ -2123,7 +2076,7 @@
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         const segments = beatGrids[g].rows[r].segments || [];
         const from = segments.length ? (parseInt(segments[segments.length - 1].beat_to) || 0) + 1 : 0;
-        segments.push(newHeldSegment('T', from, from, 1, '1 3 5', ''));
+        segments.push({ world: 'T', beat_from: from, beat_to: from, weight: 1, notes: '1 3 5', root: '' });
         beatGrids[g].rows[r].segments = segments;
         renderBeatGrid(g);
     });
@@ -2261,7 +2214,7 @@
         serializeBeatGrid(g);
     });
     // Title / Show Root / Playback Label changes → just serialize
-    $(document).on('input change', '.bg-title, .bg-example-title, .bg-example-desc, .bg-tap-play, .bg-show-root, .bg-reframe-labels, .bg-colour-notes, .bg-playback', function() {
+    $(document).on('input change', '.bg-title, .bg-example-title, .bg-example-desc, .bg-tap-play, .bg-show-root, .bg-reframe-labels, .bg-playback', function() {
         const g = $(this).data('bg');
         if (g && beatGrids[g]) serializeBeatGrid(g);
     });
@@ -2286,7 +2239,7 @@
         beatGrids[g].rows.push({
             title: '',
             mode: 'cells',
-            beats: [newChordBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()]
+            beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()]
         });
         renderBeatGrid(g);
     });
@@ -2306,32 +2259,6 @@
         serializeBeatGrid(g);
     });
     // ── New beat variant fields ─────────────────────────────────────────────
-    $(document).on('input', '.bg-span-in', function() {
-        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
-        if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
-        beatGrids[g].rows[r].beats[i].span = parseInt($(this).val()) || 1;
-        
-        // Smart live update of all beat numbers in this row (avoids focus loss)
-        let currentNum = 1;
-        const row = beatGrids[g].rows[r];
-        const $rowContainer = $(this).closest('.beat-grid-row');
-        
-        row.beats.forEach((b, idx) => {
-            const thisSpan = (b.type === 'chord' || b.type === 'pair') ? (parseInt(b.span) > 1 ? parseInt(b.span) : 1) : 1;
-            const $num = $rowContainer.find(`.beat-card[data-idx="${idx}"]`).find('> .beat-num');
-            if (thisSpan > 1) {
-                $num.html(`${currentNum}<span style="font-size:8px;color:#94a3b8;margin-left:1px;">–${currentNum + thisSpan - 1}</span><span style="font-size:8px;color:#c7d2fe;margin-left:2px;">×${thisSpan}</span>`);
-            } else {
-                $num.html(currentNum);
-            }
-            currentNum += thisSpan;
-        });
-        
-        serializeBeatGrid(g);
-    });
-    // Beat background tint — double-click to clear
-    $(document).on('input', '.bg-bg-color-in', function() {
-        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         const val = $(this).val();
         beatGrids[g].rows[r].beats[i].bg_color = (val && val !== '#ffffff') ? val : '';
@@ -2349,17 +2276,6 @@
         $(this).parent('.bg-swatch').css('background', '#ffffff');
         $(this).closest('.beat-card').css('background', '').css('border-color', '');
         serializeBeatGrid(g);
-    });
-    // Root annotation (Show Root variant)
-    $(document).on('input', '.bg-root-ann-in', function() {
-        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
-        if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
-        beatGrids[g].rows[r].beats[i].root_annotation = $(this).val();
-        serializeBeatGrid(g);
-    });
-    // Pair sub-beat: background tint
-    $(document).on('input', '.bg-pair-bg-color-in', function() {
-        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx')), side = $(this).data('side');
         if (!beatGrids[g] || !beatGrids[g].rows[r] || beatGrids[g].rows[r].beats[i].type !== 'pair') return;
         const val = $(this).val();
         beatGrids[g].rows[r].beats[i][side].bg_color = (val && val !== '#ffffff') ? val : '';
@@ -2807,3 +2723,5 @@
 
 </script>
 @endpush
+
+

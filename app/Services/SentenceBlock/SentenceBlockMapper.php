@@ -25,31 +25,16 @@ class SentenceBlockMapper
             'tap_to_play' => (bool) ($data['tap_to_play'] ?? false),
             'show_root_toggle' => (bool) ($data['show_root_toggle'] ?? false),
             'show_reframe_labels' => (bool) ($data['show_reframe_labels'] ?? true),
-            'colour_notes' => (bool) ($data['colour_notes'] ?? false),
             'rows' => array_values(array_map(fn (array $row) => $this->row($row), $data['rows'])),
-            'playback' => [
-                'beat_duration_ms' => 500,
-                'loop' => false,
-                'row_order' => 'sequential',
-                'auto_scroll' => true,
-                'highlight_reframe_as_unit' => true,
-            ],
         ];
     }
 
     private function beat(array $beat): array
     {
-        $payload = [
+        return [
             'label' => (string) ($beat['label'] ?? ''),
             'strong' => (bool) ($beat['strong'] ?? false),
         ];
-
-        $span = (int) ($beat['span'] ?? 1);
-        if ($span > 1) {
-            $payload['span'] = $span;
-        }
-
-        return $payload;
     }
 
     private function row(array $row): array
@@ -72,14 +57,26 @@ class SentenceBlockMapper
     private function cell(array $cell): array
     {
         $functions = array_values(array_map(fn (array $function) => $this->function($function), $cell['functions'] ?? []));
+
+        $type = $cell['type'] ?? null;
+        if ($type === null || !in_array($type, ['normal', 'empty', 'pair_v_a', 'pair_v_b'], true)) {
+            // Infer type from functions count and reframe variant for backward compatibility
+            $type = match (count($functions)) {
+                2 => ($cell['reframe']['variant'] ?? 'B') === 'A' ? 'pair_v_a' : 'pair_v_b',
+                0 => 'empty',
+                default => 'normal',
+            };
+        }
+
         $payload = [
+            'type' => $type,
             'beat' => (int) ($cell['beat'] ?? 1),
             'functions' => $functions,
         ];
 
         if (count($functions) === 2) {
             $payload['reframe'] = [
-                'variant' => $cell['reframe']['variant'] ?? 'A',
+                'variant' => $cell['reframe']['variant'] ?? ($type === 'pair_v_a' ? 'A' : 'B'),
                 'roots' => [
                     'old' => $cell['reframe']['roots']['old'] ?? ['degree' => null, 'pitch' => null],
                     'new' => $cell['reframe']['roots']['new'] ?? ['degree' => null, 'pitch' => null],
