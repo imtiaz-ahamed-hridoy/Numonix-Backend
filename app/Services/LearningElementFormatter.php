@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Services\SentenceBlock\SentenceBlockService;
+
 class LearningElementFormatter
 {
     /**
@@ -112,266 +114,318 @@ class LearningElementFormatter
 
     private static function formatSentenceVisual(array $data): array
     {
-        $funcColors = ['T' => '#2457E6', 'S' => '#16A34A', 'D' => '#DC2626'];
+        // Already in canonical sentence_block format — pass directly
+        if (($data['type'] ?? null) === 'sentence_block') {
+            return app(SentenceBlockService::class)->format($data);
+        }
 
-        $normalizeChord = function ($beat) use ($funcColors) {
-            $func = $beat['function'] ?? 'T';
+        // ── Legacy format: sentence.rows (seeder / pre-canonical) ─────────
+        // Structure: ['title', 'playback_label', 'sentence' => ['rows' => [
+        //     ['Beat', '1', '2', '3', ...],
+        //     ['Function', 'T', 'S', 'D', ...],
+        //     ...
+        // ]]]
+        if (isset($data['sentence']['rows']) && is_array($data['sentence']['rows'])) {
+            return self::convertLegacySentenceRows($data);
+        }
 
-            // Normalize highlighted_notes: handle new admin dashboard string inputs and legacy object formats
-            $rawHi = $beat['highlighted_notes'] ?? [];
-            $highlightedNotes = [];
-            $hiNoteString = null;
-
-            if (is_string($rawHi)) {
-                // New admin panel saves a comma-separated string (e.g., "3#, 5" or "(46#1)")
-                $hiNoteString = $rawHi;
-                $highlightedNotes = array_values(array_filter(array_map('trim', explode(',', $rawHi))));
-            } elseif (is_array($rawHi) && count($rawHi) > 0) {
-                // Legacy: stored as array of objects [{index, color}] or integers
-                foreach ($rawHi as $hi) {
-                    if (is_array($hi) && isset($hi['index'])) {
-                        $highlightedNotes[] = [
-                            'index' => (int) $hi['index'],
-                            'color' => $hi['color'] ?? '#DC2626',
-                        ];
-                    } elseif (is_int($hi) || is_numeric($hi)) {
-                        $highlightedNotes[] = [
-                            'index' => (int) $hi,
-                            'color' => '#DC2626',
-                        ];
-                    } elseif (is_string($hi)) {
-                        $highlightedNotes[] = trim($hi);
-                    }
-                }
-            }
-
-            // Extract notes (handle both array and string inputs from new admin panel)
-            $notes = $beat['notes'] ?? [];
-            if (is_string($notes)) {
-                $notes = trim($notes) !== '' ? array_values(array_filter(array_map('trim', explode(' ', $notes)))) : [];
-            } elseif (!is_array($notes)) {
-                $notes = [];
-            }
-
-            $normalized = [
-                'function'          => $func,
-                'superscript'       => $beat['superscript'] ?? null,
-                'notes'             => $notes,
-                'highlighted_notes' => $highlightedNotes,
-                'bottom_bar_color'  => $beat['bottom_bar_color'] ?? $beat['bar_color'] ?? ($funcColors[$func] ?? '#2457E6'),
-                'annotation'        => $beat['annotation'] ?? $beat['top_annotation'] ?? null,
-            ];
-
-            // New admin panel variant fields
-            if ($hiNoteString !== null) {
-                $normalized['hi_note'] = $hiNoteString;
-            } elseif (isset($beat['hi_note']) && $beat['hi_note'] !== '') {
-                $normalized['hi_note'] = $beat['hi_note'];
-            }
-            if (!empty($beat['fnc_color'])) {
-                $normalized['fnc_color'] = $beat['fnc_color'];
-            }
-            if (!empty($beat['sup_color'])) {
-                $normalized['sup_color'] = $beat['sup_color'];
-            }
-            if (!empty($beat['hi_note_color'])) {
-                $normalized['hi_note_color'] = $beat['hi_note_color'];
-            }
-            if (!empty($beat['tint_color'])) {
-                $normalized['tint_color'] = $beat['tint_color'];
-            } elseif (!empty($beat['bg_color'])) {
-                $normalized['tint_color'] = $beat['bg_color'];
-            }
-
-            // Bottom annotation / Root label
-            if (isset($beat['root_label']) && $beat['root_label'] !== '') {
-                $normalized['root_label'] = $beat['root_label'];
-            } elseif (isset($beat['root_annotation']) && $beat['root_annotation'] !== '') {
-                $normalized['root_label'] = $beat['root_annotation'];
-            }
-
-            $span = (int) ($beat['span'] ?? 1);
-            if ($span > 1) {
-                $normalized['span'] = $span;
-            }
-
-            return $normalized;
-        };
-
+        // ── Legacy format: old rows/beats with chord objects ──────────────
+        // This format had rows with type (chord/pair/empty), function, notes, etc.
         if (isset($data['rows']) && is_array($data['rows'])) {
-            $formattedRows = [];
-            foreach ($data['rows'] as $row) {
-                $grouped = [];
-                $beatNum = 1;
-                $rawBeats = is_array($row['beats'] ?? null) ? array_values($row['beats']) : [];
-                foreach ($rawBeats as $current) {
-                    $currentType = $current['type'] ?? 'chord';
-                    $span = (int) ($current['span'] ?? 1);
-                    $currentBeat = $beatNum;
-                    $endBeat = $currentBeat + $span - 1;
-                    $beatLabel = $span > 1 ? "{$currentBeat}-{$endBeat}" : "{$currentBeat}";
-
-                    $beatNum += $span;
-
-                    if ($currentType === 'pair') {
-                        $entry = [
-                            'beat'       => $currentBeat,
-                            'end_beat'   => $endBeat,
-                            'beat_label' => $beatLabel,
-                            'type'       => 'pair',
-                            'left'       => $normalizeChord($current['left'] ?? []),
-                            'right'      => $normalizeChord($current['right'] ?? []),
-                        ];
-                        if ($span > 1) {
-                            $entry['span'] = $span;
-                        }
-                        if (!empty($current['annotation'])) {
-                            $entry['annotation'] = $current['annotation'];
-                        }
-                        $grouped[] = $entry;
-                        continue;
-                    }
-
-                    if ($currentType === 'chord') {
-                        $normalized = array_merge(
-                            [
-                                'beat'       => $currentBeat,
-                                'end_beat'   => $endBeat,
-                                'beat_label' => $beatLabel,
-                                'type'       => 'chord'
-                            ],
-                            $normalizeChord($current)
-                        );
-                        if ($span > 1) {
-                            $normalized['span'] = $span;
-                        }
-                        $grouped[] = $normalized;
-                        continue;
-                    }
-
-                    if ($currentType === 'empty') {
-                        $entry = [
-                            'beat'       => $currentBeat,
-                            'end_beat'   => $endBeat,
-                            'beat_label' => $beatLabel,
-                            'type'       => 'empty',
-                        ];
-                        if ($span > 1) {
-                            $entry['span'] = $span;
-                        }
-                        if (!is_null($current['annotation'] ?? null) && $current['annotation'] !== '') {
-                            $entry['annotation'] = $current['annotation'];
-                        }
-                        $grouped[] = $entry;
-                        continue;
-                    }
-                }
-
-                // Build row payload — title is optional; omit when blank
-                // We calculate total_beats based on the final $beatNum - 1
-                $rowPayload = ['beats' => $grouped, 'total_beats' => $beatNum - 1];
-                $rowTitle = trim($row['title'] ?? '');
-                if ($rowTitle !== '') {
-                    $rowPayload['title'] = $rowTitle;
-                }
-                $formattedRows[] = $rowPayload;
+            $firstRow = $data['rows'][0] ?? [];
+            if (isset($firstRow['beats']) && is_array($firstRow['beats'])) {
+                return self::convertLegacyBeatRows($data);
             }
-            $data['rows'] = $formattedRows;
-
-            // // For backward compatibility, expose the first row's beats at the top level
-            // if (count($formattedRows) > 0) {
-            //     $data['beats']       = $formattedRows[0]['beats'];
-            //     $data['total_beats'] = $formattedRows[0]['total_beats'];
-            // } else {
-            //     $data['beats']       = [];
-            //     $data['total_beats'] = 0;
-            // }
-        } elseif (isset($data['beats']) && is_array($data['beats'])) {
-            $rawBeats = array_values($data['beats']);
-            $grouped  = [];
-            $beatNum  = 1;
-            foreach ($rawBeats as $current) {
-                $currentType = $current['type'] ?? 'chord';
-                $span = (int) ($current['span'] ?? 1);
-                $currentBeat = $beatNum;
-                $endBeat = $currentBeat + $span - 1;
-                $beatLabel = $span > 1 ? "{$currentBeat}-{$endBeat}" : "{$currentBeat}";
-
-                $beatNum += $span;
-
-                if ($currentType === 'pair') {
-                    $entry = [
-                        'beat'       => $currentBeat,
-                        'end_beat'   => $endBeat,
-                        'beat_label' => $beatLabel,
-                        'type'       => 'pair',
-                        'left'       => $normalizeChord($current['left'] ?? []),
-                        'right'      => $normalizeChord($current['right'] ?? []),
-                    ];
-                    if ($span > 1) {
-                        $entry['span'] = $span;
-                    }
-                    $grouped[] = $entry;
-                    continue;
-                }
-
-                if ($currentType === 'chord') {
-                    $normalized = array_merge(
-                        [
-                            'beat'       => $currentBeat,
-                            'end_beat'   => $endBeat,
-                            'beat_label' => $beatLabel,
-                            'type'       => 'chord'
-                        ],
-                        $normalizeChord($current)
-                    );
-                    if ($span > 1) {
-                        $normalized['span'] = $span;
-                    }
-                    $grouped[] = $normalized;
-                    continue;
-                }
-
-                if ($currentType === 'empty') {
-                    $entry = [
-                        'beat'       => $currentBeat,
-                        'end_beat'   => $endBeat,
-                        'beat_label' => $beatLabel,
-                        'type'       => 'empty'
-                    ];
-                    if ($span > 1) {
-                        $entry['span'] = $span;
-                    }
-                    if (!is_null($current['annotation'] ?? null) && $current['annotation'] !== '') {
-                        $entry['annotation'] = $current['annotation'];
-                    }
-                    $grouped[] = $entry;
-                    continue;
-                }
-            }
-
-            $data['beats']       = $grouped;
-            $data['total_beats'] = $beatNum - 1;
-            // Migrate legacy flat-beats to rows structure (no title — blank row)
-            $data['rows'] = [['beats' => $grouped, 'total_beats' => $beatNum - 1]];
         }
 
-        if (isset($data['sentence']['rows']) && !isset($data['beats'])) {
-            $data['beats']            = [];
-            $data['total_beats']      = 0;
-            $data['_legacy_sentence'] = $data['sentence'];
-            unset($data['sentence']);
+        if (isset($data['beats']) && is_array($data['beats'])) {
+            return self::convertLegacyFlatBeats($data);
         }
 
-        $data['example_title']       = $data['example_title'] ?? null;
-        $data['example_description'] = $data['example_description'] ?? null;
-        $data['title']               = $data['title'] ?? null;
-        $data['show_root_button']    = (bool) ($data['show_root_button'] ?? false);
-        $data['playback_label']      = $data['playback_label'] ?? null;
-
-        return $data;
+        // Last resort — wrap into a minimal canonical block so it doesn't crash
+        return self::wrapMinimalBlock($data);
     }
 
+    /**
+     * Convert legacy sentence.rows format to canonical sentence_block.
+     *
+     * Old format:
+     *   ['title' => '…', 'playback_label' => '…', 'sentence' => ['rows' => [
+     *       ['Beat',     '1',   '2',   '3',   '4'],
+     *       ['Function', 'T',   'S',   'D',   'T'],
+     *       ['Feeling',  'Home','Away','Push','Rest'],
+     *   ]]]
+     *
+     * Row 0 = beat labels (header)
+     * Row 1 = function names (T/S/D) — the only row that produces canonical cells
+     * Row 2+ = additional metadata rows — skipped (no canonical representation)
+     */
+    private static function convertLegacySentenceRows(array $data): array
+    {
+        $rawRows = $data['sentence']['rows'];
+        if (count($rawRows) < 2) {
+            return self::wrapMinimalBlock($data);
+        }
+
+        // First row is the beat header — extract beat labels
+        $headerRow = $rawRows[0];
+        $beatLabels = array_slice(array_values($headerRow), 1); // skip first cell (label)
+
+        // Build canonical beats array
+        $beats = [];
+        foreach ($beatLabels as $label) {
+            $beats[] = [
+                'label'  => (string) $label,
+                'strong' => false,
+            ];
+        }
+
+        // Row 1 = Function row — create canonical cells with parsed functions
+        $functionRow = array_values($rawRows[1]);
+        $functionValues = array_slice($functionRow, 1);
+
+        $cells = [];
+        foreach ($functionValues as $beatIndex => $value) {
+            $beatNum = $beatIndex + 1;
+            $world = self::parseFunctionWorld((string) $value);
+            $cells[] = [
+                'beat'      => $beatNum,
+                'functions' => [
+                    ['world' => $world, 'notes' => []],
+                ],
+            ];
+        }
+
+        $rows = [['mode' => 'cells', 'cells' => $cells]];
+
+        return app(SentenceBlockService::class)->format(
+            self::buildCanonicalBlock([
+                'id'               => $data['id'] ?? '',
+                'label'            => $data['title'] ?? $data['label'] ?? null,
+                'beats'            => $beats,
+                'tap_to_play'      => !empty($data['playback_label']),
+                'show_root_toggle' => (bool) ($data['show_root_button'] ?? false),
+                'rows'             => $rows,
+                'playback_label'   => $data['playback_label'] ?? null,
+            ])
+        );
+    }
+
+    /**
+     * Convert legacy rows-with-beats format to canonical.
+     * Old format had beats with type (chord/pair/empty), function, notes, etc.
+     */
+    private static function convertLegacyBeatRows(array $data): array
+    {
+        $allBeats = [];
+        $firstRowBeats = $data['rows'][0]['beats'] ?? [];
+
+        // Build beats from the first row
+        $beatNum = 1;
+        foreach (array_values($firstRowBeats) as $raw) {
+            $span = (int) ($raw['span'] ?? 1);
+            if ($span > 1) {
+                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false, 'span' => $span];
+            } else {
+                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
+            }
+            $beatNum++;
+        }
+
+        // Build rows — each data row becomes a canonical row
+        $rows = [];
+        foreach ($data['rows'] as $row) {
+            $rawBeats = array_values($row['beats'] ?? []);
+            $rowTitle = trim($row['title'] ?? '');
+
+            $cells = [];
+            $bNum = 1;
+            foreach ($rawBeats as $raw) {
+                $cells[] = self::rawBeatToCell($raw, $bNum);
+                $bNum++;
+            }
+
+            $rowPayload = ['mode' => 'cells', 'cells' => $cells];
+            if ($rowTitle !== '') {
+                $rowPayload['label'] = $rowTitle;
+            }
+            $rows[] = $rowPayload;
+        }
+
+        return app(SentenceBlockService::class)->format(
+            self::buildCanonicalBlock([
+                'id'               => $data['id'] ?? '',
+                'label'            => $data['title'] ?? $data['label'] ?? null,
+                'beats'            => $allBeats,
+                'tap_to_play'      => !empty($data['playback_label']) || !empty($data['tap_to_play']),
+                'show_root_toggle' => (bool) ($data['show_root_button'] ?? $data['show_root_toggle'] ?? false),
+                'rows'             => $rows,
+                'playback_label'   => $data['playback_label'] ?? null,
+            ])
+        );
+    }
+
+    /**
+     * Convert legacy flat beats array to canonical.
+     */
+    private static function convertLegacyFlatBeats(array $data): array
+    {
+        $rawBeats = array_values($data['beats']);
+
+        $allBeats = [];
+        $beatNum = 1;
+        foreach ($rawBeats as $raw) {
+            $span = (int) ($raw['span'] ?? 1);
+            if ($span > 1) {
+                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false, 'span' => $span];
+            } else {
+                $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
+            }
+            $beatNum++;
+        }
+
+        $cells = [];
+        $bNum = 1;
+        foreach ($rawBeats as $raw) {
+            $cells[] = self::rawBeatToCell($raw, $bNum);
+            $bNum++;
+        }
+
+        return app(SentenceBlockService::class)->format(
+            self::buildCanonicalBlock([
+                'id'               => $data['id'] ?? '',
+                'label'            => $data['title'] ?? $data['label'] ?? null,
+                'beats'            => $allBeats,
+                'tap_to_play'      => !empty($data['playback_label']) || !empty($data['tap_to_play']),
+                'show_root_toggle' => (bool) ($data['show_root_button'] ?? $data['show_root_toggle'] ?? false),
+                'rows'             => [['mode' => 'cells', 'cells' => $cells]],
+                'playback_label'   => $data['playback_label'] ?? null,
+            ])
+        );
+    }
+
+    /**
+     * Convert a single raw old-format beat to a canonical cell.
+     */
+    private static function rawBeatToCell(array $raw, int $beatNum): array
+    {
+        $type = $raw['type'] ?? 'chord';
+
+        if ($type === 'empty') {
+            return ['beat' => $beatNum, 'functions' => [['world' => 'T', 'notes' => []]]];
+        }
+
+        if ($type === 'pair') {
+            $leftWorld  = self::parseFunctionWorld($raw['left']['function'] ?? 'T');
+            $rightWorld = self::parseFunctionWorld($raw['right']['function'] ?? 'D');
+
+            return [
+                'beat'      => $beatNum,
+                'functions' => [
+                    ['world' => $leftWorld, 'notes' => [], 'reframe_role' => 'old'],
+                    ['world' => $rightWorld, 'notes' => [], 'reframe_role' => 'new'],
+                ],
+                'reframe' => [
+                    'variant' => $raw['variant'] ?? 'A',
+                    'roots'   => [
+                        'old' => ['degree' => '1', 'pitch' => ''],
+                        'new' => ['degree' => '1', 'pitch' => ''],
+                    ],
+                ],
+            ];
+        }
+
+        // Default: chord
+        $world = self::parseFunctionWorld($raw['function'] ?? 'T');
+
+        return ['beat' => $beatNum, 'functions' => [['world' => $world, 'notes' => []]]];
+    }
+
+    /**
+     * Build a canonical sentence_block array with sensible defaults.
+     */
+    private static function buildCanonicalBlock(array $overrides): array
+    {
+        $block = array_replace(
+            [
+                'type'                => 'sentence_block',
+                'id'                  => '',
+                'label'               => null,
+                'beats'               => [],
+                'tap_to_play'         => false,
+                'show_root_toggle'    => false,
+                'show_reframe_labels' => true,
+                'colour_notes'        => false,
+                'rows'                => [],
+                'playback_label'      => null,
+                'playback'            => [
+                    'beat_duration_ms'          => 500,
+                    'loop'                      => false,
+                    'row_order'                 => 'sequential',
+                    'auto_scroll'               => true,
+                    'highlight_reframe_as_unit' => true,
+                ],
+            ],
+            $overrides
+        );
+
+        // Remove playback_label from the output if null
+        if ($block['playback_label'] === null) {
+            unset($block['playback_label']);
+        }
+
+        return $block;
+    }
+
+    /**
+     * Create a minimal canonical block as a safety net.
+     */
+    private static function wrapMinimalBlock(array $data): array
+    {
+        return app(SentenceBlockService::class)->format(
+            self::buildCanonicalBlock([
+                'label'            => $data['title'] ?? $data['label'] ?? null,
+                'beats'            => [
+                    ['label' => '1', 'strong' => false],
+                    ['label' => '2', 'strong' => false],
+                    ['label' => '3', 'strong' => false],
+                    ['label' => '4', 'strong' => false],
+                ],
+                'tap_to_play'      => !empty($data['playback_label']),
+                'show_root_toggle' => (bool) ($data['show_root_button'] ?? false),
+                'rows'             => [[
+                    'mode'  => 'cells',
+                    'cells' => [
+                        ['beat' => 1, 'functions' => [['world' => 'T', 'notes' => []]]],
+                        ['beat' => 2, 'functions' => [['world' => 'T', 'notes' => []]]],
+                        ['beat' => 3, 'functions' => [['world' => 'T', 'notes' => []]]],
+                        ['beat' => 4, 'functions' => [['world' => 'T', 'notes' => []]]],
+                    ],
+                ]],
+            ])
+        );
+    }
+
+    /**
+     * Parse a function string to its canonical world form.
+     */
+    private static function parseFunctionWorld(string $func): string
+    {
+        $func = strtoupper(trim($func));
+
+        return match ($func) {
+            'T', 'TONIC'         => 'T',
+            'S', 'SUBDOMINANT'   => 'S',
+            'D', 'DOMINANT'      => 'D',
+            'T#', 'T_SHARP'      => 'T#',
+            'S#', 'S_SHARP'      => 'S#',
+            'D#', 'D_SHARP'      => 'D#',
+            'T♭', 'T_FLAT'       => 'T♭',
+            'S♭', 'S_FLAT'       => 'S♭',
+            'D♭', 'D_FLAT'       => 'D♭',
+            default              => 'T',
+        };
+    }
     private static function formatWhatFnhReveals(array $data): array
     {
         $data['label']       = $data['label'] ?? 'WHAT FNH REVEALS';
@@ -567,3 +621,4 @@ class LearningElementFormatter
         ];
     }
 }
+

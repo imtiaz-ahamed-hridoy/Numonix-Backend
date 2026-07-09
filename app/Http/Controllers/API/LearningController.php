@@ -424,6 +424,11 @@ class LearningController extends Controller
                 ] : null,
             ]);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Learning show failed', [
+                'id'    => $id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
             return $this->error('Learning not found.', 404);
         }
     }
