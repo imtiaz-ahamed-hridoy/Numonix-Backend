@@ -18,8 +18,6 @@ class SentenceBlockMapper
         }
 
         return [
-            'type' => 'sentence_block',
-            'id' => (string) ($data['id'] ?? ($id ? "sb_{$id}" : '')),
             'label' => $data['label'] ?? null,
             'beats' => array_values(array_map(fn (array $beat) => $this->beat($beat), $data['beats'])),
             'tap_to_play' => (bool) ($data['tap_to_play'] ?? false),
@@ -91,7 +89,7 @@ class SentenceBlockMapper
     {
         return [
             'world' => SentenceFunctionWorld::normalize($segment['world'] ?? null),
-            'notes' => $this->notes($segment['notes'] ?? [], $segment['world'] ?? null),
+            'notes' => $this->notes($segment['notes'] ?? []),
             'beat_from' => (int) ($segment['beat_from'] ?? 0),
             'beat_to' => (int) ($segment['beat_to'] ?? 0),
             'weight' => (float) ($segment['weight'] ?? 1),
@@ -104,38 +102,35 @@ class SentenceBlockMapper
         $world = SentenceFunctionWorld::normalize($function['world'] ?? null);
         $payload = [
             'world' => $world,
-            'notes' => $this->notes($function['notes'] ?? [], $world),
+            'notes' => $this->notes($function['notes'] ?? []),
         ];
 
         if (isset($function['reframe_role'])) {
             $payload['reframe_role'] = $function['reframe_role'];
         }
 
+        if (isset($function['highlighted_notes'])) {
+            $payload['highlighted_notes'] = $function['highlighted_notes'];
+        }
+
         return $payload;
     }
 
-    private function notes(array|string|null $notes, ?string $world = null): array
+    private function notes(array|string|null $notes): array
     {
         if (is_string($notes)) {
             $notes = preg_split('/\s+/', trim($notes)) ?: [];
         }
 
-        return array_values(array_map(function ($note) use ($world) {
+        return array_values(array_map(function ($note) {
             if (is_array($note)) {
                 return [
                     'number' => (string) ($note['number'] ?? ''),
-                    'leading' => (bool) ($note['leading'] ?? false),
-                    'octave' => (int) ($note['octave'] ?? 0),
                 ];
             }
 
-            $number = (string) $note;
-            $leading = SentenceFunctionWorld::leadingNoteFor($world);
-
             return [
-                'number' => $number,
-                'leading' => $number !== '' && $leading !== '' && rtrim($number, '#b') === $leading,
-                'octave' => 0,
+                'number' => (string) $note,
             ];
         }, array_filter($notes ?? [], fn ($note) => $note !== '' && $note !== null)));
     }

@@ -116,6 +116,38 @@ class LearningElementFormatter
     {
         // Already in canonical sentence_block format — pass directly
         if (($data['type'] ?? null) === 'sentence_block') {
+            // Ensure beats array exists (backward compat for data saved without beats)
+            if (!isset($data['beats']) || !is_array($data['beats']) || empty($data['beats'])) {
+                // Compute beats from the maximum beat index across all rows' cells
+                $maxBeat = 0;
+                foreach ($data['rows'] ?? [] as $row) {
+                    if (($row['mode'] ?? 'cells') === 'held') {
+                        // Held-mode rows use segments with beat_to
+                        foreach ($row['segments'] ?? [] as $segment) {
+                            $to = (int) ($segment['beat_to'] ?? 0);
+                            $beat = $to + 1;
+                            if ($beat > $maxBeat) {
+                                $maxBeat = $beat;
+                            }
+                        }
+                    } else {
+                        // Cells-mode rows have individual cell beats
+                        foreach ($row['cells'] ?? [] as $cell) {
+                            $beat = (int) ($cell['beat'] ?? 0);
+                            if ($beat > $maxBeat) {
+                                $maxBeat = $beat;
+                            }
+                        }
+                    }
+                }
+                if ($maxBeat < 1) {
+                    $maxBeat = 4;
+                }
+                $data['beats'] = [];
+                for ($i = 1; $i <= $maxBeat; $i++) {
+                    $data['beats'][] = ['label' => (string) $i, 'strong' => false];
+                }
+            }
             return app(SentenceBlockService::class)->format($data);
         }
 

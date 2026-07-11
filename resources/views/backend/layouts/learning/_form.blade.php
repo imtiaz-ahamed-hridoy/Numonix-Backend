@@ -1482,10 +1482,23 @@
     }
 
     function canonicalFunctionToChord(fn, role) {
+        // Extract highlighted_notes from canonical function data
+        let hiNotesStr = '';
+        let hiColorStr = '#DC2626';
+        if (fn.highlighted_notes && Array.isArray(fn.highlighted_notes)) {
+            hiColorStr = fn.highlighted_notes[0].color || '#DC2626';
+            const fnNotes = notesToString(fn.notes || []).split(/\s+/).filter(n => n);
+            hiNotesStr = fn.highlighted_notes
+                .map(h => fnNotes[h.index] || '')
+                .filter(Boolean)
+                .join(',');
+        }
         const chord = normChordSub({
             function: fn.world || 'T',
             notes: notesToString(fn.notes || []),
             annotation: role ? role.toUpperCase() : '',
+            highlighted_notes: hiNotesStr,
+            highlight_color: hiColorStr,
         });
         return chord;
     }
@@ -1821,6 +1834,20 @@
             const world = chord.function || chord.world || 'T';
             const payload = { world, notes: noteObjects(chord.notes || '', world) };
             if (role) payload.reframe_role = role;
+            // Include highlighted notes info
+            if (chord.highlighted_notes) {
+                const notesArr = (chord.notes || '').split(/\s+/).filter(n => n);
+                const inputStrings = String(chord.highlighted_notes).split(',').map(x => x.trim()).filter(x => x);
+                const idxs = [];
+                inputStrings.forEach(str => {
+                    let matchIdx = notesArr.indexOf(str);
+                    if (matchIdx !== -1) idxs.push(matchIdx);
+                    else if (!isNaN(parseInt(str))) idxs.push(parseInt(str));
+                });
+                if (idxs.length > 0) {
+                    payload.highlighted_notes = idxs.map(idx => ({ index: idx, color: chord.highlight_color || '#DC2626' }));
+                }
+            }
             return payload;
         };
 
@@ -1894,6 +1921,18 @@
             return rowPayload;
         });
 
+        // Compute beats (ruler) from the maximum beat index across all rows
+        let maxBeat = 0;
+        grid.rows.forEach(row => {
+            if (row.beats && row.beats.length > maxBeat) {
+                maxBeat = row.beats.length;
+            }
+        });
+        if (maxBeat === 0) maxBeat = 4;
+        const beats = Array.from({length: maxBeat}, (_, i) => ({
+            label: String(i + 1),
+            strong: false
+        }));
         $(`#json_${gridId}`).val(JSON.stringify({
             type: 'sentence_block',
             id: '',
@@ -1905,6 +1944,7 @@
             show_root_toggle: showRoot,
             show_reframe_labels: showReframeLabels,
             playback_label: playbackLabel,
+            beats: beats,
             rows: canonicalRows
         }));
     }

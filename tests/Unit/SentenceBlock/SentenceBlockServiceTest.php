@@ -28,8 +28,8 @@ class SentenceBlockServiceTest extends TestCase
                     'type' => 'pair_v_a',
                     'beat' => 3,
                     'functions' => [
-                        ['world' => 'T#', 'reframe_role' => 'old', 'notes' => [['number' => '3#', 'leading' => true]]],
-                        ['world' => 'D', 'reframe_role' => 'new', 'notes' => [['number' => '2', 'leading' => true]]],
+                        ['world' => 'T#', 'reframe_role' => 'old', 'notes' => [['number' => '3#']]],
+                        ['world' => 'D', 'reframe_role' => 'new', 'notes' => [['number' => '2']]],
                     ],
                     'reframe' => [
                         'variant' => 'A',
@@ -42,7 +42,6 @@ class SentenceBlockServiceTest extends TestCase
             ]],
         ]);
 
-        $this->assertSame('sentence_block', $block['type']);
         $this->assertSame('A', $block['rows'][0]['cells'][0]['reframe']['variant']);
         $this->assertArrayNotHasKey('playback', $block);
         $this->assertArrayNotHasKey('colour_notes', $block);
@@ -67,8 +66,8 @@ class SentenceBlockServiceTest extends TestCase
                     'type' => 'pair_v_b',
                     'beat' => 1,
                     'functions' => [
-                        ['world' => 'T#', 'reframe_role' => 'old', 'notes' => [['number' => '3#', 'leading' => true]]],
-                        ['world' => 'D', 'reframe_role' => 'new', 'notes' => [['number' => '2', 'leading' => true]]],
+                        ['world' => 'T#', 'reframe_role' => 'old', 'notes' => [['number' => '3#']]],
+                        ['world' => 'D', 'reframe_role' => 'new', 'notes' => [['number' => '2']]],
                     ],
                     'reframe' => [
                         'variant' => 'B',

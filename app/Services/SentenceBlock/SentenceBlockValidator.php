@@ -8,10 +8,6 @@ class SentenceBlockValidator
 {
     public function validate(array $block): void
     {
-        if (($block['type'] ?? null) !== 'sentence_block') {
-            throw new InvalidArgumentException('Sentence block type must be sentence_block.');
-        }
-
         // Reject obsolete properties
         if (array_key_exists('colour_notes', $block)) {
             throw new InvalidArgumentException('Obsolete property colour_notes must not be present.');
@@ -79,12 +75,7 @@ class SentenceBlockValidator
                 }
             }
 
-            foreach ($functions as $function) {
-                $leading = array_filter($function['notes'] ?? [], fn ($note) => !empty($note['leading']));
-                if (count($leading) !== 1 && count($function['notes'] ?? []) > 0) {
-                    throw new InvalidArgumentException('Each function with notes requires exactly one leading note.');
-                }
-            }
+
         }
     }
 
