@@ -255,7 +255,7 @@
         const cat = getCurrentCategory();
         if (fnhCategories.includes(cat)) {
             // Merge shared standard labels into FNH labels so both appear in the dropdown
-            let labels = {...fnhElementLabels, ''.sharedStandardElementLabels};
+            let labels = Object.assign({}, fnhElementLabels, sharedStandardElementLabels);
             if (cat === 'case_study') {
                 labels['audio'] = standardElementLabels['audio'];
             }
@@ -1077,7 +1077,7 @@
         }
         .beat-grid-scroll::-webkit-scrollbar { height:6px; }
         .beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }
-        .beat-grid-row { display:flex; gap:8px; width:max-content; padding:4px; }
+        .beat-grid-row { display:flex; flex-wrap:nowrap; align-items:flex-start; gap:8px; width:max-content; min-width:100%; padding:4px; }
         .beat-card {
             border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px 8px 10px;
             background: #fff; min-width: 148px; max-width: 180px;
@@ -1501,11 +1501,11 @@
                 type: resolvedType,
                 variant: cellType === 'pair_v_a' ? 'A' : 'B',
                 left: {
-                    ''.canonicalFunctionToChord(functions.find(f => f.reframe_role === 'old') || functions[0], 'old'),
+                    ...canonicalFunctionToChord(functions.find(f => f.reframe_role === 'old') || functions[0], 'old'),
                     root_annotation: rootToText(((cell.reframe || {}).roots || {}).old),
                 },
                 right: {
-                    ''.canonicalFunctionToChord(functions.find(f => f.reframe_role === 'new') || functions[1], 'new'),
+                    ...canonicalFunctionToChord(functions.find(f => f.reframe_role === 'new') || functions[1], 'new'),
                     root_annotation: rootToText(((cell.reframe || {}).roots || {}).new),
                 },
             };
@@ -1537,7 +1537,7 @@
             });
             const maxBeat = Math.max(
                 Array.isArray(rulerBeats) ? rulerBeats.length : 0,
-                ''.(r.cells || []).map(c => parseInt(c.beat) || 1),
+                ...(r.cells || []).map(c => parseInt(c.beat) || 1),
                 1
             );
             const beats = [];
@@ -1657,10 +1657,9 @@
             html += `<button type="button" class="btn btn-sm btn-outline-danger bg-del-row" data-bg="${gridId}" data-row="${rowIdx}">Remove Row</button>`;
             html += `</div>`;
             html += `</div>`;
-            html += `<div class="beat-grid-row">`;
+            html += `<div class="beat-grid-scroll mb-2"><div class="beat-grid-row">`;
             
             if ((row.mode || 'cells') === 'held') {
-                html += `<div class="beat-grid-row held-editor-row">`;
                 (row.segments || []).forEach((segment, sIdx) => {
                     const color = FUNC_COLORS[segment.world] || '#2457E6';
                     html += `<div class="beat-card held-segment-card" style="min-width:170px;border-bottom:3px solid ${color};background:${color}12">`;
@@ -1673,7 +1672,8 @@
                     html += `<button type="button" class="btn btn-sm btn-outline-danger mt-1 bg-held-del-segment" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}">Remove</button>`;
                     html += `</div></div>`;
                 });
-                html += `</div></div>`;
+                html += `</div></div>`; // close beat-grid-row + beat-grid-scroll
+                html += `</div>`; // close beat-grid-row-container
                 return;
             }
 
@@ -1742,9 +1742,9 @@
                 // Edit fields
                 html += `<div class="beat-fields">`;
                 html += `<select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}">`;
-                html += `<option value="normal" ${isChord ? 'selected' : ''}>Normal</option>
-                html += `<option value="empty" ${isEmpty ? 'selected' : ''}>Empty</option>
-                html += `<option value="pair_v_a">Pair V-A</option>
+                html += `<option value="normal" ${isChord ? 'selected' : ''}>Normal</option>`;
+                html += `<option value="empty" ${isEmpty ? 'selected' : ''}>Empty</option>`;
+                html += `<option value="pair_v_a">Pair V-A</option>`;
                 html += `<option value="pair_v_b">Pair V-B</option>`;
 
                 if (isChord) {
@@ -1778,7 +1778,7 @@
                 html += `</div>`; // close fields
                 html += `</div>`; // close beat-card
             });
-            html += `</div>`; // close beat-grid-row
+            html += `</div></div>`; // close beat-grid-row + beat-grid-scroll
             html += `</div>`; // close beat-grid-row-container
         });
 
@@ -1795,7 +1795,6 @@
         const tapToPlay = $(`.bg-tap-play[data-bg="${gridId}"]`).is(':checked');
         const showRoot = $(`.bg-show-root[data-bg="${gridId}"]`).is(':checked');
         const showReframeLabels = $(`.bg-reframe-labels[data-bg="${gridId}"]`).is(':checked');
-        const colourNotes = $(`.bg-colour-notes[data-bg="${gridId}"]`).is(':checked');
         const playbackLabel = $(`.bg-playback[data-bg="${gridId}"]`).val() || '';
 
         const leadingFor = (world) => ({'T':'3','T#':'3','S':'6','S#':'6','D':'2','D#':'7','Db':'4'}[world] || '');
@@ -1822,16 +1821,56 @@
             if (role) payload.reframe_role = role;
             return payload;
         };
-            if ((row.mode || 'cells') === 'held') {
-                return Math.max(1, ''.(row.segments || []).map(s => (parseInt(s.beat_to) || 0) + 1));
+
+        const serializeChordSub = (chord) => {
+            const notes = chord.notes ? chord.notes.split(/\s+/).filter(n => n) : [];
+            const o = {
+                function: chord.function || 'T',
+                notes: notes,
+                bottom_bar_color: chord.bottom_bar_color || FUNC_COLORS[chord.function] || '#2457E6'
+            };
+            if (chord.superscript)    o.superscript    = chord.superscript;
+            if (chord.annotation)     o.annotation     = chord.annotation;
+            if (chord.highlighted_notes) {
+                const inputStrings = String(chord.highlighted_notes).split(',').map(x => x.trim()).filter(x => x);
+                const idxs = [];
+                inputStrings.forEach(str => {
+                    let matchIdx = notes.indexOf(str);
+                    if (matchIdx !== -1) idxs.push(matchIdx);
+                    else if (!isNaN(parseInt(str))) idxs.push(parseInt(str));
+                });
+                if (idxs.length > 0) {
+                    o.highlighted_notes = idxs.map(idx => ({ index: idx, color: chord.highlight_color || '#DC2626' }));
+                }
             }
+            if (chord.bg_color)        o.bg_color        = chord.bg_color;
+            if (chord.root_annotation) o.root_annotation = chord.root_annotation;
+            if (chord.func_color)      o.func_color      = chord.func_color;
+            if (chord.sup_color)       o.sup_color       = chord.sup_color;
+            return o;
+        };
+
+        const canonicalRows = grid.rows.map(row => {
+            if ((row.mode || 'cells') === 'held') {
+                const heldRow = {
+                    mode: 'held',
+                    segments: (row.segments || []).map(s => ({
+                        world: s.world || 'T',
+                        beat_from: parseInt(s.beat_from) || 0,
+                        beat_to: parseInt(s.beat_to) || 0,
+                        weight: parseFloat(s.weight) || 1,
+                        notes: noteObjects(s.notes || '', s.world || 'T'),
+                        root: rootObject(s.root || ''),
+                    }))
+                };
+                if (row.title && row.title.trim()) heldRow.label = row.title.trim();
                 return heldRow;
             }
 
             const cells = (row.beats || []).map((beat, slotIdx) => {
                 const slot = slotIdx + 1;
                 let cellType = 'normal';
-                if (beat.type === 'pair') cellType = beat.variant === 'A' ? 'pair_v_a' : 'pair_v_b';
+                if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') cellType = beat.variant === 'A' ? 'pair_v_a' : 'pair_v_b';
                 else if (beat.type === 'empty') cellType = 'empty';
                 const cell = { type: cellType, beat: slot, functions: [] };
                 if (beat.type === 'chord' || beat.type === 'normal') {
@@ -1857,97 +1896,14 @@
             type: 'sentence_block',
             id: '',
             label: title,
-            beats,
-            tap_to_play: tapToPlay,
-            show_root_toggle: showRoot,
-            show_reframe_labels: showReframeLabels,
-            rows: canonicalRows
-        }));
-        return;
-
-            const notes = chord.notes ? chord.notes.split(/\s+/).filter(n => n) : [];
-            const o = {
-                function: chord.function || 'T',
-                notes: notes,
-                bottom_bar_color: chord.bottom_bar_color || FUNC_COLORS[chord.function] || '#2457E6'
-            };
-            if (chord.superscript)    o.superscript    = chord.superscript;
-            if (chord.annotation)     o.annotation     = chord.annotation;
-            if (chord.highlighted_notes) {
-                const inputStrings = String(chord.highlighted_notes).split(',').map(x => x.trim()).filter(x => x);
-                const idxs = [];
-                inputStrings.forEach(str => {
-                    let matchIdx = notes.indexOf(str);
-                    if (matchIdx !== -1) idxs.push(matchIdx);
-                    else if (!isNaN(parseInt(str))) idxs.push(parseInt(str));
-                });
-                if (idxs.length > 0) {
-                    o.highlighted_notes = idxs.map(idx => ({ index: idx, color: chord.highlight_color || '#DC2626' }));
-                }
-            }
-            // New variant fields
-            if (chord.bg_color)        o.bg_color        = chord.bg_color;
-            if (chord.root_annotation) o.root_annotation = chord.root_annotation;
-            if (chord.func_color)      o.func_color      = chord.func_color;
-            if (chord.sup_color)       o.sup_color       = chord.sup_color;
-            return o;
-        };
-
-        const rows = grid.rows.map(row => {
-            const rowBeats = row.beats.map(beat => {
-                if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
-                    return { type: 'pair', left: serializeChordSub(beat.left), right: serializeChordSub(beat.right) };
-                }
-                if (beat.type === 'empty') {
-                    const o = { type: 'empty' };
-                    if (beat.annotation) o.annotation = beat.annotation;
-                    return o;
-                }
-                // chord
-                const notes = beat.notes ? beat.notes.split(/\s+/).filter(n => n) : [];
-                const o = {
-                    type: 'chord',
-                    function: beat.function || 'T',
-                    notes: notes,
-                    bottom_bar_color: beat.bottom_bar_color || FUNC_COLORS[beat.function] || '#2457E6'
-                };
-                if (beat.superscript)    o.superscript    = beat.superscript;
-                if (beat.annotation)     o.annotation     = beat.annotation;
-                if (beat.highlighted_notes) {
-                    const inputStrings = String(beat.highlighted_notes).split(',').map(x => x.trim()).filter(x => x);
-                    const idxs = [];
-                    inputStrings.forEach(str => {
-                        let matchIdx = notes.indexOf(str);
-                        if (matchIdx !== -1) idxs.push(matchIdx);
-                        else if (!isNaN(parseInt(str))) idxs.push(parseInt(str));
-                    });
-                    if (idxs.length > 0) {
-                        o.highlighted_notes = idxs.map(idx => ({ index: idx, color: beat.highlight_color || '#DC2626' }));
-                    }
-                }
-                // New variant fields — only persist if meaningful
-                
-                if (beat.bg_color)        o.bg_color        = beat.bg_color;
-                if (beat.root_annotation) o.root_annotation = beat.root_annotation;
-                if (beat.func_color)      o.func_color      = beat.func_color;
-                if (beat.sup_color)       o.sup_color       = beat.sup_color;
-                return o;
-            });
-            // Row title is optional — omit from JSON when blank so API doesn't expose empty strings
-            const rowObj = { beats: rowBeats };
-            if (row.title && row.title.trim()) rowObj.title = row.title.trim();
-            return rowObj;
-        });
-
-        $(`#json_${gridId}`).val(JSON.stringify({
             title,
-            label: title,
             example_title: exampleTitle,
             example_description: exampleDesc,
             tap_to_play: tapToPlay,
             show_root_toggle: showRoot,
             show_reframe_labels: showReframeLabels,
-            rows
+            playback_label: playbackLabel,
+            rows: canonicalRows
         }));
     }
     // ─── Beat Grid Event Handlers ─────────────────────────────────────────
@@ -2259,6 +2215,8 @@
         serializeBeatGrid(g);
     });
     // ── New beat variant fields ─────────────────────────────────────────────
+    $(document).on('input', '.bg-bg-color-in', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx'));
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         const val = $(this).val();
         beatGrids[g].rows[r].beats[i].bg_color = (val && val !== '#ffffff') ? val : '';
@@ -2276,6 +2234,9 @@
         $(this).parent('.bg-swatch').css('background', '#ffffff');
         $(this).closest('.beat-card').css('background', '').css('border-color', '');
         serializeBeatGrid(g);
+    });
+    $(document).on('input', '.bg-pair-bg-color-in', function() {
+        const g = $(this).data('bg'), r = parseInt($(this).data('row')), i = parseInt($(this).data('idx')), side = $(this).data('side');
         if (!beatGrids[g] || !beatGrids[g].rows[r] || beatGrids[g].rows[r].beats[i].type !== 'pair') return;
         const val = $(this).val();
         beatGrids[g].rows[r].beats[i][side].bg_color = (val && val !== '#ffffff') ? val : '';
