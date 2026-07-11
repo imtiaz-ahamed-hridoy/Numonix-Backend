@@ -1077,17 +1077,18 @@
         }
         .beat-grid-scroll::-webkit-scrollbar { height:6px; }
         .beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }
-        .beat-grid-row { display:flex; flex-wrap:nowrap; align-items:flex-start; gap:8px; width:max-content; min-width:100%; padding:4px; }
+        .beat-grid-row { display:flex; flex-wrap:nowrap; align-items:flex-start; gap:16px; width:max-content; min-width:100%; padding:4px; }
         .beat-card {
-            border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 8px 8px 10px;
-            background: #fff; min-width: 148px; max-width: 180px;
+            border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 12px 14px;
+            background: #fff; min-width: 180px; max-width: 220px;
+            flex: 0 0 auto;
             display: flex; flex-direction: column; gap: 5px;
             box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s;
             position: relative;
         }
         .beat-card.beat-pair { max-width: max-content; border-color: #c7d2fe; background: #f8f8ff; }
         .beat-card:hover { box-shadow: 0 4px 16px rgba(99,102,241,.13); border-color: #a5b4fc; }
-        .pair-side { display: flex; flex-direction: column; gap: 4px; min-width: 148px; max-width: 180px; padding: 6px; }
+        .pair-side { display: flex; flex-direction: column; gap: 4px; min-width: 170px; max-width: 210px; padding: 6px; }
         .pair-arrow { display: flex; align-items: center; padding: 0 6px; font-weight: bold; font-size: 22px; color: #94a3b8; padding-bottom: 60px; }
         .beat-num { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; letter-spacing:.5px; }
         .beat-preview {
@@ -1746,6 +1747,7 @@
                 html += `<option value="empty" ${isEmpty ? 'selected' : ''}>Empty</option>`;
                 html += `<option value="pair_v_a">Pair V-A</option>`;
                 html += `<option value="pair_v_b">Pair V-B</option>`;
+                html += `</select>`;
 
                 if (isChord) {
                     html += `<div class="d-flex gap-1 align-items-end" style="margin-top:4px">`;
@@ -1913,7 +1915,7 @@
         if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
         const v = $(this).val();
         if (v === 'pair_v_a' || v === 'pair_v_b') {
-            beatGrids[g].rows[r].beats[i] = newPairBeat('B');
+            beatGrids[g].rows[r].beats[i] = newPairBeat(v === 'pair_v_a' ? 'A' : 'B');
         } else if (v === 'normal') {
             beatGrids[g].rows[r].beats[i] = newChordBeat();
         } else if (v === 'empty') {
