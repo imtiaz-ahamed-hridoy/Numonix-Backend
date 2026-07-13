@@ -2094,7 +2094,7 @@ $(document).ready(function() {
 
     $(document).on('input', '.fnh-es-label', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].formulas[i].label = $(this).val(); serializeEs(g); } });
     $(document).on('input', '.fnh-es-formula', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].formulas[i].formula = $(this).val(); serializeEs(g); } });
-    $(document).on('input', '.fnh-es-color', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].formulas[i].color = $(this).val()); renderEs(g); } });
+    $(document).on('input', '.fnh-es-color', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].formulas[i].color = $(this).val(); renderEs(g); } });
     $(document).on('input', '.fnh-es-title, .fnh-es-subtitle', function() { var g=$(this).data('grid'); if (fnhData[g]) serializeEs(g); });
     $(document).on('click', '.fnh-es-add', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].formulas.push({label:'',formula:'',color:'#2457E6'}); renderEs(g); } });
     $(document).on('click', '.fnh-es-del', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].formulas.length > 1) { fnhData[g].formulas.pop(); renderEs(g); } });
