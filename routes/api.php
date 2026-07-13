@@ -134,6 +134,8 @@ Route::middleware(['track.guest.activity', 'validate.guest.headers'])->group(fun
     Route::get('/user/progress', UserProgressController::class);
 });
 
+
+///are it ok
 /* --------------------------------------------------------------------------
  * COOKIE SETTINGS — Guest or authenticated
  * --------------------------------------------------------------------------
