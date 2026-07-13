@@ -7,7 +7,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class EmailVerificationSuccessNotification extends Notification
+/**
+     * Notification sent to a user after their email address has been successfully verified.
+     */
+    class EmailVerificationSuccessNotification extends Notification
 {
     
 

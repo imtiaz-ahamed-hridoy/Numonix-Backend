@@ -3,27 +3,21 @@
 namespace App\Http\Controllers\Web\Backend\EarTraining;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Backend\EarTraining\StoreEarTrainingQuizRequest;
 use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingQuiz;
-use Illuminate\Http\Request;
 
 class EarTrainingQuizController extends Controller
 {
     public function index($levelId)
     {
         $level = EarTrainingLevel::with('quizzes')->findOrFail($levelId);
+
         return view('backend.layouts.ear-training.quizzes.index', compact('level'));
     }
 
-    public function store(Request $request, $levelId)
+    public function store(StoreEarTrainingQuizRequest $request, $levelId)
     {
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'is_premium' => 'boolean',
-            'status' => 'required|in:draft,published',
-        ]);
-
         EarTrainingQuiz::create([
             'ear_training_level_id' => $levelId,
             'title' => $request->title,
@@ -38,20 +32,14 @@ class EarTrainingQuizController extends Controller
     public function edit($id)
     {
         $quiz = EarTrainingQuiz::findOrFail($id);
+
         return view('backend.layouts.ear-training.quizzes.edit', compact('quiz'));
     }
 
-    public function update(Request $request, $id)
+    public function update(StoreEarTrainingQuizRequest $request, $id)
     {
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'is_premium' => 'boolean',
-            'status' => 'required|in:draft,published',
-        ]);
-
         $quiz = EarTrainingQuiz::findOrFail($id);
-        
+
         $quiz->update([
             'title' => $request->title,
             'description' => $request->description,
@@ -69,7 +57,7 @@ class EarTrainingQuizController extends Controller
 
         return response()->json([
             't-success' => true,
-            'message' => 'Quiz deleted successfully'
+            'message' => 'Quiz deleted successfully',
         ], 200);
     }
 }

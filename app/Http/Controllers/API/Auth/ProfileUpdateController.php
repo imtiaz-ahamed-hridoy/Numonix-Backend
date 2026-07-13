@@ -3,20 +3,28 @@
 namespace App\Http\Controllers\API\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\API\Auth\ChangePasswordRequest;
+use App\Http\Requests\API\Auth\UpdateDetailsRequest;
 use App\Services\Auth\ProfileService;
-use Illuminate\Http\Request;
+use App\Traits\ApiResponse;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * API controller for user profile management.
+ */
 class ProfileUpdateController extends Controller
 {
-    use \App\Traits\ApiResponse;
+    use ApiResponse;
 
     public function __construct(private readonly ProfileService $service) {}
 
     /* ------------------------------------------------------------------
      * GET /profile — Main profile page (Frame.png)
      * ----------------------------------------------------------------*/
-    public function profile()
+    /**
+     * Get the authenticated user's profile data.
+     */
+public function profile()
     {
         return $this->ok(
             'Profile loaded successfully.',
@@ -27,7 +35,10 @@ class ProfileUpdateController extends Controller
     /* ------------------------------------------------------------------
      * GET /profile/manage-account — Manage Account page
      * ----------------------------------------------------------------*/
-    public function manageAccount()
+    /**
+     * Get the manage account page data with personal info and membership details.
+     */
+public function manageAccount()
     {
         return $this->ok(
             'Manage account loaded',
@@ -37,23 +48,17 @@ class ProfileUpdateController extends Controller
 
     /* ------------------------------------------------------------------
      * POST /profile/details — Edit Profile (390w light-1.png)
-     * Now validates email field too, returns slim profile response.
      * ----------------------------------------------------------------*/
-    public function updateDetails(Request $request)
+    /**
+     * Update the authenticated user's profile details.
+     */
+public function updateDetails(UpdateDetailsRequest $request)
     {
         $user = Auth::user();
 
-        $validated = $request->validate([
-            'name'   => ['sometimes', 'nullable', 'string', 'max:255'],
-            'email'  => ['sometimes', 'nullable', 'email', 'max:255'],
-            'phone'  => ['sometimes', 'nullable', 'string', 'max:50'],
-            'dob'    => ['sometimes', 'nullable', 'date'],
-            'avatar' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp'],
-        ]);
-
         return $this->service->updateProfile(
             $user,
-            $validated,
+            $request->validated(),
             $request->file('avatar')
         );
     }
@@ -61,24 +66,25 @@ class ProfileUpdateController extends Controller
     /* ------------------------------------------------------------------
      * POST /profile/change-password — Change Password (390w light-3.png)
      * ----------------------------------------------------------------*/
-    public function changePassword(Request $request)
+    /**
+     * Change the authenticated user's password.
+     */
+public function changePassword(ChangePasswordRequest $request)
     {
-        $validated = $request->validate([
-            'old_password' => ['required', 'string'],
-            'password'     => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
-
         return $this->service->changePassword(
             Auth::user(),
-            $validated['old_password'],
-            $validated['password']
+            $request->validated()['old_password'],
+            $request->validated()['password']
         );
     }
 
     /* ------------------------------------------------------------------
      * POST /profile/delete-account — Delete Account (390w light-7.png)
      * ----------------------------------------------------------------*/
-    public function accountDelete()
+    /**
+     * Delete the authenticated user's account.
+     */
+public function accountDelete()
     {
         return $this->service->deleteAccount(Auth::user());
     }
@@ -86,7 +92,10 @@ class ProfileUpdateController extends Controller
     /* ------------------------------------------------------------------
      * POST /profile/download-my-data — Download My Data (390w light-8/9)
      * ----------------------------------------------------------------*/
-    public function downloadMyData()
+    /**
+     * Request a data export for the authenticated user.
+     */
+public function downloadMyData()
     {
         return $this->service->requestDataDownload(Auth::user());
     }

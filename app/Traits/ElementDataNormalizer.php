@@ -5,9 +5,15 @@ namespace App\Traits;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Normalizes raw learning element data into clean, structured arrays for database storage and API responses.
+ */
 trait ElementDataNormalizer
 {
-    protected function normalizeElementData(string $type, array|string|null $data): array
+    protected /**
+     * Normalize raw element data into a clean structured array based on element type.
+     */
+function normalizeElementData(string $type, array|string|null $data): array
     {
         $data = is_array($data) ? $data : ['text' => $data];
         $clean = [];
@@ -206,7 +212,10 @@ trait ElementDataNormalizer
         return $clean;
     }
 
-    protected function linesToArray(string $value): array
+    protected /**
+     * Split a multi-line string into an array of trimmed values.
+     */
+function linesToArray(string $value): array
     {
         return collect(preg_split('/\r\n|\r|\n/', $value))
             ->map(fn ($item) => trim($item))
@@ -215,7 +224,10 @@ trait ElementDataNormalizer
             ->all();
     }
 
-    protected function splitRow(string $value): array
+    protected /**
+     * Split a pipe-delimited row string into an array of trimmed values.
+     */
+function splitRow(string $value): array
     {
         return collect(explode('|', $value))
             ->map(fn ($item) => trim($item))
@@ -223,7 +235,10 @@ trait ElementDataNormalizer
             ->all();
     }
 
-    protected function linesToCards(string $value): array
+    protected /**
+     * Convert a multi-line card-formatted string into an array of card arrays with title and body.
+     */
+function linesToCards(string $value): array
     {
         return collect(preg_split('/\r\n|\r|\n/', $value))
             ->map(function ($item) {
@@ -243,12 +258,18 @@ trait ElementDataNormalizer
             ->all();
     }
 
-    protected function storePublicFile($file, string $directory): string
+    protected /**
+     * Store a file to the public disk and return its URL.
+     */
+function storePublicFile($file, string $directory): string
     {
         return Storage::url($file->store($directory, 'public'));
     }
 
-    protected function deletePublicFile(?string $url): void
+    protected /**
+     * Delete a file from the public disk by its URL or path.
+     */
+function deletePublicFile(?string $url): void
     {
         if (!$url) {
             return;

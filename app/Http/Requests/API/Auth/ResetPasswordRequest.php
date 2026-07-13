@@ -28,4 +28,17 @@ class ResetPasswordRequest extends FormRequest
             'password' => 'required|string|min:6|confirmed',
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Please enter your email address.',
+            'email.email' => 'Please enter a valid email address.',
+            'email.exists' => 'We could not find a user with that email address.',
+            'token.required' => 'The password reset token is required.',
+            'password.required' => 'Please enter a new password.',
+            'password.min' => 'Your password must be at least 6 characters.',
+            'password.confirmed' => 'The password confirmation does not match.',
+        ];
+    }
 }

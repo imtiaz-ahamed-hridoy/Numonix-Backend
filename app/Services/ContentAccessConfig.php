@@ -6,6 +6,7 @@ use App\Models\EarTrainingLevel;
 use App\Models\GuestAccessSetting;
 use App\Models\Learning;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Central source-of-truth for content access / gating rules.
@@ -25,19 +26,33 @@ class ContentAccessConfig
      * Per-request in-memory cache (avoids repeated DB/Redis lookups)
      * ----------------------------------------------------------------*/
     private static ?array $tier1LimitsCache = null;
+
     private static ?array $tier2LimitsCache = null;
+
     private static ?array $tier3LimitsCache = null;
+
     private static ?int $tier1EarTrainingCache = null;
+
     private static ?int $tier1EarTrainingIntermediateCache = null;
+
     private static ?int $tier1EarTrainingAdvancedCache = null;
+
     private static ?int $tier2EarTrainingCache = null;
+
     private static ?int $tier2EarTrainingIntermediateCache = null;
+
     private static ?int $tier2EarTrainingAdvancedCache = null;
+
     private static ?int $tier3EarTrainingCache = null;
+
     private static ?int $tier3EarTrainingIntermediateCache = null;
+
     private static ?int $tier3EarTrainingAdvancedCache = null;
+
     private static ?array $tier1HiddenCategoriesCache = null;
+
     private static ?array $tier2HiddenCategoriesCache = null;
+
     private static ?array $tier3HiddenCategoriesCache = null;
 
     /**
@@ -47,31 +62,33 @@ class ContentAccessConfig
     private const GROUP_GATED_CATEGORIES = ['case_study', 'fnh_architecture'];
 
     private const DEFAULT_TIER1_LIMITS = [
-        'lesson'           => 6,
-        'core_theory'      => 6,
-        'case_study'       => 6,
+        'lesson' => 6,
+        'core_theory' => 6,
+        'case_study' => 6,
         'fnh_architecture' => 6,
         'advanced_insight' => 6,
     ];
 
     private const DEFAULT_TIER2_LIMITS = [
-        'lesson'           => 99,
-        'core_theory'      => 99,
-        'case_study'       => 99,
+        'lesson' => 99,
+        'core_theory' => 99,
+        'case_study' => 99,
         'fnh_architecture' => 99,
         'advanced_insight' => 99,
     ];
 
     private const DEFAULT_TIER3_LIMITS = [
-        'lesson'           => 99,
-        'core_theory'      => 99,
-        'case_study'       => 99,
+        'lesson' => 99,
+        'core_theory' => 99,
+        'case_study' => 99,
         'fnh_architecture' => 99,
         'advanced_insight' => 99,
     ];
 
     private const DEFAULT_TIER1_EAR_TRAINING_BEGINNER_LEVELS = 99;
+
     private const DEFAULT_TIER1_EAR_TRAINING_INTERMEDIATE_LEVELS = 99;
+
     private const DEFAULT_TIER1_EAR_TRAINING_ADVANCED_LEVELS = 99;
 
     private const DEFAULT_TIER1_HIDDEN_CATEGORIES = [];
@@ -94,9 +111,9 @@ class ContentAccessConfig
         }
 
         return self::$tier1LimitsCache = [
-            'lesson'           => GuestAccessSetting::getInt('tier1_limit_lesson', self::DEFAULT_TIER1_LIMITS['lesson']),
-            'core_theory'      => GuestAccessSetting::getInt('tier1_limit_core_theory', self::DEFAULT_TIER1_LIMITS['core_theory']),
-            'case_study'       => GuestAccessSetting::getInt('tier1_limit_case_study', self::DEFAULT_TIER1_LIMITS['case_study']),
+            'lesson' => GuestAccessSetting::getInt('tier1_limit_lesson', self::DEFAULT_TIER1_LIMITS['lesson']),
+            'core_theory' => GuestAccessSetting::getInt('tier1_limit_core_theory', self::DEFAULT_TIER1_LIMITS['core_theory']),
+            'case_study' => GuestAccessSetting::getInt('tier1_limit_case_study', self::DEFAULT_TIER1_LIMITS['case_study']),
             'fnh_architecture' => GuestAccessSetting::getInt('tier1_limit_fnh_architecture', self::DEFAULT_TIER1_LIMITS['fnh_architecture']),
             'advanced_insight' => GuestAccessSetting::getInt('tier1_limit_advanced_insight', self::DEFAULT_TIER1_LIMITS['advanced_insight']),
         ];
@@ -112,9 +129,9 @@ class ContentAccessConfig
         }
 
         return self::$tier2LimitsCache = [
-            'lesson'           => GuestAccessSetting::getInt('tier2_limit_lesson', self::DEFAULT_TIER2_LIMITS['lesson']),
-            'core_theory'      => GuestAccessSetting::getInt('tier2_limit_core_theory', self::DEFAULT_TIER2_LIMITS['core_theory']),
-            'case_study'       => GuestAccessSetting::getInt('tier2_limit_case_study', self::DEFAULT_TIER2_LIMITS['case_study']),
+            'lesson' => GuestAccessSetting::getInt('tier2_limit_lesson', self::DEFAULT_TIER2_LIMITS['lesson']),
+            'core_theory' => GuestAccessSetting::getInt('tier2_limit_core_theory', self::DEFAULT_TIER2_LIMITS['core_theory']),
+            'case_study' => GuestAccessSetting::getInt('tier2_limit_case_study', self::DEFAULT_TIER2_LIMITS['case_study']),
             'fnh_architecture' => GuestAccessSetting::getInt('tier2_limit_fnh_architecture', self::DEFAULT_TIER2_LIMITS['fnh_architecture']),
             'advanced_insight' => GuestAccessSetting::getInt('tier2_limit_advanced_insight', self::DEFAULT_TIER2_LIMITS['advanced_insight']),
         ];
@@ -130,9 +147,9 @@ class ContentAccessConfig
         }
 
         return self::$tier3LimitsCache = [
-            'lesson'           => GuestAccessSetting::getInt('tier3_limit_lesson', self::DEFAULT_TIER3_LIMITS['lesson']),
-            'core_theory'      => GuestAccessSetting::getInt('tier3_limit_core_theory', self::DEFAULT_TIER3_LIMITS['core_theory']),
-            'case_study'       => GuestAccessSetting::getInt('tier3_limit_case_study', self::DEFAULT_TIER3_LIMITS['case_study']),
+            'lesson' => GuestAccessSetting::getInt('tier3_limit_lesson', self::DEFAULT_TIER3_LIMITS['lesson']),
+            'core_theory' => GuestAccessSetting::getInt('tier3_limit_core_theory', self::DEFAULT_TIER3_LIMITS['core_theory']),
+            'case_study' => GuestAccessSetting::getInt('tier3_limit_case_study', self::DEFAULT_TIER3_LIMITS['case_study']),
             'fnh_architecture' => GuestAccessSetting::getInt('tier3_limit_fnh_architecture', self::DEFAULT_TIER3_LIMITS['fnh_architecture']),
             'advanced_insight' => GuestAccessSetting::getInt('tier3_limit_advanced_insight', self::DEFAULT_TIER3_LIMITS['advanced_insight']),
         ];
@@ -332,7 +349,7 @@ class ContentAccessConfig
      */
     public static function resolveUserTier(?User $user): string
     {
-        if (!$user) {
+        if (! $user) {
             return 'tier_1';
         }
 
@@ -351,7 +368,7 @@ class ContentAccessConfig
         return match ($tier) {
             'tier_2' => self::getTier2Limits(),
             'tier_3' => self::getTier3Limits(),
-            default  => self::getTier1Limits(), // tier_1, guest
+            default => self::getTier1Limits(), // tier_1, guest
         };
     }
 
@@ -362,19 +379,19 @@ class ContentAccessConfig
     {
         return match ($tier) {
             'tier_2' => [
-                'beginner'     => self::getTier2EarTrainingBeginnerLevels(),
+                'beginner' => self::getTier2EarTrainingBeginnerLevels(),
                 'intermediate' => self::getTier2EarTrainingIntermediateLevels(),
-                'advance'      => self::getTier2EarTrainingAdvancedLevels(),
+                'advance' => self::getTier2EarTrainingAdvancedLevels(),
             ],
             'tier_3' => [
-                'beginner'     => self::getTier3EarTrainingBeginnerLevels(),
+                'beginner' => self::getTier3EarTrainingBeginnerLevels(),
                 'intermediate' => self::getTier3EarTrainingIntermediateLevels(),
-                'advance'      => self::getTier3EarTrainingAdvancedLevels(),
+                'advance' => self::getTier3EarTrainingAdvancedLevels(),
             ],
             default => [
-                'beginner'     => self::getTier1EarTrainingBeginnerLevels(),
+                'beginner' => self::getTier1EarTrainingBeginnerLevels(),
                 'intermediate' => self::getTier1EarTrainingIntermediateLevels(),
-                'advance'      => self::getTier1EarTrainingAdvancedLevels(),
+                'advance' => self::getTier1EarTrainingAdvancedLevels(),
             ],
         };
     }
@@ -387,7 +404,7 @@ class ContentAccessConfig
         return match ($tier) {
             'tier_2' => self::getTier2HiddenCategories(),
             'tier_3' => self::getTier3HiddenCategories(),
-            default  => self::getTier1HiddenCategories(),
+            default => self::getTier1HiddenCategories(),
         };
     }
 
@@ -398,9 +415,9 @@ class ContentAccessConfig
     /**
      * Determine whether a Learning is accessible to a given user.
      *
-     * @param  Learning    $learning     The learning item
-     * @param  User|null   $user         Authenticated user, or null for guest
-     * @param  int         $positionInCategory  1-based position within its category
+     * @param  Learning  $learning  The learning item
+     * @param  User|null  $user  Authenticated user, or null for guest
+     * @param  int  $positionInCategory  1-based position within its category
      * @return array{is_locked: bool, lock_reason: string|null, is_guest_accessible: bool, is_hidden: bool}
      */
     public static function isLearningAccessible(
@@ -417,22 +434,23 @@ class ContentAccessConfig
         //   is_guest_accessible = null  → use category rules (below)
         //   is_guest_accessible = true  → explicitly accessible for guests
         //   is_guest_accessible = false → explicitly locked for guests
-        if (!$user) {
+        if (! $user) {
             $rawGuest = $learning->getRawOriginal('is_guest_accessible');
             if ($rawGuest !== null) {
                 if ((bool) $rawGuest === true) {
                     return [
-                        'is_locked'           => false,
-                        'lock_reason'         => null,
+                        'is_locked' => false,
+                        'lock_reason' => null,
                         'is_guest_accessible' => true,
-                        'is_hidden'           => false,
+                        'is_hidden' => false,
                     ];
                 }
+
                 return [
-                    'is_locked'           => true,
-                    'lock_reason'         => 'subscription_required',
+                    'is_locked' => true,
+                    'lock_reason' => 'subscription_required',
                     'is_guest_accessible' => false,
-                    'is_hidden'           => false,
+                    'is_hidden' => false,
                 ];
             }
         }
@@ -444,50 +462,51 @@ class ContentAccessConfig
             // Tier 2+ bypass premium lock
             if ($user && $user->hasTier('tier_2')) {
                 return [
-                    'is_locked'           => false,
-                    'lock_reason'         => null,
+                    'is_locked' => false,
+                    'lock_reason' => null,
                     'is_guest_accessible' => false,
-                    'is_hidden'           => false,
+                    'is_hidden' => false,
                 ];
             }
+
             return [
-                'is_locked'           => true,
-                'lock_reason'         => 'subscription_required',
+                'is_locked' => true,
+                'lock_reason' => 'subscription_required',
                 'is_guest_accessible' => false,
-                'is_hidden'           => false,
+                'is_hidden' => false,
             ];
         }
 
         // ─── is_premium = false directly forces unlock ────────────────
         if ($rawPremium === false || $rawPremium === 0 || $rawPremium === '0') {
             return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
+                'is_locked' => false,
+                'lock_reason' => null,
                 'is_guest_accessible' => true,
-                'is_hidden'           => false,
+                'is_hidden' => false,
             ];
         }
 
         // ─── is_premium is null — use category-level rules ────────────
-        $category       = $learning->category;
-        $limits         = self::getLimitsForTier($tier);
+        $category = $learning->category;
+        $limits = self::getLimitsForTier($tier);
         $hiddenCategories = self::getHiddenForTier($tier);
         $isHidden = in_array($category, $hiddenCategories, true);
 
         // Group-gated categories
         if (in_array($category, self::GROUP_GATED_CATEGORIES, true)) {
             $group = $learning->group;
-            if (!$group) {
+            if (! $group) {
                 return [
-                    'is_locked'           => false,
-                    'lock_reason'         => null,
+                    'is_locked' => false,
+                    'lock_reason' => null,
                     'is_guest_accessible' => true,
-                    'is_hidden'           => false,
+                    'is_hidden' => false,
                 ];
             }
 
             $isLockedForTier = false;
-            
+
             if ($tier === 'tier_3') {
                 $isLockedForTier = $group->tier3_premium;
             } elseif ($tier === 'tier_2') {
@@ -498,18 +517,18 @@ class ContentAccessConfig
 
             if ($isLockedForTier) {
                 return [
-                    'is_locked'           => true,
-                    'lock_reason'         => 'subscription_required',
+                    'is_locked' => true,
+                    'lock_reason' => 'subscription_required',
                     'is_guest_accessible' => false,
-                    'is_hidden'           => false,
+                    'is_hidden' => false,
                 ];
             }
 
             return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
+                'is_locked' => false,
+                'lock_reason' => null,
                 'is_guest_accessible' => true,
-                'is_hidden'           => false,
+                'is_hidden' => false,
             ];
         }
 
@@ -518,29 +537,29 @@ class ContentAccessConfig
         // Fully locked categories (limit = 0)
         if ($limit === 0) {
             return [
-                'is_locked'           => true,
-                'lock_reason'         => 'subscription_required',
+                'is_locked' => true,
+                'lock_reason' => 'subscription_required',
                 'is_guest_accessible' => false,
-                'is_hidden'           => $isHidden,
+                'is_hidden' => $isHidden,
             ];
         }
 
         // Within limit → accessible
         if ($positionInCategory <= $limit) {
             return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
+                'is_locked' => false,
+                'lock_reason' => null,
                 'is_guest_accessible' => true,
-                'is_hidden'           => false,
+                'is_hidden' => false,
             ];
         }
 
         // Beyond limit → locked
         return [
-            'is_locked'           => true,
-            'lock_reason'         => 'tier_limit_exceeded',
+            'is_locked' => true,
+            'lock_reason' => 'tier_limit_exceeded',
             'is_guest_accessible' => false,
-            'is_hidden'           => $isHidden,
+            'is_hidden' => $isHidden,
         ];
     }
 
@@ -551,10 +570,8 @@ class ContentAccessConfig
     /**
      * Determine whether an Ear Training Level is accessible.
      *
-     * @param  EarTrainingLevel $level
-     * @param  User|null        $user
-     * @param  int              $positionInDifficulty  1-based position within
-     *                                                  the same difficulty tier
+     * @param  int  $positionInDifficulty  1-based position within
+     *                                     the same difficulty tier
      * @return array{is_locked: bool, lock_reason: string|null, is_guest_accessible: bool, hide_sublisting: bool}
      */
     public static function isEarTrainingLevelAccessible(
@@ -562,28 +579,28 @@ class ContentAccessConfig
         ?User $user,
         int $positionInDifficulty
     ): array {
-        $tier       = self::resolveUserTier($user);
+        $tier = self::resolveUserTier($user);
         $difficulty = strtolower($level->level ?? '');
 
         // ─── Step 1: Admin explicit guest override ──────────────────────────
         // If the user is a guest, check if is_guest_accessible is explicitly set.
-        if (!$user) {
+        if (! $user) {
             $rawGuest = $level->getRawOriginal('is_guest_accessible');
             if ($rawGuest !== null) {
                 if ((bool) $rawGuest === true) {
                     return [
-                        'is_locked'           => false,
-                        'lock_reason'         => null,
+                        'is_locked' => false,
+                        'lock_reason' => null,
                         'is_guest_accessible' => true,
-                        'hide_sublisting'     => false,
+                        'hide_sublisting' => false,
                     ];
                 }
-                
+
                 return [
-                    'is_locked'           => true,
-                    'lock_reason'         => 'subscription_required',
+                    'is_locked' => true,
+                    'lock_reason' => 'subscription_required',
                     'is_guest_accessible' => false,
-                    'hide_sublisting'     => true,
+                    'hide_sublisting' => true,
                 ];
             }
         }
@@ -600,26 +617,27 @@ class ContentAccessConfig
                 // Admin explicitly locked this level
                 if ($user && $user->hasTier('tier_2')) {
                     return [
-                        'is_locked'           => false,
-                        'lock_reason'         => null,
+                        'is_locked' => false,
+                        'lock_reason' => null,
                         'is_guest_accessible' => false,
-                        'hide_sublisting'     => false,
+                        'hide_sublisting' => false,
                     ];
                 }
+
                 return [
-                    'is_locked'           => true,
-                    'lock_reason'         => 'subscription_required',
+                    'is_locked' => true,
+                    'lock_reason' => 'subscription_required',
                     'is_guest_accessible' => false,
-                    'hide_sublisting'     => true,
+                    'hide_sublisting' => true,
                 ];
             }
 
             // is_premium = false → admin explicitly freed this level
             return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
+                'is_locked' => false,
+                'lock_reason' => null,
                 'is_guest_accessible' => true,
-                'hide_sublisting'     => false,
+                'hide_sublisting' => false,
             ];
         }
 
@@ -638,29 +656,29 @@ class ContentAccessConfig
         // 0 = none accessible for this tier; 99 = all accessible
         if ($tierLimit <= 0) {
             return [
-                'is_locked'           => true,
-                'lock_reason'         => 'subscription_required',
+                'is_locked' => true,
+                'lock_reason' => 'subscription_required',
                 'is_guest_accessible' => false,
-                'hide_sublisting'     => !in_array($difficulty, ['beginner'], true),
+                'hide_sublisting' => ! in_array($difficulty, ['beginner'], true),
             ];
         }
 
         // Position is within the tier's allowed count → accessible
         if ($positionInDifficulty <= $tierLimit) {
             return [
-                'is_locked'           => false,
-                'lock_reason'         => null,
+                'is_locked' => false,
+                'lock_reason' => null,
                 'is_guest_accessible' => true,
-                'hide_sublisting'     => false,
+                'hide_sublisting' => false,
             ];
         }
 
         // Position exceeds tier limit → locked
         return [
-            'is_locked'           => true,
-            'lock_reason'         => 'tier_limit_exceeded',
+            'is_locked' => true,
+            'lock_reason' => 'tier_limit_exceeded',
             'is_guest_accessible' => false,
-            'hide_sublisting'     => true,
+            'hide_sublisting' => true,
         ];
     }
 
@@ -668,30 +686,29 @@ class ContentAccessConfig
      * Determine whether an ear training difficulty tier is marked as premium
      * for a given user tier.
      *
-     * @param  string $difficulty  'beginner', 'intermediate', or 'advance'
-     * @param  string $userTier    'tier_1', 'tier_2', 'tier_3' (default: 'tier_1')
-     * @return bool
+     * @param  string  $difficulty  'beginner', 'intermediate', or 'advance'
+     * @param  string  $userTier  'tier_1', 'tier_2', 'tier_3' (default: 'tier_1')
      */
     public static function isEarTrainingLevelPremium(string $difficulty, string $userTier = 'tier_1'): bool
     {
         $tierLimit = match ($userTier) {
             'tier_2' => match (strtolower($difficulty)) {
-                'beginner'     => self::getTier2EarTrainingBeginnerLevels(),
+                'beginner' => self::getTier2EarTrainingBeginnerLevels(),
                 'intermediate' => self::getTier2EarTrainingIntermediateLevels(),
-                'advance'      => self::getTier2EarTrainingAdvancedLevels(),
-                default        => 0,
+                'advance' => self::getTier2EarTrainingAdvancedLevels(),
+                default => 0,
             },
             'tier_3' => match (strtolower($difficulty)) {
-                'beginner'     => self::getTier3EarTrainingBeginnerLevels(),
+                'beginner' => self::getTier3EarTrainingBeginnerLevels(),
                 'intermediate' => self::getTier3EarTrainingIntermediateLevels(),
-                'advance'      => self::getTier3EarTrainingAdvancedLevels(),
-                default        => 0,
+                'advance' => self::getTier3EarTrainingAdvancedLevels(),
+                default => 0,
             },
             default => match (strtolower($difficulty)) {
-                'beginner'     => self::getTier1EarTrainingBeginnerLevels(),
+                'beginner' => self::getTier1EarTrainingBeginnerLevels(),
                 'intermediate' => self::getTier1EarTrainingIntermediateLevels(),
-                'advance'      => self::getTier1EarTrainingAdvancedLevels(),
-                default        => 0,
+                'advance' => self::getTier1EarTrainingAdvancedLevels(),
+                default => 0,
             },
         };
 
@@ -709,15 +726,14 @@ class ContentAccessConfig
      * it's a direct on/off toggle on the module record itself, not
      * position-based or tier-limits-based.
      *
-     * @param  bool      $moduleIsPremium  The HomeModule->is_premium value
-     * @param  User|null $user
+     * @param  bool  $moduleIsPremium  The HomeModule->is_premium value
      * @return array{is_locked: bool, lock_reason: string|null}
      */
     public static function isHomeModuleAccessible(bool $moduleIsPremium, ?User $user): array
     {
-        if (!$moduleIsPremium) {
+        if (! $moduleIsPremium) {
             return [
-                'is_locked'   => false,
+                'is_locked' => false,
                 'lock_reason' => null,
             ];
         }
@@ -725,13 +741,13 @@ class ContentAccessConfig
         // Module is premium — tier_2+ users bypass, tier_1/guest are locked
         if ($user && $user->hasTier('tier_2')) {
             return [
-                'is_locked'   => false,
+                'is_locked' => false,
                 'lock_reason' => null,
             ];
         }
 
         return [
-            'is_locked'   => true,
+            'is_locked' => true,
             'lock_reason' => 'subscription_required',
         ];
     }
@@ -792,7 +808,7 @@ class ContentAccessConfig
         ];
 
         foreach ($knownKeys as $key) {
-            \Illuminate\Support\Facades\Cache::forget("guest_access_setting:{$key}");
+            Cache::forget("guest_access_setting:{$key}");
         }
     }
 

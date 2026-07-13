@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\API\Subscription;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Services\RevenueCatWebhookService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -21,23 +21,26 @@ class RevenueCatWebhookController extends Controller
 {
     use ApiResponse;
 
+    private RevenueCatWebhookService $webhookService;
+
+    public function __construct(RevenueCatWebhookService $webhookService)
+    {
+        $this->webhookService = $webhookService;
+    }
+
     /**
      * POST /api/webhooks/revenuecat
      */
     public function handle(Request $request)
     {
         // Validate webhook secret
-        $secret = config('services.revenuecat.webhook_secret');
-        if ($secret) {
-            $authHeader = $request->header('Authorization');
-            $token = str_replace('Bearer ', '', $authHeader ?? '');
+        $authHeader = $request->header('Authorization');
+        if (! $this->webhookService->verifyAuthorization($authHeader)) {
+            Log::warning('RevenueCat webhook: invalid authorization', [
+                'ip' => $request->ip(),
+            ]);
 
-            if ($token !== $secret) {
-                Log::warning('RevenueCat webhook: invalid authorization', [
-                    'ip' => $request->ip(),
-                ]);
-                return response()->json(['message' => 'Unauthorized'], 401);
-            }
+            return response()->json(['message' => 'Unauthorized'], 401);
         }
 
         $payload = $request->all();
@@ -49,127 +52,27 @@ class RevenueCatWebhookController extends Controller
             'app_user_id' => $event['app_user_id'] ?? null,
         ]);
 
-        if (!$eventType) {
+        if (! $eventType) {
             return response()->json(['message' => 'No event type'], 400);
         }
 
-        // RevenueCat app_user_id should match our user ID
         $appUserId = $event['app_user_id'] ?? null;
-        if (!$appUserId) {
+        if (! $appUserId) {
             Log::warning('RevenueCat webhook: missing app_user_id');
+
             return response()->json(['message' => 'Missing app_user_id'], 400);
         }
 
-        $user = User::find($appUserId);
-        if (!$user) {
-            // Try finding by RC customer ID
-            $user = User::where('rc_customer_id', $appUserId)->first();
-        }
+        $user = $this->webhookService->findUser($appUserId);
 
-        if (!$user) {
+        if (! $user) {
             Log::warning('RevenueCat webhook: user not found', ['app_user_id' => $appUserId]);
-            return response()->json(['message' => 'User not found'], 200); // 200 so RC doesn't retry
+
+            return response()->json(['message' => 'User not found'], 200);
         }
 
-        match ($eventType) {
-            'INITIAL_PURCHASE',
-            'RENEWAL',
-            'PRODUCT_CHANGE',
-            'UNCANCELLATION'      => $this->handlePurchase($user, $event),
-
-            'CANCELLATION',
-            'EXPIRATION'          => $this->handleExpiration($user, $event),
-
-            'BILLING_ISSUE_DETECTED' => $this->handleBillingIssue($user, $event),
-
-            default => Log::info('RevenueCat webhook: unhandled event type', ['type' => $eventType]),
-        };
+        $this->webhookService->processEvent($eventType, $user, $event);
 
         return response()->json(['message' => 'Webhook processed'], 200);
-    }
-
-    /* ------------------------------------------------------------------
-     * Event handlers
-     * ----------------------------------------------------------------*/
-
-    private function handlePurchase(User $user, array $event): void
-    {
-        $entitlementId = $this->extractEntitlementId($event);
-        // Read tier from DB-backed config (with hardcoded fallback)
-        $tier = \App\Models\RevenueCatProduct::entitlementToTier($entitlementId);
-
-        $expiresAt = $event['expiration_at_ms'] ?? null;
-
-        $user->update([
-            'subscription_tier' => $tier,
-            'is_subscribed'     => true,
-            'plan_name'         => ucfirst(str_replace('_', ' ', $tier)),
-            'rc_customer_id'    => $event['app_user_id'] ?? $user->rc_customer_id,
-            'rc_entitlement'    => $entitlementId,
-            'next_billing_date' => $expiresAt ? date('Y-m-d', $expiresAt / 1000) : null,
-        ]);
-
-        Log::info('RevenueCat: subscription activated', [
-            'user_id' => $user->id,
-            'tier'    => $tier,
-        ]);
-    }
-
-    private function handleExpiration(User $user, array $event): void
-    {
-        $user->update([
-            'subscription_tier' => 'tier_1',
-            'is_subscribed'     => false,
-            'plan_name'         => null,
-            'rc_entitlement'    => null,
-            'next_billing_date' => null,
-        ]);
-
-        Log::info('RevenueCat: subscription expired/cancelled', [
-            'user_id' => $user->id,
-        ]);
-    }
-
-    private function handleBillingIssue(User $user, array $event): void
-    {
-        Log::warning('RevenueCat: billing issue detected', [
-            'user_id' => $user->id,
-        ]);
-
-        // Optionally send a notification to the user
-        try {
-            $user->notify(new \App\Notifications\AppNotification(
-                'Billing Issue',
-                'There was an issue with your subscription payment. Please update your payment method.',
-                ['user_id' => $user->id],
-                'billing_issue'
-            ));
-        } catch (\Exception $e) {
-            Log::error('Failed to send billing issue notification', ['error' => $e->getMessage()]);
-        }
-    }
-
-    /* ------------------------------------------------------------------
-     * Helpers
-     * ----------------------------------------------------------------*/
-
-    /**
-     * Extract the first entitlement identifier from the webhook event.
-     */
-    private function extractEntitlementId(array $event): ?string
-    {
-        // RevenueCat v4 webhook format
-        $entitlementIds = $event['entitlement_ids'] ?? $event['entitlement_id'] ?? [];
-
-        if (is_string($entitlementIds)) {
-            return $entitlementIds;
-        }
-
-        if (is_array($entitlementIds) && !empty($entitlementIds)) {
-            return $entitlementIds[0];
-        }
-
-        // Fallback: try product_id
-        return $event['product_id'] ?? null;
     }
 }

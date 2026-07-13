@@ -15,10 +15,12 @@ return new class extends Migration
             $table->id();
             $table->foreignId('ear_training_quiz_id')->constrained()->cascadeOnDelete();
             $table->text('question_text');
-            $table->string('audio_url');
-            $table->text('tonic_root_hint');
+            $table->string('audio_url')->nullable();
+            $table->text('tonic_root_hint')->nullable();
+            $table->text('tonic_root_hint_description')->nullable();
             $table->json('options'); // For MCQ options
             $table->json('correct_answer');
+            $table->text('correct_answer_description')->nullable();
             $table->timestamps();
         });
     }

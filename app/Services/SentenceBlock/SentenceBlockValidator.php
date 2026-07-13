@@ -4,8 +4,24 @@ namespace App\Services\SentenceBlock;
 
 use InvalidArgumentException;
 
+/**
+ * Validates sentence block canonical payloads.
+ *
+ * Ensures that sentence blocks conform to the canonical schema,
+ * checking beat assignments, cell types, function counts,
+ * reframe constraints, and held-mode segment spans.
+ */
 class SentenceBlockValidator
 {
+    /**
+     * Validate a complete canonical sentence block.
+     *
+     * Rejects obsolete properties, verifies at least one beat exists,
+     * and validates each row according to its mode (cells or held).
+     *
+     * @param  array  $block  The canonical sentence block payload
+     * @throws InvalidArgumentException If any validation rule is violated
+     */
     public function validate(array $block): void
     {
         // Reject obsolete properties
@@ -17,7 +33,7 @@ class SentenceBlockValidator
         }
 
         $beats = $block['beats'] ?? [];
-        if (!is_array($beats) || count($beats) === 0) {
+        if (! is_array($beats) || count($beats) === 0) {
             throw new InvalidArgumentException('Sentence block requires at least one beat.');
         }
 
@@ -25,6 +41,7 @@ class SentenceBlockValidator
             $mode = $row['mode'] ?? 'cells';
             if ($mode === 'held') {
                 $this->validateHeldRow($row, $rowIndex, count($beats));
+
                 continue;
             }
 
@@ -32,6 +49,17 @@ class SentenceBlockValidator
         }
     }
 
+    /**
+     * Validate a cells-mode row.
+     *
+     * Checks each cell's type, beat range, unique beat assignments,
+     * function count limits, and reframe pair constraints.
+     *
+     * @param  array  $row  The row payload
+     * @param  int  $rowIndex  Row index for error messages
+     * @param  array  $beats  The canonical beats array
+     * @throws InvalidArgumentException If any cell validation fails
+     */
     private function validateCellsRow(array $row, int $rowIndex, array $beats): void
     {
         $beatCount = count($beats);
@@ -41,7 +69,7 @@ class SentenceBlockValidator
         foreach ($row['cells'] ?? [] as $cellIndex => $cell) {
             // Validate mandatory type
             $type = $cell['type'] ?? null;
-            if ($type === null || !in_array($type, $validTypes, true)) {
+            if ($type === null || ! in_array($type, $validTypes, true)) {
                 throw new InvalidArgumentException("Row {$rowIndex} cell {$cellIndex} requires a valid type (normal, empty, pair_v_a, pair_v_b).");
             }
 
@@ -75,10 +103,20 @@ class SentenceBlockValidator
                 }
             }
 
-
         }
     }
 
+    /**
+     * Validate a held-mode row.
+     *
+     * Checks each segment's beat span validity and ensures
+     * no overlapping segments exist.
+     *
+     * @param  array  $row  The held-mode row payload
+     * @param  int  $rowIndex  Row index for error messages
+     * @param  int  $beatCount  Total number of beats
+     * @throws InvalidArgumentException If any segment validation fails
+     */
     private function validateHeldRow(array $row, int $rowIndex, int $beatCount): void
     {
         $lastTo = -1;

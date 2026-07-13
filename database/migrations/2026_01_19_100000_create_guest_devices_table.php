@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('device_id')->unique();
             $table->string('token')->unique();
-            $table->string('guest_fingerprint', 64)->nullable()->unique();
+            $table->string('guest_fingerprint', 64)->unique();
             $table->unsignedBigInteger('user_id')->nullable()->index();
             $table->timestamp('last_activity_at')->nullable();
             $table->timestamps();

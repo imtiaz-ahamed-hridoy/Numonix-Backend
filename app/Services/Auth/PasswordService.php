@@ -4,15 +4,21 @@ namespace App\Services\Auth;
 
 use App\Http\Requests\API\Auth\ChangePasswordRequest;
 use App\Models\User;
-use App\Notifications\ForgetPasswordNotification;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Traits\ApiResponse;
-use Auth;
-use Illuminate\Support\Facades\Mail;
 use Carbon\Carbon;
 use Exception;
 use Ichtrojan\Otp\Otp;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Mail;
 
+/**
+ * Service layer for password management.
+ *
+ * Handles forget-password OTP generation and sending,
+ * OTP verification, password reset token creation, and
+ * password change operations.
+ */
 class PasswordService
 {
     use ApiResponse;
@@ -184,12 +190,11 @@ class PasswordService
     /**
      * Change user password
      */
-    public function changePassword(ChangePasswordRequest $request): \Illuminate\Http\JsonResponse
+    public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
         $user = \Illuminate\Support\Facades\Auth::user();
 
-        $user->password = bcrypt($request->password);
-        $user->save();
+        $this->userRepository->update($user, ['password' => $request->password]);
         $user->tokens()->delete();
 
         return $this->ok('Password Changed successfully.');

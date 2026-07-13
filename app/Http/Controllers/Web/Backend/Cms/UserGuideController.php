@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Web\Backend\Cms;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Backend\Cms\UpdateUserGuideRequest;
 use App\Models\Cms\UserGuide;
-use App\Models\Cms\UserGuideSection;
 use App\Models\Cms\UserGuideItem;
-use Illuminate\Http\Request;
+use App\Models\Cms\UserGuideSection;
 use Illuminate\Support\Facades\DB;
 
 class UserGuideController extends Controller
@@ -14,24 +14,12 @@ class UserGuideController extends Controller
     public function index()
     {
         $tabs = UserGuide::with('sections.items')->get()->keyBy('tab');
+
         return view('backend.layouts.cms.user-guide', compact('tabs'));
     }
 
-    public function update(Request $request)
+    public function update(UpdateUserGuideRequest $request)
     {
-        $request->validate([
-            'tabs'                               => 'required|array',
-            'tabs.*.tab'                         => 'required|in:getting_started,harmonic_builder',
-            'tabs.*.heading'                     => 'required|string|max:255',
-            'tabs.*.intro_text'                  => 'nullable|string',
-            'tabs.*.sections'                    => 'required|array',
-            'tabs.*.sections.*.id'               => 'nullable|integer|exists:cms_user_guide_sections,id',
-            'tabs.*.sections.*.heading'          => 'nullable|string|max:255',
-            'tabs.*.sections.*.items'            => 'nullable|array',
-            'tabs.*.sections.*.items.*.id'       => 'nullable|integer|exists:cms_user_guide_items,id',
-            'tabs.*.sections.*.items.*.title'    => 'nullable|string|max:500',
-            'tabs.*.sections.*.items.*.body'     => 'nullable|string',
-        ]);
 
         DB::beginTransaction();
         try {
@@ -39,7 +27,7 @@ class UserGuideController extends Controller
                 $guide = UserGuide::updateOrCreate(
                     ['tab' => $tabData['tab']],
                     [
-                        'heading'    => $tabData['heading'],
+                        'heading' => $tabData['heading'],
                         'intro_text' => $tabData['intro_text'] ?? null,
                     ]
                 );
@@ -47,7 +35,7 @@ class UserGuideController extends Controller
                 $submittedSectionIds = [];
 
                 foreach ($tabData['sections'] as $sIndex => $sectionData) {
-                    if (!empty($sectionData['id'])) {
+                    if (! empty($sectionData['id'])) {
                         // Update existing section
                         $section = UserGuideSection::findOrFail($sectionData['id']);
                         $sectionUpdate = [
@@ -61,7 +49,7 @@ class UserGuideController extends Controller
                     } else {
                         // Create new section
                         $section = $guide->sections()->create([
-                            'heading'    => $sectionData['heading'] ?? 'New Section',
+                            'heading' => $sectionData['heading'] ?? 'New Section',
                             'id' => $sIndex + 1,
                         ]);
                         $submittedSectionIds[] = $section->id;
@@ -71,20 +59,20 @@ class UserGuideController extends Controller
                     $items = $sectionData['items'] ?? [];
 
                     foreach ($items as $iIndex => $itemData) {
-                        if (!empty($itemData['id'])) {
+                        if (! empty($itemData['id'])) {
                             // Update existing item
                             $item = UserGuideItem::findOrFail($itemData['id']);
                             $item->update([
-                                'title'      => $itemData['title'] ?? null,
-                                'body'       => $itemData['body'] ?? '',
+                                'title' => $itemData['title'] ?? null,
+                                'body' => $itemData['body'] ?? '',
                                 'id' => $iIndex + 1,
                             ]);
                             $submittedItemIds[] = $item->id;
                         } else {
                             // Create new item
                             $item = $section->items()->create([
-                                'title'      => $itemData['title'] ?? null,
-                                'body'       => $itemData['body'] ?? '',
+                                'title' => $itemData['title'] ?? null,
+                                'body' => $itemData['body'] ?? '',
                                 'id' => $iIndex + 1,
                             ]);
                             $submittedItemIds[] = $item->id;
@@ -104,11 +92,13 @@ class UserGuideController extends Controller
             }
 
             DB::commit();
+
             return redirect()->route('cms.user-guide.index')
                 ->with('success', 'User Guide updated successfully.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
-            return back()->with('error', 'Error: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Error: '.$e->getMessage())->withInput();
         }
     }
 }

@@ -2,24 +2,32 @@
 
 namespace App\Http\Controllers\API\Review;
 
-use App\Models\Review;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\API\Review\StoreReviewRequest;
+use App\Http\Requests\API\Review\UpdateReviewRequest;
+use App\Services\ReviewService;
 use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
+/**
+ * API controller for review CRUD operations.
+ */
 class ReviewController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(
+        private ReviewService $reviewService
+    ) {}
+
     /**
-     * GET /api/reviews
-     * Fetch latest 5 active reviews
+     * Get all active reviews.
      */
-    public function index()
+public function index(): JsonResponse
     {
-        $reviews = Review::query()
-            ->where('status', 'Active')
-            ->get();
+        $reviews = $this->reviewService->getActiveReviews();
 
         return $this->ok(
             $reviews->isNotEmpty() ? 'Reviews found' : 'No data found',
@@ -28,90 +36,42 @@ class ReviewController extends Controller
     }
 
     /**
-     * POST /api/reviews
-     * CREATE review
-     * Body: user_id, ratings
+     * Store a newly created review.
      */
-    public function store(Request $request)
+public function store(StoreReviewRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
-            'ratings' => ['required', 'integer', 'min:1', 'max:5'],
-            'comment' => ['nullable', 'string', 'max:1000'],
-        ]);
+        $review = $this->reviewService->createReview($request->validated());
 
-        $review = Review::create([
-            'user_id' => $validated['user_id'],
-            'ratings' => $validated['ratings'],
-            'comment' => $validated['comment'] ?? null,
-            'status'  => 'Active',
-        ]);
-
-        // Send notification
-        $review->user->notify(new \App\Notifications\AppNotification(
-            'Review Submitted!',
-            "Thank you for your {$review->ratings}-star review!",
-            ['review_id' => $review->id, 'ratings' => $review->ratings],
-            'review_created'
-        ));
-
-        return $this->success(
-            'Review created successfully',
-            $review->load('user:id,name')
-        );
+        return $this->success('Review created successfully', $review);
     }
 
     /**
-     * PUT /api/reviews/{id}
-     * UPDATE review (rating + optional status)
+     * Update an existing review.
      */
-    public function update(Request $request, $id)
+public function update(UpdateReviewRequest $request, $id): JsonResponse
     {
-        $validated = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id'],
-            'ratings' => ['required', 'integer', 'min:1', 'max:5'],
-            'comment' => ['nullable', 'string', 'max:1000'],
-            'status'  => ['sometimes', 'in:Active,Inactive'],
-        ]);
+        try {
+            $review = $this->reviewService->updateReview((int) $id, $request->validated());
 
-        $review = Review::find($id);
-
-        if (!$review) {
-            return $this->error('Review not found', 404);
+            return $this->success('Review updated successfully', $review);
+        } catch (NotFoundHttpException $e) {
+            return $this->error($e->getMessage(), 404);
+        } catch (HttpException $e) {
+            return $this->error($e->getMessage(), $e->getStatusCode());
         }
-
-        // Keep review tied to same user
-        if ((int) $review->user_id !== (int) $validated['user_id']) {
-            return $this->error('User mismatch for this review', 403);
-        }
-
-        /** @var Review $review */
-        $review->update([
-            'ratings' => $validated['ratings'],
-            'comment' => $validated['comment'] ?? $review->comment,
-            'status'  => $validated['status'] ?? $review->status,
-        ]);
-
-        return $this->success(
-            'Review updated successfully',
-            $review->load('user:id,name')
-        );
     }
 
     /**
-     * DELETE /api/reviews/{id}
+     * Delete a review by ID.
      */
-    public function destroy($id)
+public function destroy($id): JsonResponse
     {
-        $review = Review::find($id);
+        try {
+            $review = $this->reviewService->deleteReview((int) $id);
 
-        if (!$review) {
-            return $this->error('Review not found', 404);
+            return $this->success('Review deleted successfully', $review);
+        } catch (NotFoundHttpException $e) {
+            return $this->error($e->getMessage(), 404);
         }
-
-        /** @var Review $review */
-        $review->delete();
-
-        return $this->success('Review deleted successfully', $review);
     }
 }

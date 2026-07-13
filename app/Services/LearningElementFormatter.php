@@ -4,15 +4,22 @@ namespace App\Services;
 
 use App\Services\SentenceBlock\SentenceBlockService;
 
+/**
+ * Formats raw learning element data into type-specific structured payloads.
+ *
+ * Handles formatting for all element types: checklists, tables,
+ * sentence visuals, what-fnh-reveals, template-form tables, cards,
+ * functional flows, section headings, and legacy format conversions.
+ */
 class LearningElementFormatter
 {
     /**
      * Format a learning element's data payload based on its type.
      *
-     * @param string $type The element type
-     * @param mixed $data The raw JSON data of the element
-     * @param iterable|null $checklistProgressMap Any user progress associated with checklist elements
-     * @param int $elementId The ID of the element (needed for checklist progress)
+     * @param  string  $type  The element type
+     * @param  mixed  $data  The raw JSON data of the element
+     * @param  iterable|null  $checklistProgressMap  Any user progress associated with checklist elements
+     * @param  int  $elementId  The ID of the element (needed for checklist progress)
      * @return array The formatted data array
      */
     public static function format(string $type, $data, $checklistProgressMap = [], int $elementId = 0): array
@@ -49,6 +56,7 @@ class LearningElementFormatter
                 if (is_array($item)) {
                     $item['checked'] = in_array((int) $index, $checkedIndexes, true);
                 }
+
                 return $item;
             })->all();
 
@@ -59,6 +67,7 @@ class LearningElementFormatter
 
             unset($data['footer']);
         }
+
         return $data;
     }
 
@@ -66,11 +75,14 @@ class LearningElementFormatter
     {
         if (isset($data['rows'])) {
             $normalizedRows = collect($data['rows'])->map(function ($row) {
-                if (!is_array($row)) return [self::normalizeTableCell($row)];
-                return collect($row)->map(fn($cell) => self::normalizeTableCell($cell))->all();
+                if (! is_array($row)) {
+                    return [self::normalizeTableCell($row)];
+                }
+
+                return collect($row)->map(fn ($cell) => self::normalizeTableCell($cell))->all();
             })->all();
 
-            $numCols = !empty($normalizedRows[0]) ? count($normalizedRows[0]) : 0;
+            $numCols = ! empty($normalizedRows[0]) ? count($normalizedRows[0]) : 0;
             $numRows = count($normalizedRows);
             $rowColors = $data['row_colors'] ?? [];
             $colColors = $data['col_colors'] ?? [];
@@ -83,7 +95,7 @@ class LearningElementFormatter
                     $cell['column'] = $c + 1;
 
                     // Apply column color if cell doesn't have its own color AND row doesn't have a color
-                    if (empty($cell['bg_color']) && empty($rowColors[$r]) && !empty($colColors[$c])) {
+                    if (empty($cell['bg_color']) && empty($rowColors[$r]) && ! empty($colColors[$c])) {
                         $cell['bg_color'] = $colColors[$c];
                     }
 
@@ -91,11 +103,11 @@ class LearningElementFormatter
                 }
 
                 $rowPayload = [
-                    'row'     => $r + 1,
+                    'row' => $r + 1,
                 ];
 
                 // Apply row color
-                if (!empty($rowColors[$r])) {
+                if (! empty($rowColors[$r])) {
                     $rowPayload['bg_color'] = $rowColors[$r];
                 }
 
@@ -103,79 +115,113 @@ class LearningElementFormatter
                 $rows[] = $rowPayload;
             }
 
-            $data['rows']          = $rows;
-            $data['total_rows']    = $numRows;
+            $data['rows'] = $rows;
+            $data['total_rows'] = $numRows;
             $data['total_columns'] = $numCols;
 
             unset($data['row_colors'], $data['col_colors']);
         }
+
         return $data;
     }
 
     private static function formatSentenceVisual(array $data): array
     {
-        // Already in canonical sentence_block format — pass directly
-        if (($data['type'] ?? null) === 'sentence_block') {
-            // Ensure beats array exists (backward compat for data saved without beats)
-            if (!isset($data['beats']) || !is_array($data['beats']) || empty($data['beats'])) {
-                // Compute beats from the maximum beat index across all rows' cells
-                $maxBeat = 0;
-                foreach ($data['rows'] ?? [] as $row) {
-                    if (($row['mode'] ?? 'cells') === 'held') {
-                        // Held-mode rows use segments with beat_to
-                        foreach ($row['segments'] ?? [] as $segment) {
-                            $to = (int) ($segment['beat_to'] ?? 0);
-                            $beat = $to + 1;
-                            if ($beat > $maxBeat) {
-                                $maxBeat = $beat;
+        // ──────────────────────────────────────────────────────────────────
+        // ULTIMATE SAFETY NET: wrap the entire method body so that NO
+        // exception can ever escape. If ANYTHING fails (canonical format
+        // rejected, legacy conversion throws, etc.), we return a hardcoded
+        // minimal block directly — not via SentenceBlockService — so there
+        // is absolutely NO path for an exception to leak to the controller
+        // and produce the dreaded "Learning not found" (404).
+        // ──────────────────────────────────────────────────────────────────
+        try {
+            // Already in canonical sentence_block format — pass directly
+            if (($data['type'] ?? null) === 'sentence_block') {
+                // Ensure rows array exists and is valid before passing to SentenceBlockService
+                if (isset($data['rows']) && is_array($data['rows'])) {
+                    // Ensure beats array exists (backward compat for data saved without beats)
+                    if (! isset($data['beats']) || ! is_array($data['beats']) || empty($data['beats'])) {
+                        // Compute beats from the maximum beat index across all rows' cells
+                        $maxBeat = 0;
+                        foreach ($data['rows'] as $row) {
+                            if (($row['mode'] ?? 'cells') === 'held') {
+                                foreach ($row['segments'] ?? [] as $segment) {
+                                    $to = (int) ($segment['beat_to'] ?? 0);
+                                    $beat = $to + 1;
+                                    if ($beat > $maxBeat) {
+                                        $maxBeat = $beat;
+                                    }
+                                }
+                            } else {
+                                foreach ($row['cells'] ?? [] as $cell) {
+                                    $beat = (int) ($cell['beat'] ?? 0);
+                                    if ($beat > $maxBeat) {
+                                        $maxBeat = $beat;
+                                    }
+                                }
                             }
                         }
-                    } else {
-                        // Cells-mode rows have individual cell beats
-                        foreach ($row['cells'] ?? [] as $cell) {
-                            $beat = (int) ($cell['beat'] ?? 0);
-                            if ($beat > $maxBeat) {
-                                $maxBeat = $beat;
-                            }
+                        if ($maxBeat < 1) {
+                            $maxBeat = 4;
+                        }
+                        $data['beats'] = [];
+                        for ($i = 1; $i <= $maxBeat; $i++) {
+                            $data['beats'][] = ['label' => (string) $i, 'strong' => false];
                         }
                     }
+
+                    // Wrap in try/catch — if SentenceBlockService rejects the data (e.g. cells with
+                    // beat 0, invalid types, overlapping segments), fall through to legacy handling
+                    // instead of crashing the entire learning show endpoint.
+                    try {
+                        return app(SentenceBlockService::class)->format($data);
+                    } catch (\Throwable $e) {
+                        logger()->warning('SentenceBlockService rejected canonical data, falling back to legacy format', [
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
                 }
-                if ($maxBeat < 1) {
-                    $maxBeat = 4;
-                }
-                $data['beats'] = [];
-                for ($i = 1; $i <= $maxBeat; $i++) {
-                    $data['beats'][] = ['label' => (string) $i, 'strong' => false];
+                // rows missing, invalid, or SentenceBlockService rejected — fall through to legacy
+            }
+
+            // ── Legacy format: sentence.rows (seeder / pre-canonical) ─────────
+            // Structure: ['title', 'playback_label', 'sentence' => ['rows' => [
+            //     ['Beat', '1', '2', '3', ...],
+            //     ['Function', 'T', 'S', 'D', ...],
+            //     ...
+            // ]]]
+            if (isset($data['sentence']['rows']) && is_array($data['sentence']['rows'])) {
+                return self::convertLegacySentenceRows($data);
+            }
+
+            // ── Legacy format: old rows/beats with chord objects ──────────────
+            // This format had rows with type (chord/pair/empty), function, notes, etc.
+            if (isset($data['rows']) && is_array($data['rows'])) {
+                $firstRow = $data['rows'][0] ?? [];
+                if (isset($firstRow['beats']) && is_array($firstRow['beats'])) {
+                    return self::convertLegacyBeatRows($data);
                 }
             }
-            return app(SentenceBlockService::class)->format($data);
-        }
 
-        // ── Legacy format: sentence.rows (seeder / pre-canonical) ─────────
-        // Structure: ['title', 'playback_label', 'sentence' => ['rows' => [
-        //     ['Beat', '1', '2', '3', ...],
-        //     ['Function', 'T', 'S', 'D', ...],
-        //     ...
-        // ]]]
-        if (isset($data['sentence']['rows']) && is_array($data['sentence']['rows'])) {
-            return self::convertLegacySentenceRows($data);
-        }
-
-        // ── Legacy format: old rows/beats with chord objects ──────────────
-        // This format had rows with type (chord/pair/empty), function, notes, etc.
-        if (isset($data['rows']) && is_array($data['rows'])) {
-            $firstRow = $data['rows'][0] ?? [];
-            if (isset($firstRow['beats']) && is_array($firstRow['beats'])) {
-                return self::convertLegacyBeatRows($data);
+            if (isset($data['beats']) && is_array($data['beats'])) {
+                return self::convertLegacyFlatBeats($data);
             }
-        }
 
-        if (isset($data['beats']) && is_array($data['beats'])) {
-            return self::convertLegacyFlatBeats($data);
-        }
+            // Last resort — wrap into a minimal canonical block so it doesn't crash
+            return self::wrapMinimalBlock($data);
+        } catch (\Throwable $e) {
+            // ── NUCLEAR FALLBACK ─────────────────────────────────────────────
+            // If absolutely everything failed (including wrapMinimalBlock's own
+            // call to SentenceBlockService), return a hardcoded block directly
+            // WITHOUT going through SentenceBlockService. This ensures no path
+            // exists for an exception to escape to the controller.
+            logger()->error('formatSentenceVisual: all formatting attempts failed, returning hardcoded block', [
+                'error' => $e->getMessage(),
+            ]);
 
-        // Last resort — wrap into a minimal canonical block so it doesn't crash
-        return self::wrapMinimalBlock($data);
+            return self::hardcodedFallbackBlock($data);
+        }
     }
 
     /**
@@ -207,7 +253,7 @@ class LearningElementFormatter
         $beats = [];
         foreach ($beatLabels as $label) {
             $beats[] = [
-                'label'  => (string) $label,
+                'label' => (string) $label,
                 'strong' => false,
             ];
         }
@@ -221,7 +267,7 @@ class LearningElementFormatter
             $beatNum = $beatIndex + 1;
             $world = self::parseFunctionWorld((string) $value);
             $cells[] = [
-                'beat'      => $beatNum,
+                'beat' => $beatNum,
                 'functions' => [
                     ['world' => $world, 'notes' => []],
                 ],
@@ -232,13 +278,16 @@ class LearningElementFormatter
 
         return app(SentenceBlockService::class)->format(
             self::buildCanonicalBlock([
-                'id'               => $data['id'] ?? '',
-                'label'            => $data['title'] ?? $data['label'] ?? null,
-                'beats'            => $beats,
-                'tap_to_play'      => !empty($data['playback_label']),
+                'id' => $data['id'] ?? '',
+                'label' => $data['label'] ?? $data['title'] ?? null,
+                'title' => $data['title'] ?? null,
+                'description' => $data['description'] ?? null,
+                'mode' => $data['mode'] ?? null,
+                'beats' => $beats,
+                'tap_to_play' => ! empty($data['playback_label']),
                 'show_root_toggle' => (bool) ($data['show_root_button'] ?? false),
-                'rows'             => $rows,
-                'playback_label'   => $data['playback_label'] ?? null,
+                'rows' => $rows,
+                'playback_label' => $data['playback_label'] ?? null,
             ])
         );
     }
@@ -281,13 +330,16 @@ class LearningElementFormatter
 
         return app(SentenceBlockService::class)->format(
             self::buildCanonicalBlock([
-                'id'               => $data['id'] ?? '',
-                'label'            => $data['title'] ?? $data['label'] ?? null,
-                'beats'            => $allBeats,
-                'tap_to_play'      => !empty($data['playback_label']) || !empty($data['tap_to_play']),
+                'id' => $data['id'] ?? '',
+                'label' => $data['label'] ?? $data['title'] ?? null,
+                'title' => $data['title'] ?? null,
+                'description' => $data['description'] ?? null,
+                'mode' => $data['mode'] ?? null,
+                'beats' => $allBeats,
+                'tap_to_play' => ! empty($data['playback_label']) || ! empty($data['tap_to_play']),
                 'show_root_toggle' => (bool) ($data['show_root_button'] ?? $data['show_root_toggle'] ?? false),
-                'rows'             => $rows,
-                'playback_label'   => $data['playback_label'] ?? null,
+                'rows' => $rows,
+                'playback_label' => $data['playback_label'] ?? null,
             ])
         );
     }
@@ -315,13 +367,16 @@ class LearningElementFormatter
 
         return app(SentenceBlockService::class)->format(
             self::buildCanonicalBlock([
-                'id'               => $data['id'] ?? '',
-                'label'            => $data['title'] ?? $data['label'] ?? null,
-                'beats'            => $allBeats,
-                'tap_to_play'      => !empty($data['playback_label']) || !empty($data['tap_to_play']),
+                'id' => $data['id'] ?? '',
+                'label' => $data['label'] ?? $data['title'] ?? null,
+                'title' => $data['title'] ?? null,
+                'description' => $data['description'] ?? null,
+                'mode' => $data['mode'] ?? null,
+                'beats' => $allBeats,
+                'tap_to_play' => ! empty($data['playback_label']) || ! empty($data['tap_to_play']),
                 'show_root_toggle' => (bool) ($data['show_root_button'] ?? $data['show_root_toggle'] ?? false),
-                'rows'             => [['mode' => 'cells', 'cells' => $cells]],
-                'playback_label'   => $data['playback_label'] ?? null,
+                'rows' => [['mode' => 'cells', 'cells' => $cells]],
+                'playback_label' => $data['playback_label'] ?? null,
             ])
         );
     }
@@ -338,18 +393,18 @@ class LearningElementFormatter
         }
 
         if ($type === 'pair') {
-            $leftWorld  = self::parseFunctionWorld($raw['left']['function'] ?? 'T');
+            $leftWorld = self::parseFunctionWorld($raw['left']['function'] ?? 'T');
             $rightWorld = self::parseFunctionWorld($raw['right']['function'] ?? 'D');
 
             return [
-                'beat'      => $beatNum,
+                'beat' => $beatNum,
                 'functions' => [
                     ['world' => $leftWorld, 'notes' => [], 'reframe_role' => 'old'],
                     ['world' => $rightWorld, 'notes' => [], 'reframe_role' => 'new'],
                 ],
                 'reframe' => [
                     'variant' => $raw['variant'] ?? 'A',
-                    'roots'   => [
+                    'roots' => [
                         'old' => ['degree' => '1', 'pitch' => ''],
                         'new' => ['degree' => '1', 'pitch' => ''],
                     ],
@@ -370,15 +425,15 @@ class LearningElementFormatter
     {
         $block = array_replace(
             [
-                'type'                => 'sentence_block',
-                'id'                  => '',
-                'label'               => null,
-                'beats'               => [],
-                'tap_to_play'         => false,
-                'show_root_toggle'    => false,
+                'type' => 'sentence_block',
+                'id' => '',
+                'label' => null,
+                'beats' => [],
+                'tap_to_play' => false,
+                'show_root_toggle' => false,
                 'show_reframe_labels' => true,
-                'rows'                => [],
-                'playback_label'      => null,
+                'rows' => [],
+                'playback_label' => null,
             ],
             $overrides
         );
@@ -393,22 +448,27 @@ class LearningElementFormatter
 
     /**
      * Create a minimal canonical block as a safety net.
+     *
+     * Uses SentenceBlockService for formatting so the output matches the
+     * canonical schema (type inference, beat labels, etc.). If SentenceBlockService
+     * itself throws (highly unlikely with hardcoded valid data), the exception
+     * will be caught by the outer try/catch in formatSentenceVisual().
      */
     private static function wrapMinimalBlock(array $data): array
     {
         return app(SentenceBlockService::class)->format(
             self::buildCanonicalBlock([
-                'label'            => $data['title'] ?? $data['label'] ?? null,
-                'beats'            => [
+                'label' => $data['title'] ?? $data['label'] ?? null,
+                'beats' => [
                     ['label' => '1', 'strong' => false],
                     ['label' => '2', 'strong' => false],
                     ['label' => '3', 'strong' => false],
                     ['label' => '4', 'strong' => false],
                 ],
-                'tap_to_play'      => !empty($data['playback_label']),
+                'tap_to_play' => ! empty($data['playback_label']),
                 'show_root_toggle' => (bool) ($data['show_root_button'] ?? false),
-                'rows'             => [[
-                    'mode'  => 'cells',
+                'rows' => [[
+                    'mode' => 'cells',
                     'cells' => [
                         ['beat' => 1, 'functions' => [['world' => 'T', 'notes' => []]]],
                         ['beat' => 2, 'functions' => [['world' => 'T', 'notes' => []]]],
@@ -421,6 +481,39 @@ class LearningElementFormatter
     }
 
     /**
+     * Hardcoded fallback block returned when even wrapMinimalBlock fails.
+     *
+     * This does NOT go through SentenceBlockService::format() — it returns
+     * a pre-built array directly. This is the absolute last line of defence
+     * to guarantee that NO exception can propagate from formatSentenceVisual()
+     * to the controller and cause a 404 "Learning not found".
+     */
+    private static function hardcodedFallbackBlock(array $data): array
+    {
+        return [
+            'label' => $data['title'] ?? $data['label'] ?? null,
+            'beats' => [
+                ['label' => '1', 'strong' => false],
+                ['label' => '2', 'strong' => false],
+                ['label' => '3', 'strong' => false],
+                ['label' => '4', 'strong' => false],
+            ],
+            'tap_to_play' => ! empty($data['playback_label']),
+            'show_root_toggle' => (bool) ($data['show_root_button'] ?? false),
+            'show_reframe_labels' => true,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [
+                    ['beat' => 1, 'type' => 'normal', 'functions' => [['world' => 'T', 'notes' => []]]],
+                    ['beat' => 2, 'type' => 'normal', 'functions' => [['world' => 'S', 'notes' => []]]],
+                    ['beat' => 3, 'type' => 'normal', 'functions' => [['world' => 'D', 'notes' => []]]],
+                    ['beat' => 4, 'type' => 'normal', 'functions' => [['world' => 'T', 'notes' => []]]],
+                ],
+            ]],
+        ];
+    }
+
+    /**
      * Parse a function string to its canonical world form.
      */
     private static function parseFunctionWorld(string $func): string
@@ -428,56 +521,60 @@ class LearningElementFormatter
         $func = strtoupper(trim($func));
 
         return match ($func) {
-            'T', 'TONIC'         => 'T',
-            'S', 'SUBDOMINANT'   => 'S',
-            'D', 'DOMINANT'      => 'D',
-            'T#', 'T_SHARP'      => 'T#',
-            'S#', 'S_SHARP'      => 'S#',
-            'D#', 'D_SHARP'      => 'D#',
-            'T♭', 'T_FLAT'       => 'T♭',
-            'S♭', 'S_FLAT'       => 'S♭',
-            'D♭', 'D_FLAT'       => 'D♭',
-            default              => 'T',
+            'T', 'TONIC' => 'T',
+            'S', 'SUBDOMINANT' => 'S',
+            'D', 'DOMINANT' => 'D',
+            'T#', 'T_SHARP' => 'T#',
+            'S#', 'S_SHARP' => 'S#',
+            'D#', 'D_SHARP' => 'D#',
+            'T♭', 'T_FLAT' => 'T♭',
+            'S♭', 'S_FLAT' => 'S♭',
+            'D♭', 'D_FLAT' => 'D♭',
+            default => 'T',
         };
     }
+
     private static function formatWhatFnhReveals(array $data): array
     {
-        $data['label']       = $data['label'] ?? 'WHAT FNH REVEALS';
-        $data['text']        = $data['text'] ?? '';
+        $data['label'] = $data['label'] ?? 'WHAT FNH REVEALS';
+        $data['text'] = $data['text'] ?? '';
         $data['label_color'] = $data['label_color'] ?? '#7C3AED';
+
         return $data;
     }
 
     private static function formatTemplateFormTable(array $data): array
     {
-        $data['t_form_color']       = $data['t_form_color'] ?? '#2457E6';
+        $data['t_form_color'] = $data['t_form_color'] ?? '#2457E6';
         $data['t_sharp_form_color'] = $data['t_sharp_form_color'] ?? '#E97B00';
         $rows = $data['rows'] ?? [];
         $data['rows'] = collect($rows)->map(function ($row, $index) {
             return [
-                'row'           => $index + 1,
-                'template'      => $row['template'] ?? '',
-                't_form'        => $row['t_form'] ?? '',
-                't_sharp_form'  => $row['t_sharp_form'] ?? '',
-                'row_color'     => $row['row_color'] ?? '',
+                'row' => $index + 1,
+                'template' => $row['template'] ?? '',
+                't_form' => $row['t_form'] ?? '',
+                't_sharp_form' => $row['t_sharp_form'] ?? '',
+                'row_color' => $row['row_color'] ?? '',
             ];
         })->values()->all();
         $data['total_rows'] = count($data['rows']);
+
         return $data;
     }
 
     private static function formatDefiningBehavioursCard(array $data): array
     {
-        $data['number']        = $data['number'] ?? '';
-        $data['title']         = $data['title'] ?? '';
+        $data['number'] = $data['number'] ?? '';
+        $data['title'] = $data['title'] ?? '';
         $data['section_label'] = $data['section_label'] ?? 'DEFINING BEHAVIOURS';
-        $data['bullets']       = is_array($data['bullets'] ?? null) ? array_values($data['bullets']) : [];
+        $data['bullets'] = is_array($data['bullets'] ?? null) ? array_values($data['bullets']) : [];
         $data['total_bullets'] = count($data['bullets']);
         $bestFor = $data['best_for'] ?? [];
         $data['best_for'] = [
             'label' => $bestFor['label'] ?? 'Best for:',
-            'text'  => $bestFor['text'] ?? '',
+            'text' => $bestFor['text'] ?? '',
         ];
+
         return $data;
     }
 
@@ -486,15 +583,16 @@ class LearningElementFormatter
         $rows = $data['rows'] ?? [];
         $data['rows'] = collect($rows)->map(function ($row, $index) {
             return [
-                'row'               => $index + 1,
-                'movement'          => $row['movement'] ?? '',
-                'movement_color'    => $row['movement_color'] ?? '#16A34A',
+                'row' => $index + 1,
+                'movement' => $row['movement'] ?? '',
+                'movement_color' => $row['movement_color'] ?? '#16A34A',
                 'emotional_quality' => $row['emotional_quality'] ?? '',
-                'from_t'            => $row['from_t'] ?? '',
-                'from_t_sharp'      => $row['from_t_sharp'] ?? '',
+                'from_t' => $row['from_t'] ?? '',
+                'from_t_sharp' => $row['from_t_sharp'] ?? '',
             ];
         })->values()->all();
         $data['total_rows'] = count($data['rows']);
+
         return $data;
     }
 
@@ -503,14 +601,15 @@ class LearningElementFormatter
         $rows = $data['rows'] ?? [];
         $data['rows'] = collect($rows)->map(function ($row, $index) {
             return [
-                'row'                  => $index + 1,
-                'centre'               => $row['centre'] ?? '',
-                'centre_color'         => $row['centre_color'] ?? '#2457E6',
-                'character'            => $row['character'] ?? '',
+                'row' => $index + 1,
+                'centre' => $row['centre'] ?? '',
+                'centre_color' => $row['centre_color'] ?? '#2457E6',
+                'character' => $row['character'] ?? '',
                 'what_home_feels_like' => $row['what_home_feels_like'] ?? '',
             ];
         })->values()->all();
         $data['total_rows'] = count($data['rows']);
+
         return $data;
     }
 
@@ -521,17 +620,19 @@ class LearningElementFormatter
         $data['steps'] = collect($steps)->map(function ($step, $index) {
             return [
                 'position' => $index + 1,
-                'label'    => $step['label'] ?? '',
-                'color'    => $step['color'] ?? '#94A3B8',
+                'label' => $step['label'] ?? '',
+                'color' => $step['color'] ?? '#94A3B8',
             ];
         })->values()->all();
         $data['total_steps'] = count($data['steps']);
+
         return $data;
     }
 
     private static function formatSectionHeading(array $data): array
     {
         $data['text'] = $data['text'] ?? '';
+
         return $data;
     }
 
@@ -539,18 +640,19 @@ class LearningElementFormatter
     {
         $data = self::decodeEmbeddedJsonPayload($data, 'exploring_section_json');
 
-        $data['title']    = $data['title'] ?? '';
+        $data['title'] = $data['title'] ?? '';
         $data['subtitle'] = $data['subtitle'] ?? '';
         $formulas = $data['formulas'] ?? [];
         $data['formulas'] = collect($formulas)->map(function ($formula, $index) {
             return [
                 'position' => $index + 1,
-                'label'    => self::valueOrDefault($formula['label'] ?? null, 'T'),
-                'formula'  => self::valueOrDefault($formula['formula'] ?? null, 'T->S->D->(open)'),
-                'color'    => $formula['color'] ?? '#2457E6',
+                'label' => self::valueOrDefault($formula['label'] ?? null, 'T'),
+                'formula' => self::valueOrDefault($formula['formula'] ?? null, 'T->S->D->(open)'),
+                'color' => $formula['color'] ?? '#2457E6',
             ];
         })->values()->all();
         $data['total_formulas'] = count($data['formulas']);
+
         return $data;
     }
 
@@ -562,14 +664,15 @@ class LearningElementFormatter
         $data['layout'] = count($centres) > 1 ? 'grid' : 'single';
         $data['centres'] = collect($centres)->map(function ($centre, $index) {
             return [
-                'position'    => $index + 1,
-                'centre'      => self::valueOrDefault($centre['centre'] ?? null, 'T'),
-                'character'   => self::valueOrDefault($centre['character'] ?? null, 'Deep, grounded'),
+                'position' => $index + 1,
+                'centre' => self::valueOrDefault($centre['centre'] ?? null, 'T'),
+                'character' => self::valueOrDefault($centre['character'] ?? null, 'Deep, grounded'),
                 'description' => self::valueOrDefault($centre['description'] ?? null, 'Resting in depth'),
-                'colour'      => $centre['colour'] ?? '#2457E6',
+                'colour' => $centre['colour'] ?? '#2457E6',
             ];
         })->values()->all();
         $data['total_centres'] = count($data['centres']);
+
         return $data;
     }
 
@@ -579,26 +682,28 @@ class LearningElementFormatter
         $data['layout'] = count($cards) > 1 ? 'pair' : 'single';
         $data['cards'] = collect($cards)->map(function ($card, $index) {
             return [
-                'position'    => $index + 1,
-                'label'       => $card['label'] ?? '',
-                'character'   => $card['character'] ?? '',
+                'position' => $index + 1,
+                'label' => $card['label'] ?? '',
+                'character' => $card['character'] ?? '',
                 'description' => $card['description'] ?? '',
-                'colour'      => $card['colour'] ?? '#2457E6',
+                'colour' => $card['colour'] ?? '#2457E6',
             ];
         })->values()->all();
         $data['total_cards'] = count($data['cards']);
+
         return $data;
     }
 
     private static function decodeEmbeddedJsonPayload(array $data, string $key): array
     {
-        if (empty($data[$key]) || !is_string($data[$key])) {
+        if (empty($data[$key]) || ! is_string($data[$key])) {
             return $data;
         }
 
         $decoded = json_decode($data[$key], true);
-        if (!is_array($decoded)) {
+        if (! is_array($decoded)) {
             unset($data[$key]);
+
             return $data;
         }
 
@@ -609,7 +714,7 @@ class LearningElementFormatter
 
     private static function valueOrDefault($value, string $default): string
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             return $default;
         }
 
@@ -622,17 +727,16 @@ class LearningElementFormatter
     {
         if (is_array($cell)) {
             return [
-                'text'     => $cell['text'] ?? '',
-                'bold'     => (bool) ($cell['bold'] ?? false),
+                'text' => $cell['text'] ?? '',
+                'bold' => (bool) ($cell['bold'] ?? false),
                 'bg_color' => $cell['bg_color'] ?? null,
             ];
         }
 
         return [
-            'text'     => is_string($cell) ? $cell : '',
-            'bold'     => false,
+            'text' => is_string($cell) ? $cell : '',
+            'bold' => false,
             'bg_color' => null,
         ];
     }
 }
-

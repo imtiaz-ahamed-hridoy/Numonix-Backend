@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\GuestDevice;
-
 /**
  * ─────────────────────────────────────────────────────────────
  *  SINGLE SOURCE OF TRUTH for guest fingerprint operations
@@ -39,13 +37,17 @@ class GuestFingerprintService
      * regardless of request context.
      *
      * The returned value is lowercase hex (hash_hmac always returns lowercase).
+     *
+     * @param  string  $deviceId  The device identifier
+     * @param  string  $token  The device token
+     * @return string  The 64-character lowercase hex HMAC-SHA256 fingerprint
      */
     public function compute(string $deviceId, string $token): string
     {
         $deviceId = $this->normalize($deviceId);
-        $token    = $this->normalize($token);
+        $token = $this->normalize($token);
 
-        return hash_hmac('sha256', $deviceId . '|' . $token, config('app.key'));
+        return hash_hmac('sha256', $deviceId.'|'.$token, config('app.key'));
     }
 
     /**
@@ -57,14 +59,14 @@ class GuestFingerprintService
      *
      * Uses hash_equals() for timing-attack-resistant comparison.
      *
-     * @param  string $deviceId           The device_id sent by the client.
-     * @param  string $token              The token sent by the client.
-     * @param  string $providedFingerprint The fingerprint sent by the client (or stored in DB).
-     * @return bool   True if the provided fingerprint matches the server computation.
+     * @param  string  $deviceId  The device_id sent by the client.
+     * @param  string  $token  The token sent by the client.
+     * @param  string  $providedFingerprint  The fingerprint sent by the client (or stored in DB).
+     * @return bool True if the provided fingerprint matches the server computation.
      */
     public function matches(string $deviceId, string $token, string $providedFingerprint): bool
     {
-        $serverFingerprint  = $this->compute($deviceId, $token);
+        $serverFingerprint = $this->compute($deviceId, $token);
         $normalizedProvided = strtolower(trim($providedFingerprint));
 
         return hash_equals($serverFingerprint, $normalizedProvided);
@@ -72,6 +74,9 @@ class GuestFingerprintService
 
     /**
      * Normalize a credential value: trim whitespace, null → empty string.
+     *
+     * @param  string|null  $value  The raw credential value to normalize
+     * @return string  The trimmed string, or empty string if null
      */
     private function normalize(?string $value): string
     {

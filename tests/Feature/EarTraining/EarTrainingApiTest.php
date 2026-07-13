@@ -670,11 +670,14 @@ class EarTrainingApiTest extends TestCase
         ]);
 
         // Verify guest sees 100%
+        $this->app['auth']->forgetGuards();
         $guestLevels = $this->withHeaders($this->guestHeaders)
             ->getJson('/api/ear-training/levels');
         $this->assertEquals(100, $guestLevels->json('data.levels.0.accuracy'));
 
-        // Verify authenticated user sees 60%
+        // Reset default headers (set by withHeaders above) and re-authenticate for user check
+        $this->defaultHeaders = [];
+        Sanctum::actingAs($this->user);
         $userLevels = $this->getJson('/api/ear-training/levels');
         $this->assertEquals(60, $userLevels->json('data.levels.0.accuracy'));
     }

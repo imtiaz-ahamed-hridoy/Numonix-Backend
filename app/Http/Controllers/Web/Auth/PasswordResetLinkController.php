@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Web\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Auth\SendPasswordResetLinkRequest;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\View\View;
-
 
 class PasswordResetLinkController extends Controller
 {
@@ -23,14 +22,10 @@ class PasswordResetLinkController extends Controller
     /**
      * Handle an incoming password reset link request.
      *
-     * @throws \Illuminate\Validation\ValidationException
+     * @throws ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(SendPasswordResetLinkRequest $request): RedirectResponse
     {
-        $request->validate([
-            'email' => ['required', 'email', 'exists:users,email'],
-        ]);
-
 
         try {
             // We will send the password reset link to this user. Once we have attempted
@@ -44,11 +39,11 @@ class PasswordResetLinkController extends Controller
             return $status === Password::RESET_LINK_SENT
                 ? back()->with('status', __($status))  // Success response
                 : back()->withInput($request->only('email'))
-                ->withErrors(['email' => __($status)]);  // Error response
+                    ->withErrors(['email' => __($status)]);  // Error response
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             // Log the exception for debugging purposes
-            Log::error('Failed to send password reset link: ' . $e->getMessage());
+            Log::error('Failed to send password reset link: '.$e->getMessage());
 
             // Return an error message to the user
             return back()->withInput($request->only('email'))

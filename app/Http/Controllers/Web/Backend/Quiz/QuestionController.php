@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Web\Backend\Quiz;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\Web\Backend\Quiz\StoreQuestionRequest;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use Illuminate\Support\Facades\Storage;
@@ -13,23 +13,19 @@ class QuestionController extends Controller
     public function index($quizId)
     {
         $quiz = Quiz::with(['learning', 'questions'])->findOrFail($quizId);
+
         return view('backend.layouts.quiz.questions.index', compact('quiz'));
     }
 
     public function create($quizId)
     {
         $quiz = Quiz::with('learning')->findOrFail($quizId);
+
         return view('backend.layouts.quiz.questions.create', compact('quiz'));
     }
 
-    public function store(Request $request, $quizId)
+    public function store(StoreQuestionRequest $request, $quizId)
     {
-        $request->validate([
-            'type' => 'required|in:mcq,tap_order',
-            'question_text' => 'required|string',
-            'image' => 'nullable|image|max:2048',
-        ]);
-
         $data = $request->only(['type', 'question_text']);
         $data['quiz_id'] = $quizId;
 
@@ -60,23 +56,18 @@ class QuestionController extends Controller
     {
         $quiz = Quiz::with('learning')->findOrFail($quizId);
         $question = QuizQuestion::findOrFail($id);
+
         return view('backend.layouts.quiz.questions.edit', compact('quiz', 'question'));
     }
 
-    public function update(Request $request, $quizId, $id)
+    public function update(StoreQuestionRequest $request, $quizId, $id)
     {
-        $request->validate([
-            'type' => 'required|in:mcq,tap_order',
-            'question_text' => 'required|string',
-            'image' => 'nullable|image|max:2048',
-        ]);
-
         $question = QuizQuestion::findOrFail($id);
         $data = $request->only(['type', 'question_text']);
 
         if ($request->hasFile('image')) {
             if ($question->image_url) {
-                $oldPath = str_replace(url('/storage') . '/', '', $question->image_url);
+                $oldPath = str_replace(url('/storage').'/', '', $question->image_url);
                 Storage::disk('public')->delete($oldPath);
             }
             $path = $request->file('image')->store('quizzes/questions', 'public');
@@ -103,14 +94,14 @@ class QuestionController extends Controller
     {
         $question = QuizQuestion::findOrFail($id);
         if ($question->image_url) {
-            $oldPath = str_replace(url('/storage') . '/', '', $question->image_url);
+            $oldPath = str_replace(url('/storage').'/', '', $question->image_url);
             Storage::disk('public')->delete($oldPath);
         }
         $question->delete();
 
         return response()->json([
             't-success' => true,
-            'message' => 'Question deleted successfully'
+            'message' => 'Question deleted successfully',
         ], 200);
     }
 }

@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Web\Backend\Mail;
 
-
-use Illuminate\Http\Request;
-use App\Models\EmailTemplate;
-use Yajra\DataTables\DataTables;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Backend\Mail\StoreMailTemplateRequest;
+use App\Models\EmailTemplate;
+use Illuminate\Http\Request;
+use Yajra\DataTables\DataTables;
 
 class MailController extends Controller
 {
-
     public function index(Request $request)
     {
 
@@ -26,9 +25,10 @@ class MailController extends Controller
                 // action buttons
                 ->addColumn('action', function ($data) {
                     $buttons = '<div class="btn-group btn-group-sm" role="group" aria-label="Offer Actions">';
-                    $buttons .= '<a href="' . route('mail.edit', $data->id) . '" class="btn btn-primary text-white" title="Edit"><i class="fe fe-edit"></i></a>';
-                    $buttons .= '<button type="button" onclick="showDeleteConfirm(' . $data->id . ')" class="btn btn-danger text-white" title="Delete"><i class="fe fe-trash"></i></button>';
+                    $buttons .= '<a href="'.route('mail.edit', $data->id).'" class="btn btn-primary text-white" title="Edit"><i class="fe fe-edit"></i></a>';
+                    $buttons .= '<button type="button" onclick="showDeleteConfirm('.$data->id.')" class="btn btn-danger text-white" title="Delete"><i class="fe fe-trash"></i></button>';
                     $buttons .= '</div>';
+
                     return $buttons;
                 })
 
@@ -38,56 +38,53 @@ class MailController extends Controller
 
         return view('backend.layouts.sendMail.index');
     }
-    
-    public function create(){
+
+    public function create()
+    {
         return view('backend.layouts.sendMail.create');
     }
 
-    public function store(Request $request){
-        $validated = $request->validate([
-            'name' => 'required|string',
-            'subject'=> 'required|string',
-            'body'=> 'required|string',
-            ]);
+    public function store(StoreMailTemplateRequest $request)
+    {
+        $validated = $request->validated();
 
         $data = EmailTemplate::create([
-            'name'=> $validated['name'],
-            'subject'=> $validated['subject'],
-            'body'=> $validated['body'],
+            'name' => $validated['name'],
+            'subject' => $validated['subject'],
+            'body' => $validated['body'],
         ]);
 
-        return redirect()->route('mail.index')->with('t-success','Mail Template Created Successfully');
+        return redirect()->route('mail.index')->with('t-success', 'Mail Template Created Successfully');
     }
 
-    public function edit($id){
+    public function edit($id)
+    {
         $data = EmailTemplate::findOrFail($id);
+
         return view('backend.layouts.sendMail.edit', compact('data'));
     }
 
-    public function update(Request $request, $id){
-        $validated = $request->validate([
-            'name' => 'required|string',
-            'subject'=> 'required|string',
-            'body'=> 'required|string',
-        ]);
+    public function update(StoreMailTemplateRequest $request, $id)
+    {
+        $validated = $request->validated();
 
         $data = EmailTemplate::findOrFail($id);
         $data->name = $validated['name'];
-        $data->subject= $validated['subject'];
+        $data->subject = $validated['subject'];
         $data->body = $validated['body'];
         $data->save();
 
-        return redirect()->route('mail.index')->with('t-success','Tempalte updated successfully');
+        return redirect()->route('mail.index')->with('t-success', 'Tempalte updated successfully');
     }
 
-    public function destroy($id){
+    public function destroy($id)
+    {
         $data = EmailTemplate::findOrFail($id);
         $data->delete();
+
         return response([
-            't-success'=> true,
-            'message'=> 'Data Deleted Successfully'
+            't-success' => true,
+            'message' => 'Data Deleted Successfully',
         ]);
     }
-
-
 }

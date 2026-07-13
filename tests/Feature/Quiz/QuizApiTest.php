@@ -632,6 +632,9 @@ class QuizApiTest extends TestCase
         $this->assertEquals(100, $userRes->json('data.quiz.best_score'), 'User should see their own 100%');
         $this->assertEquals(1, $userRes->json('data.quiz.attempts_count'), 'User should have 1 attempt');
 
+        // Clear auth so the next request treats guest headers as a real guest
+        $this->app['auth']->forgetGuards();
+
         // Guest should still see 60%
         $guestRes2 = $this->withHeaders($this->guestHeaders)
             ->getJson("/api/quiz/by-learning/{$this->learning->id}");

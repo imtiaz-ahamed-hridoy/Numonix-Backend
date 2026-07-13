@@ -7,7 +7,10 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class EmailVerified
+/**
+     * Event dispatched when a user successfully verifies their email address.
+     */
+    class EmailVerified
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

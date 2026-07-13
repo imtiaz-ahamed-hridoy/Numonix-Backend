@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Web\Backend\Quiz;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Quiz;
+use App\Http\Requests\Web\Backend\Quiz\StoreQuizRequest;
 use App\Models\Learning;
+use App\Models\Quiz;
+use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
 class QuizController extends Controller
@@ -19,7 +20,7 @@ class QuizController extends Controller
                 ->addIndexColumn()
                 ->addColumn('learning', function (Quiz $quiz) {
                     return $quiz->learning
-                        ? $quiz->learning->title . ' (' . ucwords(str_replace('_', ' ', $quiz->learning->category)) . ')'
+                        ? $quiz->learning->title.' ('.ucwords(str_replace('_', ' ', $quiz->learning->category)).')'
                         : '-';
                 })
                 ->addColumn('status', function (Quiz $quiz) {
@@ -29,16 +30,17 @@ class QuizController extends Controller
                 })
                 ->addColumn('action', function (Quiz $quiz) {
                     $buttons = '<div class="btn-group btn-group-sm" role="group">';
-                    $buttons .= '<a href="' . route('quiz.questions.index', $quiz->id) . '" class="btn btn-info text-white me-1" title="Manage Questions">
+                    $buttons .= '<a href="'.route('quiz.questions.index', $quiz->id).'" class="btn btn-info text-white me-1" title="Manage Questions">
                                     <i class="fe fe-list"></i>
                                  </a>';
-                    $buttons .= '<a href="' . route('quiz.edit', $quiz->id) . '" class="btn btn-primary text-white me-1" title="Edit Quiz">
+                    $buttons .= '<a href="'.route('quiz.edit', $quiz->id).'" class="btn btn-primary text-white me-1" title="Edit Quiz">
                                     <i class="fe fe-edit"></i>
                                  </a>';
-                    $buttons .= '<a href="javascript:void(0);" onclick="showDeleteConfirm(' . $quiz->id . ')" class="btn btn-danger text-white" title="Delete Quiz">
+                    $buttons .= '<a href="javascript:void(0);" onclick="showDeleteConfirm('.$quiz->id.')" class="btn btn-danger text-white" title="Delete Quiz">
                                     <i class="fe fe-trash"></i>
                                  </a>';
                     $buttons .= '</div>';
+
                     return $buttons;
                 })
                 ->rawColumns(['status', 'action'])
@@ -51,17 +53,15 @@ class QuizController extends Controller
     public function create()
     {
         $learnings = Learning::orderBy('category')->orderBy('id')->orderBy('title')->get();
+
         return view('backend.layouts.quiz.create', compact('learnings'));
     }
 
-    public function store(Request $request)
+    public function store(StoreQuizRequest $request)
     {
-        $request->validate([
-            'learning_id' => 'required|exists:learnings,id',
-            'status' => 'required|in:published,draft',
-        ]);
+        $validated = $request->validated();
 
-        Quiz::create($request->only(['learning_id', 'status']));
+        Quiz::create($validated);
 
         return redirect()->route('quiz.index')->with('t-success', 'Quiz created successfully.');
     }
@@ -70,19 +70,15 @@ class QuizController extends Controller
     {
         $quiz = Quiz::findOrFail($id);
         $learnings = Learning::orderBy('category')->orderBy('id')->orderBy('title')->get();
+
         return view('backend.layouts.quiz.edit', compact('quiz', 'learnings'));
     }
 
-    public function update(Request $request, $id)
+    public function update(StoreQuizRequest $request, $id)
     {
         $quiz = Quiz::findOrFail($id);
 
-        $request->validate([
-            'learning_id' => 'required|exists:learnings,id',
-            'status' => 'required|in:published,draft',
-        ]);
-
-        $quiz->update($request->only(['learning_id', 'status']));
+        $quiz->update($request->validated());
 
         return redirect()->route('quiz.index')->with('t-success', 'Quiz updated successfully.');
     }
@@ -94,7 +90,7 @@ class QuizController extends Controller
 
         return response()->json([
             't-success' => true,
-            'message' => 'Quiz deleted successfully'
+            'message' => 'Quiz deleted successfully',
         ]);
     }
 }

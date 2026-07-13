@@ -5,14 +5,36 @@ namespace App\Traits;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Contracts\Pagination\Paginator;
 
+/**
+ * Provides standardized JSON response methods for API controllers.
+ *
+ * Includes success, error, and paginated response helpers with
+ * consistent status code handling.
+ */
 Trait ApiResponse
 {
 
+    /**
+     * Return a success JSON response (alias for success).
+     *
+     * @param  string  $message  Success message
+     * @param  mixed  $data  Response data
+     * @param  int  $statusCode  HTTP status code
+     * @return JsonResponse
+     */
     public function ok(string $message, $data = [], int $statusCode = 200): JsonResponse
     {
         return $this->success($message, $data, $statusCode);
     }
 
+    /**
+     * Return a standardized success JSON response.
+     *
+     * @param  string  $message  Success message
+     * @param  mixed  $data  Response data
+     * @param  int  $statusCode  HTTP status code
+     * @return JsonResponse
+     */
     public function success($message, $data = [], $statusCode = 200): JsonResponse
     {
         return response()->json([
@@ -22,6 +44,14 @@ Trait ApiResponse
         ],$statusCode);
     }
 
+    /**
+     * Return a standardized error JSON response.
+     *
+     * @param  string  $message  Error message
+     * @param  int  $code  HTTP status code
+     * @param  array  $errors  Optional detailed error map
+     * @return JsonResponse
+     */
     public function error(string $message, int $code = 400, array $errors = []): JsonResponse
     {
         return response()->json([
@@ -32,6 +62,15 @@ Trait ApiResponse
     }
 
 
+    /**
+     * Return a JSON response with pagination metadata.
+     *
+     * @param  string  $message  Response message
+     * @param  mixed  $data  Response data items
+     * @param  mixed  $paginateData  Paginator instance
+     * @param  int  $statusCode  HTTP status code
+     * @return JsonResponse
+     */
     public function pagination(string $message, $data = null, $paginateData = null, int $statusCode = 200): JsonResponse {
         $response = [
             'status' => $statusCode,

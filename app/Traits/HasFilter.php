@@ -5,6 +5,9 @@ namespace App\Traits;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
+/**
+ * Provides query filtering helpers (date range, date, latest) for Eloquent queries.
+ */
 trait HasFilter
 {
     /**

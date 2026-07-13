@@ -11,13 +11,26 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Service layer for user profile management.
+ *
+ * Handles profile retrieval, account management, profile updates
+ * (including avatar upload), password changes, account deletion,
+ * and data export requests for the mobile app UI.
+ */
 class ProfileService
 {
     use ApiResponse;
 
-    /* ------------------------------------------------------------------
-     * GET /profile — Main profile page (matches Frame.png)
-     * ----------------------------------------------------------------*/
+    /**
+     * Build the main profile payload for the authenticated user.
+     *
+     * Returns user details, membership info, and available
+     * action sections (account, support, other).
+     *
+     * @param  User  $user  The authenticated user
+     * @return array{show_unlock_banner: bool, unlock_banner: array|null, user: array, membership: array, sections: array}
+     */
     public function profilePayload(User $user): array
     {
         $user = $user->fresh();
@@ -27,30 +40,30 @@ class ProfileService
         $unlockBanner = $isSubscribed
             ? null
             : [
-                'title'       => 'Unlock Full Access',
+                'title' => 'Unlock Full Access',
                 'description' => 'Unlock the full learning path, composition tools, and ear training.',
             ];
 
         return [
-            'show_unlock_banner' => !$isSubscribed,
-            'unlock_banner'      => $unlockBanner,
+            'show_unlock_banner' => ! $isSubscribed,
+            'unlock_banner' => $unlockBanner,
             'user' => [
-                'id'         => $user->id,
-                'name'       => $user->name,
-                'email'      => $user->email,
-                'phone'      => $user->phone,
-                'dob'        => $user->dob,
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'dob' => $user->dob,
                 'avatar_url' => $user->avatar_url,
-                'tier'       => $user->plan_name ?? 'Tier 1',
+                'tier' => $user->plan_name ?? 'Tier 1',
             ],
             'membership' => [
-                'current_plan'      => $user->plan_name ?? 'Tier 1',
+                'current_plan' => $user->plan_name ?? 'Tier 1',
                 'next_billing_date' => $user->next_billing_date ?? null,
-                'is_subscribed'     => (bool) ($user->is_subscribed ?? false),
+                'is_subscribed' => (bool) ($user->is_subscribed ?? false),
             ],
             'sections' => [
                 [
-                    'key'   => 'account',
+                    'key' => 'account',
                     'label' => 'ACCOUNT',
                     'items' => [
                         ['key' => 'edit_profile',   'label' => 'Edit Profile',   'description' => 'Name, email, photo',          'api_endpoint' => '/profile/details',              'method' => 'POST'],
@@ -59,14 +72,14 @@ class ProfileService
                     ],
                 ],
                 [
-                    'key'   => 'support',
+                    'key' => 'support',
                     'label' => 'SUPPORT',
                     'items' => [
                         ['key' => 'help_support', 'label' => 'Help & Support', 'description' => 'Contact, bug reports, feedback', 'api_endpoint' => '/support/contact', 'method' => 'POST'],
                     ],
                 ],
                 [
-                    'key'   => 'other',
+                    'key' => 'other',
                     'label' => 'OTHER',
                     'items' => [
                         ['key' => 'rate_app', 'label' => 'Rate the App', 'description' => null, 'api_endpoint' => null,             'method' => null],
@@ -77,31 +90,37 @@ class ProfileService
         ];
     }
 
-    /* ------------------------------------------------------------------
-     * GET /profile/manage-account (matches 390w light-2, light-6, etc.)
-     * ----------------------------------------------------------------*/
+    /**
+     * Build the manage-account payload for the authenticated user.
+     *
+     * Includes personal information, membership details, and
+     * data privacy actions.
+     *
+     * @param  User  $user  The authenticated user
+     * @return array{personal_information: array, membership: array, data_privacy: array}
+     */
     public function manageAccountPayload(User $user): array
     {
         $user = $user->fresh();
 
         return [
             'personal_information' => [
-                'id'         => $user->id,
-                'name'       => $user->name,
-                'email'      => $user->email,
-                'phone'      => $user->phone,
-                'dob'        => $user->dob,
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'dob' => $user->dob,
                 'avatar_url' => $user->avatar_url,
-                'tier'       => $user->plan_name ?? 'Tier 1',
-                'actions'    => [
+                'tier' => $user->plan_name ?? 'Tier 1',
+                'actions' => [
                     ['key' => 'edit_profile',    'label' => 'Edit Profile',    'api_endpoint' => '/profile/details',        'method' => 'POST'],
                     ['key' => 'change_password', 'label' => 'Change Password', 'api_endpoint' => '/profile/change-password', 'method' => 'POST'],
                 ],
             ],
             'membership' => [
-                'current_plan'      => $user->plan_name ?? 'Tier 1',
+                'current_plan' => $user->plan_name ?? 'Tier 1',
                 'next_billing_date' => $user->next_billing_date ?? null,
-                'is_subscribed'     => (bool) ($user->is_subscribed ?? false),
+                'is_subscribed' => (bool) ($user->is_subscribed ?? false),
             ],
             'data_privacy' => [
                 ['key' => 'download_my_data', 'label' => 'Download My Data',  'api_endpoint' => '/profile/download-my-data', 'method' => 'POST'],
@@ -111,10 +130,17 @@ class ProfileService
         ];
     }
 
-    /* ------------------------------------------------------------------
-     * POST /profile/details — Edit Profile (matches 390w light-1.png)
-     * Returns slim user fields only, NOT the full manage-account payload.
-     * ----------------------------------------------------------------*/
+    /**
+     * Update the authenticated user's profile.
+     *
+     * Updates non-file fields from the data array and handles
+     * avatar upload, replacement, and storage.
+     *
+     * @param  User  $user  The authenticated user
+     * @param  array  $data  Updated profile fields (excluding avatar)
+     * @param  UploadedFile|null  $avatar  Optional new avatar file
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function updateProfile(User $user, array $data, ?UploadedFile $avatar = null)
     {
         DB::beginTransaction();
@@ -130,7 +156,7 @@ class ProfileService
 
                 // 2) store new avatar to public disk
                 $ext = strtolower($avatar->getClientOriginalExtension() ?: 'png');
-                $filename = time() . '_' . Str::random(16) . '.' . $ext;
+                $filename = time().'_'.Str::random(16).'.'.$ext;
 
                 // storeAs returns relative path like: uploads/avatar/xxx.png
                 $relativePath = $avatar->storeAs('uploads/avatar', $filename, ['disk' => 'public', 'visibility' => 'public']);
@@ -144,26 +170,34 @@ class ProfileService
 
             // Return slim payload matching the Edit Profile UI
             return $this->ok('Profile updated successfully', [
-                'id'         => $user->id,
-                'name'       => $user->name,
-                'email'      => $user->email,
-                'phone'      => $user->phone,
-                'dob'        => optional($user->dob)->format('Y-m-d'),
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'dob' => optional($user->dob)->format('Y-m-d'),
                 'avatar_url' => $user->avatar_url,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+
             return $this->error($e->getMessage(), 500);
         }
     }
 
-    /* ------------------------------------------------------------------
-     * POST /profile/change-password (matches 390w light-3.png)
-     * Returns simple success message — no heavy payload.
-     * ----------------------------------------------------------------*/
+    /**
+     * Change the authenticated user's password.
+     *
+     * Validates the old password, ensures the new password is
+     * different, and persists the update.
+     *
+     * @param  User  $user  The authenticated user
+     * @param  string  $oldPassword  Current password for verification
+     * @param  string  $newPassword  New password to set
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function changePassword(User $user, string $oldPassword, string $newPassword)
     {
-        if (!Hash::check($oldPassword, $user->password)) {
+        if (! Hash::check($oldPassword, $user->password)) {
             return $this->error('Incorrect current password', 422);
         }
 
@@ -177,10 +211,15 @@ class ProfileService
         return $this->ok('Password changed successfully');
     }
 
-    /* ------------------------------------------------------------------
-     * POST /profile/delete-account (matches 390w light-7.png dialog)
-     * Returns clean success message — Flutter pops to login.
-     * ----------------------------------------------------------------*/
+    /**
+     * Delete the authenticated user's account.
+     *
+     * Removes avatar file, revokes API tokens, and deletes
+     * the user record within a database transaction.
+     *
+     * @param  User  $user  The authenticated user
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function deleteAccount(User $user)
     {
         DB::beginTransaction();
@@ -201,14 +240,20 @@ class ProfileService
             return $this->ok('Account deleted successfully');
         } catch (\Throwable $e) {
             DB::rollBack();
+
             return $this->error($e->getMessage(), 500);
         }
     }
 
-    /* ------------------------------------------------------------------
-     * POST /profile/download-my-data (matches 390w light-8, light-9, Frame-1, Frame-2)
-     * Dispatches background job, returns immediate toast message.
-     * ----------------------------------------------------------------*/
+    /**
+     * Request a data export for the authenticated user.
+     *
+     * Dispatches a background job that prepares the user's data
+     * and sends it via email.
+     *
+     * @param  User  $user  The authenticated user
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function requestDataDownload(User $user)
     {
         UserDataExportJob::dispatch($user);
@@ -216,19 +261,25 @@ class ProfileService
         return $this->ok('Your data is being prepared. Check your email shortly.');
     }
 
-    /* ------------------------------------------------------------------
-     * Helper — delete an old avatar from the public disk.
-     * Handles both relative paths (new) and full URLs (legacy).
-     * ----------------------------------------------------------------*/
+    /**
+     * Delete an old avatar file from the public disk.
+     *
+     * Handles both relative paths (new format) and full URLs (legacy).
+     *
+     * @param  string|null  $avatar  The avatar path or URL to delete
+     */
     private function deleteOldAvatar(?string $avatar): void
     {
-        if (!$avatar) return;
+        if (! $avatar) {
+            return;
+        }
 
         // If it's a relative path (new format), delete directly
-        if (!str_starts_with($avatar, 'http')) {
+        if (! str_starts_with($avatar, 'http')) {
             if (Storage::disk('public')->exists($avatar)) {
                 Storage::disk('public')->delete($avatar);
             }
+
             return;
         }
 

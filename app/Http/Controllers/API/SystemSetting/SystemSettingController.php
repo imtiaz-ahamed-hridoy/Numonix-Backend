@@ -3,20 +3,31 @@
 namespace App\Http\Controllers\API\SystemSetting;
 
 use App\Http\Controllers\Controller;
-use App\Models\SystemSetting;
+use App\Services\SystemSettingService;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
+/**
+ * API controller for system configuration retrieval.
+ */
 class SystemSettingController extends Controller
 {
     use ApiResponse;
 
-    public function systemSetting()
+    public function __construct(
+        private SystemSettingService $systemSettingService
+    ) {}
+
+    /**
+     * Get the system configuration settings.
+     */
+public function systemSetting(): JsonResponse
     {
-        $systemSetting = SystemSetting::first();
+        $systemSetting = $this->systemSettingService->getSystemSetting();
         if ($systemSetting) {
-            return $this->ok('Data Retrieve Successfully!',$systemSetting, 200);
+            return $this->ok('Data Retrieve Successfully!', $systemSetting, 200);
         }
-        return $this->error("System Setting not found", 500);
+
+        return $this->error('System Setting not found', 500);
     }
 }

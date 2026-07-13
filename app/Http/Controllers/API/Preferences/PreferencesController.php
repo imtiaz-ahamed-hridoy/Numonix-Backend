@@ -3,27 +3,30 @@
 namespace App\Http\Controllers\API\Preferences;
 
 use App\Http\Controllers\Controller;
-use App\Models\UserPreference;
+use App\Http\Requests\API\Preferences\StorePreferencesRequest;
+use App\Services\PreferencesService;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 
+/**
+ * API controller for user preferences.
+ */
 class PreferencesController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(
+        private PreferencesService $preferencesService
+    ) {}
+
     /**
-     * GET /api/preferences
-     *
-     * Returns all stored preferences for the authenticated user.
+     * Get all preferences for the authenticated user.
      */
-    public function index()
+public function index(): JsonResponse
     {
         $user = Auth::user();
-
-        $preferences = UserPreference::where('user_id', $user->id)
-            ->pluck('value', 'key')
-            ->toArray();
+        $preferences = $this->preferencesService->getPreferences($user->id);
 
         return $this->success('Preferences fetched successfully.', [
             'preferences' => $preferences,
@@ -31,40 +34,15 @@ class PreferencesController extends Controller
     }
 
     /**
-     * POST /api/preferences
-     *
-     * Bulk upsert preferences.
-     * Request body: { "preferences": { "bpm": "120", "hierarchical_view": "tree", ... } }
+     * Store or update preferences for the authenticated user.
      */
-    public function store(Request $request)
+public function store(StorePreferencesRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'preferences'   => 'required|array',
-            'preferences.*' => 'nullable|string|max:1000',
-        ]);
-
         $user = Auth::user();
-
-        foreach ($validated['preferences'] as $key => $value) {
-            if (!is_string($key) || empty($key)) {
-                continue;
-            }
-
-            UserPreference::updateOrCreate(
-                [
-                    'user_id' => $user->id,
-                    'key'     => $key,
-                ],
-                [
-                    'value' => $value,
-                ]
-            );
-        }
-
-        // Return all preferences after update
-        $preferences = UserPreference::where('user_id', $user->id)
-            ->pluck('value', 'key')
-            ->toArray();
+        $preferences = $this->preferencesService->updatePreferences(
+            $user->id,
+            $request->validated()['preferences']
+        );
 
         return $this->success('Preferences saved successfully.', [
             'preferences' => $preferences,

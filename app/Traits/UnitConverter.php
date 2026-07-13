@@ -4,6 +4,9 @@ namespace App\Traits;
 
 use InvalidArgumentException;
 
+/**
+ * Provides unit conversion methods between metric and imperial systems (cm/feet, kg/lbs).
+ */
 trait UnitConverter
 {
     /**

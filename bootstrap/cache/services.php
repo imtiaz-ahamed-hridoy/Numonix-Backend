@@ -45,6 +45,7 @@
     41 => 'Yajra\\DataTables\\HtmlServiceProvider',
     42 => 'Yajra\\DataTables\\DataTablesServiceProvider',
     43 => 'App\\Providers\\AppServiceProvider',
+    44 => 'App\\Providers\\RepositoryServiceProvider',
   ),
   'eager' => 
   array (
@@ -75,6 +76,7 @@
     24 => 'Yajra\\DataTables\\HtmlServiceProvider',
     25 => 'Yajra\\DataTables\\DataTablesServiceProvider',
     26 => 'App\\Providers\\AppServiceProvider',
+    27 => 'App\\Providers\\RepositoryServiceProvider',
   ),
   'deferred' => 
   array (

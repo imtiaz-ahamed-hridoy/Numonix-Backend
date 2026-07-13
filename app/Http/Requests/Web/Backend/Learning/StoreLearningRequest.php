@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Requests\Web\Backend\Learning;
+
+use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Concerns\ValidatesFailed;
+use Illuminate\Validation\Rule;
+
+/**
+ * Validate and persist a new learning.
+ */
+class StoreLearningRequest extends FormRequest
+{
+    use ValidatesFailed;
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        $learningId = $this->route('id');
+
+        return [
+            'category' => 'required|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
+            'title' => 'required|string|max:255',
+            'subtitle' => 'nullable|string|max:255',
+            'slug' => [
+                'nullable', 'string', 'max:255',
+                Rule::unique('learnings', 'slug')->ignore($learningId),
+            ],
+            'read_time' => 'nullable|string|max:255',
+            'summary' => 'nullable|string',
+            'status' => 'required|in:active,coming_soon,inactive',
+            'is_published' => 'nullable|boolean',
+            'is_premium' => 'nullable|boolean',
+            'guest_access_override' => 'nullable|in:null,true,false',
+            'group_id' => 'nullable|integer|exists:learning_groups,id',
+            'thumbnail' => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
+            'pages' => 'nullable|array',
+        ];
+    }
+
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            $category = $this->input('category');
+            $groupId = $this->input('group_id');
+
+            if (in_array($category, ['case_study', 'fnh_architecture'], true) && ! $this->filled('group_id')) {
+                $validator->errors()->add('category', 'A group is required for '.str_replace('_', ' ', $category).' learnings.');
+            }
+        });
+    }
+}

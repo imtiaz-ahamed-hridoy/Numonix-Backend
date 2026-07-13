@@ -4,6 +4,9 @@ namespace App\Traits;
 
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Converts file paths into full URLs for API responses and storage access.
+ */
 trait ImagePathTrait
 {
     /**

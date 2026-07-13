@@ -2,10 +2,11 @@
 
 namespace App\Services\Auth;
 
-use Illuminate\Http\{JsonResponse, Request};
-use App\Http\Requests\API\Auth\{ChangePasswordRequest, UpdateProfileRequest};
+use App\Http\Requests\API\Auth\ChangePasswordRequest;
 use App\Models\User;
 use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Throwable;
 
 /**

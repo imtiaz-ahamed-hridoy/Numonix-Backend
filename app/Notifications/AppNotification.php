@@ -5,7 +5,10 @@ namespace App\Notifications;
 use App\Channels\FirebaseChannel;
 use Illuminate\Notifications\Notification;
 
-class AppNotification extends Notification
+/**
+     * Notification sent via database and optionally Firebase push channels.
+     */
+    class AppNotification extends Notification
 {
 
     public $title;

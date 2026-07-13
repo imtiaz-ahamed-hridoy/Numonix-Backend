@@ -2,29 +2,23 @@
 
 namespace App\Http\Controllers\Web\Backend\Stripe;
 
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Backend\Settings\UpdateStripeKeyRequest;
 use Illuminate\Support\Facades\Artisan;
 
 class StripeKeyController extends Controller
 {
-   public function edit()
+    public function edit()
     {
         return view('backend.layouts.settings.stripe', [
-            'stripe_key'    => config('services.stripe.key'),
+            'stripe_key' => config('services.stripe.key'),
             'stripe_secret' => config('services.stripe.secret'),
-            'webhook_key'   => config('services.stripe.webhook'),
+            'webhook_key' => config('services.stripe.webhook'),
         ]);
     }
 
-
-    public function update(Request $request)
+    public function update(UpdateStripeKeyRequest $request)
     {
-        $request->validate([
-            'stripe_key' => 'required|string',
-            'stripe_secret' => 'required|string',
-            'webhook_key'   => 'required|string'
-        ]);
 
         $this->setEnv([
             'STRIPE_KEY' => $request->stripe_key,

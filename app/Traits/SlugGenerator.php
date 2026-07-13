@@ -4,6 +4,9 @@ namespace App\Traits;
 
 use Illuminate\Support\Str;
 
+/**
+ * Generates unique URL slugs for any model and field, with collision resolution.
+ */
 trait SlugGenerator
 {
     /**

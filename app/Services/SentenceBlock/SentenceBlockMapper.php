@@ -5,28 +5,68 @@ namespace App\Services\SentenceBlock;
 use App\Enums\SentenceFunctionWorld;
 use InvalidArgumentException;
 
+/**
+ * Maps raw sentence block data into the canonical sentence_block format.
+ *
+ * Handles conversion of beats, rows (cells/held), cells, segments,
+ * functions, and notes into the standardized structure expected by
+ * clients and the SentenceBlockValidator.
+ */
 class SentenceBlockMapper
 {
+    /**
+     * Convert raw data into a canonical sentence block array.
+     *
+     * Validates the presence of required beats and rows arrays,
+     * maps each beat and row into the canonical format, and
+     * strips null optional fields (title, description, mode).
+     *
+     * @param  array  $data  Raw sentence block data
+     * @param  int|string|null  $id  Optional block identifier
+     * @return array The canonical sentence block payload
+     * @throws InvalidArgumentException If beats or rows are missing or invalid
+     */
     public function toCanonical(array $data, int|string|null $id = null): array
     {
         if (($data['type'] ?? null) !== 'sentence_block') {
             throw new InvalidArgumentException('Sentence visual payload must be canonical type sentence_block.');
         }
 
-        if (!isset($data['beats'], $data['rows']) || !is_array($data['beats']) || !is_array($data['rows'])) {
+        if (! isset($data['beats'], $data['rows']) || ! is_array($data['beats']) || ! is_array($data['rows'])) {
             throw new InvalidArgumentException('Sentence block requires canonical beats and rows arrays.');
         }
 
-        return [
+        $result = [
             'label' => $data['label'] ?? null,
+            'title' => $data['title'] ?? null,
+            'description' => $data['description'] ?? null,
+            'mode' => $data['mode'] ?? null,
             'beats' => array_values(array_map(fn (array $beat) => $this->beat($beat), $data['beats'])),
             'tap_to_play' => (bool) ($data['tap_to_play'] ?? false),
             'show_root_toggle' => (bool) ($data['show_root_toggle'] ?? false),
             'show_reframe_labels' => (bool) ($data['show_reframe_labels'] ?? true),
             'rows' => array_values(array_map(fn (array $row) => $this->row($row), $data['rows'])),
         ];
+
+        if ($result['title'] === null) {
+            unset($result['title']);
+        }
+        if ($result['description'] === null) {
+            unset($result['description']);
+        }
+        if ($result['mode'] === null) {
+            unset($result['mode']);
+        }
+
+        return $result;
     }
 
+    /**
+     * Map a single beat to canonical format.
+     *
+     * @param  array  $beat  Raw beat data
+     * @return array{label: string, strong: bool}
+     */
     private function beat(array $beat): array
     {
         return [
@@ -35,29 +75,48 @@ class SentenceBlockMapper
         ];
     }
 
+    /**
+     * Map a single row to canonical format based on its mode.
+     *
+     * Supports 'cells' mode (with individual cell objects) and
+     * 'held' mode (with segment spans).
+     *
+     * @param  array  $row  Raw row data
+     * @return array The canonical row payload
+     */
     private function row(array $row): array
     {
         if (($row['mode'] ?? 'cells') === 'held') {
             return [
                 'mode' => 'held',
-                ...(!empty($row['label']) ? ['label' => (string) $row['label']] : []),
+                ...(! empty($row['label']) ? ['label' => (string) $row['label']] : []),
                 'segments' => array_values(array_map(fn (array $segment) => $this->segment($segment), $row['segments'] ?? [])),
             ];
         }
 
         return [
             'mode' => 'cells',
-            ...(!empty($row['label']) ? ['label' => (string) $row['label']] : []),
+            ...(! empty($row['label']) ? ['label' => (string) $row['label']] : []),
             'cells' => array_values(array_map(fn (array $cell) => $this->cell($cell), $row['cells'] ?? [])),
         ];
     }
 
+    /**
+     * Map a single cell to canonical format.
+     *
+     * Determines the cell type (normal, empty, pair_v_a, pair_v_b)
+     * and builds the appropriate structure including optional
+     * reframe data for pair cells.
+     *
+     * @param  array  $cell  Raw cell data
+     * @return array The canonical cell payload
+     */
     private function cell(array $cell): array
     {
         $functions = array_values(array_map(fn (array $function) => $this->function($function), $cell['functions'] ?? []));
 
         $type = $cell['type'] ?? null;
-        if ($type === null || !in_array($type, ['normal', 'empty', 'pair_v_a', 'pair_v_b'], true)) {
+        if ($type === null || ! in_array($type, ['normal', 'empty', 'pair_v_a', 'pair_v_b'], true)) {
             // Infer type from functions count and reframe variant for backward compatibility
             $type = match (count($functions)) {
                 2 => ($cell['reframe']['variant'] ?? 'B') === 'A' ? 'pair_v_a' : 'pair_v_b',
@@ -68,7 +127,7 @@ class SentenceBlockMapper
 
         $payload = [
             'type' => $type,
-            'beat' => (int) ($cell['beat'] ?? 1),
+            'beat' => max(1, (int) ($cell['beat'] ?? 1)),
             'functions' => $functions,
         ];
 
@@ -82,9 +141,17 @@ class SentenceBlockMapper
             ];
         }
 
+        // bg_color and bottom_bar_color intentionally omitted — Flutter handles visual styling
+
         return $payload;
     }
 
+    /**
+     * Map a single held-mode segment to canonical format.
+     *
+     * @param  array  $segment  Raw segment data
+     * @return array The canonical segment payload
+     */
     private function segment(array $segment): array
     {
         return [
@@ -93,10 +160,16 @@ class SentenceBlockMapper
             'beat_from' => (int) ($segment['beat_from'] ?? 0),
             'beat_to' => (int) ($segment['beat_to'] ?? 0),
             'weight' => (float) ($segment['weight'] ?? 1),
-            ...(!empty($segment['root']) ? ['root' => $segment['root']] : []),
+            ...(! empty($segment['root']) ? ['root' => $segment['root']] : []),
         ];
     }
 
+    /**
+     * Map a single function to canonical format.
+     *
+     * @param  array  $function  Raw function data
+     * @return array The canonical function payload
+     */
     private function function(array $function): array
     {
         $world = SentenceFunctionWorld::normalize($function['world'] ?? null);
@@ -109,13 +182,20 @@ class SentenceBlockMapper
             $payload['reframe_role'] = $function['reframe_role'];
         }
 
-        if (isset($function['highlighted_notes'])) {
-            $payload['highlighted_notes'] = $function['highlighted_notes'];
-        }
+        // Color fields intentionally omitted — Flutter handles visual styling
 
         return $payload;
     }
 
+    /**
+     * Normalize notes data into an array of note objects.
+     *
+     * Accepts a string (space-separated), an array of strings,
+     * or an array of note objects with a 'number' key.
+     *
+     * @param  array|string|null  $notes  Raw notes data
+     * @return array<int, array{number: string}> Normalized notes
+     */
     private function notes(array|string|null $notes): array
     {
         if (is_string($notes)) {

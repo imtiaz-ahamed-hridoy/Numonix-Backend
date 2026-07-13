@@ -3,12 +3,11 @@
 namespace App\Services;
 
 use App\Exceptions\GuestDeviceSyncException;
-use App\Models\EarTrainingQuizAttempt;
 use App\Models\GuestDevice;
-use App\Models\LearningChecklistProgress;
-use App\Models\LearningUserProgress;
-use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Repositories\Interfaces\EarTrainingAttemptRepositoryInterface;
+use App\Repositories\Interfaces\LearningProgressRepositoryInterface;
+use App\Repositories\Interfaces\QuizAttemptRepositoryInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -31,6 +30,20 @@ use Illuminate\Support\Facades\Log;
  */
 class GuestDeviceSyncService
 {
+    private EarTrainingAttemptRepositoryInterface $earTrainingAttemptRepository;
+    private QuizAttemptRepositoryInterface $quizAttemptRepository;
+    private LearningProgressRepositoryInterface $learningProgressRepository;
+
+    public function __construct(
+        EarTrainingAttemptRepositoryInterface $earTrainingAttemptRepository,
+        QuizAttemptRepositoryInterface $quizAttemptRepository,
+        LearningProgressRepositoryInterface $learningProgressRepository
+    ) {
+        $this->earTrainingAttemptRepository = $earTrainingAttemptRepository;
+        $this->quizAttemptRepository = $quizAttemptRepository;
+        $this->learningProgressRepository = $learningProgressRepository;
+    }
+
     /**
      * Sync all guest device data to the user and clean up.
      *
@@ -38,15 +51,15 @@ class GuestDeviceSyncService
      * the whole sync is rolled back and a GuestDeviceSyncException is thrown.
      * The caller (RegistrationService) handles this exception gracefully.
      *
-     * @param  User        $user    The newly registered user
-     * @param  GuestDevice $device  The matched guest device record
+     * @param  User  $user  The newly registered user
+     * @param  GuestDevice  $device  The matched guest device record
      *
      * @throws GuestDeviceSyncException
      */
     public function sync(User $user, GuestDevice $device): void
     {
         Log::info('Starting guest device sync', [
-            'user_id'         => $user->id,
+            'user_id' => $user->id,
             'guest_device_id' => $device->id,
         ]);
 
@@ -64,22 +77,22 @@ class GuestDeviceSyncService
             throw $e;
         } catch (\Throwable $e) {
             Log::error('Guest device sync transaction failed', [
-                'user_id'         => $user->id,
+                'user_id' => $user->id,
                 'guest_device_id' => $device->id,
-                'error'           => $e->getMessage(),
-                'trace'           => $e->getTraceAsString(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
             ]);
 
             throw new GuestDeviceSyncException(
-                'Guest device sync failed: ' . $e->getMessage(),
+                'Guest device sync failed: '.$e->getMessage(),
                 (int) $e->getCode(),
                 $e
             );
         }
 
         Log::info('Guest device sync completed successfully', [
-            'user_id'          => $user->id,
-            'guest_device_id'  => $device->id,
+            'user_id' => $user->id,
+            'guest_device_id' => $device->id,
         ]);
     }
 
@@ -93,15 +106,13 @@ class GuestDeviceSyncService
      */
     private function reassignEarTrainingAttempts(User $user, GuestDevice $device): void
     {
-        $updated = EarTrainingQuizAttempt::where('guest_device_id', $device->id)
-            ->whereNull('user_id')
-            ->update(['user_id' => $user->id]);
+        $updated = $this->earTrainingAttemptRepository->reassignByGuestDeviceId($device->id, $user->id);
 
         if ($updated > 0) {
             Log::info('Ear training attempts reassigned', [
-                'user_id'         => $user->id,
+                'user_id' => $user->id,
                 'guest_device_id' => $device->id,
-                'count'           => $updated,
+                'count' => $updated,
             ]);
         }
     }
@@ -112,15 +123,13 @@ class GuestDeviceSyncService
      */
     private function reassignQuizAttempts(User $user, GuestDevice $device): void
     {
-        $updated = QuizAttempt::where('guest_device_id', $device->id)
-            ->whereNull('user_id')
-            ->update(['user_id' => $user->id]);
+        $updated = $this->quizAttemptRepository->reassignByGuestDeviceId($device->id, $user->id);
 
         if ($updated > 0) {
             Log::info('Quiz attempts reassigned', [
-                'user_id'         => $user->id,
+                'user_id' => $user->id,
                 'guest_device_id' => $device->id,
-                'count'           => $updated,
+                'count' => $updated,
             ]);
         }
     }
@@ -131,15 +140,13 @@ class GuestDeviceSyncService
      */
     private function reassignLearningProgress(User $user, GuestDevice $device): void
     {
-        $updated = LearningUserProgress::where('guest_device_id', $device->id)
-            ->whereNull('user_id')
-            ->update(['user_id' => $user->id]);
+        $updated = $this->learningProgressRepository->reassignProgressByGuestDeviceId($device->id, $user->id);
 
         if ($updated > 0) {
             Log::info('Learning progress reassigned', [
-                'user_id'         => $user->id,
+                'user_id' => $user->id,
                 'guest_device_id' => $device->id,
-                'count'           => $updated,
+                'count' => $updated,
             ]);
         }
     }
@@ -150,15 +157,13 @@ class GuestDeviceSyncService
      */
     private function reassignChecklistProgress(User $user, GuestDevice $device): void
     {
-        $updated = LearningChecklistProgress::where('guest_device_id', $device->id)
-            ->whereNull('user_id')
-            ->update(['user_id' => $user->id]);
+        $updated = $this->learningProgressRepository->reassignChecklistProgressByGuestDeviceId($device->id, $user->id);
 
         if ($updated > 0) {
             Log::info('Checklist progress reassigned', [
-                'user_id'         => $user->id,
+                'user_id' => $user->id,
                 'guest_device_id' => $device->id,
-                'count'           => $updated,
+                'count' => $updated,
             ]);
         }
     }

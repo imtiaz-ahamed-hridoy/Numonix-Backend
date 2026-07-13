@@ -3,105 +3,54 @@
 namespace App\Http\Controllers\API\Support;
 
 use App\Http\Controllers\Controller;
-use App\Models\{BugReport, ContactSupport, FeatureSuggestion};
+use App\Http\Requests\API\Support\ContactRequest;
+use App\Http\Requests\API\Support\ReportBugRequest;
+use App\Http\Requests\API\Support\SuggestFeatureRequest;
+use App\Services\SupportService;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\JsonResponse;
 
+/**
+ * API controller for support, bug reports, and feature suggestions.
+ */
 class SupportController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(
+        private SupportService $supportService
+    ) {}
+
     /**
-     * POST /support/contact
+     * Submit a contact or support request.
      */
-    public function contact(Request $request)
+public function contact(ContactRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name'    => ['required', 'string', 'max:100'],
-            'email'   => ['required', 'email', 'max:255'],
-            'message' => ['required', 'string', 'max:2000'],
-        ]);
+        $data = $this->supportService->submitContact($request->validated());
 
-        $support = ContactSupport::create($validated);
-
-        return $this->success(
-            'Support request submitted successfully',
-            [
-                'id'      => $support->id,
-                'name'    => $support->name,
-                'email'   => $support->email,
-                'message' => $support->message,
-            ],
-            201
-        );
+        return $this->success('Support request submitted successfully', $data, 201);
     }
 
     /**
-     * POST /support/bug-report
-     * screenshot saved in /storage/bug-reports/* and FULL URL stored into bug_reports.screenshot
+     * Submit a bug report with an optional screenshot.
      */
-    public function reportBug(Request $request)
+public function reportBug(ReportBugRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'title'       => ['required', 'string', 'max:150'],
-            'description' => ['required', 'string', 'max:3000'],
-            'email'       => ['nullable', 'email', 'max:255'],
-            'screenshot'  => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif'],
-        ]);
-
-        $screenshotUrl = null;
-
-        if ($request->hasFile('screenshot')) {
-            // Store file in public disk: storage/app/public/bug-reports
-            $path = $request->file('screenshot')->store('bug-reports', 'public');
-            $screenshotUrl = Storage::disk('public')->url($path);
-        }
-
-        $bug = BugReport::create([
-            'title'       => $validated['title'],
-            'description' => $validated['description'],
-            'email'       => $validated['email'] ?? null,
-            'screenshot'  => $screenshotUrl, // FULL URL saved in DB
-        ]);
-
-        return $this->success(
-            'Bug report submitted successfully',
-            [
-                'id'          => $bug->id,
-                'title'       => $bug->title,
-                'description' => $bug->description,
-                'email'       => $bug->email,
-                'screenshot'  => $bug->screenshot,
-                'created_at'  => optional($bug->created_at)->toDateTimeString(),
-            ],
-            201
+        $data = $this->supportService->reportBug(
+            $request->validated(),
+            $request->file('screenshot')
         );
+
+        return $this->success('Bug report submitted successfully', $data, 201);
     }
 
     /**
-     * POST /support/feature-suggestion
+     * Submit a feature suggestion.
      */
-    public function suggestFeature(Request $request)
+public function suggestFeature(SuggestFeatureRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'title'       => ['required', 'string', 'max:150'],
-            'description' => ['required', 'string', 'max:3000'],
-            'email'       => ['nullable', 'email', 'max:255'],
-        ]);
+        $data = $this->supportService->suggestFeature($request->validated());
 
-        $feature = FeatureSuggestion::create($validated);
-
-        return $this->success(
-            'Feature suggestion submitted successfully',
-            [
-                'id'          => $feature->id,
-                'title'       => $feature->title,
-                'description' => $feature->description,
-                'email'       => $feature->email,
-                'created_at'  => optional($feature->created_at)->toDateTimeString(),
-            ],
-            201
-        );
+        return $this->success('Feature suggestion submitted successfully', $data, 201);
     }
 }

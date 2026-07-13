@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Exports the full database as a downloadable SQL file using mysqldump or a pure-PHP fallback.
+ */
 trait DatabaseExportable
 {
     /**

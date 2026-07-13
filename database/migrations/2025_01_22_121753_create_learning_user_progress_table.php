@@ -21,6 +21,7 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             
             $table->unsignedBigInteger('guest_device_id')->nullable();
+            $table->string('guest_fingerprint', 64)->nullable()->index();
             $table->foreign('guest_device_id')->references('id')->on('guest_devices')->onDelete('set null');
 
             $table->foreignId('learning_id')->constrained('learnings')->cascadeOnDelete();

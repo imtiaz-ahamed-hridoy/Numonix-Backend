@@ -40,14 +40,23 @@ class RegistrationRequest extends FormRequest
     }
 
     /**
-     * Validation message for this rules
+     * Get custom validation error messages.
      *
      * @return string[]
      */
     public function messages(): array
     {
         return [
-            'password.regex' => 'The password must contain at least one lowercase letter, one uppercase letter, one digit, and one special character.',
+            'name.required'              => 'Please enter your name.',
+            'name.min'                   => 'Your name must be at least 3 characters.',
+            'email.required'             => 'Please enter your email address.',
+            'email.unique'               => 'This email address is already registered. Please try logging in instead.',
+            'password.required'          => 'Please enter a password.',
+            'password.min'               => 'Your password must be at least 6 characters.',
+            'password.confirmed'         => 'The password confirmation does not match.',
+            'password.regex'             => 'The password must contain at least one lowercase letter, one uppercase letter, one digit, and one special character.',
+            'is_age_verified.required'   => 'You must confirm that you are at least 13 years old to create an account.',
+            'is_age_verified.boolean'    => 'Age verification must be a yes or no value.',
         ];
     }
 }

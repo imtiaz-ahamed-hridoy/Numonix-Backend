@@ -2,14 +2,23 @@
 
 namespace App\Http\Controllers\API\Auth;
 
-use Illuminate\Http\JsonResponse;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\API\Auth\{EmailVerifyRequest, ForgotPasswordRequest, RegistrationRequest, ResendOTPRequest, ResetPasswordRequest, VerifyOTPRequest};
+use App\Http\Requests\API\Auth\EmailVerifyRequest;
+use App\Http\Requests\API\Auth\ForgotPasswordRequest;
+use App\Http\Requests\API\Auth\RegistrationRequest;
+use App\Http\Requests\API\Auth\ResendOTPRequest;
+use App\Http\Requests\API\Auth\ResetPasswordRequest;
+use App\Http\Requests\API\Auth\VerifyOTPRequest;
 use App\Services\Auth\AuthFacade;
-use App\Traits\{ApiResponse, HasApiException};
+use App\Traits\ApiResponse;
+use App\Traits\HasApiException;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Throwable;
 
+/**
+ * API controller for user registration and authentication.
+ */
 class RegisterController extends Controller
 {
     use ApiResponse, HasApiException;
@@ -35,23 +44,24 @@ class RegisterController extends Controller
 
             // Read guest credentials from headers if not in request body
             if (empty($data['device_id']) && empty($data['token'])) {
-                $deviceId    = $request->header('X-Guest-Device-Id');
-                $token       = $request->header('X-Guest-Token');
+                $deviceId = $request->header('X-Guest-Device-Id');
+                $token = $request->header('X-Guest-Token');
                 $fingerprint = $request->header('X-Guest-Fingerprint');
 
                 if ($deviceId && $token && $fingerprint) {
-                    $data['device_id']         = $deviceId;
-                    $data['token']             = $token;
+                    $data['device_id'] = $deviceId;
+                    $data['token'] = $token;
                     $data['guest_fingerprint'] = $fingerprint;
                 }
             }
 
             $result = $this->authFacade->registerUser($data);
+
             return $this->success('Registration completed successfully. Please verify your email.', [
-                'user'         => $result['user'],
+                'user' => $result['user'],
                 'guest_synced' => $result['guest_synced'] ?? false,
             ], 201);
-        } catch (Exception | Throwable $e) {
+        } catch (\Throwable $e) {
             return $this->handleException($e);
         }
     }
@@ -69,7 +79,7 @@ class RegisterController extends Controller
             }
 
             return $this->success('A new verification code has been sent to your email.', []);
-        } catch (Exception | Throwable $e) {
+        } catch (\Throwable $e) {
             return $this->handleException($e);
         }
     }
@@ -85,15 +95,15 @@ class RegisterController extends Controller
 
             if ($verification['status']) {
                 return $this->success($verification['message'], [
-                    'token_type'     => 'Bearer',
-                    'token'          => $verification['token'],
+                    'token_type' => 'Bearer',
+                    'token' => $verification['token'],
                     'is_new_account' => $verification['is_new_account'] ?? true,
-                    'user'           => $verification['user'],
+                    'user' => $verification['user'],
                 ]);
             }
 
             return $this->error($verification['message'], $verification['code']);
-        } catch (Exception | Throwable $e) {
+        } catch (\Throwable $e) {
             return $this->handleException($e);
         }
     }
@@ -108,7 +118,7 @@ class RegisterController extends Controller
             $otp = $this->authFacade->processForgotPassword($request->email);
 
             return $this->success('Password reset OTP has been sent to your email.', []);
-        } catch (Exception | Throwable $e) {
+        } catch (\Throwable $e) {
             // handle exception
             return $this->handleException($e);
         }
@@ -139,7 +149,7 @@ class RegisterController extends Controller
             }
 
             return $this->error($result['message'], $result['code']);
-        } catch (Exception | Throwable $e) {
+        } catch (\Throwable $e) {
             return $this->handleException($e);
         }
     }
@@ -169,7 +179,7 @@ class RegisterController extends Controller
                 $result['message'] ?? 'Failed to reset password',
                 $result['code'] ?? 400
             );
-        } catch (Exception | Throwable $e) {
+        } catch (\Throwable $e) {
             return $this->handleException($e);
         }
     }

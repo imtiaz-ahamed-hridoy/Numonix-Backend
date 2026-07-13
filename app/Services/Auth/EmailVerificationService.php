@@ -4,7 +4,6 @@ namespace App\Services\Auth;
 
 use App\Events\EmailVerified;
 use App\Models\User;
-use App\Notifications\VerifyEmailOtp;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Traits\ApiResponse;
 use Exception;
@@ -12,6 +11,13 @@ use Ichtrojan\Otp\Otp;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
+/**
+ * Service layer for email verification.
+ *
+ * Handles OTP generation and sending for email verification,
+ * OTP validation, and marking user emails as verified.
+ * Email delivery failures are non-fatal to keep registration robust.
+ */
 class EmailVerificationService
 {
     use ApiResponse;
@@ -94,16 +100,13 @@ class EmailVerificationService
         } catch (\Throwable $e) {
             Log::warning('Failed to send verification email', [
                 'user_id' => $user->id,
-                'email'   => $user->email,
-                'error'   => $e->getMessage(),
+                'email' => $user->email,
+                'error' => $e->getMessage(),
             ]);
         }
 
         return $otp->token;
     }
-
-
-
 
     /**
      * Verify user email with OTP
@@ -156,12 +159,12 @@ class EmailVerificationService
         $user->refresh();
 
         return [
-            'status'         => true,
-            'message'        => 'Email verified successfully',
-            'code'           => 200,
-            'token'          => $token,
+            'status' => true,
+            'message' => 'Email verified successfully',
+            'code' => 200,
+            'token' => $token,
             'is_new_account' => true,  // Registration flow: Flutter should migrate guest data
-            'user'           => $user,
+            'user' => $user,
         ];
     }
 }

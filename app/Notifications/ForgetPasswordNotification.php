@@ -7,7 +7,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ForgetPasswordNotification extends Notification
+/**
+     * Notification sent to a user containing a password reset OTP.
+     */
+    class ForgetPasswordNotification extends Notification
 {
     
 

@@ -7,7 +7,10 @@ use App\Events\UserRegistered;
 use App\Services\Auth\{AuthFacade, AuthenticationService};
 use Exception;
 
-class SendEmailVerificationOtp 
+/**
+     * Send an OTP verification email to newly registered users.
+     */
+    class SendEmailVerificationOtp 
 {
     protected AuthFacade $authFacade;
 

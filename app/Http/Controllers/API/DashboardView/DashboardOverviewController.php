@@ -2,31 +2,27 @@
 
 namespace App\Http\Controllers\API\DashboardView;
 
-use App\Models\Offer;
-use App\Models\Store;
-use App\Models\Review;
-use App\Models\Product;
-use App\Models\UserDetails;
-use App\Traits\ApiResponse;
-use Illuminate\Support\Str;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Validator;
+use App\Services\DashboardOverviewService;
+use App\Traits\ApiResponse;
 
+/**
+ * API controller for admin dashboard overview statistics.
+ */
 class DashboardOverviewController extends Controller
 {
     use ApiResponse;
 
+    private DashboardOverviewService $dashboardService;
+
+    public function __construct(DashboardOverviewService $dashboardService)
+    {
+        $this->dashboardService = $dashboardService;
+    }
+
     public function index()
     {
-        
-        $data = [
-            'Total Products' => Product::count(),
-            'Active Products' => Product::where('status', 'Active')->count(),
-            'Inactive Products' => Product::where('status', 'Inactive')->count(),
-            'Expired Offer' => Offer::where('status', 'Inactive')->count(),
-        ];
+        $data = $this->dashboardService->getStats();
 
         return $this->ok('success', $data);
     }

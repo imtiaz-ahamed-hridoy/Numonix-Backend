@@ -23,18 +23,18 @@ class GuestAnalyticsController extends Controller
      */
     public function index(): View
     {
-        $overview         = $this->analytics->getOverviewStats();
+        $overview = $this->analytics->getOverviewStats();
         $tierDistribution = $this->analytics->getUserTierDistribution();
-        $funnel           = $this->analytics->getConversionFunnel();
-        $dailySessions    = $this->analytics->getDailySessionsChart(30);
+        $funnel = $this->analytics->getConversionFunnel();
+        $dailySessions = $this->analytics->getDailySessionsChart(30);
         $registrationTrend = $this->analytics->getRegistrationTrend(30);
         $contentEngagement = $this->analytics->getContentEngagement(30, 15);
-        $topLocked        = $this->analytics->getTopLockedContent(30, 10);
-        $activityByTier   = $this->analytics->getActivityByTier(30);
+        $topLocked = $this->analytics->getTopLockedContent(30, 10);
+        $activityByTier = $this->analytics->getActivityByTier(30);
 
         // Resolve content titles for engagement tables
         $contentEngagement = $this->resolveContentTitles($contentEngagement);
-        $topLocked         = $this->resolveContentTitles($topLocked);
+        $topLocked = $this->resolveContentTitles($topLocked);
 
         return view('backend.layouts.guest-analytics.index', compact(
             'overview',
@@ -57,12 +57,12 @@ class GuestAnalyticsController extends Controller
         $days = min(max($days, 7), 90); // Clamp between 7 and 90
 
         return response()->json([
-            'daily_sessions'      => $this->analytics->getDailySessionsChart($days),
-            'registration_trend'  => $this->analytics->getRegistrationTrend($days),
-            'conversion_funnel'   => $this->analytics->getConversionFunnel(),
-            'tier_distribution'   => $this->analytics->getUserTierDistribution(),
-            'activity_by_tier'    => $this->analytics->getActivityByTier($days),
-            'content_engagement'  => $this->analytics->getContentEngagement($days, 15),
+            'daily_sessions' => $this->analytics->getDailySessionsChart($days),
+            'registration_trend' => $this->analytics->getRegistrationTrend($days),
+            'conversion_funnel' => $this->analytics->getConversionFunnel(),
+            'tier_distribution' => $this->analytics->getUserTierDistribution(),
+            'activity_by_tier' => $this->analytics->getActivityByTier($days),
+            'content_engagement' => $this->analytics->getContentEngagement($days, 15),
         ]);
     }
 
@@ -79,7 +79,7 @@ class GuestAnalyticsController extends Controller
             ->toArray();
 
         $learningTitles = [];
-        if (!empty($learningIds)) {
+        if (! empty($learningIds)) {
             $learningTitles = Learning::whereIn('id', $learningIds)
                 ->pluck('title', 'id')
                 ->toArray();
@@ -92,6 +92,7 @@ class GuestAnalyticsController extends Controller
                 'quiz' => "Quiz #{$item['content_id']}",
                 default => "#{$item['content_id']}",
             };
+
             return $item;
         }, $items);
     }

@@ -3,72 +3,58 @@
 namespace App\Http\Controllers\API\PushNotification;
 
 use App\Http\Controllers\Controller;
-use App\Models\FirebaseToken;
+use App\Http\Requests\API\PushNotification\DeleteFirebaseTokenRequest;
+use App\Http\Requests\API\PushNotification\UpdateFirebaseTokenRequest;
+use App\Models\User;
+use App\Services\PushNotification\FirebaseTokenService;
 use App\Traits\ApiResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
+/**
+ * API controller for Firebase Cloud Messaging token management.
+ */
 class FirebaseTokenController extends Controller
 {
     use ApiResponse;
 
-    public function updateFirebaseToken(Request $request)
+    private FirebaseTokenService $firebaseTokenService;
+
+    public function __construct(FirebaseTokenService $firebaseTokenService)
     {
-        $validator = Validator::make($request->all(), [
-            'token' => 'required',
-            'device_id' => 'required',
-        ]);
-
-        if ($validator->fails()) {
-            return $this->error($validator->errors()->first(), 422, $validator->errors()->toArray());
-        }
-
-        /** @var \App\Models\User $user */
-        $user = auth()->user();
-
-        $token = $request->token;
-        $device_id = $request->device_id;
-
-        $firebaseToken = FirebaseToken::where('device_id', $device_id)
-            ->orWhere('token', $token)
-            ->first();
-
-        if ($firebaseToken) {
-            $firebaseToken->update([
-                'user_id' => $user->id,
-                'token' => $token,
-                'device_id' => $device_id
-            ]);
-            return $this->success('Token updated successfully', $firebaseToken, 200);
-        } else {
-            $firebaseToken = FirebaseToken::create([
-                'user_id' => $user->id,
-                'token' => $token,
-                'device_id' => $device_id
-            ]);
-            return $this->success('Token created successfully', $firebaseToken, 200);
-        }
+        $this->firebaseTokenService = $firebaseTokenService;
     }
 
-    public function deleteFirebaseToken(Request $request)
+    /**
+     * Update or create a Firebase Cloud Messaging token for the user.
+     */
+public function updateFirebaseToken(UpdateFirebaseTokenRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'device_id' => 'required',
-        ]);
+        /** @var User $user */
+        $user = auth()->user();
 
-        if ($validator->fails()) {
-            return $this->error($validator->errors()->first(), 422, $validator->errors()->toArray());
-        }
+        $firebaseToken = $this->firebaseTokenService->upsertToken(
+            $user,
+            $request->validated()['token'],
+            $request->validated()['device_id']
+        );
 
-        $device_id = $request->device_id;
+        $message = $firebaseToken->wasRecentlyCreated
+            ? 'Token created successfully'
+            : 'Token updated successfully';
 
-        $firebaseToken = FirebaseToken::where('device_id', $device_id)->first();
+        return $this->success($message, $firebaseToken, 200);
+    }
 
-        if ($firebaseToken) {
-            $firebaseToken->delete();
+    /**
+     * Delete a Firebase Cloud Messaging token by device ID.
+     */
+public function deleteFirebaseToken(DeleteFirebaseTokenRequest $request)
+    {
+        $deleted = $this->firebaseTokenService->deleteToken($request->validated()['device_id']);
+
+        if ($deleted) {
             return $this->success('Token deleted successfully', [], 200);
-        } else {
-            return $this->error('Token not found', 404);
         }
+
+        return $this->error('Token not found', 404);
     }
 }

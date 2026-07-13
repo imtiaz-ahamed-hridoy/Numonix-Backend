@@ -27,4 +27,14 @@ class EmailVerifyRequest extends FormRequest
             'otp' => 'required|string|digits:4',
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Please enter your Email.',
+            'email.email' => 'Please enter a valid email address for Email.',
+            'otp.required' => 'Please enter your Otp.',
+        ];
+    }
+
 }

@@ -3,23 +3,25 @@
 namespace App\Http\Controllers\Web\Backend;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Http\Requests\Web\Backend\Learning\StoreLearningRequest;
 use App\Models\Learning;
 use App\Models\LearningGroup;
 use App\Models\LearningPage;
 use App\Models\LearningPageElement;
 use App\Models\User;
 use App\Notifications\AppNotification;
-use Illuminate\Support\Facades\Notification;
+use App\Services\SentenceBlock\SentenceBlockService;
 use App\Traits\ElementDataNormalizer;
-use Yajra\DataTables\Facades\DataTables;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Yajra\DataTables\Facades\DataTables;
 
 class LearningController extends Controller
 {
     use ElementDataNormalizer;
+
     public function index(Request $request)
     {
         if ($request->ajax()) {
@@ -33,7 +35,7 @@ class LearningController extends Controller
                     'is_published',
                     'is_premium',
                     'thumbnail_image_url',
-                    'created_at'
+                    'created_at',
                 ])
                 ->orderBy('id', 'ASC');
 
@@ -54,19 +56,19 @@ class LearningController extends Controller
                 })
                 ->editColumn('status', function (Learning $learning) {
                     return match ($learning->status) {
-                        'active'      => "<span class='badge bg-success'>Active</span>",
+                        'active' => "<span class='badge bg-success'>Active</span>",
                         'coming_soon' => "<span class='badge bg-warning'>Coming Soon</span>",
-                        default       => "<span class='badge bg-danger'>Inactive</span>",
+                        default => "<span class='badge bg-danger'>Inactive</span>",
                     };
                 })
                 ->addColumn('action', function (Learning $learning) {
                     $editUrl = route('learning.edit', $learning->id);
 
                     $buttons = '<div class="btn-group btn-group-sm" role="group" aria-label="Actions">';
-                    $buttons .= '<a href="' . $editUrl . '" class="btn btn-primary fs-14 text-white" title="Edit">
+                    $buttons .= '<a href="'.$editUrl.'" class="btn btn-primary fs-14 text-white" title="Edit">
                                     <i class="fe fe-edit"></i>
                                  </a>';
-                    $buttons .= '<a href="#" onclick="showDeleteConfirm(' . $learning->id . ')" class="btn btn-danger fs-14 text-white" title="Delete">
+                    $buttons .= '<a href="#" onclick="showDeleteConfirm('.$learning->id.')" class="btn btn-danger fs-14 text-white" title="Delete">
                                     <i class="fe fe-trash"></i>
                                  </a>';
                     $buttons .= '</div>';
@@ -89,51 +91,26 @@ class LearningController extends Controller
         return view('backend.layouts.learning.create', compact('learning', 'elementTypes', 'groups'));
     }
 
-    public function store(Request $request)
+    public function store(StoreLearningRequest $request)
     {
-        $validated = $request->validate([
-            'category'     => 'required|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
-            'title'        => 'required|string|max:255',
-            'subtitle'     => 'nullable|string|max:255',
-            'slug'         => 'nullable|string|max:255|unique:learnings,slug',
-            'read_time'    => 'nullable|string|max:255',
-            'summary'      => 'nullable|string',
-            'status'       => 'required|in:active,coming_soon,inactive',
-            'is_published'          => 'nullable|boolean',
-            'is_premium'            => 'nullable|boolean',
-            'guest_access_override' => 'nullable|in:null,true,false',
-            'group_id'     => 'nullable|integer|exists:learning_groups,id',
-            'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
-            'pages'        => 'nullable|array',
-        ]);
-
-        // Validate: group_id is required for case_study / fnh_architecture
-        $request->validate([
-            'category' => [
-                function (string $attribute, mixed $value, $fail) use ($request) {
-                    if (in_array($value, ['case_study', 'fnh_architecture'], true) && !$request->filled('group_id')) {
-                        $fail('A group is required for ' . str_replace('_', ' ', $value) . ' learnings.');
-                    }
-                },
-            ],
-        ]);
+        $validated = $request->validated();
 
         DB::beginTransaction();
         try {
             $data = [
-                'category'     => $validated['category'],
-                'title'        => $validated['title'],
-                'subtitle'     => $validated['subtitle'] ?? null,
-                'read_time'    => $validated['read_time'] ?? null,
-                'summary'      => $validated['summary'] ?? null,
-                'status'       => $validated['status'],
+                'category' => $validated['category'],
+                'title' => $validated['title'],
+                'subtitle' => $validated['subtitle'] ?? null,
+                'read_time' => $validated['read_time'] ?? null,
+                'summary' => $validated['summary'] ?? null,
+                'status' => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
             ];
-            
+
             $this->applyGuestAccessOverride($validated['guest_access_override'] ?? 'null', $data, $request);
             $data['group_id'] = $validated['group_id'] ?? null;
 
-            if (!empty($validated['slug'])) {
+            if (! empty($validated['slug'])) {
                 $slug = Str::slug($validated['slug']);
             } else {
                 $slug = Str::slug($validated['title']);
@@ -142,7 +119,7 @@ class LearningController extends Controller
             $originalSlug = $slug;
             $counter = 1;
             while (Learning::where('slug', $slug)->exists()) {
-                $slug = $originalSlug . '-' . $counter;
+                $slug = $originalSlug.'-'.$counter;
                 $counter++;
             }
             $data['slug'] = $slug;
@@ -169,10 +146,21 @@ class LearningController extends Controller
                 ));
             }
 
-            return redirect()->route('learning.index')->with('success', 'Learning created successfully.');
-        } catch (\Exception $e) {
+            // ─── Post-save validation: check sentence_visual elements ─────
+            $warnings = $this->validateSentenceVisualElements($learning);
+
+            $redirect = redirect()->route('learning.index')
+                ->with('success', 'Learning created successfully.');
+
+            if (! empty($warnings)) {
+                $redirect->with('warning', implode(' | ', $warnings));
+            }
+
+            return $redirect;
+        } catch (\Throwable $e) {
             DB::rollBack();
-            return back()->with('error', 'Error: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Error: '.$e->getMessage())->withInput();
         }
     }
 
@@ -190,54 +178,29 @@ class LearningController extends Controller
         return redirect()->route('learning.edit', $id);
     }
 
-    public function update(Request $request, $id)
+    public function update(StoreLearningRequest $request, $id)
     {
         $learning = Learning::findOrFail($id);
         $wasPublished = $learning->is_published;
 
-        $validated = $request->validate([
-            'category'     => 'required|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
-            'title'        => 'required|string|max:255',
-            'subtitle'     => 'nullable|string|max:255',
-            'slug'         => 'nullable|string|max:255|unique:learnings,slug,' . $learning->id,
-            'read_time'    => 'nullable|string|max:255',
-            'summary'      => 'nullable|string',
-            'status'       => 'required|in:active,coming_soon,inactive',
-            'is_published'          => 'nullable|boolean',
-            'is_premium'            => 'nullable|boolean',
-            'guest_access_override' => 'nullable|in:null,true,false',
-            'group_id'     => 'nullable|integer|exists:learning_groups,id',
-            'thumbnail'    => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
-            'pages'        => 'nullable|array',
-        ]);
-
-        // Validate: group_id is required for case_study / fnh_architecture
-        $request->validate([
-            'category' => [
-                function (string $attribute, mixed $value, $fail) use ($request) {
-                    if (in_array($value, ['case_study', 'fnh_architecture'], true) && !$request->filled('group_id')) {
-                        $fail('A group is required for ' . str_replace('_', ' ', $value) . ' learnings.');
-                    }
-                },
-            ],
-        ]);
+        $validated = $request->validated();
 
         DB::beginTransaction();
         try {
             $data = [
-                'category'     => $validated['category'],
-                'title'        => $validated['title'],
-                'subtitle'     => $validated['subtitle'] ?? null,
-                'read_time'    => $validated['read_time'] ?? null,
-                'summary'      => $validated['summary'] ?? null,
-                'status'       => $validated['status'],
+                'category' => $validated['category'],
+                'title' => $validated['title'],
+                'subtitle' => $validated['subtitle'] ?? null,
+                'read_time' => $validated['read_time'] ?? null,
+                'summary' => $validated['summary'] ?? null,
+                'status' => $validated['status'],
                 'is_published' => $request->boolean('is_published'),
-                'group_id'     => $validated['group_id'] ?? $learning->group_id,
+                'group_id' => $validated['group_id'] ?? $learning->group_id,
             ];
-            
+
             $this->applyGuestAccessOverride($validated['guest_access_override'] ?? 'null', $data, $request);
 
-            if (!empty($validated['slug'])) {
+            if (! empty($validated['slug'])) {
                 $slug = Str::slug($validated['slug']);
             } else {
                 $slug = Str::slug($validated['title']);
@@ -246,7 +209,7 @@ class LearningController extends Controller
             $originalSlug = $slug;
             $counter = 1;
             while (Learning::where('slug', $slug)->where('id', '!=', $learning->id)->exists()) {
-                $slug = $originalSlug . '-' . $counter;
+                $slug = $originalSlug.'-'.$counter;
                 $counter++;
             }
             $data['slug'] = $slug;
@@ -265,7 +228,7 @@ class LearningController extends Controller
                     foreach ($page->elements as $element) {
                         $oldFileUrl = $element->getRawOriginal('file_url');
 
-                        if ($oldFileUrl && !in_array($oldFileUrl, $retainedFileUrls, true)) {
+                        if ($oldFileUrl && ! in_array($oldFileUrl, $retainedFileUrls, true)) {
                             $this->deletePublicFile($oldFileUrl);
                         }
                     }
@@ -285,7 +248,7 @@ class LearningController extends Controller
 
             DB::commit();
 
-            if (!$wasPublished && $learning->is_published) {
+            if (! $wasPublished && $learning->is_published) {
                 $users = User::where('status', 'active')->get();
                 Notification::send($users, new AppNotification(
                     'New Lesson Available!',
@@ -295,10 +258,26 @@ class LearningController extends Controller
                 ));
             }
 
-            return redirect()->route('learning.index')->with('success', 'Learning updated successfully.');
-        } catch (\Exception $e) {
+            // ─── Post-save validation: check sentence_visual elements ─────
+            // After successfully saving, validate each sentence_visual element
+            // directly against SentenceBlockService (not through the formatter,
+            // which now masks all exceptions with a hardcoded fallback).
+            // If any have canonical schema issues (beat:0, overlapping segments,
+            // etc.), surface a warning to the admin.
+            $warnings = $this->validateSentenceVisualElements($learning);
+
+            $redirect = redirect()->route('learning.index')
+                ->with('success', 'Learning updated successfully.');
+
+            if (! empty($warnings)) {
+                $redirect->with('warning', implode(' | ', $warnings));
+            }
+
+            return $redirect;
+        } catch (\Throwable $e) {
             DB::rollBack();
-            return back()->with('error', 'Error: ' . $e->getMessage())->withInput();
+
+            return back()->with('error', 'Error: '.$e->getMessage())->withInput();
         }
     }
 
@@ -319,7 +298,7 @@ class LearningController extends Controller
         if (request()->ajax()) {
             return response()->json([
                 't-success' => true,
-                'message' => 'Learning deleted successfully.'
+                'message' => 'Learning deleted successfully.',
             ]);
         }
 
@@ -332,9 +311,9 @@ class LearningController extends Controller
      * Syncing is_guest_accessible with is_premium, matching the
      * GuestAccessController::toggleItem() logic.
      *
-     * @param  string   $guestOverride  The override value ('null', 'true', 'false')
-     * @param  array    $data           The data array to modify (by reference)
-     * @param  Request  $request        The current request (for is_premium fallback)
+     * @param  string  $guestOverride  The override value ('null', 'true', 'false')
+     * @param  array  $data  The data array to modify (by reference)
+     * @param  Request  $request  The current request (for is_premium fallback)
      */
     private function applyGuestAccessOverride(string $guestOverride, array &$data, Request $request): void
     {
@@ -362,14 +341,14 @@ class LearningController extends Controller
             $page = LearningPage::create([
                 'learning_id' => $learning->id,
                 'page_number' => $pageOrder++,
-                'title'       => $pageData['title'] ?? null,
+                'title' => $pageData['title'] ?? null,
             ]);
 
             if (isset($pageData['elements']) && is_array($pageData['elements'])) {
                 $elementOrder = 1;
 
                 foreach ($pageData['elements'] as $eIndex => $elementData) {
-                    if (empty($elementData['type']) || !in_array($elementData['type'], LearningPageElement::TYPES, true)) {
+                    if (empty($elementData['type']) || ! in_array($elementData['type'], LearningPageElement::TYPES, true)) {
                         continue;
                     }
 
@@ -378,15 +357,15 @@ class LearningController extends Controller
                     $isFnhCategory = in_array($learning->category, LearningPageElement::FNH_CATEGORIES, true);
                     $isFnhType = in_array($elementData['type'], LearningPageElement::FNH_CASE_STUDY_TYPES, true);
                     $isSharedStandard = in_array($elementData['type'], LearningPageElement::FNH_SHARED_STANDARD_TYPES, true);
-                    
+
                     if ($learning->category === 'case_study' && $elementData['type'] === 'audio') {
                         $isSharedStandard = true;
                     }
 
-                    if ($isFnhCategory && !$isFnhType && !$isSharedStandard) {
+                    if ($isFnhCategory && ! $isFnhType && ! $isSharedStandard) {
                         continue; // Skip non-shared standard types in FNH categories
                     }
-                    if (!$isFnhCategory && $isFnhType) {
+                    if (! $isFnhCategory && $isFnhType) {
                         continue; // Skip FNH types in standard categories
                     }
 
@@ -400,9 +379,9 @@ class LearningController extends Controller
 
                     $element = [
                         'learning_page_id' => $page->id,
-                        'type'             => $elementData['type'],
-                        'data'             => $this->normalizeElementData($elementData['type'], $elementData['data'] ?? []),
-                        'file_url'         => $fileUrl,
+                        'type' => $elementData['type'],
+                        'data' => $this->normalizeElementData($elementData['type'], $elementData['data'] ?? []),
+                        'file_url' => $fileUrl,
                     ];
 
                     LearningPageElement::create($element);
@@ -430,5 +409,51 @@ class LearningController extends Controller
         }
 
         return array_values(array_unique($urls));
+    }
+
+    /**
+     * Post-save validation: check every sentence_visual element against the
+     * SentenceBlockService to detect canonical schema issues (beat:0, overlapping
+     * segments, missing types, etc.) BEFORE the formatter masks them with its
+     * hardcoded fallback.
+     *
+     * Warning messages are shown in the admin dashboard so the admin knows the
+     * API show endpoint will display a simplified fallback instead of the
+     * intended data.
+     *
+     * @param  Learning  $learning  The freshly-saved learning with pages+elements
+     * @return array<int, string>  Warning messages to surface in the admin dashboard
+     */
+    private function validateSentenceVisualElements(Learning $learning): array
+    {
+        $warnings = [];
+
+        $learning->load(['pages.elements']);
+
+        foreach ($learning->pages as $page) {
+            foreach ($page->elements as $element) {
+                if ($element->type !== 'sentence_visual') {
+                    continue;
+                }
+
+                $data = $element->data ?? [];
+                if (! is_array($data) || ($data['type'] ?? null) !== 'sentence_block') {
+                    continue;
+                }
+
+                try {
+                    app(SentenceBlockService::class)->format($data);
+                } catch (\Throwable $e) {
+                    $warnings[] = sprintf(
+                        'Sentence visual on page "%s" (element #%d): %s. The API will display a simplified fallback.',
+                        $page->title ?: 'Page '.$page->page_number,
+                        $element->id,
+                        $e->getMessage()
+                    );
+                }
+            }
+        }
+
+        return $warnings;
     }
 }

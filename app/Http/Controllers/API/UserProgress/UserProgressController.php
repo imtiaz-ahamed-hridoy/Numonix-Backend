@@ -3,274 +3,42 @@
 namespace App\Http\Controllers\API\UserProgress;
 
 use App\Http\Controllers\Controller;
-use App\Models\EarTrainingLevel;
-use App\Models\EarTrainingQuizAttempt;
-use App\Models\Learning;
-use App\Models\LearningUserProgress;
-use App\Services\ContentAccessConfig;
+use App\Models\GuestDevice;
+use App\Services\UserProgressService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * API controller for user learning progress tracking.
+ */
 class UserProgressController extends Controller
 {
     use ApiResponse;
 
-    /**
-     * Get the validated guest device from the middleware.
-     */
-    private function getGuestDevice(Request $request): ?\App\Models\GuestDevice
+    public function __construct(
+        private UserProgressService $progressService
+    ) {}
+
+    private function getGuestDevice(Request $request): ?GuestDevice
     {
         return $request->input('_guest_device');
     }
 
     /**
-     * GET /api/user/progress
-     *
-     * Returns the full "Your Progress" screen payload matching the Flutter UI:
-     *  - summary card (total %, lessons fraction + %, ear training fraction + %)
-     *  - lessons section (per-learning progress)
-     *  - ear_training section (per-level progress)
+     * Get the user's learning progress overview including completed and in-progress items.
      */
-    public function __invoke(Request $request): JsonResponse
+public function __invoke(Request $request): JsonResponse
     {
-        $user = auth('sanctum')->user();
-        $userId = $user ? $user->id : null;
-        $guestDevice = $user ? null : $this->getGuestDevice($request);
+        try {
+            $user = auth('sanctum')->user();
+            $guestDevice = $user ? null : $this->getGuestDevice($request);
 
-        // ─── Lessons Progress ──────────────────────────────────────────────
-        $learnings = Learning::where('is_published', true)
-            ->whereIn('status', ['active', 'coming_soon'])
-            ->orderBy('id')
-            ->get();
+            $data = $this->progressService->getProgress($user, $guestDevice);
 
-        // Batch-load ALL user/guest progress in 1 query
-        if ($user) {
-            $allProgress = LearningUserProgress::where('user_id', $userId)
-                ->get()
-                ->keyBy('learning_id');
-        } elseif ($guestDevice) {
-            $allProgress = LearningUserProgress::where('guest_device_id', $guestDevice->id)
-                ->get()
-                ->keyBy('learning_id');
-        } else {
-            $allProgress = collect();
+            return $this->success('User progress fetched successfully.', $data);
+        } catch (\Throwable $e) {
+            return $this->error('Failed to fetch progress.', 500);
         }
-
-        // Track per-learning progress for the list — grouped by category
-        $totalLessons = $learnings->count();
-        $completedLessons = 0;
-
-        // Category definitions matching the Flutter UI
-        $categoryConfig = [
-            'lesson' => ['title' => 'Lessons',           'icon' => 'book',         'items' => [], 'completed' => 0, 'total' => 0],
-            'core_theory' => ['title' => 'Core Theory',       'icon' => 'lightbulb',    'items' => [], 'completed' => 0, 'total' => 0],
-            'case_study' => ['title' => 'Case Studies',      'icon' => 'cases',        'items' => [], 'completed' => 0, 'total' => 0],
-            'fnh_architecture' => ['title' => 'FNH Architecture',  'icon' => 'architecture', 'items' => [], 'completed' => 0, 'total' => 0],
-            'advanced_insight' => ['title' => 'Advanced Insights', 'icon' => 'insights',     'items' => [], 'completed' => 0, 'total' => 0],
-        ];
-
-        foreach ($learnings as $learning) {
-            $cat = $learning->category;
-            if (! isset($categoryConfig[$cat])) {
-                continue;
-            }
-
-            $categoryConfig[$cat]['total']++;
-            $itemIndex = $categoryConfig[$cat]['total'];
-
-            // Use ContentAccessConfig for consistent gating
-            $access = ContentAccessConfig::isLearningAccessible($learning, $user, $itemIndex);
-
-            $isCompleted =
-                isset($allProgress[$learning->id]) &&
-                $allProgress[$learning->id]->is_completed;
-
-            if ($isCompleted) {
-                $completedLessons++;
-                $categoryConfig[$cat]['completed']++;
-                $progressPercent = 100;
-                $state = 'completed';
-                $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Complete';
-            } else {
-                // Non-completed learnings are always "not_started" in User Progress.
-                // A LearningUserProgress record may exist solely for resume tracking
-                // (last_viewed_page from GET /api/learnings/show/{id}), but that is
-                // NOT learning progress — only is_completed = true counts.
-                $progressPercent = 0;
-                $state = 'not_started';
-                $subtitle = $categoryConfig[$cat]['title'] . ' ' . $itemIndex . ' -- Not started';
-            }
-
-            $categoryConfig[$cat]['items'][] = [
-                'id' => $learning->id,
-                'title' => $learning->title,
-                'subtitle' => $subtitle,
-                'progress_percentage' => $progressPercent,
-                'state' => $state,
-                'is_premium' => (bool) $learning->is_premium,
-                'is_locked' => $access['is_locked'],
-                'lock_reason' => $access['lock_reason'],
-                'is_guest_accessible' => $access['is_guest_accessible'],
-            ];
-        }
-
-        $lessonsPercent = $totalLessons > 0
-            ? round(($completedLessons / $totalLessons) * 100)
-            : 0;
-
-        // ─── Ear Training Progress ─────────────────────────────────────────
-        // Eager-load quizzes with question counts (eliminates N+1)
-        $levels = EarTrainingLevel::where('status', 'published')
-            ->with(['quizzes' => function ($q) {
-                $q->where('status', 'published')
-                    ->withCount('questions');
-            }])
-            ->orderBy('id')
-            ->get();
-
-        if ($user) {
-            $userAttempts = EarTrainingQuizAttempt::where('user_id', $userId)->get();
-        } elseif ($guestDevice) {
-            $userAttempts = EarTrainingQuizAttempt::where('guest_device_id', $guestDevice->id)->get();
-        } else {
-            $userAttempts = collect();
-        }
-
-        $totalExercisesOverall = 0;
-        $completedExercisesOverall = 0;
-        $earTrainingItems = [];
-        $activeEarTrainingLevel = null;
-
-        $difficultyPositions = [];
-
-        foreach ($levels as $level) {
-            $difficulty = strtolower($level->level ?? '');
-            $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
-            $positionInDifficulty = $difficultyPositions[$difficulty];
-
-            // Use pre-loaded quizzes (zero extra queries)
-            $levelQuizzes = $level->quizzes;
-            $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
-
-            // Total exercises from pre-loaded questions_count
-            $totalExercises = $levelQuizzes->sum('questions_count');
-            $totalExercisesOverall += $totalExercises;
-
-            $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
-
-            // Count exercises from unique completed quizzes only (best attempt per quiz)
-            // to match the levels() logic exactly — prevents double-counting from retries.
-            $completedQuizExercises = 0;
-            foreach ($levelQuizIds as $qId) {
-                $completed = $levelAttempts
-                    ->where('ear_training_quiz_id', $qId)
-                    ->where('status', 'completed');
-                if ($completed->isNotEmpty()) {
-                    $bestAttempt = $completed->sortByDesc('score')->first();
-                    $completedQuizExercises += (int) ($bestAttempt->attempted_questions
-                        ?? count($bestAttempt->answered_question_ids ?? []));
-                }
-            }
-            $exercisesCompleted = $completedQuizExercises;
-            $completedExercisesOverall += $exercisesCompleted;
-
-            // Use ContentAccessConfig for consistent gating
-            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
-
-            if ($access['is_locked']) {
-                $state = 'locked';
-                $subtitle = 'Locked';
-                $progressPercent = 0;
-            } elseif ($exercisesCompleted >= $totalExercises && $totalExercises > 0) {
-                $state = 'completed';
-                $subtitle = $exercisesCompleted . ' / ' . $totalExercises . ' exercises';
-                $progressPercent = 100;
-            } elseif ($exercisesCompleted > 0) {
-                $state = 'in_progress';
-                $subtitle = $exercisesCompleted . ' / ' . $totalExercises . ' exercises';
-                $progressPercent = $totalExercises > 0 ? round(($exercisesCompleted / $totalExercises) * 100) : 0;
-                if (! $activeEarTrainingLevel) {
-                    $activeEarTrainingLevel = ucfirst($level->level) . ' level in progress';
-                }
-            } else {
-                $state = 'not_started';
-                $subtitle = 'Not started';
-                $progressPercent = 0;
-            }
-
-            $earTrainingItems[] = [
-                'id' => $level->id,
-                'title' => ucfirst($level->level),
-                'subtitle' => $subtitle,
-                'progress_percentage' => $progressPercent,
-                'state' => $state,
-                'is_premium' => $level->is_premium ?? ContentAccessConfig::isEarTrainingLevelPremium($difficulty),
-                'is_locked' => $access['is_locked'],
-                'lock_reason' => $access['lock_reason'],
-                'is_guest_accessible' => $access['is_guest_accessible'] ?? false,
-                'hide_sublisting' => $access['hide_sublisting'] ?? false,
-            ];
-        }
-
-        $earTrainingPercent = $totalExercisesOverall > 0
-            ? round(($completedExercisesOverall / $totalExercisesOverall) * 100)
-            : 0;
-
-        // ─── Build Categories (Lessons + Ear Training) ───────────────────────────
-        $categories = [];
-
-        foreach ($categoryConfig as $key => $config) {
-            $categories[] = [
-                'key' => $key,
-                'title' => $config['title'],
-                'icon' => $config['icon'],
-                'subtitle' => $config['completed'] . ' of ' . $config['total'] . ' completed',
-                'completed' => $config['completed'],
-                'total' => $config['total'],
-                'items' => $config['items'],
-            ];
-        }
-
-        // Add Ear Training as the last category
-        $categories[] = [
-            'key' => 'ear_training',
-            'title' => 'Ear Training',
-            'icon' => 'headphones',
-            'subtitle' => $activeEarTrainingLevel
-                ?: $completedExercisesOverall . ' of ' . $totalExercisesOverall . ' exercises completed',
-            'completed' => $completedExercisesOverall,
-            'total' => $totalExercisesOverall,
-            'items' => $earTrainingItems,
-        ];
-
-        // ─── Overall Summary ───────────────────────────────────────────────
-        $totalItems = $totalLessons + $totalExercisesOverall;
-        $totalCompleted = $completedLessons + $completedExercisesOverall;
-        $overallPercent = $totalItems > 0
-            ? round(($totalCompleted / $totalItems) * 100)
-            : 0;
-
-        // ─── Final Response ────────────────────────────────────────────────
-        return $this->success('User progress fetched successfully.', [
-            'summary' => [
-                'total_percentage' => $overallPercent,
-                'learnings' => [
-                    'completed' => $completedLessons,
-                    'total' => $totalLessons,
-                    'fraction' => $completedLessons . '/' . $totalLessons,
-                    'percentage' => $lessonsPercent,
-                ],
-                'ear_training' => [
-                    'completed' => $completedExercisesOverall,
-                    'total' => $totalExercisesOverall,
-                    'fraction' => $completedExercisesOverall . '/' . $totalExercisesOverall,
-                    'percentage' => $earTrainingPercent,
-                ],
-            ],
-            'items' => [
-                'categories' => $categories,
-            ],
-        ]);
     }
 }

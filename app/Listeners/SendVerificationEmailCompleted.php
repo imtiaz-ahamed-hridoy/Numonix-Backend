@@ -6,7 +6,10 @@ use App\Events\EmailVerified;
 use App\Notifications\EmailVerificationSuccessNotification;
 use Illuminate\Support\Facades\Log;
 
-class SendVerificationEmailCompleted
+/**
+     * Send a success notification after the user verifies their email address.
+     */
+    class SendVerificationEmailCompleted
 {
 
     /**

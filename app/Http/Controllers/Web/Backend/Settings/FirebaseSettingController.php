@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers\Web\Backend\Settings;
 
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Facades\File;
+use App\Http\Requests\Web\Backend\Settings\UpdateFirebaseSettingRequest;
 
 class FirebaseSettingController extends Controller
 {
@@ -13,14 +12,8 @@ class FirebaseSettingController extends Controller
         return view('backend.layouts.settings.firebase_settings');
     }
 
-    public function update(Request $request)
+    public function update(UpdateFirebaseSettingRequest $request)
     {
-        $request->validate([
-            'firebase_credentials' => 'required|file|mimetypes:application/json,text/plain|max:2048',
-        ], [
-            'firebase_credentials.required' => 'Please upload a JSON file.',
-            'firebase_credentials.mimetypes' => 'The file must be a JSON file.',
-        ]);
 
         $file = $request->file('firebase_credentials');
         // Save to storage/app directly
@@ -37,13 +30,13 @@ class FirebaseSettingController extends Controller
         $path = base_path('.env');
         if (file_exists($path)) {
             $content = file_get_contents($path);
-            
+
             // Format the value safely (quotes if it has spaces)
             if (strpos($value, ' ') !== false && strpos($value, '"') === false) {
-                $value = '"' . $value . '"';
+                $value = '"'.$value.'"';
             }
 
-            if (strpos($content, $key . '=') !== false) {
+            if (strpos($content, $key.'=') !== false) {
                 // Replace existing key
                 $content = preg_replace("/^{$key}=.*/m", "{$key}={$value}", $content);
             } else {

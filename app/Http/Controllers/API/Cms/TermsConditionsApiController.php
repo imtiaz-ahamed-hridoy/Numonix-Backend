@@ -3,37 +3,33 @@
 namespace App\Http\Controllers\API\Cms;
 
 use App\Http\Controllers\Controller;
-use App\Models\Cms\TermsConditions;
+use App\Services\Cms\CmsService;
 use App\Traits\ApiResponse;
 
+/**
+ * API controller for terms and conditions CMS content.
+ */
 class TermsConditionsApiController extends Controller
 {
     use ApiResponse;
 
-    public function index()
+    private CmsService $cmsService;
+
+    public function __construct(CmsService $cmsService)
+    {
+        $this->cmsService = $cmsService;
+    }
+
+    /**
+     * Get the terms and conditions content.
+     */
+public function index()
     {
         try {
-            $terms = TermsConditions::with('sections')->first();
+            $data = $this->cmsService->getTermsConditions();
 
-            if (!$terms) {
-                return $this->success('Terms & Conditions fetched successfully.', [
-                    'last_updated' => null,
-                    'sections'     => []
-                ]);
-            }
-
-            return $this->success('Terms & Conditions fetched successfully.', [
-                'title'        => $terms->title,
-                'last_updated' => $terms->last_updated_label,
-                'sections'     => $terms->sections->map(function ($section) {
-                    return [
-                        'section_number' => $section->section_number,
-                        'title'          => $section->title,
-                        'body'           => $section->body,
-                    ];
-                })
-            ]);
-        } catch (\Exception $e) {
+            return $this->success('Terms & Conditions fetched successfully.', $data);
+        } catch (\Throwable $e) {
             return $this->error('Failed to fetch Terms & Conditions.', 500);
         }
     }

@@ -5,7 +5,10 @@ namespace App\Notifications;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class VerifyEmailOtp extends Notification
+/**
+     * Notification sent to a new user containing an email verification OTP.
+     */
+    class VerifyEmailOtp extends Notification
 {
     public function __construct(
         protected string $otp,

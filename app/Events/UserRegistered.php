@@ -7,7 +7,10 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class UserRegistered
+/**
+     * Event dispatched when a new user registers on the platform.
+     */
+    class UserRegistered
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

@@ -5,6 +5,9 @@ namespace App\Traits;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Provides file upload, deletion, and update operations for both public and storage disks.
+ */
 trait FileManager
 {
     /**

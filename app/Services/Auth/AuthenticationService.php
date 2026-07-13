@@ -2,14 +2,29 @@
 
 namespace App\Services\Auth;
 
-use Illuminate\Http\{JsonResponse, Request};
-use Illuminate\Support\Facades\Auth;
+use App\Repositories\Interfaces\UserRepositoryInterface;
 use App\Traits\ApiResponse;
-use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
+/**
+ * Service layer for user authentication.
+ *
+ * Handles user login with credential verification,
+ * account status and email verification checks,
+ * and logout (single device and all devices).
+ */
 class AuthenticationService
 {
     use ApiResponse;
+
+    protected UserRepositoryInterface $userRepository;
+
+    public function __construct(UserRepositoryInterface $userRepository)
+    {
+        $this->userRepository = $userRepository;
+    }
 
     /**
      * Handle user login
@@ -22,7 +37,7 @@ class AuthenticationService
             ]);
         }
 
-        $user = User::where('email', $email)->first();
+        $user = $this->userRepository->findByEmail($email);
 
         if ($user->status !== 'active') {
             Auth::logout();
@@ -30,19 +45,19 @@ class AuthenticationService
             return $this->error('Your account has been deactivated. Please contact the administrator for assistance.', 401);
         }
 
-        if (!$user->email_verified_at) {
+        if (! $user->email_verified_at) {
             Auth::logout();
 
             return $this->error('Your account has not been verified. Please verify your email address.', 401);
         }
 
         return response()->json([
-            'status'         => true,
-            'message'        => 'Login Successful',
-            'token_type'     => 'Bearer',
-            'token'          => $user->createToken('AuthToken')->plainTextToken,
+            'status' => true,
+            'message' => 'Login Successful',
+            'token_type' => 'Bearer',
+            'token' => $user->createToken('AuthToken')->plainTextToken,
             'is_new_account' => false,  // Existing account: Flutter must discard guest data
-            'data'           => $user,
+            'data' => $user,
         ]);
     }
 
@@ -55,7 +70,7 @@ class AuthenticationService
             $request->user()->currentAccessToken()->delete();
 
             return $this->ok('Logged out successfully.');
-        } catch (\Exception $exception) {
+        } catch (\Throwable $exception) {
             return $this->error('Something went wrong.', 500);
         }
     }
@@ -69,7 +84,7 @@ class AuthenticationService
             $request->user()->tokens()->delete();
 
             return $this->ok('All devices have been successfully logged out.');
-        } catch (\Exception $exception) {
+        } catch (\Throwable $exception) {
             return $this->error('Something went wrong.', 500);
         }
     }

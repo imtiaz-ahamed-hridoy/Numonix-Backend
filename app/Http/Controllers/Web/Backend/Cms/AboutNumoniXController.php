@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Web\Backend\Cms;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Backend\Cms\UpdateAboutNumoniXRequest;
 use App\Models\Cms\AboutNumoniX;
-use App\Models\Cms\AboutNumoniXSection;
 use App\Models\Cms\AboutNumoniXItem;
-use Illuminate\Http\Request;
+use App\Models\Cms\AboutNumoniXSection;
 use Illuminate\Support\Facades\DB;
 
 class AboutNumoniXController extends Controller
@@ -18,20 +18,9 @@ class AboutNumoniXController extends Controller
         return view('backend.layouts.cms.about-numonix', compact('about'));
     }
 
-    public function update(Request $request)
+    public function update(UpdateAboutNumoniXRequest $request)
     {
-        $validated = $request->validate([
-            'title'                        => 'required|string|max:255',
-            'heading'                      => 'required|string|max:255',
-            'sections'                     => 'nullable|array',
-            'sections.*.id'                => 'nullable|integer|exists:cms_about_numonix_sections,id',
-            'sections.*.heading'           => 'required|string|max:255',
-            'sections.*.description'       => 'nullable|string',
-            'sections.*.items'             => 'nullable|array',
-            'sections.*.items.*.id'        => 'nullable|integer|exists:cms_about_numonix_items,id',
-            'sections.*.items.*.title'     => 'nullable|string|max:500',
-            'sections.*.items.*.body'      => 'nullable|string',
-        ]);
+        $validated = $request->validated();
 
         DB::beginTransaction();
         try {
@@ -39,28 +28,28 @@ class AboutNumoniXController extends Controller
 
             // Update title & heading
             $about->update([
-                'title'   => $validated['title'],
+                'title' => $validated['title'],
                 'heading' => $validated['heading'],
             ]);
 
             $submittedSectionIds = [];
 
             foreach (($validated['sections'] ?? []) as $sIndex => $sectionData) {
-                if (!empty($sectionData['id'])) {
+                if (! empty($sectionData['id'])) {
                     // Update existing section
                     $section = AboutNumoniXSection::findOrFail($sectionData['id']);
                     $section->update([
-                        'heading'     => $sectionData['heading'],
+                        'heading' => $sectionData['heading'],
                         'description' => $sectionData['description'] ?? null,
-                        'id'  => $sIndex + 1,
+                        'id' => $sIndex + 1,
                     ]);
                     $submittedSectionIds[] = $section->id;
                 } else {
                     // Create new section
                     $section = $about->sections()->create([
-                        'heading'     => $sectionData['heading'] ?? 'New Section',
+                        'heading' => $sectionData['heading'] ?? 'New Section',
                         'description' => $sectionData['description'] ?? null,
-                        'id'  => $sIndex + 1,
+                        'id' => $sIndex + 1,
                     ]);
                     $submittedSectionIds[] = $section->id;
                 }
@@ -69,20 +58,20 @@ class AboutNumoniXController extends Controller
                 $items = $sectionData['items'] ?? [];
 
                 foreach ($items as $iIndex => $itemData) {
-                    if (!empty($itemData['id'])) {
+                    if (! empty($itemData['id'])) {
                         // Update existing item
                         $item = AboutNumoniXItem::findOrFail($itemData['id']);
                         $item->update([
-                            'title'      => $itemData['title'] ?? null,
-                            'body'       => $itemData['body'] ?? '',
+                            'title' => $itemData['title'] ?? null,
+                            'body' => $itemData['body'] ?? '',
                             'id' => $iIndex + 1,
                         ]);
                         $submittedItemIds[] = $item->id;
                     } else {
                         // Create new item
                         $item = $section->items()->create([
-                            'title'      => $itemData['title'] ?? null,
-                            'body'       => $itemData['body'] ?? '',
+                            'title' => $itemData['title'] ?? null,
+                            'body' => $itemData['body'] ?? '',
                             'id' => $iIndex + 1,
                         ]);
                         $submittedItemIds[] = $item->id;
@@ -104,8 +93,9 @@ class AboutNumoniXController extends Controller
 
             return redirect()->route('cms.about-numonix.index')
                 ->with('success', 'About NumoniX updated successfully.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
+
             return redirect()->back()
                 ->with('t-error', 'Failed to update About NumoniX. Please try again.')
                 ->withInput();

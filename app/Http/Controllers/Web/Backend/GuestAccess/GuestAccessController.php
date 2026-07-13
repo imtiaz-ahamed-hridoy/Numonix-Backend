@@ -3,21 +3,32 @@
 namespace App\Http\Controllers\Web\Backend\GuestAccess;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Backend\GuestAccess\ToggleGuestAccessItemRequest;
+use App\Http\Requests\Web\Backend\GuestAccess\UpdateGuestAccessRequest;
 use App\Models\EarTrainingLevel;
-use App\Models\GuestAccessSetting;
-use App\Models\GuestActivityLog;
 use App\Models\Learning;
 use App\Models\LearningGroup;
-use App\Models\User;
+use App\Repositories\Interfaces\GuestAccessSettingRepositoryInterface;
+use App\Repositories\Interfaces\GuestActivityLogRepositoryInterface;
 use App\Services\ContentAccessConfig;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class GuestAccessController extends Controller
 {
+    protected GuestActivityLogRepositoryInterface $activityLogRepository;
+    protected GuestAccessSettingRepositoryInterface $accessSettingRepository;
+
+    public function __construct(
+        GuestActivityLogRepositoryInterface $activityLogRepository,
+        GuestAccessSettingRepositoryInterface $accessSettingRepository
+    ) {
+        $this->activityLogRepository = $activityLogRepository;
+        $this->accessSettingRepository = $accessSettingRepository;
+    }
+
     /**
      * Display the guest access settings page.
      */
@@ -26,35 +37,35 @@ class GuestAccessController extends Controller
         // Current settings
         $settings = [
             // Tier 1 limits (guest + tier_1 users)
-            'tier1_limit_lesson'                 => GuestAccessSetting::getInt('tier1_limit_lesson', 6),
-            'tier1_limit_core_theory'            => GuestAccessSetting::getInt('tier1_limit_core_theory', 6),
-            'tier1_limit_case_study'             => GuestAccessSetting::getInt('tier1_limit_case_study', 6),
-            'tier1_limit_fnh_architecture'       => GuestAccessSetting::getInt('tier1_limit_fnh_architecture', 1),
-            'tier1_limit_advanced_insight'       => GuestAccessSetting::getInt('tier1_limit_advanced_insight', 0),
-            'tier1_ear_training_beginner_levels'     => GuestAccessSetting::getInt('tier1_ear_training_beginner_levels', 1),
-            'tier1_ear_training_intermediate_levels' => GuestAccessSetting::getInt('tier1_ear_training_intermediate_levels', 1),
-            'tier1_ear_training_advanced_levels'     => GuestAccessSetting::getInt('tier1_ear_training_advanced_levels', 1),
-            'hidden_categories'                 => GuestAccessSetting::getArray('hidden_categories', []),
+            'tier1_limit_lesson' => $this->accessSettingRepository->getInt('tier1_limit_lesson', 6),
+            'tier1_limit_core_theory' => $this->accessSettingRepository->getInt('tier1_limit_core_theory', 6),
+            'tier1_limit_case_study' => $this->accessSettingRepository->getInt('tier1_limit_case_study', 6),
+            'tier1_limit_fnh_architecture' => $this->accessSettingRepository->getInt('tier1_limit_fnh_architecture', 1),
+            'tier1_limit_advanced_insight' => $this->accessSettingRepository->getInt('tier1_limit_advanced_insight', 0),
+            'tier1_ear_training_beginner_levels' => $this->accessSettingRepository->getInt('tier1_ear_training_beginner_levels', 1),
+            'tier1_ear_training_intermediate_levels' => $this->accessSettingRepository->getInt('tier1_ear_training_intermediate_levels', 1),
+            'tier1_ear_training_advanced_levels' => $this->accessSettingRepository->getInt('tier1_ear_training_advanced_levels', 1),
+            'hidden_categories' => $this->accessSettingRepository->getArray('hidden_categories', []),
             // Tier 2 limits (partial premium)
-            'tier2_limit_lesson'                 => GuestAccessSetting::getInt('tier2_limit_lesson', 99),
-            'tier2_limit_core_theory'            => GuestAccessSetting::getInt('tier2_limit_core_theory', 99),
-            'tier2_limit_case_study'             => GuestAccessSetting::getInt('tier2_limit_case_study', 99),
-            'tier2_limit_fnh_architecture'       => GuestAccessSetting::getInt('tier2_limit_fnh_architecture', 99),
-            'tier2_limit_advanced_insight'       => GuestAccessSetting::getInt('tier2_limit_advanced_insight', 99),
-            'tier2_ear_training_beginner_levels'     => GuestAccessSetting::getInt('tier2_ear_training_beginner_levels', 1),
-            'tier2_ear_training_intermediate_levels' => GuestAccessSetting::getInt('tier2_ear_training_intermediate_levels', 1),
-            'tier2_ear_training_advanced_levels'     => GuestAccessSetting::getInt('tier2_ear_training_advanced_levels', 1),
-            'tier2_hidden_categories'            => GuestAccessSetting::getArray('tier2_hidden_categories', []),
+            'tier2_limit_lesson' => $this->accessSettingRepository->getInt('tier2_limit_lesson', 99),
+            'tier2_limit_core_theory' => $this->accessSettingRepository->getInt('tier2_limit_core_theory', 99),
+            'tier2_limit_case_study' => $this->accessSettingRepository->getInt('tier2_limit_case_study', 99),
+            'tier2_limit_fnh_architecture' => $this->accessSettingRepository->getInt('tier2_limit_fnh_architecture', 99),
+            'tier2_limit_advanced_insight' => $this->accessSettingRepository->getInt('tier2_limit_advanced_insight', 99),
+            'tier2_ear_training_beginner_levels' => $this->accessSettingRepository->getInt('tier2_ear_training_beginner_levels', 1),
+            'tier2_ear_training_intermediate_levels' => $this->accessSettingRepository->getInt('tier2_ear_training_intermediate_levels', 1),
+            'tier2_ear_training_advanced_levels' => $this->accessSettingRepository->getInt('tier2_ear_training_advanced_levels', 1),
+            'tier2_hidden_categories' => $this->accessSettingRepository->getArray('tier2_hidden_categories', []),
             // Tier 3 limits (full premium — defaults to unlimited)
-            'tier3_limit_lesson'                 => GuestAccessSetting::getInt('tier3_limit_lesson', 99),
-            'tier3_limit_core_theory'            => GuestAccessSetting::getInt('tier3_limit_core_theory', 99),
-            'tier3_limit_case_study'             => GuestAccessSetting::getInt('tier3_limit_case_study', 99),
-            'tier3_limit_fnh_architecture'       => GuestAccessSetting::getInt('tier3_limit_fnh_architecture', 99),
-            'tier3_limit_advanced_insight'       => GuestAccessSetting::getInt('tier3_limit_advanced_insight', 99),
-            'tier3_ear_training_beginner_levels'     => GuestAccessSetting::getInt('tier3_ear_training_beginner_levels', 1),
-            'tier3_ear_training_intermediate_levels' => GuestAccessSetting::getInt('tier3_ear_training_intermediate_levels', 1),
-            'tier3_ear_training_advanced_levels'     => GuestAccessSetting::getInt('tier3_ear_training_advanced_levels', 1),
-            'tier3_hidden_categories'            => GuestAccessSetting::getArray('tier3_hidden_categories', []),
+            'tier3_limit_lesson' => $this->accessSettingRepository->getInt('tier3_limit_lesson', 99),
+            'tier3_limit_core_theory' => $this->accessSettingRepository->getInt('tier3_limit_core_theory', 99),
+            'tier3_limit_case_study' => $this->accessSettingRepository->getInt('tier3_limit_case_study', 99),
+            'tier3_limit_fnh_architecture' => $this->accessSettingRepository->getInt('tier3_limit_fnh_architecture', 99),
+            'tier3_limit_advanced_insight' => $this->accessSettingRepository->getInt('tier3_limit_advanced_insight', 99),
+            'tier3_ear_training_beginner_levels' => $this->accessSettingRepository->getInt('tier3_ear_training_beginner_levels', 1),
+            'tier3_ear_training_intermediate_levels' => $this->accessSettingRepository->getInt('tier3_ear_training_intermediate_levels', 1),
+            'tier3_ear_training_advanced_levels' => $this->accessSettingRepository->getInt('tier3_ear_training_advanced_levels', 1),
+            'tier3_hidden_categories' => $this->accessSettingRepository->getArray('tier3_hidden_categories', []),
         ];
 
         // Overview stats — single aggregation query (replaces 3 queries)
@@ -64,11 +75,10 @@ class GuestAccessController extends Controller
                 SUM(CASE WHEN subscription_tier IS NULL OR subscription_tier = 'tier_1' THEN 1 ELSE 0 END) as tier1_users
             FROM users WHERE role != 'Admin'
         ");
-        $totalUsers      = (int) $userStats->total_users;
-        $tier1Users      = (int) $userStats->tier1_users;
+        $totalUsers = (int) $userStats->total_users;
+        $tier1Users = (int) $userStats->tier1_users;
         $subscribedUsers = $totalUsers - $tier1Users;
-        $guestSessionsToday = GuestActivityLog::today()->guests()
-            ->distinct('session_id')->count('session_id');
+        $guestSessionsToday = $this->activityLogRepository->countDistinctGuestSessionsToday();
 
         // Content counts
         $totalLearnings = Learning::where('is_published', true)
@@ -98,24 +108,24 @@ class GuestAccessController extends Controller
 
         // Available categories
         $categories = [
-            'lesson'           => 'Lessons',
-            'core_theory'      => 'Core Theory',
-            'case_study'       => 'Case Studies',
+            'lesson' => 'Lessons',
+            'core_theory' => 'Core Theory',
+            'case_study' => 'Case Studies',
             'fnh_architecture' => 'FNH Architecture',
             'advanced_insight' => 'Advanced Insights',
         ];
 
         return view('backend.layouts.guest-access.index', [
-            'settings'              => $settings,
-            'totalUsers'            => $totalUsers,
-            'tier1Users'            => $tier1Users,
-            'subscribedUsers'       => $subscribedUsers,
-            'guestSessionsToday'    => $guestSessionsToday,
-            'totalLearnings'        => $totalLearnings,
-            'learnings'             => $learnings,
-            'earTrainingLevels'     => $earTrainingLevels,
-            'categories'            => $categories,
-            'caseStudyGroups'       => $caseStudyGroups,
+            'settings' => $settings,
+            'totalUsers' => $totalUsers,
+            'tier1Users' => $tier1Users,
+            'subscribedUsers' => $subscribedUsers,
+            'guestSessionsToday' => $guestSessionsToday,
+            'totalLearnings' => $totalLearnings,
+            'learnings' => $learnings,
+            'earTrainingLevels' => $earTrainingLevels,
+            'categories' => $categories,
+            'caseStudyGroups' => $caseStudyGroups,
             'fnhArchitectureGroups' => $fnhArchitectureGroups,
         ]);
     }
@@ -123,44 +133,9 @@ class GuestAccessController extends Controller
     /**
      * Update guest access settings.
      */
-    public function update(Request $request): RedirectResponse
+    public function update(UpdateGuestAccessRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'tier1_limit_lesson'                 => 'required|integer|min:0|max:100',
-            'tier1_limit_core_theory'            => 'required|integer|min:0|max:100',
-            'tier1_limit_case_study'             => 'required|integer|min:0|max:100',
-            'tier1_limit_fnh_architecture'       => 'required|integer|min:0|max:100',
-            'tier1_limit_advanced_insight'       => 'required|integer|min:0|max:100',
-            'tier2_limit_lesson'                 => 'required|integer|min:0|max:100',
-            'tier2_limit_core_theory'            => 'required|integer|min:0|max:100',
-            'tier2_limit_case_study'             => 'required|integer|min:0|max:100',
-            'tier2_limit_fnh_architecture'       => 'required|integer|min:0|max:100',
-            'tier2_limit_advanced_insight'       => 'required|integer|min:0|max:100',
-            'tier3_limit_lesson'                 => 'required|integer|min:0|max:100',
-            'tier3_limit_core_theory'            => 'required|integer|min:0|max:100',
-            'tier3_limit_case_study'             => 'required|integer|min:0|max:100',
-            'tier3_limit_fnh_architecture'       => 'required|integer|min:0|max:100',
-            'tier3_limit_advanced_insight'       => 'required|integer|min:0|max:100',
-            // Ear training toggles — validated via has() in the save logic below
-            'hidden_categories'                 => 'nullable|array',
-            'hidden_categories.*'               => 'string|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
-            'tier2_hidden_categories'            => 'nullable|array',
-            'tier2_hidden_categories.*'          => 'string|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
-            'tier3_hidden_categories'            => 'nullable|array',
-            'tier3_hidden_categories.*'          => 'string|in:lesson,core_theory,case_study,fnh_architecture,advanced_insight',
-            'group_premium'                     => 'nullable|array',
-            'group_premium.*'                   => 'boolean',
-            'group_tier2_premium'               => 'nullable|array',
-            'group_tier2_premium.*'             => 'boolean',
-            'group_tier3_premium'               => 'nullable|array',
-            'group_tier3_premium.*'             => 'boolean',
-            'group_premium_fnh'                 => 'nullable|array',
-            'group_premium_fnh.*'               => 'boolean',
-            'group_tier2_premium_fnh'           => 'nullable|array',
-            'group_tier2_premium_fnh.*'         => 'boolean',
-            'group_tier3_premium_fnh'           => 'nullable|array',
-            'group_tier3_premium_fnh.*'         => 'boolean',
-        ]);
+        $validated = $request->validated();
 
         try {
             // Save each tier-1 limit setting
@@ -173,7 +148,7 @@ class GuestAccessController extends Controller
             ];
 
             foreach ($tier1LimitKeys as $key) {
-                GuestAccessSetting::set($key, (string) $validated[$key]);
+                $this->accessSettingRepository->set($key, (string) $validated[$key]);
             }
 
             // Save each tier-2 limit setting
@@ -186,7 +161,7 @@ class GuestAccessController extends Controller
             ];
 
             foreach ($tier2LimitKeys as $key) {
-                GuestAccessSetting::set($key, (string) $validated[$key]);
+                $this->accessSettingRepository->set($key, (string) $validated[$key]);
             }
 
             // Save each tier-3 limit setting
@@ -199,22 +174,22 @@ class GuestAccessController extends Controller
             ];
 
             foreach ($tier3LimitKeys as $key) {
-                GuestAccessSetting::set($key, (string) $validated[$key]);
+                $this->accessSettingRepository->set($key, (string) $validated[$key]);
             }
 
             // Tier 1 ear training toggle settings (checkboxes)
             foreach (['tier1_ear_training_beginner_levels', 'tier1_ear_training_intermediate_levels', 'tier1_ear_training_advanced_levels'] as $key) {
-                GuestAccessSetting::set($key, $request->has($key) ? '1' : '0');
+                $this->accessSettingRepository->set($key, $request->has($key) ? '1' : '0');
             }
 
             // Tier 2 ear training toggle settings (checkboxes)
             foreach (['tier2_ear_training_beginner_levels', 'tier2_ear_training_intermediate_levels', 'tier2_ear_training_advanced_levels'] as $key) {
-                GuestAccessSetting::set($key, $request->has($key) ? '1' : '0');
+                $this->accessSettingRepository->set($key, $request->has($key) ? '1' : '0');
             }
 
             // Tier 3 ear training toggle settings (checkboxes)
             foreach (['tier3_ear_training_beginner_levels', 'tier3_ear_training_intermediate_levels', 'tier3_ear_training_advanced_levels'] as $key) {
-                GuestAccessSetting::set($key, $request->has($key) ? '1' : '0');
+                $this->accessSettingRepository->set($key, $request->has($key) ? '1' : '0');
             }
 
             // Save case study group-level premium toggles
@@ -222,7 +197,7 @@ class GuestAccessController extends Controller
             LearningGroup::where('category', 'case_study')->update([
                 'is_premium' => false,
                 'tier2_premium' => false,
-                'tier3_premium' => false
+                'tier3_premium' => false,
             ]);
 
             $caseStudyGroups = LearningGroup::where('category', 'case_study')->get();
@@ -238,7 +213,7 @@ class GuestAccessController extends Controller
             LearningGroup::where('category', 'fnh_architecture')->update([
                 'is_premium' => false,
                 'tier2_premium' => false,
-                'tier3_premium' => false
+                'tier3_premium' => false,
             ]);
 
             $fnhGroups = LearningGroup::where('category', 'fnh_architecture')->get();
@@ -251,49 +226,45 @@ class GuestAccessController extends Controller
             }
 
             // Save hidden categories (array → JSON)
-            GuestAccessSetting::set(
+            $this->accessSettingRepository->set(
                 'hidden_categories',
                 $validated['hidden_categories'] ?? []
             );
 
             // Save tier 2 hidden categories
-            GuestAccessSetting::set(
+            $this->accessSettingRepository->set(
                 'tier2_hidden_categories',
                 $validated['tier2_hidden_categories'] ?? []
             );
 
             // Save tier 3 hidden categories
-            GuestAccessSetting::set(
+            $this->accessSettingRepository->set(
                 'tier3_hidden_categories',
                 $validated['tier3_hidden_categories'] ?? []
             );
 
             // Clear all caches to ensure changes take effect immediately
-            GuestAccessSetting::clearCache();
+            $this->accessSettingRepository->clearCache();
 
             return redirect()->route('guest-access.index')
                 ->with('t-success', 'Guest access settings updated successfully.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return redirect()->route('guest-access.index')
-                ->with('t-error', 'Failed to update settings: ' . $e->getMessage());
+                ->with('t-error', 'Failed to update settings: '.$e->getMessage());
         }
     }
 
     /**
      * AJAX: Toggle guest accessibility for an individual item.
      */
-    public function toggleItem(Request $request): JsonResponse
+    public function toggleItem(ToggleGuestAccessItemRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'type'  => 'required|in:learning,ear_training',
-            'id'    => 'required|integer',
-            'value' => 'required|in:null,true,false',
-        ]);
+        $validated = $request->validated();
 
         try {
             $newValue = match ($validated['value']) {
-                'null'  => null,
-                'true'  => true,
+                'null' => null,
+                'true' => true,
                 'false' => false,
             };
 
@@ -323,13 +294,13 @@ class GuestAccessController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Guest access updated for: ' . ($item->title ?? $item->level),
-                'value'   => $newValue,
+                'message' => 'Guest access updated for: '.($item->title ?? $item->level),
+                'value' => $newValue,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to update: ' . $e->getMessage(),
+                'message' => 'Failed to update: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -354,15 +325,15 @@ class GuestAccessController extends Controller
             $access = ContentAccessConfig::isLearningAccessible($learning, null, $position);
 
             return [
-                'id'                  => $learning->id,
-                'title'               => $learning->title,
-                'category'            => $learning->category,
-                'position'            => $position,
-                'is_locked'           => $access['is_locked'],
-                'lock_reason'         => $access['lock_reason'],
+                'id' => $learning->id,
+                'title' => $learning->title,
+                'category' => $learning->category,
+                'position' => $position,
+                'is_locked' => $access['is_locked'],
+                'lock_reason' => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
-                'is_hidden'           => $access['is_hidden'],
-                'admin_override'      => $learning->is_guest_accessible,
+                'is_hidden' => $access['is_hidden'],
+                'admin_override' => $learning->is_guest_accessible,
             ];
         });
 
@@ -377,20 +348,20 @@ class GuestAccessController extends Controller
             $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, null, $position);
 
             return [
-                'id'                  => $level->id,
-                'level'               => $level->level,
-                'short_description'   => $level->short_description,
-                'position'            => $position,
-                'is_locked'           => $access['is_locked'],
-                'lock_reason'         => $access['lock_reason'],
+                'id' => $level->id,
+                'level' => $level->level,
+                'short_description' => $level->short_description,
+                'position' => $position,
+                'is_locked' => $access['is_locked'],
+                'lock_reason' => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
-                'hide_sublisting'     => $access['hide_sublisting'],
-                'admin_override'      => $level->is_guest_accessible,
+                'hide_sublisting' => $access['hide_sublisting'],
+                'admin_override' => $level->is_guest_accessible,
             ];
         });
 
         return response()->json([
-            'learnings'           => $learningsPreview,
+            'learnings' => $learningsPreview,
             'ear_training_levels' => $levelsPreview,
         ]);
     }

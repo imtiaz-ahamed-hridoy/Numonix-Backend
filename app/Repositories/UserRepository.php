@@ -5,6 +5,7 @@ namespace App\Repositories;
 use App\Models\User;
 use App\Repositories\Interfaces\UserRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -55,6 +56,58 @@ class UserRepository implements UserRepositoryInterface
     public function findByEmail(string $email): ?User
     {
         return $this->model->where('email', $email)->first();
+    }
+
+    /**
+     * Find a user by their RevenueCat customer ID.
+     *
+     * @param  string  $rcCustomerId  The RevenueCat customer ID.
+     * @return User|null The User model if found, otherwise null.
+     */
+    public function findByRcCustomerId(string $rcCustomerId): ?User
+    {
+        return $this->model->where('rc_customer_id', $rcCustomerId)->first();
+    }
+
+    /**
+     * Get user registration counts grouped by date for the last N days.
+     *
+     * @param  int  $days  Number of days to include (default 30)
+     * @return array<string, int>  Date => count pairs
+     */
+    public function getRegistrationTrend(int $days): array
+    {
+        $startDate = Carbon::today()->subDays($days - 1);
+
+        return DB::table('users')
+            ->where('role', '!=', 'Admin')
+            ->where('created_at', '>=', $startDate)
+            ->select(DB::raw('DATE(created_at) as date'), DB::raw('COUNT(*) as count'))
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->orderBy('date')
+            ->pluck('count', 'date')
+            ->toArray();
+    }
+
+    /**
+     * Get user counts grouped by subscription tier.
+     *
+     * @return array<string, int>  Tier => count pairs
+     */
+    public function getUserTierDistribution(): array
+    {
+        $users = DB::table('users')
+            ->where('role', '!=', 'Admin')
+            ->select('subscription_tier', DB::raw('COUNT(*) as count'))
+            ->groupBy('subscription_tier')
+            ->pluck('count', 'subscription_tier')
+            ->toArray();
+
+        return [
+            'tier_1' => ($users['tier_1'] ?? 0) + ($users[''] ?? 0),
+            'tier_2' => $users['tier_2'] ?? 0,
+            'tier_3' => $users['tier_3'] ?? 0,
+        ];
     }
 
     /**
@@ -144,4 +197,65 @@ class UserRepository implements UserRepositoryInterface
     {
         return DB::table('password_reset_tokens')->where('email', $email)->delete() > 0;
     }
+
+    /**
+     * Get conversion funnel stats: total users, tier 1, subscribed, new registrations.
+     *
+     * @param  \Illuminate\Support\Carbon  $since  Date threshold for new registrations
+     * @return array{total_users: int, tier1_users: int, subscribed_users: int, new_registrations: int}
+     */
+    public function getConversionFunnelStats(\Illuminate\Support\Carbon $since): array
+    {
+        $stats = DB::table('users')
+            ->where('role', '!=', 'Admin')
+            ->selectRaw('
+                COUNT(*) as total_users,
+                SUM(CASE WHEN subscription_tier IS NULL OR subscription_tier = ? THEN 1 ELSE 0 END) as tier1_users,
+                SUM(CASE WHEN subscription_tier IS NOT NULL AND subscription_tier != ? THEN 1 ELSE 0 END) as subscribed_users,
+                SUM(CASE WHEN created_at >= ? THEN 1 ELSE 0 END) as new_registrations
+            ', ['tier_1', 'tier_1', $since])
+            ->first();
+
+        return [
+            'total_users' => (int) ($stats->total_users ?? 0),
+            'tier1_users' => (int) ($stats->tier1_users ?? 0),
+            'subscribed_users' => (int) ($stats->subscribed_users ?? 0),
+            'new_registrations' => (int) ($stats->new_registrations ?? 0),
+        ];
+    }
+
+    /**
+     * Find a user by ID or throw an exception.
+     */
+    public function findOrFail(int $id): User
+    {
+        return $this->model->findOrFail($id);
+    }
+
+    /**
+     * Get all users ordered by latest (created_at DESC).
+     */
+    public function getLatest(): Collection
+    {
+        return $this->model->latest()->get();
+    }
+
+    /**
+     * Get active users with id, name, email ordered by name.
+     */
+    public function getActiveUsersList(): Collection
+    {
+        return $this->model->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+    }
+
+    /**
+     * Get users by an array of IDs.
+     */
+    public function getByIds(array $ids): Collection
+    {
+        return $this->model->whereIn('id', $ids)->get();
+    }
 }
+

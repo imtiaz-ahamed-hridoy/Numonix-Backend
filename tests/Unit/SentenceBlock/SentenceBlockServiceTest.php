@@ -85,8 +85,6 @@ class SentenceBlockServiceTest extends TestCase
         $this->assertSame('new', $block['rows'][0]['cells'][0]['functions'][1]['reframe_role']);
     }
 
-
-
     public function test_it_accepts_held_mode_full_controls_from_client_visual(): void
     {
         $block = app(SentenceBlockService::class)->format([
@@ -133,5 +131,345 @@ class SentenceBlockServiceTest extends TestCase
             'title' => 'Old payload',
             'rows' => [['beats' => [['type' => 'chord']]]],
         ]);
+    }
+
+    public function test_canonical_output_has_no_color_fields(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'No color test',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [
+                    [
+                        'type' => 'normal',
+                        'beat' => 1,
+                        'functions' => [
+                            ['world' => 'T', 'notes' => [['number' => '1'], ['number' => '3'], ['number' => '5']]],
+                        ],
+                    ],
+                    [
+                        'type' => 'empty',
+                        'beat' => 2,
+                        'functions' => [],
+                    ],
+                ],
+            ]],
+        ]);
+
+        // Functions should NOT have func_color, sup_color, or highlighted_notes
+        $function = $block['rows'][0]['cells'][0]['functions'][0];
+        $this->assertArrayNotHasKey('func_color', $function);
+        $this->assertArrayNotHasKey('sup_color', $function);
+        $this->assertArrayNotHasKey('highlighted_notes', $function);
+
+        // Cells should NOT have bg_color or bottom_bar_color
+        $cell = $block['rows'][0]['cells'][0];
+        $this->assertArrayNotHasKey('bg_color', $cell);
+        $this->assertArrayNotHasKey('bottom_bar_color', $cell);
+    }
+
+    public function test_notes_are_objects_with_number_key(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Notes format test',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'normal',
+                    'beat' => 1,
+                    'functions' => [
+                        ['world' => 'D', 'notes' => [['number' => '5'], ['number' => '7'], ['number' => '2']]],
+                    ],
+                ]],
+            ]],
+        ]);
+
+        $notes = $block['rows'][0]['cells'][0]['functions'][0]['notes'];
+        $this->assertCount(3, $notes);
+        $this->assertSame('5', $notes[0]['number']);
+        $this->assertSame('7', $notes[1]['number']);
+        $this->assertSame('2', $notes[2]['number']);
+        // Each note should be an object, not a string
+        $this->assertIsArray($notes[0]);
+    }
+
+    public function test_pair_v_b_cells_have_proper_reframe_structure(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Pair V-B test',
+            'beats' => [['label' => '1', 'strong' => true], ['label' => '2'], ['label' => '3']],
+            'tap_to_play' => true,
+            'show_root_toggle' => false,
+            'show_reframe_labels' => true,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'pair_v_b',
+                    'beat' => 1,
+                    'functions' => [
+                        ['world' => 'T', 'reframe_role' => 'old', 'notes' => [['number' => '1'], ['number' => '3'], ['number' => '5']]],
+                        ['world' => 'D', 'reframe_role' => 'new', 'notes' => [['number' => '5'], ['number' => '7'], ['number' => '2']]],
+                    ],
+                    'reframe' => [
+                        'variant' => 'B',
+                        'roots' => [
+                            'old' => ['degree' => null, 'pitch' => null],
+                            'new' => ['degree' => null, 'pitch' => null],
+                        ],
+                    ],
+                ]],
+            ]],
+        ]);
+
+        $cell = $block['rows'][0]['cells'][0];
+        $this->assertSame('pair_v_b', $cell['type']);
+        $this->assertSame(1, $cell['beat']);
+        $this->assertCount(2, $cell['functions']);
+        $this->assertSame('B', $cell['reframe']['variant']);
+        $this->assertSame('old', $cell['functions'][0]['reframe_role']);
+        $this->assertSame('new', $cell['functions'][1]['reframe_role']);
+        // Reframe roots should include degree and pitch
+        $this->assertArrayHasKey('degree', $cell['reframe']['roots']['old']);
+        $this->assertArrayHasKey('pitch', $cell['reframe']['roots']['old']);
+        $this->assertArrayHasKey('degree', $cell['reframe']['roots']['new']);
+        $this->assertArrayHasKey('pitch', $cell['reframe']['roots']['new']);
+        // No color fields on cell
+        $this->assertArrayNotHasKey('bg_color', $cell);
+        $this->assertArrayNotHasKey('bottom_bar_color', $cell);
+        // No color fields on functions
+        foreach ($cell['functions'] as $fn) {
+            $this->assertArrayNotHasKey('func_color', $fn);
+            $this->assertArrayNotHasKey('sup_color', $fn);
+            $this->assertArrayNotHasKey('highlighted_notes', $fn);
+        }
+    }
+
+    public function test_beats_are_label_strong_objects(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Beat format test',
+            'beats' => [
+                ['label' => '1', 'strong' => true],
+                ['label' => '2', 'strong' => false],
+                ['label' => '3'],
+            ],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [
+                    ['beat' => 1, 'functions' => [['world' => 'T', 'notes' => []]]],
+                    ['beat' => 2, 'functions' => [['world' => 'S', 'notes' => []]]],
+                    ['beat' => 3, 'functions' => [['world' => 'D', 'notes' => []]]],
+                ],
+            ]],
+        ]);
+
+        $this->assertCount(3, $block['beats']);
+        $this->assertSame('1', $block['beats'][0]['label']);
+        $this->assertTrue($block['beats'][0]['strong']);
+        $this->assertSame('2', $block['beats'][1]['label']);
+        $this->assertFalse($block['beats'][1]['strong']);
+        $this->assertSame('3', $block['beats'][2]['label']);
+        $this->assertFalse($block['beats'][2]['strong']);
+    }
+
+    public function test_normal_cell_has_no_reframe(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Normal cell test',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'normal',
+                    'beat' => 1,
+                    'functions' => [
+                        ['world' => 'S', 'notes' => [['number' => '4'], ['number' => '6']]],
+                    ],
+                ]],
+            ]],
+        ]);
+
+        $cell = $block['rows'][0]['cells'][0];
+        $this->assertSame('normal', $cell['type']);
+        $this->assertSame(1, $cell['beat']);
+        $this->assertCount(1, $cell['functions']);
+        $this->assertArrayNotHasKey('reframe', $cell);
+        $this->assertSame('S', $cell['functions'][0]['world']);
+    }
+
+    public function test_empty_cell_has_no_functions_and_no_reframe(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Empty cell test',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'empty',
+                    'beat' => 2,
+                    'functions' => [],
+                ]],
+            ]],
+        ]);
+
+        $cell = $block['rows'][0]['cells'][0];
+        $this->assertSame('empty', $cell['type']);
+        $this->assertCount(0, $cell['functions']);
+        $this->assertArrayNotHasKey('reframe', $cell);
+        $this->assertArrayNotHasKey('bg_color', $cell);
+        $this->assertArrayNotHasKey('bottom_bar_color', $cell);
+    }
+
+    public function test_string_notes_are_normalized_to_objects(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'String notes normalization',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'normal',
+                    'beat' => 1,
+                    'functions' => [
+                        ['world' => 'T', 'notes' => '1 3 5'],
+                    ],
+                ]],
+            ]],
+        ]);
+
+        $notes = $block['rows'][0]['cells'][0]['functions'][0]['notes'];
+        $this->assertCount(3, $notes);
+        $this->assertSame('1', $notes[0]['number']);
+        $this->assertSame('3', $notes[1]['number']);
+        $this->assertSame('5', $notes[2]['number']);
+    }
+
+    public function test_title_description_mode_are_promoted_when_not_null(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Promoted fields test',
+            'title' => 'My Title',
+            'description' => 'My Description',
+            'mode' => 'cells',
+            'beats' => [['label' => '1']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [
+                    ['beat' => 1, 'functions' => [['world' => 'T', 'notes' => []]]],
+                ],
+            ]],
+        ]);
+
+        $this->assertArrayHasKey('title', $block);
+        $this->assertSame('My Title', $block['title']);
+        $this->assertArrayHasKey('description', $block);
+        $this->assertSame('My Description', $block['description']);
+        $this->assertArrayHasKey('mode', $block);
+        $this->assertSame('cells', $block['mode']);
+    }
+
+    public function test_title_description_mode_are_omitted_when_null(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'No promoted fields',
+            'beats' => [['label' => '1']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [
+                    ['beat' => 1, 'functions' => [['world' => 'T', 'notes' => []]]],
+                ],
+            ]],
+        ]);
+
+        $this->assertArrayNotHasKey('title', $block);
+        $this->assertArrayNotHasKey('description', $block);
+        $this->assertArrayNotHasKey('mode', $block);
+    }
+
+    public function test_held_segment_notes_string_is_normalized(): void
+    {
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Held segment notes',
+            'beats' => [['label' => '1'], ['label' => '2'], ['label' => '3'], ['label' => '4']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'held',
+                'segments' => [
+                    ['world' => 'T', 'beat_from' => 0, 'beat_to' => 3, 'weight' => 4, 'notes' => '1 3 5'],
+                ],
+            ]],
+        ]);
+
+        $notes = $block['rows'][0]['segments'][0]['notes'];
+        $this->assertCount(3, $notes);
+        $this->assertSame('1', $notes[0]['number']);
+        $this->assertSame('3', $notes[1]['number']);
+        $this->assertSame('5', $notes[2]['number']);
+    }
+
+    public function test_color_fields_from_input_are_stripped_in_output(): void
+    {
+        // Even if input has color fields, they should NOT appear in output
+        $block = app(SentenceBlockService::class)->format([
+            'type' => 'sentence_block',
+            'label' => 'Color stripping test',
+            'beats' => [['label' => '1']],
+            'tap_to_play' => false,
+            'show_root_toggle' => false,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'normal',
+                    'beat' => 1,
+                    'bg_color' => '#ff0000',
+                    'bottom_bar_color' => '#00ff00',
+                    'functions' => [[
+                        'world' => 'T',
+                        'notes' => [['number' => '1']],
+                        'func_color' => '#ff0000',
+                        'sup_color' => '#00ff00',
+                        'highlighted_notes' => [],
+                    ]],
+                ]],
+            ]],
+        ]);
+
+        $cell = $block['rows'][0]['cells'][0];
+        $this->assertArrayNotHasKey('bg_color', $cell);
+        $this->assertArrayNotHasKey('bottom_bar_color', $cell);
+
+        $function = $cell['functions'][0];
+        $this->assertArrayNotHasKey('func_color', $function);
+        $this->assertArrayNotHasKey('sup_color', $function);
+        $this->assertArrayNotHasKey('highlighted_notes', $function);
     }
 }

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Web\Backend\Notification;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Web\Backend\Notification\SendCustomNotificationRequest;
 use App\Models\User;
 use App\Notifications\AppNotification;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\View\View;
 
@@ -29,16 +29,9 @@ class CustomNotificationController extends Controller
         return view('backend.layouts.notification.custom', compact('users', 'notifications'));
     }
 
-    public function send(Request $request): RedirectResponse
+    public function send(SendCustomNotificationRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'recipient_type' => ['required', 'in:all,specific'],
-            'user_ids' => ['required_if:recipient_type,specific', 'array'],
-            'user_ids.*' => ['integer', 'exists:users,id'],
-            'title' => ['required', 'string', 'max:120'],
-            'body' => ['required', 'string', 'max:500'],
-            'data' => ['nullable', 'json'],
-        ]);
+        $validated = $request->validated();
 
         $query = User::query()
             ->where('role', 'User')
@@ -55,7 +48,7 @@ class CustomNotificationController extends Controller
         }
 
         $data = [];
-        if (!empty($validated['data'])) {
+        if (! empty($validated['data'])) {
             $data = json_decode($validated['data'], true) ?: [];
         }
 

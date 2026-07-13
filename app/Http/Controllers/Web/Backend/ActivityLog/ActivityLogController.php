@@ -28,10 +28,11 @@ class ActivityLogController extends Controller
                     return $activity->description ?? '-';
                 })
                 ->addColumn('subject_type', function (Activity $activity) {
-                    if (!$activity->subject_type) {
+                    if (! $activity->subject_type) {
                         return '-';
                     }
                     $parts = explode('\\', $activity->subject_type);
+
                     return end($parts);
                 })
                 ->addColumn('event', function (Activity $activity) {
@@ -39,7 +40,7 @@ class ActivityLogController extends Controller
                 })
                 ->addColumn('causer', function (Activity $activity) {
                     return $activity->causer
-                        ? $activity->causer->name . ' (' . $activity->causer->email . ')'
+                        ? $activity->causer->name.' ('.$activity->causer->email.')'
                         : 'System';
                 })
                 ->addColumn('attributes', function (Activity $activity) {
@@ -49,21 +50,21 @@ class ActivityLogController extends Controller
                     if ($properties->has('attributes')) {
                         $attrs = $properties->get('attributes', []);
                         $output .= '<pre class="mb-0" style="max-height:100px;overflow:auto;font-size:11px;">'
-                            . htmlspecialchars(json_encode($attrs, JSON_PRETTY_PRINT))
-                            . '</pre>';
+                            .htmlspecialchars(json_encode($attrs, JSON_PRETTY_PRINT))
+                            .'</pre>';
                     }
 
                     if ($properties->has('old')) {
                         $old = $properties->get('old', []);
                         $output .= '<strong class="text-danger">Old:</strong><pre class="mb-0" style="max-height:100px;overflow:auto;font-size:11px;">'
-                            . htmlspecialchars(json_encode($old, JSON_PRETTY_PRINT))
-                            . '</pre>';
+                            .htmlspecialchars(json_encode($old, JSON_PRETTY_PRINT))
+                            .'</pre>';
                     }
 
                     return $output ?: '-';
                 })
                 ->addColumn('action', function (Activity $activity) {
-                    return '<button onclick="showDeleteConfirm(' . $activity->id . ')"
+                    return '<button onclick="showDeleteConfirm('.$activity->id.')"
                         class="btn btn-sm btn-danger" title="Delete">
                         <i class="fe fe-trash"></i>
                     </button>';
@@ -82,10 +83,10 @@ class ActivityLogController extends Controller
     {
         $activity = Activity::find($id);
 
-        if (!$activity) {
+        if (! $activity) {
             return response()->json([
                 't-success' => false,
-                'message' => 'Activity log not found.'
+                'message' => 'Activity log not found.',
             ], 404);
         }
 
@@ -93,7 +94,7 @@ class ActivityLogController extends Controller
 
         return response()->json([
             't-success' => true,
-            'message' => 'Activity log deleted successfully.'
+            'message' => 'Activity log deleted successfully.',
         ]);
     }
 }

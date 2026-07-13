@@ -214,8 +214,6 @@ class AuthEnforcementTest extends TestCase
             'GET  /ear-training/levels/quizzes/{id}'  => ['GET', '/api/ear-training/levels/quizzes/{id}'],
             'GET  /ear-training/quizzes/questions/{id}' => ['GET', '/api/ear-training/quizzes/questions/{id}'],
             'POST /ear-training/submit/{id}'          => ['POST', '/api/ear-training/submit/{id}'],
-            'POST /ear-training/next-question'        => ['POST', '/api/ear-training/next-question'],
-            'POST /ear-training/previous-question'    => ['POST', '/api/ear-training/previous-question'],
             'GET  /ear-training/tonic-root-hint/{id}' => ['GET', '/api/ear-training/tonic-root-hint/{id}'],
             'GET  /ear-training/level-complete/{id}'  => ['GET', '/api/ear-training/level-complete/{id}'],
             // Quiz

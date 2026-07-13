@@ -76,7 +76,7 @@ class Learning extends Model
         return $this->hasMany(LearningUserProgress::class);
     }
 
-    public function pages()
+    public function pages(): HasMany
     {
         return $this->hasMany(LearningPage::class)->orderBy('page_number');
     }

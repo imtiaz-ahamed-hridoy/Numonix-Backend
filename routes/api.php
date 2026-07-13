@@ -109,9 +109,9 @@ Route::middleware(['track.guest.activity', 'validate.guest.headers'])->group(fun
     Route::post('/learnings/checklist/update', [LearningController::class, 'updateChecklist']);
 
     // Ear Training — Guest-accessible listing, stateless quiz, and progress routes.
-    // next-question, previous-question, tonic-root-hint, and level-complete all use
-    // optional auth: guests are identified by the server-derived guest_fingerprint
-    // computed from device_id + token using APP_KEY.
+    // tonic-root-hint and level-complete all use optional auth: guests are
+    // identified by the server-derived guest_fingerprint computed from
+    // device_id + token using APP_KEY.
     Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
     Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
     Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);

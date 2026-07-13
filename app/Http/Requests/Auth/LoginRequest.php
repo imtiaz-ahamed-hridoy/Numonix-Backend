@@ -82,4 +82,14 @@ class LoginRequest extends FormRequest
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
     }
+
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Please enter your Email.',
+            'email.email' => 'Please enter a valid email address for Email.',
+            'password.required' => 'Please enter your Password.',
+        ];
+    }
+
 }

@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Handles large file uploads via chunking, with session tracking and disk-agnostic storage.
+ */
 trait ChunkFileUpload
 {
     /**
