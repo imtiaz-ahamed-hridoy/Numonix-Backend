@@ -228,8 +228,8 @@
   </div>
 </div>
 
-{{-- Load shared beat grid helpers module (deferred — sets window.beatGridHelpers) --}}
-@vite('resources/js/beatGrid.js')
+{{-- Load shared beat grid helpers (standalone version - no Vite/Node.js required) --}}
+<script src="{{ asset('backend/js/beatGrid-standalone.js') }}"></script>
 
 @push('scripts')
 <script>
@@ -2225,5 +2225,4 @@
 
 </script>
 @endpush
-
 
