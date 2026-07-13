@@ -98,20 +98,20 @@ export function initBeatGridHandlers() {
         if (g && beatGrids[g]) serializeBeatGrid(g);
     });
 
-    // ─── Row mode toggle (cells / held) ──────────────────────────────────
-    $(document).on('change', '.bg-row-mode', function() {
-        const g = $(this).data('bg'), r = parseInt($(this).data('row'));
-        if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
-        const title = beatGrids[g].rows[r].title || '';
-        if ($(this).val() === 'held') {
-            beatGrids[g].rows[r] = { title, mode: 'held', segments: [] };
-        } else {
-            beatGrids[g].rows[r] = {
-                title,
-                mode: 'cells',
-                beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()],
-            };
-        }
+    // ─── Global mode toggle (cells / held) — affects ALL rows ──────────
+    $(document).on('change', '.bg-mode', function() {
+        const g = $(this).data('bg');
+        if (!beatGrids[g]) return;
+        const newMode = $(this).val();
+        beatGrids[g].rows.forEach(row => {
+            if (newMode === 'held') {
+                row.segments = row.segments || [];
+                delete row.beats;
+            } else {
+                row.beats = row.beats || [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()];
+                delete row.segments;
+            }
+        });
         renderBeatGrid(g);
     });
 

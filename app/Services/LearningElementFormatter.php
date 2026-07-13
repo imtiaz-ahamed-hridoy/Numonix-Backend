@@ -138,6 +138,18 @@ class LearningElementFormatter
         try {
             // Already in canonical sentence_block format — pass directly
             if (($data['type'] ?? null) === 'sentence_block') {
+                // ── Backward compatibility: infer root fields from legacy structure ──
+                if (! isset($data['mode']) && isset($data['rows'][0]['mode'])) {
+                    $data['mode'] = $data['rows'][0]['mode'];
+                }
+                // Old format stored title/desc as example_title/example_description
+                if (! isset($data['title']) && isset($data['example_title'])) {
+                    $data['title'] = $data['example_title'];
+                }
+                if (! isset($data['description']) && isset($data['example_description'])) {
+                    $data['description'] = $data['example_description'];
+                }
+
                 // Ensure rows array exists and is valid before passing to SentenceBlockService
                 if (isset($data['rows']) && is_array($data['rows'])) {
                     // Ensure beats array exists (backward compat for data saved without beats)

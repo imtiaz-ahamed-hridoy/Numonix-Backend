@@ -116,7 +116,7 @@ class SentenceBlockServiceTest extends TestCase
             ]],
         ]);
 
-        $this->assertSame('held', $block['rows'][0]['mode']);
+        $this->assertArrayNotHasKey('mode', $block['rows'][0]); // mode is now at root level, not per-row
         $this->assertTrue($block['tap_to_play']);
         $this->assertTrue($block['show_root_toggle']);
         $this->assertCount(4, $block['rows'][0]['segments']);

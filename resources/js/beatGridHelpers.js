@@ -152,12 +152,12 @@ export function canonicalCellToBeat(cell) {
     return chordBeat;
 }
 
-export function canonicalRowsToEditorRows(rows, rulerBeats) {
+export function canonicalRowsToEditorRows(rows, rulerBeats, mode) {
+    if (mode === undefined) mode = 'cells';
     return rows.map(r => {
-        if ((r.mode || 'cells') === 'held') {
+        if (mode === 'held') {
             return {
                 title: r.label || '',
-                mode: 'held',
                 segments: (r.segments || []).map(s => ({
                     world: s.world || 'T',
                     beat_from: parseInt(s.beat_from) || 0,
@@ -185,7 +185,7 @@ export function canonicalRowsToEditorRows(rows, rulerBeats) {
                 : newEmptyBeat();
             beats.push(editorBeat);
         }
-        return { title: r.label || '', mode: 'cells', beats };
+        return { title: r.label || '', beats };
     });
 }
 
@@ -233,7 +233,7 @@ export function serializeCellRow(editorRow) {
     const cells = (editorRow.beats || []).map((beat, slotIdx) =>
         serializeCellBeat(beat, slotIdx),
     );
-    const rowPayload = { mode: 'cells', cells };
+    const rowPayload = { cells };
     if (editorRow.title && editorRow.title.trim()) {
         rowPayload.label = editorRow.title.trim();
     }
@@ -308,7 +308,7 @@ export function deserializeCellToBeat(cell) {
 export function deserializeCellRow(canonicalRow) {
     const cells = canonicalRow.cells || [];
     if (cells.length === 0) {
-        return { title: canonicalRow.label || '', mode: 'cells', beats: [] };
+        return { title: canonicalRow.label || '', beats: [] };
     }
     const cellsByBeat = {};
     cells.forEach((c) => {
@@ -322,12 +322,13 @@ export function deserializeCellRow(canonicalRow) {
             : { type: 'empty', annotation: '' };
         beats.push(editorBeat);
     }
-    return { title: canonicalRow.label || '', mode: 'cells', beats };
+    return { title: canonicalRow.label || '', beats };
 }
 
-export function deserializeCellsRows(canonicalRows) {
+export function deserializeCellsRows(canonicalRows, mode) {
+    if (mode === undefined) mode = 'cells';
     return canonicalRows.map((r) => {
-        if ((r.mode || 'cells') === 'held') {
+        if (mode === 'held') {
             return deserializeToHeldRow(r);
         }
         return deserializeCellRow(r);
@@ -338,7 +339,6 @@ export function deserializeCellsRows(canonicalRows) {
 
 export function serializeHeldRow(editorRow) {
     const heldRow = {
-        mode: 'held',
         segments: (editorRow.segments || []).map((s) => ({
             world: s.world || 'T',
             beat_from: parseInt(s.beat_from) || 0,
@@ -368,7 +368,6 @@ export function serializeHeldRows(editorRows) {
 export function deserializeToHeldRow(canonicalRow) {
     return {
         title: canonicalRow.label || '',
-        mode: 'held',
         segments: (canonicalRow.segments || []).map((s) => ({
             world: s.world || 'T',
             beat_from: parseInt(s.beat_from) || 0,
@@ -381,10 +380,5 @@ export function deserializeToHeldRow(canonicalRow) {
 }
 
 export function deserializeHeldRows(canonicalRows) {
-    return canonicalRows.map((r) => {
-        if ((r.mode || 'cells') === 'held') {
-            return deserializeToHeldRow(r);
-        }
-        return r;
-    });
+    return canonicalRows.map((r) => deserializeToHeldRow(r));
 }

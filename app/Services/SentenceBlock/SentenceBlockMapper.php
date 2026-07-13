@@ -45,7 +45,7 @@ class SentenceBlockMapper
             'tap_to_play' => (bool) ($data['tap_to_play'] ?? false),
             'show_root_toggle' => (bool) ($data['show_root_toggle'] ?? false),
             'show_reframe_labels' => (bool) ($data['show_reframe_labels'] ?? true),
-            'rows' => array_values(array_map(fn (array $row) => $this->row($row), $data['rows'])),
+            'rows' => array_values(array_map(fn (array $row) => $this->row($row, $data['mode'] ?? null), $data['rows'])),
         ];
 
         if ($result['title'] === null) {
@@ -84,18 +84,19 @@ class SentenceBlockMapper
      * @param  array  $row  Raw row data
      * @return array The canonical row payload
      */
-    private function row(array $row): array
+    private function row(array $row, ?string $mode = null): array
     {
-        if (($row['mode'] ?? 'cells') === 'held') {
+        // Effective mode: per-row mode takes precedence (legacy), otherwise root-level mode, else 'cells'
+        $effectiveMode = $row['mode'] ?? $mode ?? 'cells';
+
+        if ($effectiveMode === 'held') {
             return [
-                'mode' => 'held',
                 ...(! empty($row['label']) ? ['label' => (string) $row['label']] : []),
                 'segments' => array_values(array_map(fn (array $segment) => $this->segment($segment), $row['segments'] ?? [])),
             ];
         }
 
         return [
-            'mode' => 'cells',
             ...(! empty($row['label']) ? ['label' => (string) $row['label']] : []),
             'cells' => array_values(array_map(fn (array $cell) => $this->cell($cell), $row['cells'] ?? [])),
         ];
