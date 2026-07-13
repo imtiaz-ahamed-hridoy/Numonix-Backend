@@ -19,7 +19,7 @@ class SentenceVisualMapper
      *
      * Validates the presence of required beats and rows arrays,
      * maps each beat and row into the canonical format, and
-     * strips null optional fields (title, description, mode).
+     * null title/description are defaulted to empty string; mode is still omitted when null.
      *
      * Backward-compatible: accepts both 'sentence_visual' and
      * 'sentence_block' as valid canonical types to support
