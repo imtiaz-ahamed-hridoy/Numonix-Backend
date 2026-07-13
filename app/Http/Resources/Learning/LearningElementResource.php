@@ -33,19 +33,16 @@ class LearningElementResource extends JsonResource
         ];
 
         // sentence_visual: promote mode/title/description to top level
+        // title and description are ALWAYS present (defaults to empty string)
         if ($element->type === 'sentence_visual') {
             if (array_key_exists('mode', $formattedData)) {
                 $payload['mode'] = $formattedData['mode'];
                 unset($formattedData['mode']);
             }
-            if (array_key_exists('title', $formattedData)) {
-                $payload['title'] = $formattedData['title'];
-                unset($formattedData['title']);
-            }
-            if (array_key_exists('description', $formattedData)) {
-                $payload['description'] = $formattedData['description'];
-                unset($formattedData['description']);
-            }
+            $payload['title'] = $formattedData['title'] ?? '';
+            unset($formattedData['title']);
+            $payload['description'] = $formattedData['description'] ?? '';
+            unset($formattedData['description']);
         }
 
         $payload['data']     = $formattedData;

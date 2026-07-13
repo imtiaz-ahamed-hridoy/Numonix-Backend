@@ -1,19 +1,19 @@
 <?php
 
-namespace Tests\Unit\SentenceBlock;
+namespace Tests\Unit\SentenceVisual;
 
-use App\Services\SentenceBlock\SentenceBlockMapper;
+use App\Services\SentenceVisual\SentenceVisualMapper;
 use InvalidArgumentException;
 use Tests\TestCase;
 
-class SentenceBlockMapperTest extends TestCase
+class SentenceVisualMapperTest extends TestCase
 {
-    private SentenceBlockMapper $mapper;
+    private SentenceVisualMapper $mapper;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->mapper = app(SentenceBlockMapper::class);
+        $this->mapper = app(SentenceVisualMapper::class);
     }
 
     // ─── Pair V-B canonical output ───────────────────────────────────────
@@ -21,7 +21,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_v_b_has_correct_type_and_structure(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1'], ['label' => '2']],
             'rows' => [[
                 'mode' => 'cells',
@@ -55,7 +55,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_v_b_output_excludes_obsolete_fields(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1'], ['label' => '2']],
             'rows' => [[
                 'mode' => 'cells',
@@ -93,7 +93,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_v_b_reframe_has_default_roots(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -119,7 +119,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_v_a_has_correct_type_and_structure(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1'], ['label' => '2']],
             'rows' => [[
                 'mode' => 'cells',
@@ -153,7 +153,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_v_a_defaults_when_reframe_not_provided(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -179,7 +179,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_two_functions_without_type_infers_pair_v_b(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -201,7 +201,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_two_functions_with_variant_a_infers_pair_v_a(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -228,7 +228,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_functions_accept_all_worlds(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1'], ['label' => '2'], ['label' => '3'], ['label' => '4']],
             'rows' => [[
                 'mode' => 'cells',
@@ -276,7 +276,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_notes_can_be_array_of_number_objects(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -315,7 +315,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_notes_can_be_string_notes(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -354,7 +354,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_notes_can_be_array_of_strings(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -386,7 +386,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_beat_number_is_clamped_to_minimum_one(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -414,7 +414,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_multiple_pair_cells_in_single_row(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1'], ['label' => '2'], ['label' => '3']],
             'rows' => [[
                 'mode' => 'cells',
@@ -468,7 +468,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_mixed_normal_and_pair_cells_in_single_row(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1'], ['label' => '2'], ['label' => '3']],
             'rows' => [[
                 'mode' => 'cells',
@@ -510,7 +510,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_cell_label_is_omitted_when_empty(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -535,7 +535,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_cell_label_is_included_when_set(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -561,7 +561,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_pair_reframe_roots_preserved_when_provided(): void
     {
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -598,7 +598,7 @@ class SentenceBlockMapperTest extends TestCase
         // The type is preserved, but reframe is omitted since there are
         // no functions to distinguish old/new.
         $block = $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
             'beats' => [['label' => '1']],
             'rows' => [[
                 'mode' => 'cells',
@@ -621,7 +621,7 @@ class SentenceBlockMapperTest extends TestCase
     public function test_invalid_type_throws_exception(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('must be canonical type sentence_block');
+        $this->expectExceptionMessage('must be canonical type sentence_visual');
 
         $this->mapper->toCanonical([
             'type' => 'old_format',
@@ -636,7 +636,7 @@ class SentenceBlockMapperTest extends TestCase
         $this->expectExceptionMessage('requires canonical beats and rows arrays');
 
         $this->mapper->toCanonical([
-            'type' => 'sentence_block',
+            'type' => 'sentence_visual',
         ]);
     }
 }

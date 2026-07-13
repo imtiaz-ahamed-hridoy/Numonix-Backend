@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum SentenceBlockRowMode: string
+enum SentenceVisualRowMode: string
 {
     case Cells = 'cells';
     case Held = 'held';

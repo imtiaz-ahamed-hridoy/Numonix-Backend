@@ -1,25 +1,25 @@
 <?php
 
-namespace App\Services\SentenceBlock;
+namespace App\Services\SentenceVisual;
 
 use InvalidArgumentException;
 
 /**
- * Validates sentence block canonical payloads.
+ * Validates sentence visual canonical payloads.
  *
- * Ensures that sentence blocks conform to the canonical schema,
+ * Ensures that sentence visual blocks conform to the canonical schema,
  * checking beat assignments, cell types, function counts,
  * reframe constraints, and held-mode segment spans.
  */
-class SentenceBlockValidator
+class SentenceVisualValidator
 {
     /**
-     * Validate a complete canonical sentence block.
+     * Validate a complete canonical sentence visual block.
      *
      * Rejects obsolete properties, verifies at least one beat exists,
      * and validates each row according to its mode (cells or held).
      *
-     * @param  array  $block  The canonical sentence block payload
+     * @param  array  $block  The canonical sentence visual payload
      * @throws InvalidArgumentException If any validation rule is violated
      */
     public function validate(array $block): void
@@ -34,7 +34,7 @@ class SentenceBlockValidator
 
         $beats = $block['beats'] ?? [];
         if (! is_array($beats) || count($beats) === 0) {
-            throw new InvalidArgumentException('Sentence block requires at least one beat.');
+            throw new InvalidArgumentException('Sentence visual requires at least one beat.');
         }
 
         foreach ($block['rows'] ?? [] as $rowIndex => $row) {

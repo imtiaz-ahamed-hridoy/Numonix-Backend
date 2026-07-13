@@ -1,39 +1,44 @@
 <?php
 
-namespace App\Services\SentenceBlock;
+namespace App\Services\SentenceVisual;
 
 use App\Enums\SentenceFunctionWorld;
 use InvalidArgumentException;
 
 /**
- * Maps raw sentence block data into the canonical sentence_block format.
+ * Maps raw sentence visual data into the canonical sentence_visual format.
  *
  * Handles conversion of beats, rows (cells/held), cells, segments,
  * functions, and notes into the standardized structure expected by
- * clients and the SentenceBlockValidator.
+ * clients and the SentenceVisualValidator.
  */
-class SentenceBlockMapper
+class SentenceVisualMapper
 {
     /**
-     * Convert raw data into a canonical sentence block array.
+     * Convert raw data into a canonical sentence visual array.
      *
      * Validates the presence of required beats and rows arrays,
      * maps each beat and row into the canonical format, and
      * strips null optional fields (title, description, mode).
      *
-     * @param  array  $data  Raw sentence block data
+     * Backward-compatible: accepts both 'sentence_visual' and
+     * 'sentence_block' as valid canonical types to support
+     * existing stored data.
+     *
+     * @param  array  $data  Raw sentence visual data
      * @param  int|string|null  $id  Optional block identifier
-     * @return array The canonical sentence block payload
+     * @return array The canonical sentence visual payload
      * @throws InvalidArgumentException If beats or rows are missing or invalid
      */
     public function toCanonical(array $data, int|string|null $id = null): array
     {
-        if (($data['type'] ?? null) !== 'sentence_block') {
-            throw new InvalidArgumentException('Sentence visual payload must be canonical type sentence_block.');
+        $type = $data['type'] ?? null;
+        if (! in_array($type, ['sentence_visual', 'sentence_block'], true)) {
+            throw new InvalidArgumentException('Sentence visual payload must be canonical type sentence_visual.');
         }
 
         if (! isset($data['beats'], $data['rows']) || ! is_array($data['beats']) || ! is_array($data['rows'])) {
-            throw new InvalidArgumentException('Sentence block requires canonical beats and rows arrays.');
+            throw new InvalidArgumentException('Sentence visual requires canonical beats and rows arrays.');
         }
 
         $result = [
@@ -49,10 +54,10 @@ class SentenceBlockMapper
         ];
 
         if ($result['title'] === null) {
-            unset($result['title']);
+            $result['title'] = '';
         }
         if ($result['description'] === null) {
-            unset($result['description']);
+            $result['description'] = '';
         }
         if ($result['mode'] === null) {
             unset($result['mode']);

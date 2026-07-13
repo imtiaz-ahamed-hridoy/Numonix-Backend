@@ -1395,7 +1395,7 @@ $(document).ready(function() {
         // Read mode from data root (new format), or from first row (legacy), default 'cells'
         var mode = data.mode || (data.rows && data.rows[0] && data.rows[0].mode) || 'cells';
         var rows = [];
-        if (data.type === 'sentence_block' && data.rows && Array.isArray(data.rows)) {
+        if ((data.type === 'sentence_visual' || data.type === 'sentence_block') && data.rows && Array.isArray(data.rows)) {
             rows = canonicalRowsToEditorRows(data.rows, data.beats || [], mode);
             if ($('.bg-title[data-bg="' + gridId + '"]').length && data.label) {
                 $('.bg-title[data-bg="' + gridId + '"]').val(data.label);
@@ -1473,6 +1473,95 @@ $(document).ready(function() {
         if (fn === 'S#') return '#14b8a6';
         if (fn === 'D#') return '#ec4899';
         return '#94a3b8';
+    }
+
+    /**
+     * Build HTML for a single beat card (normal, empty, or pair).
+     * This is extracted from renderBeatGrid so individual cards can be
+     * appended/replaced without full re-render.
+     */
+    function buildSingleBeatCardHtml(gridId, rowIdx, beat, i) {
+        var beatNum = i + 1;
+        var html = '';
+
+        if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
+            html += '<div class="beat-card beat-pair" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
+            html += '<div class="beat-num">' + beatNum + '</div>';
+            var leftColor = getFunctionColor(beat.left && beat.left.function);
+            var rightColor = getFunctionColor(beat.right && beat.right.function);
+            html += '<div class="d-flex align-items-stretch gap-0" style="flex:1;min-height:0;">';
+            html += buildChordSubHtml(gridId, rowIdx, i, 'left', beat.left, leftColor);
+            html += '<div class="pair-arrow">&#x276F;</div>';
+            html += buildChordSubHtml(gridId, rowIdx, i, 'right', beat.right, rightColor);
+            html += '</div>';
+            html += '<div class="beat-fields mt-1"><div class="d-flex gap-1 align-items-end">';
+            html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div>' +
+                '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:auto">' +
+                '<option value="normal">Normal</option><option value="empty">Empty</option>' +
+                '<option value="pair_v_a"' + ((beat.variant || 'B') === 'A' ? ' selected' : '') + '>Pair V-A</option>' +
+                '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div></div></div>';
+            html += '</div></div></div>';
+            return html;
+        }
+
+        var isChord = beat.type === 'chord' || beat.type === 'normal';
+        var isEmpty = beat.type === 'empty';
+        var barColor = isChord ? getFunctionColor(beat.function) : '#cbd5e1';
+        html += '<div class="beat-card" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
+        html += '<div class="beat-num">' + beatNum + '</div>';
+        html += '<div class="beat-preview' + (isEmpty ? ' is-empty' : '') + '">';
+        if (isChord) {
+            if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
+            var sup = beat.superscript ? '<sup>' + escapeHtml(beat.superscript) + '</sup>' : '';
+            html += '<div class="beat-func" style="color:' + barColor + '">' + escapeHtml(beat.function) + sup + '</div>';
+            var notesArr = beat.notes ? beat.notes.split(/\s+/).filter(function(n) { return n; }) : [];
+            var nHtml = notesArr.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
+            html += '<div class="beat-notes-row">' + nHtml + '</div><div class="beat-bar" style="background:' + barColor + '"></div>';
+        } else if (isEmpty) {
+            if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
+            html += '<div class="beat-dash">–</div>';
+        }
+        html += '</div>';
+        html += '<div class="beat-fields">';
+        html += '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">' +
+            '<option value="normal"' + (isChord ? ' selected' : '') + '>Normal</option>' +
+            '<option value="empty"' + (isEmpty ? ' selected' : '') + '>Empty</option>' +
+            '<option value="pair_v_a">Pair V-A</option><option value="pair_v_b">Pair V-B</option></select>';
+
+        if (isChord) {
+            html += '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">';
+            html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div>' +
+                '<select class="form-select form-select-sm bg-func-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:55px">' +
+                '<option value="T"' + (beat.function === 'T' ? ' selected' : '') + '>T</option>' +
+                '<option value="S"' + (beat.function === 'S' ? ' selected' : '') + '>S</option>' +
+                '<option value="D"' + (beat.function === 'D' ? ' selected' : '') + '>D</option>' +
+                '<option value="_custom"' + (['T','S','D',''].indexOf(beat.function) === -1 ? ' selected' : '') + '>Other</option></select></div>';
+            html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div>' +
+                '<input type="text" class="form-control form-control-sm bg-super-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.superscript) + '" placeholder="#" style="width:38px"></div></div>';
+            if (['T','S','D',''].indexOf(beat.function) === -1) {
+                html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div>' +
+                    '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.function) + '" placeholder="Label"></div>';
+            }
+            html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
+                '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes) + '" placeholder="1 3 5"></div></div>';
+        }
+        html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
+            '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
+        html += '</div></div>';
+        return html;
+    }
+
+    /**
+     * Replace a single beat card in the DOM by its gridId, rowIdx, and beat index.
+     * No full re-render needed — the state is already up to date.
+     */
+    function replaceBeatCard(gridId, rowIdx, i) {
+        var grid = beatGrids[gridId];
+        if (!grid || !grid.rows[rowIdx] || !grid.rows[rowIdx].beats[i]) return;
+        var beat = grid.rows[rowIdx].beats[i];
+        var newHtml = buildSingleBeatCardHtml(gridId, rowIdx, beat, i);
+        var $card = $('.beat-card[data-bg="' + gridId + '"][data-row="' + rowIdx + '"][data-idx="' + i + '"]');
+        $card.replaceWith(newHtml);
     }
 
     function renderBeatGrid(gridId) {
@@ -1660,7 +1749,7 @@ $(document).ready(function() {
         });
 
         var payload = {
-            type: 'sentence_block',
+            type: 'sentence_visual',
             id: '',
             mode: mode,
             title: exampleTitle,

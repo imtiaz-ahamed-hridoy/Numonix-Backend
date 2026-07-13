@@ -10,7 +10,7 @@ use App\Models\LearningPage;
 use App\Models\LearningPageElement;
 use App\Models\User;
 use App\Notifications\AppNotification;
-use App\Services\SentenceBlock\SentenceBlockService;
+use App\Services\SentenceVisual\SentenceVisualService;
 use App\Traits\ElementDataNormalizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -260,7 +260,7 @@ class LearningController extends Controller
 
             // ─── Post-save validation: check sentence_visual elements ─────
             // After successfully saving, validate each sentence_visual element
-            // directly against SentenceBlockService (not through the formatter,
+            // directly against SentenceVisualService (not through the formatter,
             // which now masks all exceptions with a hardcoded fallback).
             // If any have canonical schema issues (beat:0, overlapping segments,
             // etc.), surface a warning to the admin.
@@ -413,7 +413,7 @@ class LearningController extends Controller
 
     /**
      * Post-save validation: check every sentence_visual element against the
-     * SentenceBlockService to detect canonical schema issues (beat:0, overlapping
+     * SentenceVisualService to detect canonical schema issues (beat:0, overlapping
      * segments, missing types, etc.) BEFORE the formatter masks them with its
      * hardcoded fallback.
      *
@@ -437,12 +437,12 @@ class LearningController extends Controller
                 }
 
                 $data = $element->data ?? [];
-                if (! is_array($data) || ($data['type'] ?? null) !== 'sentence_block') {
+                if (! is_array($data) || ($data['type'] ?? null) !== 'sentence_visual') {
                     continue;
                 }
 
                 try {
-                    app(SentenceBlockService::class)->format($data);
+                    app(SentenceVisualService::class)->format($data);
                 } catch (\Throwable $e) {
                     $warnings[] = sprintf(
                         'Sentence visual on page "%s" (element #%d): %s. The API will display a simplified fallback.',

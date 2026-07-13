@@ -1,25 +1,25 @@
 <?php
 
-namespace Tests\Unit\SentenceBlock;
+namespace Tests\Unit\SentenceVisual;
 
 use App\Services\LearningElementFormatter;
-use App\Services\SentenceBlock\SentenceBlockMapper;
+use App\Services\SentenceVisual\SentenceVisualMapper;
 use ReflectionMethod;
 use Tests\TestCase;
 
 /**
- * Tests that beat:0 in canonical sentence_block data does NOT crash
+ * Tests that beat:0 in canonical sentence_visual data does NOT crash
  * the formatting pipeline.
  *
- * Previously the SentenceBlockMapper passed beat:0 through as-is,
- * and the SentenceBlockValidator threw an InvalidArgumentException
+ * Previously the SentenceVisualMapper passed beat:0 through as-is,
+ * and the SentenceVisualValidator threw an InvalidArgumentException
  * because $beat < 1. That exception propagated up through
  * formatSentenceVisual() → LearningElementResource → LearningController::show(),
  * which caught it with catch(\Throwable) and returned "Learning not found" (404).
  *
  * Fixes applied:
- *   1. SentenceBlockMapper now clamps beat to max(1, ...) so beat:0 → 1
- *   2. formatSentenceVisual() wraps SentenceBlockService::format()
+ *   1. SentenceVisualMapper now clamps beat to max(1, ...) so beat:0 → 1
+ *   2. formatSentenceVisual() wraps SentenceVisualService::format()
  *      in a try/catch as a safety net, falling through to legacy handling
  *      if the mapper/validator still rejects the data.
  *
@@ -28,7 +28,7 @@ use Tests\TestCase;
 class SentenceVisualFormattingTest extends TestCase
 {
     /**
-     * Direct unit test of SentenceBlockMapper::cell() — the private method
+     * Direct unit test of SentenceVisualMapper::cell() — the private method
      * that performs the max(1, ...) clamp on beat values.
      *
      * Tests edge cases:
@@ -40,8 +40,8 @@ class SentenceVisualFormattingTest extends TestCase
      */
     public function test_cell_method_clamps_beat_to_minimum_1(): void
     {
-        $mapper = app(SentenceBlockMapper::class);
-        $method = new ReflectionMethod(SentenceBlockMapper::class, 'cell');
+        $mapper = app(SentenceVisualMapper::class);
+        $method = new ReflectionMethod(SentenceVisualMapper::class, 'cell');
         $method->setAccessible(true);
 
         // beat:0 should be clamped to 1
@@ -69,12 +69,12 @@ class SentenceVisualFormattingTest extends TestCase
      * The primary fix: beat:0 should be clamped to 1 by the mapper,
      * so the validator accepts it and the canonical block is returned normally.
      */
-    public function test_sentence_block_with_beat_0_is_clamped_by_mapper(): void
+    public function test_sentence_visual_with_beat_0_is_clamped_by_mapper(): void
     {
-        $mapper = app(SentenceBlockMapper::class);
+        $mapper = app(SentenceVisualMapper::class);
 
         $block = $mapper->toCanonical([
-            'type'  => 'sentence_block',
+            'type'  => 'sentence_visual',
             'label' => 'Test with beat:0',
             'beats' => [
                 ['label' => '1', 'strong' => false],
@@ -106,9 +106,9 @@ class SentenceVisualFormattingTest extends TestCase
      */
     public function test_format_sentence_visual_with_beat_0_does_not_crash(): void
     {
-        // This is data that has type:'sentence_block', valid rows, but a cell with beat:0
+        // This is data that has type:'sentence_visual', valid rows, but a cell with beat:0
         $data = [
-            'type'  => 'sentence_block',
+            'type'  => 'sentence_visual',
             'label' => 'Beat 0 test',
             'beats' => [
                 ['label' => '1', 'strong' => false],
@@ -154,7 +154,7 @@ class SentenceVisualFormattingTest extends TestCase
     {
         // Held row with overlapping segments — validator will reject
         $data = [
-            'type'  => 'sentence_block',
+            'type'  => 'sentence_visual',
             'label' => 'Overlapping segments',
             'beats' => [
                 ['label' => '1', 'strong' => false],
@@ -189,7 +189,7 @@ class SentenceVisualFormattingTest extends TestCase
     public function test_valid_canonical_data_formats_normally(): void
     {
         $data = [
-            'type'  => 'sentence_block',
+            'type'  => 'sentence_visual',
             'label' => 'Normal T-S-D-T',
             'beats' => [
                 ['label' => '1', 'strong' => false],

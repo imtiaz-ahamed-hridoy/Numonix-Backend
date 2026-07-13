@@ -1,17 +1,17 @@
 <?php
 
-namespace Tests\Unit\SentenceBlock;
+namespace Tests\Unit\SentenceVisual;
 
-use App\Services\SentenceBlock\SentenceBlockService;
+use App\Services\SentenceVisual\SentenceVisualService;
 use InvalidArgumentException;
 use Tests\TestCase;
 
-class SentenceBlockServiceTest extends TestCase
+class SentenceVisualServiceTest extends TestCase
 {
     public function test_it_accepts_canonical_reframe_cells(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'id' => 'sb_017',
             'label' => 'T reframed as D',
             'beats' => [
@@ -49,8 +49,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_it_accepts_variant_b_paired_mini_cells(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Variant B paired mini-cells',
             'beats' => [
                 ['label' => '1', 'strong' => true],
@@ -87,8 +87,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_it_accepts_held_mode_full_controls_from_client_visual(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'id' => 'sb_held_full_controls',
             'label' => 'Held chord with full controls',
             'beats' => [
@@ -127,7 +127,7 @@ class SentenceBlockServiceTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        app(SentenceBlockService::class)->format([
+        app(SentenceVisualService::class)->format([
             'title' => 'Old payload',
             'rows' => [['beats' => [['type' => 'chord']]]],
         ]);
@@ -135,8 +135,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_canonical_output_has_no_color_fields(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'No color test',
             'beats' => [['label' => '1'], ['label' => '2']],
             'tap_to_play' => false,
@@ -174,8 +174,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_notes_are_objects_with_number_key(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Notes format test',
             'beats' => [['label' => '1'], ['label' => '2']],
             'tap_to_play' => false,
@@ -203,8 +203,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_pair_v_b_cells_have_proper_reframe_structure(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Pair V-B test',
             'beats' => [['label' => '1', 'strong' => true], ['label' => '2'], ['label' => '3']],
             'tap_to_play' => true,
@@ -255,8 +255,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_beats_are_label_strong_objects(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Beat format test',
             'beats' => [
                 ['label' => '1', 'strong' => true],
@@ -286,8 +286,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_normal_cell_has_no_reframe(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Normal cell test',
             'beats' => [['label' => '1'], ['label' => '2']],
             'tap_to_play' => false,
@@ -314,8 +314,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_empty_cell_has_no_functions_and_no_reframe(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Empty cell test',
             'beats' => [['label' => '1'], ['label' => '2']],
             'tap_to_play' => false,
@@ -340,8 +340,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_string_notes_are_normalized_to_objects(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'String notes normalization',
             'beats' => [['label' => '1'], ['label' => '2']],
             'tap_to_play' => false,
@@ -367,8 +367,8 @@ class SentenceBlockServiceTest extends TestCase
 
     public function test_title_description_mode_are_promoted_when_not_null(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Promoted fields test',
             'title' => 'My Title',
             'description' => 'My Description',
@@ -392,10 +392,10 @@ class SentenceBlockServiceTest extends TestCase
         $this->assertSame('cells', $block['mode']);
     }
 
-    public function test_title_description_mode_are_omitted_when_null(): void
+    public function test_title_description_are_empty_string_when_null(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'No promoted fields',
             'beats' => [['label' => '1']],
             'tap_to_play' => false,
@@ -408,15 +408,19 @@ class SentenceBlockServiceTest extends TestCase
             ]],
         ]);
 
-        $this->assertArrayNotHasKey('title', $block);
-        $this->assertArrayNotHasKey('description', $block);
+        // title and description are ALWAYS present (default to empty string)
+        $this->assertArrayHasKey('title', $block);
+        $this->assertSame('', $block['title']);
+        $this->assertArrayHasKey('description', $block);
+        $this->assertSame('', $block['description']);
+        // mode is still conditional — omitted when null
         $this->assertArrayNotHasKey('mode', $block);
     }
 
     public function test_held_segment_notes_string_is_normalized(): void
     {
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Held segment notes',
             'beats' => [['label' => '1'], ['label' => '2'], ['label' => '3'], ['label' => '4']],
             'tap_to_play' => false,
@@ -439,8 +443,8 @@ class SentenceBlockServiceTest extends TestCase
     public function test_color_fields_from_input_are_stripped_in_output(): void
     {
         // Even if input has color fields, they should NOT appear in output
-        $block = app(SentenceBlockService::class)->format([
-            'type' => 'sentence_block',
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
             'label' => 'Color stripping test',
             'beats' => [['label' => '1']],
             'tap_to_play' => false,

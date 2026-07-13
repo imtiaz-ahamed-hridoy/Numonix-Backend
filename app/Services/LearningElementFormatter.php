@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Services\SentenceBlock\SentenceBlockService;
+use App\Services\SentenceVisual\SentenceVisualService;
 
 /**
  * Formats raw learning element data into type-specific structured payloads.
@@ -131,13 +131,13 @@ class LearningElementFormatter
         // ULTIMATE SAFETY NET: wrap the entire method body so that NO
         // exception can ever escape. If ANYTHING fails (canonical format
         // rejected, legacy conversion throws, etc.), we return a hardcoded
-        // minimal block directly — not via SentenceBlockService — so there
+        // minimal block directly — not via SentenceVisualService — so there
         // is absolutely NO path for an exception to leak to the controller
         // and produce the dreaded "Learning not found" (404).
         // ──────────────────────────────────────────────────────────────────
         try {
-            // Already in canonical sentence_block format — pass directly
-            if (($data['type'] ?? null) === 'sentence_block') {
+            // Already in canonical sentence_visual format — pass directly
+            if (($data['type'] ?? null) === 'sentence_visual') {
                 // ── Backward compatibility: infer root fields from legacy structure ──
                 if (! isset($data['mode']) && isset($data['rows'][0]['mode'])) {
                     $data['mode'] = $data['rows'][0]['mode'];
@@ -150,7 +150,7 @@ class LearningElementFormatter
                     $data['description'] = $data['example_description'];
                 }
 
-                // Ensure rows array exists and is valid before passing to SentenceBlockService
+                // Ensure rows array exists and is valid before passing to SentenceVisualService
                 if (isset($data['rows']) && is_array($data['rows'])) {
                     // Ensure beats array exists (backward compat for data saved without beats)
                     if (! isset($data['beats']) || ! is_array($data['beats']) || empty($data['beats'])) {
@@ -183,18 +183,18 @@ class LearningElementFormatter
                         }
                     }
 
-                    // Wrap in try/catch — if SentenceBlockService rejects the data (e.g. cells with
+                    // Wrap in try/catch — if SentenceVisualService rejects the data (e.g. cells with
                     // beat 0, invalid types, overlapping segments), fall through to legacy handling
                     // instead of crashing the entire learning show endpoint.
                     try {
-                        return app(SentenceBlockService::class)->format($data);
+                        return app(SentenceVisualService::class)->format($data);
                     } catch (\Throwable $e) {
-                        logger()->warning('SentenceBlockService rejected canonical data, falling back to legacy format', [
+                        logger()->warning('SentenceVisualService rejected canonical data, falling back to legacy format', [
                             'error' => $e->getMessage(),
                         ]);
                     }
                 }
-                // rows missing, invalid, or SentenceBlockService rejected — fall through to legacy
+                // rows missing, invalid, or SentenceVisualService rejected — fall through to legacy
             }
 
             // ── Legacy format: sentence.rows (seeder / pre-canonical) ─────────
@@ -225,8 +225,8 @@ class LearningElementFormatter
         } catch (\Throwable $e) {
             // ── NUCLEAR FALLBACK ─────────────────────────────────────────────
             // If absolutely everything failed (including wrapMinimalBlock's own
-            // call to SentenceBlockService), return a hardcoded block directly
-            // WITHOUT going through SentenceBlockService. This ensures no path
+            // call to SentenceVisualService), return a hardcoded block directly
+            // WITHOUT going through SentenceVisualService. This ensures no path
             // exists for an exception to escape to the controller.
             logger()->error('formatSentenceVisual: all formatting attempts failed, returning hardcoded block', [
                 'error' => $e->getMessage(),
@@ -237,7 +237,7 @@ class LearningElementFormatter
     }
 
     /**
-     * Convert legacy sentence.rows format to canonical sentence_block.
+     * Convert legacy sentence.rows format to canonical sentence_visual.
      *
      * Old format:
      *   ['title' => '…', 'playback_label' => '…', 'sentence' => ['rows' => [
@@ -288,7 +288,7 @@ class LearningElementFormatter
 
         $rows = [['mode' => 'cells', 'cells' => $cells]];
 
-        return app(SentenceBlockService::class)->format(
+        return app(SentenceVisualService::class)->format(
             self::buildCanonicalBlock([
                 'id' => $data['id'] ?? '',
                 'label' => $data['label'] ?? $data['title'] ?? null,
@@ -340,7 +340,7 @@ class LearningElementFormatter
             $rows[] = $rowPayload;
         }
 
-        return app(SentenceBlockService::class)->format(
+        return app(SentenceVisualService::class)->format(
             self::buildCanonicalBlock([
                 'id' => $data['id'] ?? '',
                 'label' => $data['label'] ?? $data['title'] ?? null,
@@ -377,7 +377,7 @@ class LearningElementFormatter
             $bNum++;
         }
 
-        return app(SentenceBlockService::class)->format(
+        return app(SentenceVisualService::class)->format(
             self::buildCanonicalBlock([
                 'id' => $data['id'] ?? '',
                 'label' => $data['label'] ?? $data['title'] ?? null,
@@ -431,13 +431,13 @@ class LearningElementFormatter
     }
 
     /**
-     * Build a canonical sentence_block array with sensible defaults.
+     * Build a canonical sentence_visual array with sensible defaults.
      */
     private static function buildCanonicalBlock(array $overrides): array
     {
         $block = array_replace(
             [
-                'type' => 'sentence_block',
+                'type' => 'sentence_visual',
                 'id' => '',
                 'label' => null,
                 'beats' => [],
@@ -461,14 +461,14 @@ class LearningElementFormatter
     /**
      * Create a minimal canonical block as a safety net.
      *
-     * Uses SentenceBlockService for formatting so the output matches the
-     * canonical schema (type inference, beat labels, etc.). If SentenceBlockService
+     * Uses SentenceVisualService for formatting so the output matches the
+     * canonical schema (type inference, beat labels, etc.). If SentenceVisualService
      * itself throws (highly unlikely with hardcoded valid data), the exception
      * will be caught by the outer try/catch in formatSentenceVisual().
      */
     private static function wrapMinimalBlock(array $data): array
     {
-        return app(SentenceBlockService::class)->format(
+        return app(SentenceVisualService::class)->format(
             self::buildCanonicalBlock([
                 'label' => $data['title'] ?? $data['label'] ?? null,
                 'beats' => [
@@ -495,7 +495,7 @@ class LearningElementFormatter
     /**
      * Hardcoded fallback block returned when even wrapMinimalBlock fails.
      *
-     * This does NOT go through SentenceBlockService::format() — it returns
+     * This does NOT go through SentenceVisualService::format() — it returns
      * a pre-built array directly. This is the absolute last line of defence
      * to guarantee that NO exception can propagate from formatSentenceVisual()
      * to the controller and cause a 404 "Learning not found".
@@ -503,6 +503,8 @@ class LearningElementFormatter
     private static function hardcodedFallbackBlock(array $data): array
     {
         return [
+            'title' => $data['title'] ?? '',
+            'description' => $data['description'] ?? '',
             'label' => $data['title'] ?? $data['label'] ?? null,
             'beats' => [
                 ['label' => '1', 'strong' => false],

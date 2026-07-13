@@ -475,7 +475,7 @@ class LearningSeeder extends Seeder
     private function buildSentenceVisualPayload(): array
     {
         return [
-            'type'               => 'sentence_block',
+            'type'               => 'sentence_visual',
             'id'                 => 'sb_prim_cycle',
             'mode'               => 'cells',
             'title'              => 'T–S–D–T Cycle',
@@ -507,7 +507,7 @@ class LearningSeeder extends Seeder
     private function buildReframeSentenceVisualPayload(): array
     {
         return [
-            'type'               => 'sentence_block',
+            'type'               => 'sentence_visual',
             'id'                 => 'sb_reframe_a',
             'mode'               => 'cells',
             'title'              => 'T♯ Reframe — Parallel Shift',
@@ -549,7 +549,7 @@ class LearningSeeder extends Seeder
     private function buildHeldSentenceVisualPayload(): array
     {
         return [
-            'type'               => 'sentence_block',
+            'type'               => 'sentence_visual',
             'id'                 => 'sb_held_tonic',
             'mode'               => 'held',
             'title'              => 'Held Tonic Pedal',
@@ -598,7 +598,7 @@ class LearningSeeder extends Seeder
     }
 
     /* ------------------------------------------------------------------
-     * New varied sentence_block payloads
+     * New varied sentence_visual payloads
      * ------------------------------------------------------------------ */
 
     /**
@@ -610,7 +610,7 @@ class LearningSeeder extends Seeder
     private function buildMultiRowCellsPayload(): array
     {
         return [
-            'type'               => 'sentence_block',
+            'type'               => 'sentence_visual',
             'id'                 => 'sb_multi_cells',
             'mode'               => 'cells',
             'title'              => 'Bass + Chords — Two Voices',
@@ -659,7 +659,7 @@ class LearningSeeder extends Seeder
     private function buildMultiRowHeldPayload(): array
     {
         return [
-            'type'               => 'sentence_block',
+            'type'               => 'sentence_visual',
             'id'                 => 'sb_multi_held',
             'mode'               => 'held',
             'title'              => 'Pedal Point — Sustained & Shifting',
@@ -728,7 +728,7 @@ class LearningSeeder extends Seeder
     private function buildPairVariantBPayload(): array
     {
         return [
-            'type'               => 'sentence_block',
+            'type'               => 'sentence_visual',
             'id'                 => 'sb_pair_v_b',
             'mode'               => 'cells',
             'title'              => 'T♯ → D♭ — Variant B Reframe',
@@ -776,7 +776,7 @@ class LearningSeeder extends Seeder
     private function buildEmptyCellsPayload(): array
     {
         return [
-            'type'               => 'sentence_block',
+            'type'               => 'sentence_visual',
             'id'                 => 'sb_empty_cells',
             'mode'               => 'cells',
             'title'              => 'Alternating Hits & Rests',
