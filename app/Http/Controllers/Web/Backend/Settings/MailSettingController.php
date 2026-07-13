@@ -32,7 +32,7 @@ class MailSettingController extends Controller
     /**
      * Update mail settings.
      *
-     * @param  Request  $request
+     * @param  UpdateMailSettingRequest  $request
      */
     public function update(UpdateMailSettingRequest $request): RedirectResponse
     {

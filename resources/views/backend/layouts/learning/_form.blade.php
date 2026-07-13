@@ -1143,9 +1143,11 @@ $(document).ready(function() {
         '.beat-grid-scroll::-webkit-scrollbar-track { background:#e9ecef; border-radius:4px; }' +
         '.beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:4px; }' +
         '.beat-grid-scroll::-webkit-scrollbar-thumb:hover { background:#8a94a1; }' +
+        '.beat-grid-row-container { width:100%; max-width:100%; }' +
         '.beat-grid-row { display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; align-items:stretch; gap:12px; width:max-content; min-width:100%; padding:4px 8px; max-width:none !important; }' +
         '.beat-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; width:170px; min-width:170px; max-width:170px; min-height:240px; flex: 0 0 170px; flex-shrink:0; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s; position: relative; overflow:hidden; }' +
         '.beat-card.beat-pair { border-color: #c7d2fe; background: #f8f8ff; width:340px; min-width:340px; max-width:340px; flex: 0 0 340px; }' +
+        '.beat-card.held-segment-card { width:170px; min-width:170px; max-width:170px; flex: 0 0 170px; flex-shrink:0; }' +
         '.beat-card:hover { box-shadow: 0 4px 16px rgba(99,102,241,.13); border-color: #a5b4fc; }' +
         '.pair-side { display: flex; flex-direction: column; gap: 4px; width:100%; padding: 0; }' +
         '.pair-arrow { display: flex; align-items: center; padding: 0 4px; font-weight: bold; font-size: 18px; color: #94a3b8; flex-shrink:0; }' +
@@ -1782,7 +1784,8 @@ $(document).ready(function() {
         } else {
             beatGrids[g].rows[r].beats[i] = newChordBeat();
         }
-        renderBeatGrid(g);
+        replaceBeatCard(g, r, i);
+        serializeBeatGrid(g);
     });
 
     $(document).on('change', '.bg-func-sel', function() {
@@ -1794,7 +1797,8 @@ $(document).ready(function() {
         } else {
             beatGrids[g].rows[r].beats[i].function = val;
         }
-        renderBeatGrid(g);
+        replaceBeatCard(g, r, i);
+        serializeBeatGrid(g);
     });
 
     $(document).on('input', '.bg-func-custom-in', function() {
@@ -1836,10 +1840,12 @@ $(document).ready(function() {
         var newMode = $(this).val();
         beatGrids[g].rows.forEach(function(row) {
             if (newMode === 'held') {
+                row._savedBeats = row.beats;
                 row.segments = row.segments || [];
                 delete row.beats;
             } else {
-                row.beats = row.beats || [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()];
+                row.beats = row._savedBeats || row.beats || [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()];
+                delete row._savedBeats;
                 delete row.segments;
             }
         });
@@ -1870,8 +1876,12 @@ $(document).ready(function() {
     $(document).on('click', '.bg-add-beat', function() {
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows[r]) {
+            var newIdx = beatGrids[g].rows[r].beats.length;
             beatGrids[g].rows[r].beats.push(newEmptyBeat());
-            renderBeatGrid(g);
+            var newHtml = buildSingleBeatCardHtml(g, r, newEmptyBeat(), newIdx);
+            var $beatRow = $(this).closest('.beat-grid-row-container').find('.beat-grid-scroll > .beat-grid-row');
+            $beatRow.append(newHtml);
+            serializeBeatGrid(g);
         }
     });
 
@@ -1879,7 +1889,13 @@ $(document).ready(function() {
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats.length > 1) {
             beatGrids[g].rows[r].beats.pop();
-            renderBeatGrid(g);
+            var $container = $(this).closest('.beat-grid-row-container');
+            $container.find('.beat-card[data-bg="' + g + '"][data-row="' + r + '"]').last().remove();
+            // Update beat numbering
+            $container.find('.beat-num').each(function(idx) {
+                $(this).text(idx + 1);
+            });
+            serializeBeatGrid(g);
         }
     });
 
@@ -1893,7 +1909,8 @@ $(document).ready(function() {
         } else {
             beatGrids[g].rows[row].beats[idx].right.function = val;
         }
-        renderBeatGrid(g);
+        replaceBeatCard(g, row, idx);
+        serializeBeatGrid(g);
     });
 
     $(document).on('input', '.bg-pair-super', function() {

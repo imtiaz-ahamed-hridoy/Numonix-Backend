@@ -1,0 +1,70 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+
+    # Directories to analyse
+    paths:
+        - app/
+
+    # Analysis level (0-9). Level 2 catches:
+    # - Unknown classes / missing imports (the HomeModule bug!)
+    # - Unknown methods on known classes
+    # - Wrong number of arguments passed to methods
+    # See https://phpstan.org/user-guide/rule-levels
+    level: 2
+
+    # Cache results for faster subsequent runs
+    parallel:
+        maximumNumberOfProcesses: 4
+
+    # Ignore specific patterns (false positives from Laravel magic).
+    # Only add patterns for methods that genuinely don't exist at
+    # compile time (Eloquent magic, Facades, Carbon macros, etc.).
+    # Repository interface methods should NOT be listed here —
+    # they are real methods and PHPStan should validate them.
+    ignoreErrors:
+        # Eloquent query builder magic
+        - '#Call to an undefined method .*::factory\(\)#'
+        - '#Call to an undefined method .*::query\(\)#'
+        - '#Call to an undefined method .*::create\(\)#'
+        - '#Call to an undefined method .*::where\(\)#'
+        - '#Call to an undefined method .*::whereIn\(\)#'
+        - '#Call to an undefined method .*::first\(\)#'
+        - '#Call to an undefined method .*::find\(\)#'
+        - '#Call to an undefined method .*::findOrFail\(\)#'
+        - '#Call to an undefined method .*::count\(\)#'
+        - '#Call to an undefined method .*::paginate\(\)#'
+        - '#Call to an undefined method .*::pluck\(\)#'
+        - '#Call to an undefined method .*::map\(\)#'
+        - '#Call to an undefined method .*::filter\(\)#'
+        - '#Call to an undefined method .*::sortByDesc\(\)#'
+        - '#Call to an undefined method .*::isEmpty\(\)#'
+        - '#Call to an undefined method .*::all\(\)#'
+        - '#Call to an undefined method .*::firstWhere\(\)#'
+        - '#Call to an undefined method .*::search\(\)#'
+        - '#Call to an undefined method .*::update\(\)#'
+        - '#Call to an undefined method .*::delete\(\)#'
+        - '#Call to an undefined method .*::exists\(\)#'
+        - '#Call to an undefined method .*::forceDelete\(\)#'
+        - '#Call to an undefined method .*::latest\(\)#'
+        - '#Call to an undefined method .*::orderBy\(\)#'
+        - '#Call to an undefined method .*::withCount\(\)#'
+        - '#Call to an undefined method .*::sync\(\)#'
+        - '#Call to an undefined method .*::attach\(\)#'
+        - '#Call to an undefined method .*::detach\(\)#'
+        - '#Call to an undefined method .*::associate\(\)#'
+        - '#Call to an undefined method .*::dissociate\(\)#'
+
+        # Eloquent models via magic (markActivity, isMigrated on GuestDevice)
+        - '#Call to an undefined method .*::markActivity\(\)#'
+        - '#Call to an undefined method .*::isMigrated\(\)#'
+
+        # Eloquent dynamic properties (created_at, updated_at, etc.)
+        - '#Access to an undefined property .*::\$.*_at\.#'
+
+    # Treat phpDoc annotations as type hints
+    treatPhpDocTypesAsCertain: false
+
+    # Don't report dead types — Laravel uses magic
+    reportUnmatchedIgnoredErrors: false

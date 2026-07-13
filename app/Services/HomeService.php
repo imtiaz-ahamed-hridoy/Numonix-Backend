@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\GuestDevice;
+use App\Models\HomeModule;
 use App\Repositories\Interfaces\HomeModuleRepositoryInterface;
 use App\Repositories\Interfaces\LearningRepositoryInterface;
 use App\Repositories\Interfaces\UserProgressRepositoryInterface;
