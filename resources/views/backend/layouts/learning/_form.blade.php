@@ -233,54 +233,72 @@
 
 @push('scripts')
 <script>
-    const initialPages  = @json($initialPages);
-    const allElementLabels = @json($elementLabels);
-    const standardElementLabels = @json($standardElementLabels);
-    const fnhElementLabels = @json($fnhElementLabels);
-    const sharedStandardElementLabels = @json($sharedStandardElementLabels);
-    const fnhCategories = @json($fnhCategories);
-    let elementLabels = allElementLabels; // Will be swapped based on category
+    // ════════════════════════════════════════════════════════════════════════════
+    // LEARNING FORM - Global Data (before document.ready)
+    // ════════════════════════════════════════════════════════════════════════════
+    
+    // Global data stores that need to exist at module level
     let pageIndex = 0;
-    const tableGrids = {};  // Table grid data store (must be at top for hoisted functions)
-    const tableRowColors = {};  // tableId -> array of color strings (one per row)
-    const tableColColors = {};  // tableId -> array of color strings (one per col)
-    const beatGrids = {};       // Beat grid data store for sentence_visual
+    const tableGrids = {};
+    const tableRowColors = {};
+    const tableColColors = {};
+    const beatGrids = {};
+    const fnhData = {};
 
-    // ─── FNH Data Stores ─────────────────────────────────────────────────────
-    const fnhData = {};  // Stores builder data keyed by gridId
+    // ════════════════════════════════════════════════════════════════════════════
+    // LEARNING FORM - All DOM Code (inside document.ready)
+    // ════════════════════════════════════════════════════════════════════════════
 
-    // ─── Category-based Element Type Filtering ──────────────────────────────
-    function getCurrentCategory() {
-        return $('#category').val() || '';
-    }
-    function getActiveLabels() {
-        const cat = getCurrentCategory();
-        if (fnhCategories.includes(cat)) {
-            // Merge shared standard labels into FNH labels so both appear in the dropdown
-            let labels = Object.assign({}, fnhElementLabels, sharedStandardElementLabels);
-            if (cat === 'case_study') {
-                labels['audio'] = standardElementLabels['audio'];
-            }
-            return labels;
-        }
-        return standardElementLabels;
-    }
-    function refreshElementTypeDropdowns() {
-        const labels = getActiveLabels();
-        elementLabels = labels;
-        $('select[id^="element-type-"]').each(function() {
-            const $sel = $(this);
-            const curVal = $sel.val();
-            $sel.empty();
-            Object.keys(labels).forEach(t => {
-                $sel.append(`<option value="${t}">${labels[t]}</option>`);
-            });
-            if (labels[curVal]) $sel.val(curVal);
+    $(document).ready(function() {
+        console.log('📚 Initializing Learning Form...', { timestamp: new Date().toISOString() });
+
+        // Parse JSON data from PHP
+        const initialPages  = @json($initialPages) || [];
+        const allElementLabels = @json($elementLabels) || {};
+        const standardElementLabels = @json($standardElementLabels) || {};
+        const fnhElementLabels = @json($fnhElementLabels) || {};
+        const sharedStandardElementLabels = @json($sharedStandardElementLabels) || {};
+        const fnhCategories = @json($fnhCategories) || [];
+        let elementLabels = allElementLabels;
+
+        console.log('📊 Data Summary:', {
+            pagesCount: initialPages.length,
+            elementTypes: Object.keys(allElementLabels).length,
+            fnhCategories: fnhCategories
         });
-    }
-    /**
-     * Filter the group dropdown to only show groups matching the selected category.
-     */
+
+        // ─── Category-based Element Type Filtering ──────────────────────────────
+        function getCurrentCategory() {
+            return $('#category').val() || '';
+        }
+        function getActiveLabels() {
+            const cat = getCurrentCategory();
+            if (fnhCategories.includes(cat)) {
+                let labels = Object.assign({}, fnhElementLabels, sharedStandardElementLabels);
+                if (cat === 'case_study') {
+                    labels['audio'] = standardElementLabels['audio'];
+                }
+                return labels;
+            }
+            return standardElementLabels;
+        }
+
+        function refreshElementTypeDropdowns() {
+            const labels = getActiveLabels();
+            elementLabels = labels;
+            $('select[id^="element-type-"]').each(function() {
+                const $sel = $(this);
+                const curVal = $sel.val();
+                $sel.empty();
+                Object.keys(labels).forEach(t => {
+                    $sel.append(`<option value="${t}">${labels[t]}</option>`);
+                });
+                if (labels[curVal]) $sel.val(curVal);
+            });
+        }
+        /**
+         * Filter the group dropdown to only show groups matching the selected category.
+         */
     function filterGroupsByCategory() {
         const cat = $('#category').val();
         const $select = $('#groupSelect');
@@ -2201,6 +2219,9 @@
     // Initial category-based dropdown filter
     setTimeout(refreshElementTypeDropdowns, 150);
 
+        console.log('✅ Learning form initialized and fully ready!');
+
+    }); // ← End $(document).ready())
 
 </script>
 @endpush
