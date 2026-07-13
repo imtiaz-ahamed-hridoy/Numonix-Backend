@@ -751,7 +751,7 @@ $(document).ready(function() {
                 '<input type="file" name="pages[' + pId + '][elements][' + eId + '][file]" class="form-control" accept="audio/*">' + audioLink +
                 '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][existing_file_url]" value="' + escapeHtml(element.file_url || '') + '"></div></div>' +
                 '<label class="form-label fw-semibold mb-1">Beat Grid Rows</label>' +
-                '<div id="bgwrap_' + gridId + '" class="beat-grid-scroll mb-2"><div id="grid_' + gridId + '"></div></div>' +
+                '<div id="grid_' + gridId + '"></div>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][sentence_json]" class="d-none" id="json_' + gridId + '"></textarea>' +
                 '<div class="d-flex gap-2 flex-wrap mt-1"><button type="button" class="btn btn-outline-success btn-sm bg-add-row" data-bg="' + gridId + '">＋ Add Row</button></div>' +
                 '<small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong>, <strong>Empty</strong> (–), or <strong>Pair</strong> (Chord › Chord).</small>' +
@@ -1465,8 +1465,9 @@ $(document).ready(function() {
             }
             html += '<button type="button" class="btn btn-sm btn-outline-danger bg-del-row" data-bg="' + gridId + '" data-row="' + rowIdx + '">Remove Row</button></div></div>';
 
+            // Wrap ALL beat cards (both held and cells mode) in scrollable horizontal container
+            html += '<div class="beat-grid-scroll mb-2"><div class="beat-grid-row">';
             if ((row.mode || 'cells') === 'held') {
-                html += '<div class="beat-grid-scroll mb-2"><div class="beat-grid-row">';
                 (row.segments || []).forEach(function(segment, sIdx) {
                     html += '<div class="beat-card held-segment-card" style="min-width:170px;border-bottom:3px solid #e2e8f0;background:#f8fafc">' +
                         '<div class="beat-num">' + (parseInt(segment.beat_from) + 1) + '-' + (parseInt(segment.beat_to) + 1) + '</div>' +
