@@ -209,7 +209,7 @@
       {{-- ── Pages Builder ───────────────────────────────────────────── --}}
       <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-          <h4 class="card-title mb-0">📚 Pages &amp; Elements</h4>
+          <h4 class="card-title mb-0">📚 Pages & Elements</h4>
           <button type="button" class="btn btn-primary" id="addPageBtn">+ Add Page</button>
         </div>
         <div class="card-body">
@@ -228,87 +228,341 @@
   </div>
 </div>
 
-{{-- Load shared beat grid helpers (standalone version - no Vite/Node.js required) --}}
-<script src="{{ asset('backend/js/beatGrid-standalone.js') }}"></script>
-
 @push('scripts')
 <script>
-    // ════════════════════════════════════════════════════════════════════════════
-    // LEARNING FORM - Global Data (before document.ready)
-    // ════════════════════════════════════════════════════════════════════════════
-    
-    // Global data stores that need to exist at module level
-    let pageIndex = 0;
-    const tableGrids = {};
-    const tableRowColors = {};
-    const tableColColors = {};
-    const beatGrids = {};
-    const fnhData = {};
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ * BEAT GRID HELPERS — Pure helper functions used by the beat grid and
+ * sentence visual builder. These are defined at global scope so they can be
+ * used both inside and outside of $(document).ready().
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
 
-    // ════════════════════════════════════════════════════════════════════════════
-    // LEARNING FORM - All DOM Code (inside document.ready)
-    // ════════════════════════════════════════════════════════════════════════════
+// ─── Music theory helpers ───────────────────────────────────────────────
+function leadingFor(world) {
+    return ({ T: '3', 'T#': '3', S: '6', 'S#': '6', D: '2', 'D#': '7', Db: '4' }[world] || '');
+}
 
-    $(document).ready(function() {
-        console.log('📚 Initializing Learning Form...', { timestamp: new Date().toISOString() });
-
-        // Parse JSON data from PHP
-        const initialPages  = @json($initialPages) || [];
-        const allElementLabels = @json($elementLabels) || {};
-        const standardElementLabels = @json($standardElementLabels) || {};
-        const fnhElementLabels = @json($fnhElementLabels) || {};
-        const sharedStandardElementLabels = @json($sharedStandardElementLabels) || {};
-        const fnhCategories = @json($fnhCategories) || [];
-        let elementLabels = allElementLabels;
-
-        console.log('📊 Data Summary:', {
-            pagesCount: initialPages.length,
-            elementTypes: Object.keys(allElementLabels).length,
-            fnhCategories: fnhCategories
+function noteObjects(notes, world) {
+    var leading = leadingFor(world);
+    return (notes || '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(function(number) {
+            return {
+                number: number,
+                leading: leading !== '' && String(number).replace(/[#b]$/, '') === leading,
+                octave: 0,
+            };
         });
+}
 
-        // ─── Category-based Element Type Filtering ──────────────────────────────
-        function getCurrentCategory() {
-            return $('#category').val() || '';
+function rootObject(rootText) {
+    var value = String(rootText || '').trim();
+    if (!value) return { degree: null, pitch: null };
+    if (value.indexOf('=') !== -1) {
+        var parts = value.split('=');
+        return { degree: parts[0].trim(), pitch: parts.slice(1).join('=').trim() };
+    }
+    return { degree: null, pitch: value };
+}
+
+function notesToString(notes) {
+    if (!Array.isArray(notes)) return notes || '';
+    return notes
+        .map(function(n) { return (typeof n === 'object' ? n.number || '' : n); })
+        .filter(Boolean)
+        .join(' ');
+}
+
+function rootToText(root) {
+    if (!root || typeof root !== 'object') return root || '';
+    if (root.degree && root.pitch) return root.degree + ' = ' + root.pitch;
+    return root.pitch || root.degree || '';
+}
+
+// ─── Beat factory functions ───────────────────────────────────────────────
+function newChordBeat() {
+    return { type: 'normal', function: 'T', superscript: '', notes: '1 3 5', annotation: '', root_annotation: '' };
+}
+
+function newEmptyBeat() {
+    return { type: 'empty', function: '', superscript: '', notes: '', annotation: '' };
+}
+
+function newPairBeat(variant) {
+    if (variant === undefined) variant = 'B';
+    return {
+        type: variant === 'A' ? 'pair_v_a' : 'pair_v_b',
+        variant: variant,
+        left: { function: 'T', superscript: '', notes: '1 3 5', annotation: 'OLD', span: 1, root_annotation: '' },
+        right: { function: 'D', superscript: '', notes: '5 7 2', annotation: 'NEW', span: 1, root_annotation: '' },
+    };
+}
+
+// ─── Normalization ────────────────────────────────────────────────────────
+function normChordSub(b) {
+    if (!b || typeof b !== 'object') return newChordBeat();
+    return {
+        function: b.function || 'T',
+        superscript: b.superscript || '',
+        notes: Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
+        annotation: b.annotation || '',
+        root_annotation: b.root_annotation || '',
+    };
+}
+
+function normBeat(b) {
+    var isPair = b.type === 'pair_v_a' || b.type === 'pair_v_b' || b.type === 'pair';
+    var isEmpty = b.type === 'empty';
+
+    if (isPair) {
+        var resolvedType = b.type === 'pair' ? 'pair_v_b' : b.type;
+        return {
+            type: resolvedType,
+            variant: b.variant || (b.type === 'pair_v_a' ? 'A' : 'B'),
+            left: normChordSub(b.left),
+            right: normChordSub(b.right),
+        };
+    }
+
+    if (isEmpty) {
+        return { type: 'empty', annotation: b.annotation || '' };
+    }
+
+    return {
+        type: b.type === 'chord' ? 'normal' : (b.type || 'normal'),
+        function: b.function || 'T',
+        superscript: b.superscript || '',
+        notes: Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
+        annotation: b.annotation || '',
+        root_annotation: b.root_annotation || '',
+    };
+}
+
+// ─── Canonical ↔ Editor conversions ───────────────────────────────────────
+function canonicalFunctionToChord(fn, role) {
+    var chord = normChordSub({
+        function: fn.world || 'T',
+        notes: notesToString(fn.notes || []),
+        annotation: role ? role.toUpperCase() : '',
+    });
+    return chord;
+}
+
+function canonicalCellToBeat(cell) {
+    var functions = Array.isArray(cell.functions) ? cell.functions : [];
+    var cellType = cell.type || (
+        functions.length === 2
+            ? ((cell.reframe || {}).variant === 'A' ? 'pair_v_a' : 'pair_v_b')
+            : (functions.length === 0 ? 'empty' : 'normal')
+    );
+
+    if (cellType === 'empty' || functions.length === 0) return newEmptyBeat();
+
+    if (cellType === 'pair_v_a' || cellType === 'pair_v_b' || functions.length === 2) {
+        return {
+            type: cellType === 'pair_v_a' ? 'pair_v_a' : 'pair_v_b',
+            variant: cellType === 'pair_v_a' ? 'A' : 'B',
+            left: Object.assign({}, canonicalFunctionToChord(
+                functions.find(function(f) { return f.reframe_role === 'old'; }) || functions[0], 'old'
+            ), {
+                root_annotation: rootToText(((cell.reframe || {}).roots || {}).old)
+            }),
+            right: Object.assign({}, canonicalFunctionToChord(
+                functions.find(function(f) { return f.reframe_role === 'new'; }) || functions[1], 'new'
+            ), {
+                root_annotation: rootToText(((cell.reframe || {}).roots || {}).new)
+            }),
+        };
+    }
+
+    return canonicalFunctionToChord(functions[0]);
+}
+
+function canonicalRowsToEditorRows(rows, rulerBeats) {
+    return rows.map(function(r) {
+        if ((r.mode || 'cells') === 'held') {
+            return {
+                title: r.label || '',
+                mode: 'held',
+                segments: (r.segments || []).map(function(s) {
+                    return {
+                        world: s.world || 'T',
+                        beat_from: parseInt(s.beat_from) || 0,
+                        beat_to: parseInt(s.beat_to) || 0,
+                        weight: parseFloat(s.weight) || 1,
+                        notes: notesToString(s.notes || []),
+                        root: rootToText(s.root),
+                    };
+                }),
+            };
         }
-        function getActiveLabels() {
-            const cat = getCurrentCategory();
-            if (fnhCategories.includes(cat)) {
-                let labels = Object.assign({}, fnhElementLabels, sharedStandardElementLabels);
-                if (cat === 'case_study') {
-                    labels['audio'] = standardElementLabels['audio'];
-                }
-                return labels;
+
+        var cellsByBeat = {};
+        (r.cells || []).forEach(function(c) {
+            cellsByBeat[Math.max(1, parseInt(c.beat) || 1)] = c;
+        });
+        var maxBeat = Array.isArray(rulerBeats) ? rulerBeats.length : 0;
+        (r.cells || []).forEach(function(c) {
+            maxBeat = Math.max(maxBeat, parseInt(c.beat) || 1);
+        });
+        if (maxBeat < 1) maxBeat = 1;
+        var beats = [];
+        for (var beatNumber = 1; beatNumber <= maxBeat; beatNumber++) {
+            var editorBeat = cellsByBeat[beatNumber]
+                ? canonicalCellToBeat(cellsByBeat[beatNumber])
+                : newEmptyBeat();
+            beats.push(editorBeat);
+        }
+        return { title: r.label || '', mode: 'cells', beats: beats };
+    });
+}
+
+// ─── Serialization: editor → canonical ─────────────────────────────────
+function chordFunction(beat, role) {
+    if (role === undefined) role = null;
+    var world = beat.function || beat.world || 'T';
+    var payload = { world: world, notes: noteObjects(beat.notes || '', world) };
+    if (beat.superscript) payload.superscript = beat.superscript;
+    if (role) payload.reframe_role = role;
+    return payload;
+}
+
+function serializeCellBeat(beat, slotIdx) {
+    var slot = slotIdx + 1;
+    var cellType = 'normal';
+    if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
+        cellType = (beat.variant === 'A') ? 'pair_v_a' : 'pair_v_b';
+    } else if (beat.type === 'empty') {
+        cellType = 'empty';
+    }
+
+    var cell = { type: cellType, beat: slot, functions: [] };
+
+    if (beat.type === 'chord' || beat.type === 'normal') {
+        cell.functions = [chordFunction(beat)];
+    } else if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
+        cell.functions = [
+            chordFunction(beat.left || {}, 'old'),
+            chordFunction(beat.right || {}, 'new'),
+        ];
+        cell.reframe = {
+            variant: beat.variant || 'B',
+            roots: {
+                old: rootObject((beat.left || {}).root_annotation || ''),
+                new: rootObject((beat.right || {}).root_annotation || ''),
+            },
+        };
+    }
+
+    return cell;
+}
+
+function serializeCellRow(editorRow) {
+    var cells = (editorRow.beats || []).map(function(beat, slotIdx) {
+        return serializeCellBeat(beat, slotIdx);
+    });
+    var rowPayload = { mode: 'cells', cells: cells };
+    if (editorRow.title && editorRow.title.trim()) {
+        rowPayload.label = editorRow.title.trim();
+    }
+    return rowPayload;
+}
+
+// ─── Held mode serialization ──────────────────────────────────────────────
+function serializeHeldRow(editorRow) {
+    var heldRow = {
+        mode: 'held',
+        segments: (editorRow.segments || []).map(function(s) {
+            return {
+                world: s.world || 'T',
+                beat_from: parseInt(s.beat_from) || 0,
+                beat_to: parseInt(s.beat_to) || 0,
+                weight: parseFloat(s.weight) || 1,
+                notes: noteObjects(s.notes || '', s.world || 'T'),
+                root: rootObject(s.root || ''),
+            };
+        }),
+    };
+    if (editorRow.title && editorRow.title.trim()) {
+        heldRow.label = editorRow.title.trim();
+    }
+    return heldRow;
+}
+
+/**
+ * ─────────────────────────────────────────────────────────────────────────────
+ * LEARNING FORM INIT
+ * ─────────────────────────────────────────────────────────────────────────────
+ */
+$(document).ready(function() {
+    'use strict';
+
+    console.log('📚 Initializing Learning Form...', { timestamp: new Date().toISOString() });
+
+    // Parse JSON data from PHP
+    var initialPages = @json($initialPages) || [];
+    var allElementLabels = @json($elementLabels) || {};
+    var standardElementLabels = @json($standardElementLabels) || {};
+    var fnhElementLabels = JSON.parse(JSON.stringify(@json($fnhElementLabels) || {}));
+    var sharedStandardElementLabels = @json($sharedStandardElementLabels) || {};
+    var fnhCategories = @json($fnhCategories) || [];
+    var elementLabels = JSON.parse(JSON.stringify(allElementLabels));
+
+    console.log('📊 Data Summary:', {
+        pagesCount: initialPages.length,
+        elementTypes: Object.keys(allElementLabels).length,
+        fnhCategories: fnhCategories
+    });
+
+    // ─── Global state ─────────────────────────────────────────────────────
+    var pageIndex = 0;
+    var tableGrids = {};
+    var tableRowColors = {};
+    var tableColColors = {};
+    var beatGrids = {};
+    var fnhData = {};
+
+    // ─── Category-based Element Type Filtering ──────────────────────────────
+    function getCurrentCategory() {
+        return $('#category').val() || '';
+    }
+
+    function getActiveLabels() {
+        var cat = getCurrentCategory();
+        if (fnhCategories.indexOf(cat) !== -1) {
+            var labels = Object.assign({}, fnhElementLabels, sharedStandardElementLabels);
+            if (cat === 'case_study') {
+                labels['audio'] = standardElementLabels['audio'];
             }
-            return standardElementLabels;
+            return labels;
         }
+        return standardElementLabels;
+    }
 
-        function refreshElementTypeDropdowns() {
-            const labels = getActiveLabels();
-            elementLabels = labels;
-            $('select[id^="element-type-"]').each(function() {
-                const $sel = $(this);
-                const curVal = $sel.val();
-                $sel.empty();
-                Object.keys(labels).forEach(t => {
-                    $sel.append(`<option value="${t}">${labels[t]}</option>`);
-                });
-                if (labels[curVal]) $sel.val(curVal);
+    function refreshElementTypeDropdowns() {
+        var labels = getActiveLabels();
+        elementLabels = labels;
+        $('select[id^="element-type-"]').each(function() {
+            var $sel = $(this);
+            var curVal = $sel.val();
+            $sel.empty();
+            Object.keys(labels).forEach(function(t) {
+                $sel.append('<option value="' + t + '">' + labels[t] + '</option>');
             });
-        }
-        /**
-         * Filter the group dropdown to only show groups matching the selected category.
-         */
-    function filterGroupsByCategory() {
-        const cat = $('#category').val();
-        const $select = $('#groupSelect');
-        const currentVal = $select.val();
+            if (labels[curVal]) $sel.val(curVal);
+        });
+    }
 
-        // Show/hide options based on data-category
+    function filterGroupsByCategory() {
+        var cat = $('#category').val();
+        var $select = $('#groupSelect');
+        var currentVal = $select.val();
+
         $select.find('option').each(function() {
-            const $opt = $(this);
-            const optCat = $opt.data('category');
-            // The "— None —" option has no data-category so it should always show
+            var $opt = $(this);
+            var optCat = $opt.data('category');
             if (!optCat) {
                 $opt.show();
                 return;
@@ -316,88 +570,75 @@
             if (cat === 'case_study' || cat === 'fnh_architecture') {
                 $opt.toggle(optCat === cat);
             } else {
-                // For non-grouped categories, hide all group options
                 $opt.hide();
             }
         });
 
-        // If the currently selected value doesn't match the new category, reset
-        const selectedOption = $select.find('option:selected');
-        const selectedCat = selectedOption.data('category');
+        var selectedOption = $select.find('option:selected');
+        var selectedCat = selectedOption.data('category');
         if (selectedCat && selectedCat !== cat) {
             $select.val('');
         }
     }
 
-    $(document).on('change', '#category', function() {
-        refreshElementTypeDropdowns();
-        filterGroupsByCategory();
-        // Show/hide group field based on category
-        const val = $('#category').val();
-        if (val === 'case_study' || val === 'fnh_architecture') {
-            $('#groupField').show();
-        } else {
-            $('#groupField').hide();
-        }
-    });
-
-    // Initial state: show group field and filter groups
-    $(function() {
-        const val = $('#category').val();
-        filterGroupsByCategory();
-        if (val === 'case_study' || val === 'fnh_architecture') {
-            $('#groupField').show();
-        } else {
-            $('#groupField').hide();
-        }
-    });
-
     // ─── Helpers ─────────────────────────────────────────────────────────────
     function escapeHtml(v) {
-        return String(v || '').replace(/[&<>"']/g, c =>
-            ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
+        return String(v || '').replace(/[&<>"']/g, function(c) {
+            return ({'&':'&','<':'<','>':'>','"':'"',"'":'&#039;'})[c];
+        });
     }
+
     function itemsToText(items) {
         if (!Array.isArray(items)) return '';
-        return items.map(i => typeof i === 'string' ? i : (i.text || '')).join('\n');
+        return items.map(function(i) {
+            return typeof i === 'string' ? i : (i.text || '');
+        }).join('\n');
     }
+
     /* ─── Table Grid Builder Helpers ───────────────────────────────────────── */
     function cellText(cell) {
         if (cell === null || cell === undefined) return '';
         return typeof cell === 'object' ? (cell.text || '') : String(cell);
     }
+
     function cellProp(cell, prop, fallback) {
         if (typeof cell === 'object' && cell !== null) return cell[prop] || fallback;
         return fallback;
     }
+
     function parseTableRows(data) {
-        // Merge headers (if any) into rows as first row for unified grid
-        let rows = [];
+        var rows = [];
         if (Array.isArray(data.headers) && data.headers.length > 0) {
             rows.push(data.headers);
         }
         if (Array.isArray(data.rows)) {
             rows = rows.concat(data.rows);
         }
-        if (rows.length === 0) rows = [['', '', '']]; // default 1x3
+        if (rows.length === 0) rows = [['', '', '']];
         return rows;
     }
+
     function getMaxCols(rows) {
-        return rows.reduce((max, r) => Array.isArray(r) ? Math.max(max, r.length) : max, 1);
+        return rows.reduce(function(max, r) {
+            return Array.isArray(r) ? Math.max(max, r.length) : max;
+        }, 1);
     }
+
     function cardsToText(cards) {
         if (!Array.isArray(cards)) return '';
-        return cards.map(c => {
+        return cards.map(function(c) {
             if (typeof c === 'string') return c;
             return [c.title||'', c.body||c.text||''].join(' | ').trim();
         }).join('\n');
     }
+
     function refreshEmptyState() {
         $('#emptyBuilderState').toggleClass('d-none', $('.page-block').length > 0);
     }
+
     function tableRowsToText(rows) {
         if (!Array.isArray(rows)) return '';
-        return rows.map(row => {
+        return rows.map(function(row) {
             if (Array.isArray(row)) return row.join(' | ');
             if (typeof row === 'string') return row;
             return '';
@@ -405,14 +646,13 @@
     }
 
     // ─── Type Badge Colors ────────────────────────────────────────────────────
-    const typeColors = {
+    var typeColors = {
         section_label:'secondary',
         title:'primary', subtitle:'info', text:'dark',
         bullet_list:'success', checklist:'success',
         info_box:'warning', key_insight:'danger',
         table:'info', sentence_visual:'info',
         image:'primary', transparent_image:'primary', audio:'primary',
-        // FNH types
         what_fnh_reveals:'primary', template_form_table:'info',
         defining_behaviours_card:'success', movement_quality_table:'info',
         centre_character_table:'info', functional_flow:'warning',
@@ -421,553 +661,393 @@
         form_identity_card:'danger',
     };
 
-    // ─── (Variant / Accent / Layout fields removed) ───────────────────────────
     function commonFields(pId, eId, data) { return ''; }
 
     // ─── Element-specific fields ──────────────────────────────────────────────
     function elementFields(pId, eId, type, data, element) {
+        if (typeof data !== 'object' || data === null) data = {};
 
-
-        if (['title','subtitle','section_label','text'].includes(type)) {
-            return `
-                <label class="form-label fw-semibold">Text</label>
-                <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control mb-2"
-                    rows="${['text'].includes(type)?5:2}">${escapeHtml(data.text)}</textarea>
-                ${commonFields(pId, eId, data)}`;
+        if (['title','subtitle','section_label','text'].indexOf(type) !== -1) {
+            return '<label class="form-label fw-semibold">Text</label>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][text]" class="form-control mb-2" rows="' +
+                (type === 'text' ? 5 : 2) + '">' + escapeHtml(data.text) + '</textarea>' +
+                commonFields(pId, eId, data);
         }
 
-        if (['info_box','key_insight'].includes(type)) {
-            return `
-                <div class="row">
-                    <div class="col-md-4 mb-2">
-                        <label class="form-label fw-semibold">Box Title</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][title]"
-                            class="form-control" value="${escapeHtml(data.title)}" placeholder="Remember, Tip…">
-                    </div>
-                    <div class="col-md-8 mb-2">
-                        <label class="form-label fw-semibold">Body Text</label>
-                        <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control" rows="3">${escapeHtml(data.text)}</textarea>
-                    </div>
-                </div>
-                ${commonFields(pId, eId, data)}`;
+        if (['info_box','key_insight'].indexOf(type) !== -1) {
+            return '<div class="row">' +
+                '<div class="col-md-4 mb-2"><label class="form-label fw-semibold">Box Title</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][title]" class="form-control" value="' + escapeHtml(data.title) + '" placeholder="Remember, Tip…"></div>' +
+                '<div class="col-md-8 mb-2"><label class="form-label fw-semibold">Body Text</label>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][text]" class="form-control" rows="3">' + escapeHtml(data.text) + '</textarea></div></div>' +
+                commonFields(pId, eId, data);
         }
 
         if (type === 'bullet_list') {
-            return `
-                <label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— one item per line</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][items_text]" class="form-control mb-2"
-                    rows="6" placeholder="First item&#10;Second item">${escapeHtml(itemsToText(data.items))}</textarea>
-                ${commonFields(pId, eId, data)}`;
+            return '<label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— one per line</small></label>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][items_text]" class="form-control mb-2" rows="6" placeholder="First item&#10;Second item">' +
+                escapeHtml(itemsToText(data.items)) + '</textarea>' + commonFields(pId, eId, data);
         }
 
         if (type === 'checklist') {
-            return `
-                <label class="form-label fw-semibold">Checklist Items <small class="text-muted fw-normal">— one item per line</small></label>
-                <textarea name="pages[${pId}][elements][${eId}][data][items_text]" class="form-control mb-2"
-                    rows="6" placeholder="I understand X&#10;I can do Y">${escapeHtml(itemsToText(data.items))}</textarea>
-                ${commonFields(pId, eId, data)}`;
+            return '<label class="form-label fw-semibold">Checklist Items <small class="text-muted fw-normal">— one per line</small></label>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][items_text]" class="form-control mb-2" rows="6" placeholder="I understand X&#10;I can do Y">' +
+                escapeHtml(itemsToText(data.items)) + '</textarea>' + commonFields(pId, eId, data);
         }
 
         if (type === 'table') {
-            const tableId = `tbl_${pId}_${eId}`;
-            const rows = parseTableRows(data);
-            const numCols = getMaxCols(rows);
-            const numRows = rows.length;
-            // Queue data for grid init after DOM insert
+            var tableId = 'tbl_' + pId + '_' + eId;
+            var rows = parseTableRows(data);
+            var numCols = getMaxCols(rows);
+            var numRows = rows.length;
             window._pendingTableGrids = window._pendingTableGrids || {};
             window._pendingTableGrids[tableId] = { rows: rows, data: data };
-            return `
-                <div class="row mb-3">
-                    <div class="col-md-5">
-                        <label class="form-label fw-semibold">Table Title <small class="text-muted fw-normal">(optional)</small></label>
-                        <input type="text" class="form-control tbl-title" data-tbl="${tableId}"
-                            value="${escapeHtml(data.title || '')}" placeholder="e.g. The Primary Cycle, Functional View">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Rounded Corners</label>
-                        <div class="form-check form-switch mt-1">
-                            <input class="form-check-input tbl-rounded" type="checkbox" id="r_${tableId}"
-                                data-tbl="${tableId}" ${data.rounded ? 'checked' : ''}>
-                            <label class="form-check-label" for="r_${tableId}">Enable</label>
-                        </div>
-                    </div>
-                    <div class="col-md-4 text-end">
-                        <label class="form-label fw-semibold">Grid Size</label>
-                        <div class="d-flex gap-2 justify-content-end align-items-center">
-                            <span class="text-muted" style="font-size:12px">Cols</span>
-                            <input type="number" min="1" max="20" value="${numCols}" class="form-control form-control-sm tbl-cols" data-tbl="${tableId}" style="width:60px">
-                            <span class="text-muted">×</span>
-                            <span class="text-muted" style="font-size:12px">Rows</span>
-                            <input type="number" min="1" max="50" value="${numRows}" class="form-control form-control-sm tbl-rows" data-tbl="${tableId}" style="width:60px">
-                        </div>
-                    </div>
-                </div>
-                <div id="grid_${tableId}" class="table-grid-container mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][table_json]" class="d-none tbl-json" id="json_${tableId}"></textarea>
-                <div class="d-flex gap-2 flex-wrap">
-                    <button type="button" class="btn btn-outline-success btn-sm tbl-add-row" data-tbl="${tableId}">＋ Add Row</button>
-                    <button type="button" class="btn btn-outline-success btn-sm tbl-add-col" data-tbl="${tableId}">＋ Add Column</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm tbl-del-row" data-tbl="${tableId}">− Remove Row</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm tbl-del-col" data-tbl="${tableId}">− Remove Column</button>
-                </div>
-                <small class="text-muted mt-2 d-block">🎨 <strong>Tip:</strong> Click the color swatch next to <strong>R1, R2…</strong> to color an entire row, or the swatch below <strong>C1, C2…</strong> to color an entire column. Double-click any swatch to clear its color.</small>
-                ${commonFields(pId, eId, data)}`;
+            return '<div class="row mb-3">' +
+                '<div class="col-md-5"><label class="form-label fw-semibold">Table Title <small class="text-muted fw-normal">(optional)</small></label>' +
+                '<input type="text" class="form-control tbl-title" data-tbl="' + tableId + '" value="' + escapeHtml(data.title || '') + '" placeholder="e.g. The Primary Cycle"></div>' +
+                '<div class="col-md-3"><label class="form-label fw-semibold">Rounded Corners</label>' +
+                '<div class="form-check form-switch mt-1"><input class="form-check-input tbl-rounded" type="checkbox" id="r_' + tableId + '" data-tbl="' + tableId + '"' +
+                (data.rounded ? ' checked' : '') + '><label class="form-check-label" for="r_' + tableId + '">Enable</label></div></div>' +
+                '<div class="col-md-4 text-end"><label class="form-label fw-semibold">Grid Size</label>' +
+                '<div class="d-flex gap-2 justify-content-end align-items-center"><span class="text-muted" style="font-size:12px">Cols</span>' +
+                '<input type="number" min="1" max="20" value="' + numCols + '" class="form-control form-control-sm tbl-cols" data-tbl="' + tableId + '" style="width:60px">' +
+                '<span class="text-muted">×</span><span class="text-muted" style="font-size:12px">Rows</span>' +
+                '<input type="number" min="1" max="50" value="' + numRows + '" class="form-control form-control-sm tbl-rows" data-tbl="' + tableId + '" style="width:60px"></div></div></div>' +
+                '<div id="grid_' + tableId + '" class="table-grid-container mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][table_json]" class="d-none tbl-json" id="json_' + tableId + '"></textarea>' +
+                '<div class="d-flex gap-2 flex-wrap"><button type="button" class="btn btn-outline-success btn-sm tbl-add-row" data-tbl="' + tableId + '">＋ Add Row</button>' +
+                '<button type="button" class="btn btn-outline-success btn-sm tbl-add-col" data-tbl="' + tableId + '">＋ Add Column</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm tbl-del-row" data-tbl="' + tableId + '">− Remove Row</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm tbl-del-col" data-tbl="' + tableId + '">− Remove Column</button></div>' +
+                '<small class="text-muted mt-2 d-block">🎨 <strong>Tip:</strong> Click the color swatch next to <strong>R1, R2…</strong> to color an entire row, or the swatch below <strong>C1, C2…</strong> to color an entire column. Double-click any swatch to clear its color.</small>' +
+                commonFields(pId, eId, data);
         }
 
         if (type === 'sentence_visual') {
-            const gridId = `bg_${pId}_${eId}`;
+            var gridId = 'bg_' + pId + '_' + eId;
             window._pendingBeatGrids = window._pendingBeatGrids || {};
             window._pendingBeatGrids[gridId] = data;
-            const audioLink = element.public_file_url
-                ? `<div class="mt-1"><a href="${element.public_file_url}" target="_blank">🔊 Current audio</a></div>` : '';
-            return `
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Example Title <small class="text-muted fw-normal">(optional)</small></label>
-                        <input type="text" class="form-control bg-example-title" data-bg="${gridId}"
-                            value="${escapeHtml(data.example_title || '')}" placeholder="Example 2 -- T# reframed as T">
-                    </div>
-                    <div class="col-md-8">
-                        <label class="form-label fw-semibold">Example Description <small class="text-muted fw-normal">(optional)</small></label>
-                        <textarea class="form-control bg-example-desc" data-bg="${gridId}" rows="1"
-                            placeholder="The same T# chord is reframed as natural...">${escapeHtml(data.example_description || '')}</textarea>
-                    </div>
-                </div>
-                <div class="row mb-3">
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">Visual Title</label>
-                        <input type="text" class="form-control bg-title" data-bg="${gridId}"
-                            value="${escapeHtml(data.title || '')}" placeholder="EXTENDED CYCLE · 16 BEATS">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label fw-semibold">Play</label>
-                        <div class="form-check form-switch mt-1">
-                            <input class="form-check-input bg-tap-play" type="checkbox" id="tp_${gridId}"
-                                data-bg="${gridId}" ${(data.tap_to_play || data.playback_label) ? 'checked' : ''}>
-                            <label class="form-check-label" for="tp_${gridId}">Enable</label>
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label fw-semibold">Show Root</label>
-                        <div class="form-check form-switch mt-1">
-                            <input class="form-check-input bg-show-root" type="checkbox" id="sr_${gridId}"
-                                data-bg="${gridId}" ${data.show_root_toggle ? 'checked' : ''}>
-                            <label class="form-check-label" for="sr_${gridId}">Enable</label>
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label fw-semibold">Reframe Labels</label>
-                        <div class="form-check form-switch mt-1">
-                            <input class="form-check-input bg-reframe-labels" type="checkbox" id="rl_${gridId}"
-                                data-bg="${gridId}" ${data.show_reframe_labels !== false ? 'checked' : ''}>
-                            <label class="form-check-label" for="rl_${gridId}">Enable</label>
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label fw-semibold">Playback Label</label>
-                        <input type="text" class="form-control bg-playback" data-bg="${gridId}"
-                            value="${escapeHtml(data.playback_label || '')}" placeholder="Play">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label fw-semibold">Audio File</label>
-                        <input type="file" name="pages[${pId}][elements][${eId}][file]" class="form-control" accept="audio/*">
-                        ${audioLink}
-                        <input type="hidden" name="pages[${pId}][elements][${eId}][existing_file_url]" value="${escapeHtml(element.file_url || '')}">
-                    </div>
-                </div>
-                <label class="form-label fw-semibold mb-1">Beat Grid Rows</label>
-                <div id="bgwrap_${gridId}" class="beat-grid-scroll mb-2">
-                    <div id="grid_${gridId}"></div>
-                </div>
-                <textarea name="pages[${pId}][elements][${eId}][data][sentence_json]" class="d-none" id="json_${gridId}"></textarea>
-                <div class="d-flex gap-2 flex-wrap mt-1">
-                    <button type="button" class="btn btn-outline-success btn-sm bg-add-row" data-bg="${gridId}">＋ Add Row</button>
-                </div>
-                <small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong>, <strong>Empty</strong> (–), or <strong>Pair</strong> (Chord › Chord). <strong>Root</strong> = text shown below the chord when "Show Root" is active (e.g. <em>1 = A♯</em>). Row title is optional — leave blank and it won't appear in the app.</small>
-                ${commonFields(pId, eId, data)}`;
+            var audioLink = element.public_file_url
+                ? '<div class="mt-1"><a href="' + element.public_file_url + '" target="_blank">🔊 Current audio</a></div>' : '';
+            return '<div class="row mb-3">' +
+                '<div class="col-md-4"><label class="form-label fw-semibold">Example Title <small class="text-muted fw-normal">(optional)</small></label>' +
+                '<input type="text" class="form-control bg-example-title" data-bg="' + gridId + '" value="' + escapeHtml(data.example_title || '') + '" placeholder="Example 2 -- T# reframed as T"></div>' +
+                '<div class="col-md-8"><label class="form-label fw-semibold">Example Description <small class="text-muted fw-normal">(optional)</small></label>' +
+                '<textarea class="form-control bg-example-desc" data-bg="' + gridId + '" rows="1" placeholder="The same T# chord is reframed as natural...">' + escapeHtml(data.example_description || '') + '</textarea></div></div>' +
+                '<div class="row mb-3"><div class="col-md-4"><label class="form-label fw-semibold">Visual Title</label>' +
+                '<input type="text" class="form-control bg-title" data-bg="' + gridId + '" value="' + escapeHtml(data.title || '') + '" placeholder="EXTENDED CYCLE · 16 BEATS"></div>' +
+                '<div class="col-md-2"><label class="form-label fw-semibold">Play</label>' +
+                '<div class="form-check form-switch mt-1"><input class="form-check-input bg-tap-play" type="checkbox" id="tp_' + gridId + '" data-bg="' + gridId + '"' +
+                ((data.tap_to_play || data.playback_label) ? ' checked' : '') + '><label class="form-check-label" for="tp_' + gridId + '">Enable</label></div></div>' +
+                '<div class="col-md-2"><label class="form-label fw-semibold">Show Root</label>' +
+                '<div class="form-check form-switch mt-1"><input class="form-check-input bg-show-root" type="checkbox" id="sr_' + gridId + '" data-bg="' + gridId + '"' +
+                (data.show_root_toggle ? ' checked' : '') + '><label class="form-check-label" for="sr_' + gridId + '">Enable</label></div></div>' +
+                '<div class="col-md-2"><label class="form-label fw-semibold">Reframe Labels</label>' +
+                '<div class="form-check form-switch mt-1"><input class="form-check-input bg-reframe-labels" type="checkbox" id="rl_' + gridId + '" data-bg="' + gridId + '"' +
+                (data.show_reframe_labels !== false ? ' checked' : '') + '><label class="form-check-label" for="rl_' + gridId + '">Enable</label></div></div>' +
+                '<div class="col-md-2"><label class="form-label fw-semibold">Playback Label</label>' +
+                '<input type="text" class="form-control bg-playback" data-bg="' + gridId + '" value="' + escapeHtml(data.playback_label || '') + '" placeholder="Play"></div></div>' +
+                '<div class="row mb-3"><div class="col-md-4"><label class="form-label fw-semibold">Audio File</label>' +
+                '<input type="file" name="pages[' + pId + '][elements][' + eId + '][file]" class="form-control" accept="audio/*">' + audioLink +
+                '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][existing_file_url]" value="' + escapeHtml(element.file_url || '') + '"></div></div>' +
+                '<label class="form-label fw-semibold mb-1">Beat Grid Rows</label>' +
+                '<div id="bgwrap_' + gridId + '" class="beat-grid-scroll mb-2"><div id="grid_' + gridId + '"></div></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][sentence_json]" class="d-none" id="json_' + gridId + '"></textarea>' +
+                '<div class="d-flex gap-2 flex-wrap mt-1"><button type="button" class="btn btn-outline-success btn-sm bg-add-row" data-bg="' + gridId + '">＋ Add Row</button></div>' +
+                '<small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong>, <strong>Empty</strong> (–), or <strong>Pair</strong> (Chord › Chord).</small>' +
+                commonFields(pId, eId, data);
         }
 
-        if (['image','transparent_image','audio'].includes(type)) {
-            const accept  = type === 'audio' ? 'audio/*' : 'image/*';
-            const current = element.public_file_url
-                ? `<div class="mb-2"><a href="${element.public_file_url}" target="_blank">📎 View current file</a></div>`
-                : '';
-            return `
-                ${current}
-                <input type="hidden" name="pages[${pId}][elements][${eId}][existing_file_url]" value="${escapeHtml(element.file_url)}">
-                <label class="form-label fw-semibold">Upload File</label>
-                <input type="file" name="pages[${pId}][elements][${eId}][file]" class="form-control mb-2" accept="${accept}">
-                <label class="form-label fw-semibold">Caption / Label</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][caption]"
-                    class="form-control mb-2" value="${escapeHtml(data.caption||data.label)}" placeholder="Optional caption">
-                <label class="form-label fw-semibold">Alt Text</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][alt]"
-                    class="form-control mb-2" value="${escapeHtml(data.alt)}" placeholder="Accessibility alt text">
-                ${commonFields(pId, eId, data)}`;
+        if (['image','transparent_image','audio'].indexOf(type) !== -1) {
+            var acceptFile = type === 'audio' ? 'audio/*' : 'image/*';
+            var current = element.public_file_url
+                ? '<div class="mb-2"><a href="' + element.public_file_url + '" target="_blank">📎 View current file</a></div>' : '';
+            return current +
+                '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][existing_file_url]" value="' + escapeHtml(element.file_url) + '">' +
+                '<label class="form-label fw-semibold">Upload File</label>' +
+                '<input type="file" name="pages[' + pId + '][elements][' + eId + '][file]" class="form-control mb-2" accept="' + acceptFile + '">' +
+                '<label class="form-label fw-semibold">Caption / Label</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][caption]" class="form-control mb-2" value="' + escapeHtml(data.caption||data.label) + '" placeholder="Optional caption">' +
+                '<label class="form-label fw-semibold">Alt Text</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][alt]" class="form-control mb-2" value="' + escapeHtml(data.alt) + '" placeholder="Accessibility alt text">' +
+                commonFields(pId, eId, data);
         }
-
 
         // ═══════════════════════════════════════════════════════════════════
         // FNH Architecture & Case Study element fields
         // ═══════════════════════════════════════════════════════════════════
 
-        // ── what_fnh_reveals: Purple callout box ──
         if (type === 'what_fnh_reveals') {
-            return `
-                <div class="row">
-                    <div class="col-md-4 mb-2">
-                        <label class="form-label fw-semibold">Label Text</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][label]"
-                            class="form-control" value="${escapeHtml(data.label || 'WHAT FNH REVEALS')}" placeholder="WHAT FNH REVEALS">
-                    </div>
-                    <div class="col-md-2 mb-2">
-                        <label class="form-label fw-semibold">Label Color</label>
-                        <input type="color" name="pages[${pId}][elements][${eId}][data][label_color]"
-                            class="form-control form-control-color" value="${data.label_color || '#7C3AED'}">
-                    </div>
-                    <div class="col-md-6 mb-2">
-                        <label class="form-label fw-semibold">Body Text</label>
-                        <textarea name="pages[${pId}][elements][${eId}][data][text]" class="form-control" rows="4"
-                            placeholder="The chord's function in context is...">${escapeHtml(data.text)}</textarea>
-                    </div>
-                </div>`;
+            return '<div class="row">' +
+                '<div class="col-md-4 mb-2"><label class="form-label fw-semibold">Label Text</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][label]" class="form-control" value="' + escapeHtml(data.label || 'WHAT FNH REVEALS') + '"></div>' +
+                '<div class="col-md-2 mb-2"><label class="form-label fw-semibold">Label Color</label>' +
+                '<input type="color" name="pages[' + pId + '][elements][' + eId + '][data][label_color]" class="form-control form-control-color" value="' + (data.label_color || '#7C3AED') + '"></div>' +
+                '<div class="col-md-6 mb-2"><label class="form-label fw-semibold">Body Text</label>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][text]" class="form-control" rows="4">' + escapeHtml(data.text) + '</textarea></div></div>';
         }
 
-        // ── template_form_table: TEMPLATE / T FORM / T# FORM table ──
         if (type === 'template_form_table') {
-            const gridId = `tft_${pId}_${eId}`;
-            const existing = data.rows ? JSON.stringify(data) : '';
+            var gridId = 'tft_' + pId + '_' + eId;
+            var existing = data.rows ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'template_form_table', data: data };
-            return `
-                <div class="row mb-3">
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">T Form Color</label>
-                        <input type="color" class="form-control form-control-color fnh-tft-t-color" data-grid="${gridId}"
-                            value="${data.t_form_color || '#2457E6'}">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">T# Form Color</label>
-                        <input type="color" class="form-control form-control-color fnh-tft-ts-color" data-grid="${gridId}"
-                            value="${data.t_sharp_form_color || '#E97B00'}">
-                    </div>
-                </div>
-                <div id="grid_${gridId}" class="fnh-tft-grid mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][template_form_table_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm fnh-tft-add-row" data-grid="${gridId}">＋ Add Row</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm fnh-tft-del-row" data-grid="${gridId}">− Remove Row</button>
-                </div>
-                <small class="text-muted mt-1 d-block">Each row: 🎨 Template Color → Template Name | 🎨 T Form Color → T Form formula | 🎨 T# Form Color → T# Form formula. Click color swatch to set cell background. Double-click to clear.</small>`;
+            return '<div class="row mb-3"><div class="col-md-3"><label class="form-label fw-semibold">T Form Color</label>' +
+                '<input type="color" class="form-control form-control-color fnh-tft-t-color" data-grid="' + gridId + '" value="' + (data.t_form_color || '#2457E6') + '"></div>' +
+                '<div class="col-md-3"><label class="form-label fw-semibold">T# Form Color</label>' +
+                '<input type="color" class="form-control form-control-color fnh-tft-ts-color" data-grid="' + gridId + '" value="' + (data.t_sharp_form_color || '#E97B00') + '"></div></div>' +
+                '<div id="grid_' + gridId + '" class="fnh-tft-grid mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][template_form_table_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
+                '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-tft-add-row" data-grid="' + gridId + '">＋ Add Row</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm fnh-tft-del-row" data-grid="' + gridId + '">− Remove Row</button></div>' +
+                '<small class="text-muted mt-1 d-block">Each row: 🎨 Template Color → Template Name | 🎨 T Form Color → T Form formula | 🎨 T# Form Color → T# Form formula.</small>';
         }
 
-        // ── defining_behaviours_card: Behaviours with bullets ──
         if (type === 'defining_behaviours_card') {
-            const bulletsText = Array.isArray(data.bullets) ? data.bullets.join('\n') : '';
-            return `
-                <div class="row">
-                    <div class="col-md-2 mb-2">
-                        <label class="form-label fw-semibold">Number</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][number]"
-                            class="form-control" value="${escapeHtml(data.number)}" placeholder="6.3">
-                    </div>
-                    <div class="col-md-4 mb-2">
-                        <label class="form-label fw-semibold">Title</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][title]"
-                            class="form-control" value="${escapeHtml(data.title)}" placeholder="Tension Climb">
-                    </div>
-                    <div class="col-md-6 mb-2">
-                        <label class="form-label fw-semibold">Section Label</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][section_label]"
-                            class="form-control" value="${escapeHtml(data.section_label || 'DEFINING BEHAVIOURS')}">
-                    </div>
-                </div>
-                <div class="mb-2">
-                    <label class="form-label fw-semibold">Bullet Points <small class="text-muted fw-normal">— one per line</small></label>
-                    <textarea name="pages[${pId}][elements][${eId}][data][bullets_text]" class="form-control" rows="5"
-                        placeholder="Primary movements: EXPANSION, PRESSURE...">${escapeHtml(bulletsText)}</textarea>
-                </div>
-                <div class="row">
-                    <div class="col-md-3 mb-2">
-                        <label class="form-label fw-semibold">Best For Label</label>
-                        <input type="text" name="pages[${pId}][elements][${eId}][data][best_for_label]"
-                            class="form-control" value="${escapeHtml((data.best_for||{}).label || 'Best for:')}">
-                    </div>
-                    <div class="col-md-9 mb-2">
-                        <label class="form-label fw-semibold">Best For Text</label>
-                        <textarea name="pages[${pId}][elements][${eId}][data][best_for_text]" class="form-control" rows="2"
-                            placeholder="Pre-choruses. Cinematic builds...">${escapeHtml((data.best_for||{}).text)}</textarea>
-                    </div>
-                </div>`;
+            var bulletsText = Array.isArray(data.bullets) ? data.bullets.join('\n') : '';
+            return '<div class="row"><div class="col-md-2 mb-2"><label class="form-label fw-semibold">Number</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][number]" class="form-control" value="' + escapeHtml(data.number) + '"></div>' +
+                '<div class="col-md-4 mb-2"><label class="form-label fw-semibold">Title</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][title]" class="form-control" value="' + escapeHtml(data.title) + '"></div>' +
+                '<div class="col-md-6 mb-2"><label class="form-label fw-semibold">Section Label</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][section_label]" class="form-control" value="' + escapeHtml(data.section_label || 'DEFINING BEHAVIOURS') + '"></div></div>' +
+                '<div class="mb-2"><label class="form-label fw-semibold">Bullet Points <small class="text-muted fw-normal">— one per line</small></label>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][bullets_text]" class="form-control" rows="5">' + escapeHtml(bulletsText) + '</textarea></div>' +
+                '<div class="row"><div class="col-md-3 mb-2"><label class="form-label fw-semibold">Best For Label</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][best_for_label]" class="form-control" value="' + escapeHtml((data.best_for||{}).label || 'Best for:') + '"></div>' +
+                '<div class="col-md-9 mb-2"><label class="form-label fw-semibold">Best For Text</label>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][best_for_text]" class="form-control" rows="2">' + escapeHtml((data.best_for||{}).text) + '</textarea></div></div>';
         }
 
-        // ── movement_quality_table: MOVEMENT / EMOTIONAL QUALITY / FROM T / FROM T# ──
         if (type === 'movement_quality_table') {
-            const gridId = `mqt_${pId}_${eId}`;
-            const existing = data.rows ? JSON.stringify(data) : '';
+            var gridId = 'mqt_' + pId + '_' + eId;
+            var existing = data.rows ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'movement_quality_table', data: data };
-            return `
-                <div id="grid_${gridId}" class="fnh-mqt-grid mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][movement_quality_table_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm fnh-mqt-add-row" data-grid="${gridId}">＋ Add Row</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm fnh-mqt-del-row" data-grid="${gridId}">− Remove Row</button>
-                </div>
-                <small class="text-muted mt-1 d-block">Each row: Movement name (with color) | Emotional Quality | From T | From T#</small>`;
+            return '<div id="grid_' + gridId + '" class="fnh-mqt-grid mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][movement_quality_table_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
+                '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-mqt-add-row" data-grid="' + gridId + '">＋ Add Row</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm fnh-mqt-del-row" data-grid="' + gridId + '">− Remove Row</button></div>';
         }
 
-        // ── centre_character_table: CENTRE / CHARACTER / WHAT HOME FEELS LIKE ──
         if (type === 'centre_character_table') {
-            const gridId = `cct_${pId}_${eId}`;
-            const existing = data.rows ? JSON.stringify(data) : '';
+            var gridId = 'cct_' + pId + '_' + eId;
+            var existing = data.rows ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'centre_character_table', data: data };
-            return `
-                <div id="grid_${gridId}" class="fnh-cct-grid mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][centre_character_table_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm fnh-cct-add-row" data-grid="${gridId}">＋ Add Row</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm fnh-cct-del-row" data-grid="${gridId}">− Remove Row</button>
-                </div>
-                <small class="text-muted mt-1 d-block">Each row: Centre (with color) | Character | What Home Feels Like</small>`;
+            return '<div id="grid_' + gridId + '" class="fnh-cct-grid mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][centre_character_table_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
+                '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-cct-add-row" data-grid="' + gridId + '">＋ Add Row</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm fnh-cct-del-row" data-grid="' + gridId + '">− Remove Row</button></div>';
         }
 
-        // ── functional_flow: FUNCTIONAL FLOW chain ──
         if (type === 'functional_flow') {
-            const gridId = `ff_${pId}_${eId}`;
-            const existing = data.steps ? JSON.stringify(data) : '';
+            var gridId = 'ff_' + pId + '_' + eId;
+            var existing = data.steps ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'functional_flow', data: data };
-            return `
-                <div class="mb-2">
-                    <label class="form-label fw-semibold">Flow Title</label>
-                    <input type="text" class="form-control fnh-ff-title" data-grid="${gridId}"
-                        value="${escapeHtml(data.title)}" placeholder="FUNCTIONAL FLOW — EXTENDED WITH OPEN ENDING">
-                </div>
-                <div id="grid_${gridId}" class="fnh-ff-grid d-flex flex-wrap gap-2 align-items-center mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][functional_flow_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm fnh-ff-add-step" data-grid="${gridId}">＋ Add Step</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm fnh-ff-del-step" data-grid="${gridId}">− Remove Step</button>
-                </div>
-                <small class="text-muted mt-1 d-block">Each step: Label + Color (e.g. T#, S#, D, D#, Db, (open))</small>`;
+            return '<div class="mb-2"><label class="form-label fw-semibold">Flow Title</label>' +
+                '<input type="text" class="form-control fnh-ff-title" data-grid="' + gridId + '" value="' + escapeHtml(data.title) + '" placeholder="FUNCTIONAL FLOW — EXTENDED WITH OPEN ENDING"></div>' +
+                '<div id="grid_' + gridId + '" class="fnh-ff-grid d-flex flex-wrap gap-2 align-items-center mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][functional_flow_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
+                '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-ff-add-step" data-grid="' + gridId + '">＋ Add Step</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm fnh-ff-del-step" data-grid="' + gridId + '">− Remove Step</button></div>';
         }
 
-
-        // ── section_heading: Simple heading ──
         if (type === 'section_heading') {
-            return `
-                <label class="form-label fw-semibold">Heading Text</label>
-                <input type="text" name="pages[${pId}][elements][${eId}][data][text]"
-                    class="form-control" value="${escapeHtml(data.text)}" placeholder="Developer Reference — All Element Types">`;
+            return '<label class="form-label fw-semibold">Heading Text</label>' +
+                '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][text]" class="form-control" value="' + escapeHtml(data.text) + '">';
         }
 
-        // ── exploring_section: Section with formula tags ──
         if (type === 'exploring_section') {
-            const gridId = `es_${pId}_${eId}`;
-            const existing = data.formulas ? JSON.stringify(data) : '';
+            var gridId = 'es_' + pId + '_' + eId;
+            var existing = data.formulas ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'exploring_section', data: data };
-            return `
-                <div class="row mb-2">
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Title</label>
-                        <input type="text" class="form-control fnh-es-title" data-grid="${gridId}"
-                            value="${escapeHtml(data.title)}" placeholder="Exploring Verse">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Subtitle</label>
-                        <input type="text" class="form-control fnh-es-subtitle" data-grid="${gridId}"
-                            value="${escapeHtml(data.subtitle)}" placeholder="Verse">
-                    </div>
-                </div>
-                <label class="form-label fw-semibold">Formula Tags</label>
-                <div id="grid_${gridId}" class="fnh-es-grid mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][exploring_section_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm fnh-es-add" data-grid="${gridId}">＋ Add Formula</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm fnh-es-del" data-grid="${gridId}">− Remove Formula</button>
-                </div>`;
+            return '<div class="row mb-2"><div class="col-md-6"><label class="form-label fw-semibold">Title</label>' +
+                '<input type="text" class="form-control fnh-es-title" data-grid="' + gridId + '" value="' + escapeHtml(data.title) + '"></div>' +
+                '<div class="col-md-6"><label class="form-label fw-semibold">Subtitle</label>' +
+                '<input type="text" class="form-control fnh-es-subtitle" data-grid="' + gridId + '" value="' + escapeHtml(data.subtitle) + '"></div></div>' +
+                '<label class="form-label fw-semibold">Formula Tags</label><div id="grid_' + gridId + '" class="fnh-es-grid mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][exploring_section_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
+                '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-es-add" data-grid="' + gridId + '">＋ Add Formula</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm fnh-es-del" data-grid="' + gridId + '">− Remove Formula</button></div>';
         }
 
-        // ── centre_identity_card: Centre card(s) — single or grid ──
         if (type === 'centre_identity_card') {
-            const gridId = `cic_${pId}_${eId}`;
-            const existing = data.centres ? JSON.stringify(data) : '';
+            var gridId = 'cic_' + pId + '_' + eId;
+            var existing = data.centres ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'centre_identity_card', data: data };
-            return `
-                <label class="form-label fw-semibold">Centre Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2+ = grid</small></label>
-                <div id="grid_${gridId}" class="fnh-cic-grid mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][centre_identity_card_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm fnh-cic-add" data-grid="${gridId}">＋ Add Centre Card</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm fnh-cic-del" data-grid="${gridId}">− Remove Card</button>
-                </div>`;
+            return '<label class="form-label fw-semibold">Centre Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2+ = grid</small></label>' +
+                '<div id="grid_' + gridId + '" class="fnh-cic-grid mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][centre_identity_card_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
+                '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-cic-add" data-grid="' + gridId + '">＋ Add Centre Card</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm fnh-cic-del" data-grid="' + gridId + '">− Remove Card</button></div>';
         }
 
-        // ── form_identity_card: Form card(s) — single or pair ──
         if (type === 'form_identity_card') {
-            const gridId = `fic_${pId}_${eId}`;
-            const existing = data.cards ? JSON.stringify(data) : '';
+            var gridId = 'fic_' + pId + '_' + eId;
+            var existing = data.cards ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'form_identity_card', data: data };
-            return `
-                <label class="form-label fw-semibold">Form Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2 = pair</small></label>
-                <div id="grid_${gridId}" class="fnh-fic-grid mb-2"></div>
-                <textarea name="pages[${pId}][elements][${eId}][data][form_identity_card_json]" class="d-none" id="json_${gridId}">${escapeHtml(existing)}</textarea>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-success btn-sm fnh-fic-add" data-grid="${gridId}">＋ Add Form Card</button>
-                    <button type="button" class="btn btn-outline-danger btn-sm fnh-fic-del" data-grid="${gridId}">− Remove Card</button>
-                </div>`;
+            return '<label class="form-label fw-semibold">Form Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2 = pair</small></label>' +
+                '<div id="grid_' + gridId + '" class="fnh-fic-grid mb-2"></div>' +
+                '<textarea name="pages[' + pId + '][elements][' + eId + '][data][form_identity_card_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
+                '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-fic-add" data-grid="' + gridId + '">＋ Add Form Card</button>' +
+                '<button type="button" class="btn btn-outline-danger btn-sm fnh-fic-del" data-grid="' + gridId + '">− Remove Card</button></div>';
         }
 
         return commonFields(pId, eId, data);
     }
 
     // ─── Add Element ──────────────────────────────────────────────────────────
-    function addElement(pId, selectedType = null, element = {}) {
-        const type       = selectedType || $(`#element-type-${pId}`).val();
-        const eId        = Date.now() + Math.floor(Math.random() * 1000);
-        const data       = element.data || {};
-        const badgeColor = typeColors[type] || 'secondary';
+    function addElement(pId, selectedType, element) {
+        if (selectedType === undefined) selectedType = null;
+        if (element === undefined) element = {};
+        var type = selectedType || $('#element-type-' + pId).val();
+        if (!type) { alert('Please select an element type first.'); return; }
+        var eId = Date.now() + Math.floor(Math.random() * 1000);
+        var data = element.data || {};
+        var badgeColor = typeColors[type] || 'secondary';
 
-        const elementHtml = `
-            <div class="border p-3 mb-3 bg-white element-block shadow-sm">
-                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="text-muted" style="font-size:16px;cursor:default;">&#9776;</span>
-                        <span class="badge bg-${badgeColor}" style="font-size:10px;letter-spacing:.8px;text-transform:uppercase;">
-                            ${elementLabels[type] || type}
-                        </span>
-                    </div>
-                    <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-sm btn-outline-secondary move-element-up"   title="Move Up">↑</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary move-element-down" title="Move Down">↓</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-element">✕ Remove</button>
-                    </div>
-                </div>
-                <input type="hidden" name="pages[${pId}][elements][${eId}][type]" value="${type}">
-                ${elementFields(pId, eId, type, data, element)}
-            </div>`;
+        var elementHtml = '<div class="border p-3 mb-3 bg-white element-block shadow-sm">' +
+            '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">' +
+            '<div class="d-flex align-items-center gap-2"><span class="text-muted" style="font-size:16px;cursor:default;">&#9776;</span>' +
+            '<span class="badge bg-' + badgeColor + '" style="font-size:10px;letter-spacing:.8px;text-transform:uppercase;">' +
+            (elementLabels[type] || type) + '</span></div>' +
+            '<div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-secondary move-element-up" title="Move Up">↑</button>' +
+            '<button type="button" class="btn btn-sm btn-outline-secondary move-element-down" title="Move Down">↓</button>' +
+            '<button type="button" class="btn btn-sm btn-outline-danger remove-element">✕ Remove</button></div></div>' +
+            '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][type]" value="' + type + '">' +
+            elementFields(pId, eId, type, data, element) + '</div>';
 
-        $(`#elements-container-${pId}`).append(elementHtml);
+        $('#elements-container-' + pId).append(elementHtml);
 
-        // Initialize table grid if this element is a table
-        if (window._pendingTableGrids) {
-            Object.entries(window._pendingTableGrids).forEach(([tableId, info]) => {
-                if (document.getElementById(`grid_${tableId}`)) {
-                    initTableGrid(tableId, info.rows, info.data);
-                    delete window._pendingTableGrids[tableId];
-                }
-            });
-        }
-        // Initialize beat grid if this element is a sentence_visual
-        if (window._pendingBeatGrids) {
-            Object.entries(window._pendingBeatGrids).forEach(([gridId, gData]) => {
-                if (document.getElementById(`grid_${gridId}`) && !beatGrids[gridId]) {
-                    initBeatGrid(gridId, gData);
-                    delete window._pendingBeatGrids[gridId];
-                }
-            });
-        }
+        // Initialize pending grids
+        setTimeout(function() { initPendingGrids(); }, 10);
     }
 
     // ─── Add Page ─────────────────────────────────────────────────────────────
-    function addPage(page = {}) {
-        const pId = pageIndex++;
+    function addPage(page) {
+        if (page === undefined) page = {};
+        var pId = pageIndex++;
 
-        const pageHtml = `
-            <div class="border p-3 mb-4 bg-light page-block" data-page-index="${pId}">
-                <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0">📄 Page <span class="page-number">${pId + 1}</span></h5>
-                    <button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">Page Title <small class="text-muted fw-normal">(optional)</small></label>
-                    <input type="text" name="pages[${pId}][title]" class="form-control"
-                        value="${escapeHtml(page.title)}" placeholder="e.g. The Three Families">
-                </div>
-                <div class="elements-container mb-3" id="elements-container-${pId}"></div>
-                <div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">
-                    <select class="form-select w-auto" id="element-type-${pId}">
-                        ${Object.keys(getActiveLabels()).map(t =>
-                            `<option value="${t}">${getActiveLabels()[t]}</option>`).join('')}
-                    </select>
-                    <button type="button" class="btn btn-secondary add-element-btn" data-page-id="${pId}">+ Add Element</button>
-                </div>
-            </div>`;
+        var optionsHtml = '';
+        var activeLabels = getActiveLabels();
+        Object.keys(activeLabels).forEach(function(t) {
+            optionsHtml += '<option value="' + t + '">' + activeLabels[t] + '</option>';
+        });
+
+        var pageHtml = '<div class="border p-3 mb-4 bg-light page-block" data-page-index="' + pId + '">' +
+            '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">' +
+            '<h5 class="mb-0">📄 Page <span class="page-number">' + (pId + 1) + '</span></h5>' +
+            '<button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button></div>' +
+            '<div class="mb-3"><label class="form-label fw-semibold">Page Title <small class="text-muted fw-normal">(optional)</small></label>' +
+            '<input type="text" name="pages[' + pId + '][title]" class="form-control" value="' + escapeHtml(page.title) + '" placeholder="e.g. The Three Families"></div>' +
+            '<div class="elements-container mb-3" id="elements-container-' + pId + '"></div>' +
+            '<div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">' +
+            '<select class="form-select w-auto" id="element-type-' + pId + '">' + optionsHtml + '</select>' +
+            '<button type="button" class="btn btn-secondary add-element-btn" data-page-id="' + pId + '">+ Add Element</button></div></div>';
 
         $('#pagesContainer').append(pageHtml);
-        (page.elements || []).forEach(el => addElement(pId, el.type, el));
+        if (page.elements && page.elements.length) {
+            page.elements.forEach(function(el) { addElement(pId, el.type, el); });
+        }
         refreshEmptyState();
+    }
+
+    // ─── Pending Grids Initializer ──────────────────────────────────────────
+    function initPendingGrids() {
+        var tblPending = window._pendingTableGrids || {};
+        Object.keys(tblPending).forEach(function(tableId) {
+            if ($('#grid_' + tableId).length && !tableGrids[tableId]) {
+                var info = tblPending[tableId];
+                initTableGrid(tableId, info.rows, info.data);
+                delete tblPending[tableId];
+            }
+        });
+        var bgPending = window._pendingBeatGrids || {};
+        Object.keys(bgPending).forEach(function(gridId) {
+            if ($('#grid_' + gridId).length && !beatGrids[gridId]) {
+                initBeatGrid(gridId, bgPending[gridId]);
+                delete bgPending[gridId];
+            }
+        });
+        var fnhPending = window._pendingFnhGrids || {};
+        Object.keys(fnhPending).forEach(function(gridId) {
+            if ($('#grid_' + gridId).length && !fnhData[gridId]) {
+                initFnhGrid(gridId, fnhPending[gridId]);
+                delete fnhPending[gridId];
+            }
+        });
     }
 
     // ─── Event Handlers ───────────────────────────────────────────────────────
-    $('#addPageBtn').on('click', function () { addPage(); });
+    $('#addPageBtn').on('click', function() { addPage(); refreshEmptyState(); });
 
-    $(document).on('click', '.remove-page', function () {
+    $(document).on('click', '.remove-page', function() {
         $(this).closest('.page-block').remove();
-        // Renumber page headings
-        $('.page-block .page-number').each((i, el) => $(el).text(i + 1));
+        $('.page-block .page-number').each(function(i, el) { $(el).text(i + 1); });
         refreshEmptyState();
     });
 
-    $(document).on('click', '.add-element-btn', function () {
+    $(document).on('click', '.add-element-btn', function() {
         addElement($(this).data('page-id'));
     });
 
-    $(document).on('click', '.remove-element', function () {
+    $(document).on('click', '.remove-element', function() {
         $(this).closest('.element-block').remove();
     });
 
-    $(document).on('click', '.move-element-up', function () {
-        const $el   = $(this).closest('.element-block');
-        const $prev = $el.prev('.element-block');
+    $(document).on('click', '.move-element-up', function() {
+        var $el = $(this).closest('.element-block');
+        var $prev = $el.prev('.element-block');
         if ($prev.length) $el.insertBefore($prev);
     });
 
-    $(document).on('click', '.move-element-down', function () {
-        const $el   = $(this).closest('.element-block');
-        const $next = $el.next('.element-block');
+    $(document).on('click', '.move-element-down', function() {
+        var $el = $(this).closest('.element-block');
+        var $next = $el.next('.element-block');
         if ($next.length) $el.insertAfter($next);
     });
 
-    // ─── Boot ─────────────────────────────────────────────────────────────────
+    // ─── Category change events ──────────────────────────────────────────────
+    $(document).on('change', '#category', function() {
+        refreshElementTypeDropdowns();
+        filterGroupsByCategory();
+        var val = $('#category').val();
+        if (val === 'case_study' || val === 'fnh_architecture') {
+            $('#groupField').show();
+        } else {
+            $('#groupField').hide();
+        }
+    });
+
+    // ─── Boot: Load existing pages or start with one empty ───────────────────
     if (initialPages.length) {
-        initialPages.forEach(page => addPage(page));
+        console.log('📄 Loading ' + initialPages.length + ' page(s) from database');
+        initialPages.forEach(function(page) { addPage(page); });
     } else {
-        addPage(); // start with one empty page
+        addPage();
     }
     refreshEmptyState();
 
-    // Initialize any pending table grids (queued during elementFields for 'table' type)
-    if (window._pendingTableGrids) {
-        Object.entries(window._pendingTableGrids).forEach(([tableId, info]) => {
-            initTableGrid(tableId, info.rows, info.data);
-        });
-        delete window._pendingTableGrids;
-    }
-    // Initialize any pending beat grids (queued during elementFields for 'sentence_visual' type)
-    if (window._pendingBeatGrids) {
-        Object.entries(window._pendingBeatGrids).forEach(([gridId, gData]) => {
-            initBeatGrid(gridId, gData);
-        });
-        delete window._pendingBeatGrids;
-    }
+    // Initialize any pending grids from boot
+    setTimeout(function() { initPendingGrids(); }, 50);
+    setTimeout(function() { refreshElementTypeDropdowns(); }, 100);
 
     // ─── Key Takeaways List Builder ──────────────────────────────────────────
     (function() {
-        const SEPARATOR = '|';
-        const $list    = $('#takeawaysList');
-        const $empty   = $('#takeawaysEmpty');
-        const $input   = $('#takeawayInput');
-        const $hidden  = $('#summaryHidden');
-        const $addBtn  = $('#addTakeawayBtn');
+        var SEPARATOR = '|';
+        var $list = $('#takeawaysList');
+        var $empty = $('#takeawaysEmpty');
+        var $input = $('#takeawayInput');
+        var $hidden = $('#summaryHidden');
+        var $addBtn = $('#addTakeawayBtn');
 
         function refreshEmpty() {
-            const hasItems = $list.children('.takeaway-item').length > 0;
+            var hasItems = $list.children('.takeaway-item').length > 0;
             $empty.toggle(!hasItems);
             $list.toggle(hasItems);
         }
@@ -979,7 +1059,7 @@
         }
 
         function syncHidden() {
-            const items = [];
+            var items = [];
             $list.find('.takeaway-text').each(function() {
                 items.push($(this).text().trim());
             });
@@ -990,36 +1070,31 @@
         function addItem(text) {
             text = text.trim();
             if (!text) return;
-            const num = $list.children('.takeaway-item').length + 1;
-            const html = `
-                <div class="takeaway-item bg-white border p-2 mb-2" style="display:flex;align-items:flex-start;gap:8px;overflow:hidden;">
-                    <span class="takeaway-num flex-shrink-0 text-white bg-primary text-center" style="width:24px;height:24px;line-height:24px;font-size:11px;font-weight:600;margin-top:2px;">${num}</span>
-                    <span class="takeaway-text" style="flex:1;min-width:0;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;line-height:1.5;font-size:14px;">${escapeHtml(text)}</span>
-                    <button type="button" class="remove-takeaway flex-shrink-0" title="Remove" style="background:none;border:1px solid #dc3545;color:#dc3545;border-radius:4px;width:24px;height:24px;line-height:22px;font-size:12px;cursor:pointer;padding:0;margin-top:2px;text-align:center;">&times;</button>
-                </div>`;
+            var num = $list.children('.takeaway-item').length + 1;
+            var html = '<div class="takeaway-item bg-white border p-2 mb-2" style="display:flex;align-items:flex-start;gap:8px;overflow:hidden;">' +
+                '<span class="takeaway-num flex-shrink-0 text-white bg-primary text-center" style="width:24px;height:24px;line-height:24px;font-size:11px;font-weight:600;margin-top:2px;">' + num + '</span>' +
+                '<span class="takeaway-text" style="flex:1;min-width:0;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;line-height:1.5;font-size:14px;">' + escapeHtml(text) + '</span>' +
+                '<button type="button" class="remove-takeaway flex-shrink-0" title="Remove" style="background:none;border:1px solid #dc3545;color:#dc3545;border-radius:4px;width:24px;height:24px;line-height:22px;font-size:12px;cursor:pointer;padding:0;margin-top:2px;text-align:center;">&times;</button></div>';
             $list.append(html);
             syncHidden();
         }
 
-        // Load existing items (pipe-separated OR newline-separated for backward compat)
-        const existing = ($hidden.val() || '').trim();
+        var existing = ($hidden.val() || '').trim();
         if (existing) {
-            const items = existing.includes(SEPARATOR)
+            var items = existing.indexOf(SEPARATOR) !== -1
                 ? existing.split(SEPARATOR)
                 : existing.split(/\r?\n/);
-            items.forEach(item => {
+            items.forEach(function(item) {
                 if (item.trim()) addItem(item.trim());
             });
         }
         refreshEmpty();
 
-        // Add button
         $addBtn.on('click', function() {
             addItem($input.val());
             $input.val('').focus();
         });
 
-        // Enter key
         $input.on('keydown', function(e) {
             if (e.key === 'Enter') {
                 e.preventDefault();
@@ -1028,121 +1103,74 @@
             }
         });
 
-        // Remove item
         $(document).on('click', '.remove-takeaway', function() {
             $(this).closest('.takeaway-item').remove();
             renumber();
             syncHidden();
         });
     })();
+
     /* ═══════════════════════════════════════════════════════════════════════
-     * TABLE GRID BUILDER — Visual spreadsheet-like editor
+     * TABLE GRID BUILDER
      * ═══════════════════════════════════════════════════════════════════════ */
 
-    // CSS for the grid
-    $('<style>').html(`
-        .page-block { overflow:hidden; }
-        .element-block { min-width:0; overflow:clip; }
-        .table-grid-container {
-            overflow-x:auto; max-width:100%; padding:4px 0;
-            -webkit-overflow-scrolling:touch;
-            scrollbar-width:thin; scrollbar-color:#adb5bd transparent;
-        }
-        .table-grid-container::-webkit-scrollbar { height:6px; }
-        .table-grid-container::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }
-        .table-grid-container::-webkit-scrollbar-track { background:transparent; }
-        .tbl-grid { border-collapse:collapse; width:max-content; }
-        .tbl-grid th, .tbl-grid td { padding:2px; vertical-align:middle; white-space:nowrap; }
-        .tbl-grid .cell-wrap {
-            border:1px solid #dee2e6; border-radius:4px; padding:3px 5px;
-            display:flex; align-items:center; gap:3px; background:#fff;
-            min-width:90px; transition: box-shadow .15s;
-        }
-        .tbl-grid .cell-wrap:focus-within { box-shadow:0 0 0 2px rgba(36,87,230,.2); border-color:#2457E6; }
-        .tbl-grid .cell-text {
-            border:none; outline:none; flex:1; min-width:40px; width:70px;
-            font-size:12px; background:transparent; padding:2px 0;
-        }
+    // ─── CSS injection ──────────────────────────────────────────────────────
+    var gridCss = '' +
+        '.page-block { overflow:hidden; }' +
+        '.element-block { min-width:0; overflow:clip; }' +
+        '.table-grid-container { overflow-x:auto; max-width:100%; padding:4px 0; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#adb5bd transparent; }' +
+        '.table-grid-container::-webkit-scrollbar { height:6px; }' +
+        '.table-grid-container::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }' +
+        '.table-grid-container::-webkit-scrollbar-track { background:transparent; }' +
+        '.tbl-grid { border-collapse:collapse; width:max-content; }' +
+        '.tbl-grid th, .tbl-grid td { padding:2px; vertical-align:middle; white-space:nowrap; }' +
+        '.tbl-grid .cell-wrap { border:1px solid #dee2e6; border-radius:4px; padding:3px 5px; display:flex; align-items:center; gap:3px; background:#fff; min-width:90px; transition: box-shadow .15s; }' +
+        '.tbl-grid .cell-wrap:focus-within { box-shadow:0 0 0 2px rgba(36,87,230,.2); border-color:#2457E6; }' +
+        '.tbl-grid .cell-text { border:none; outline:none; flex:1; min-width:40px; width:70px; font-size:12px; background:transparent; padding:2px 0; }' +
+        '.tbl-grid .cell-bold-btn { width:18px; height:18px; border:1px solid #ccc; border-radius:3px; font-weight:900; font-size:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; background:#fff; color:#999; line-height:1; }' +
+        '.tbl-grid .cell-bold-btn.active { background:#2457E6; color:#fff; border-color:#2457E6; }' +
+        '.tbl-grid .col-head { text-align:center; font-size:9px; color:#aaa; padding:1px 3px; font-weight:600; white-space:nowrap; }' +
+        '.tbl-grid .row-head { text-align:center; font-size:9px; color:#aaa; padding:1px 4px; font-weight:600; vertical-align:middle; width:24px; }' +
+        '.tbl-grid .col-color-wrap { text-align:center; padding:2px 4px; }' +
+        '.tbl-grid .row-color-wrap { vertical-align:middle; padding:2px 4px; }' +
+        '.tbl-grid .rc-color-btn { width:18px; height:18px; border-radius:3px; border:2px solid #ccc; cursor:pointer; padding:0; position:relative; background:transparent; display:inline-block; transition: border-color .15s, box-shadow .15s; }' +
+        '.tbl-grid .rc-color-btn:hover { border-color:#666; box-shadow:0 0 0 2px rgba(36,87,230,.15); }' +
+        '.tbl-grid .rc-color-input { position:absolute; opacity:0; width:18px; height:18px; cursor:pointer; top:0; left:0; }' +
+        '.tbl-grid .rc-label { font-size:9px; color:#aaa; font-weight:600; display:block; line-height:1; margin-bottom:2px; }' +
+        '.beat-grid-scroll { overflow-x:auto; overflow-y:hidden; max-width:100%; padding:4px 0; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#adb5bd #e9ecef; }' +
+        '.beat-grid-scroll::-webkit-scrollbar { height:8px; }' +
+        '.beat-grid-scroll::-webkit-scrollbar-track { background:#e9ecef; border-radius:4px; }' +
+        '.beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:4px; }' +
+        '.beat-grid-scroll::-webkit-scrollbar-thumb:hover { background:#8a94a1; }' +
+        '.beat-grid-row { display:flex !important; flex-wrap:nowrap !important; align-items:flex-start; gap:16px; width:max-content; min-width:100%; padding:4px 8px; }' +
+        '.beat-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 12px 14px; background: #fff; min-width: 180px; max-width: 220px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s; position: relative; }' +
+        '.beat-card.beat-pair { min-width: 360px; border-color: #c7d2fe; background: #f8f8ff; }' +
+        '.beat-card:hover { box-shadow: 0 4px 16px rgba(99,102,241,.13); border-color: #a5b4fc; }' +
+        '.pair-side { display: flex; flex-direction: column; gap: 4px; min-width: 170px; padding: 6px; }' +
+        '.pair-arrow { display: flex; align-items: center; padding: 0 6px; font-weight: bold; font-size: 22px; color: #94a3b8; padding-bottom: 60px; }' +
+        '.beat-num { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; letter-spacing:.5px; }' +
+        '.beat-preview { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 6px 7px; min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); position: relative; }' +
+        '.beat-preview.is-empty { border-style:dashed; border-color:#cbd5e1; }' +
+        '.beat-func { font-weight:800; font-size:15px; line-height:1.2; }' +
+        '.beat-func sup { font-size:10px; vertical-align:super; font-weight:700; }' +
+        '.beat-notes-row { font-size:12px; color:#334155; letter-spacing:.5px; }' +
+        '.beat-note { font-weight:500; }' +
+        '.beat-bar { height:5px; width:88%; border-radius:3px; margin-top:3px; }' +
+        '.beat-dash { font-size:20px; color:#cbd5e1; font-weight:300; }' +
+        '.beat-ann { font-size:8px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; font-weight:700; position:absolute; top:3px; left:50%; transform:translateX(-50%); white-space:nowrap; }' +
+        '.beat-fields { display:flex; flex-direction:column; gap:4px; }' +
+        '.beat-fields select, .beat-fields input[type=text], .beat-fields input[type=number] { font-size: 11px !important; padding: 3px 5px !important; border-radius: 5px !important; }';
+    $('<style>').html(gridCss).appendTo('head');
 
-        .tbl-grid .cell-bold-btn {
-            width:18px; height:18px; border:1px solid #ccc; border-radius:3px;
-            font-weight:900; font-size:10px; cursor:pointer; display:flex;
-            align-items:center; justify-content:center; flex-shrink:0;
-            background:#fff; color:#999; line-height:1;
-        }
-        .tbl-grid .cell-bold-btn.active { background:#2457E6; color:#fff; border-color:#2457E6; }
-        .tbl-grid .col-head { text-align:center; font-size:9px; color:#aaa; padding:1px 3px; font-weight:600; white-space:nowrap; }
-        .tbl-grid .row-head { text-align:center; font-size:9px; color:#aaa; padding:1px 4px; font-weight:600; vertical-align:middle; width:24px; }
-        /* ── Row / Column color picker styles ─────────────────────────── */
-        .tbl-grid .col-color-wrap { text-align:center; padding:2px 4px; }
-        .tbl-grid .row-color-wrap { vertical-align:middle; padding:2px 4px; }
-        .tbl-grid .rc-color-btn {
-            width:18px; height:18px; border-radius:3px; border:2px solid #ccc;
-            cursor:pointer; padding:0; position:relative; background:transparent;
-            display:inline-block; transition: border-color .15s, box-shadow .15s;
-        }
-        .tbl-grid .rc-color-btn:hover { border-color:#666; box-shadow:0 0 0 2px rgba(36,87,230,.15); }
-        .tbl-grid .rc-color-input {
-            position:absolute; opacity:0; width:18px; height:18px; cursor:pointer; top:0; left:0;
-        }
-        .tbl-grid .rc-label { font-size:9px; color:#aaa; font-weight:600; display:block; line-height:1; margin-bottom:2px; }
-        /* ── Beat Grid (Sentence Visual) styles ────────────────────────── */
-        .beat-grid-scroll {
-            overflow-x:auto; overflow-y:hidden; max-width:100%; padding:4px 0;
-            -webkit-overflow-scrolling:touch;
-            scrollbar-width:thin; scrollbar-color:#adb5bd #e9ecef;
-        }
-        .beat-grid-scroll::-webkit-scrollbar { height:8px; }
-        .beat-grid-scroll::-webkit-scrollbar-track { background:#e9ecef; border-radius:4px; }
-        .beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:4px; }
-        .beat-grid-scroll::-webkit-scrollbar-thumb:hover { background:#8a94a1; }
-        .beat-grid-row { display:flex !important; flex-wrap:nowrap !important; align-items:flex-start; gap:16px; width:max-content; min-width:100%; padding:4px 8px; }
-        .beat-card {
-            border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 12px 14px;
-            background: #fff; min-width: 180px; max-width: 220px;
-            flex: 0 0 auto;
-            display: flex; flex-direction: column; gap: 5px;
-            box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s;
-            position: relative;
-        }
-        .beat-card.beat-pair { min-width: 360px; border-color: #c7d2fe; background: #f8f8ff; }
-        .beat-card:hover { box-shadow: 0 4px 16px rgba(99,102,241,.13); border-color: #a5b4fc; }
-        .pair-side { display: flex; flex-direction: column; gap: 4px; min-width: 170px; padding: 6px; }
-        .pair-arrow { display: flex; align-items: center; padding: 0 6px; font-weight: bold; font-size: 22px; color: #94a3b8; padding-bottom: 60px; }
-        .beat-num { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; letter-spacing:.5px; }
-        .beat-preview {
-            border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 6px 7px;
-            min-height: 70px; display: flex; flex-direction: column;
-            align-items: center; justify-content: center; gap: 3px;
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); position: relative;
-        }
-        .beat-preview.is-empty { border-style:dashed; border-color:#cbd5e1; }
-        .beat-func { font-weight:800; font-size:15px; line-height:1.2; }
-        .beat-func sup { font-size:10px; vertical-align:super; font-weight:700; }
-        .beat-notes-row { font-size:12px; color:#334155; letter-spacing:.5px; }
-        .beat-note { font-weight:500; }
-        
-        .beat-bar { height:5px; width:88%; border-radius:3px; margin-top:3px; }
-        .beat-dash { font-size:20px; color:#cbd5e1; font-weight:300; }
-        .beat-ann { font-size:8px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; font-weight:700;
-            position:absolute; top:3px; left:50%; transform:translateX(-50%); white-space:nowrap; }
-        .beat-fields { display:flex; flex-direction:column; gap:4px; }
-        .beat-fields select, .beat-fields input[type=text], .beat-fields input[type=number] {
-            font-size: 11px !important; padding: 3px 5px !important; border-radius: 5px !important;
-        }
-        /* Color swatch and strip removed — Flutter handles visual styling */
-    `).appendTo('head');
-
-
+    // ─── Table Grid Functions ───────────────────────────────────────────────
     function initTableGrid(tableId, rows, srcData) {
-        const numCols = getMaxCols(rows);
-        const numRows = rows.length;
-        // Normalise all cells to objects
-        const grid = rows.map(row => {
-            const r = Array.isArray(row) ? row : [row];
-            const out = [];
-            for (let c = 0; c < numCols; c++) {
-                const cell = r[c];
+        var numCols = getMaxCols(rows);
+        var numRows = rows.length;
+        var grid = rows.map(function(row) {
+            var r = Array.isArray(row) ? row : [row];
+            var out = [];
+            for (var c = 0; c < numCols; c++) {
+                var cell = r[c];
                 if (typeof cell === 'object' && cell !== null) {
                     out.push({ text: cell.text || '', bg_color: cell.bg_color || '', bold: !!cell.bold });
                 } else {
@@ -1153,119 +1181,96 @@
         });
         tableGrids[tableId] = grid;
 
-        // Restore row/col colors from saved data if available
-        if (srcData && Array.isArray(srcData.row_colors)) {
-            tableRowColors[tableId] = srcData.row_colors.slice(0, numRows);
-        } else {
-            tableRowColors[tableId] = new Array(numRows).fill('');
-        }
-        if (srcData && Array.isArray(srcData.col_colors)) {
-            tableColColors[tableId] = srcData.col_colors.slice(0, numCols);
-        } else {
-            tableColColors[tableId] = new Array(numCols).fill('');
-        }
+        tableRowColors[tableId] = (srcData && Array.isArray(srcData.row_colors))
+            ? srcData.row_colors.slice(0, numRows)
+            : new Array(numRows).fill('');
+        tableColColors[tableId] = (srcData && Array.isArray(srcData.col_colors))
+            ? srcData.col_colors.slice(0, numCols)
+            : new Array(numCols).fill('');
 
         renderTableGrid(tableId);
     }
 
     function renderTableGrid(tableId) {
-        const grid = tableGrids[tableId];
+        var grid = tableGrids[tableId];
         if (!grid || !grid.length) return;
-        const numRows = grid.length;
-        const numCols = grid[0].length;
-        const rColors = tableRowColors[tableId] || [];
-        const cColors = tableColColors[tableId] || [];
+        var numRows = grid.length;
+        var numCols = grid[0].length;
+        var rColors = tableRowColors[tableId] || [];
+        var cColors = tableColColors[tableId] || [];
 
-        // ── Header row: empty corner + column color pickers ──
-        let html = '<table class="tbl-grid"><thead>';
-        // Column label row
+        var html = '<table class="tbl-grid"><thead>';
         html += '<tr><th></th>';
-        for (let c = 0; c < numCols; c++) {
-            html += `<th class="col-head">C${c+1}</th>`;
+        for (var c = 0; c < numCols; c++) {
+            html += '<th class="col-head">C' + (c + 1) + '</th>';
         }
         html += '</tr>';
-        // Column color picker row
         html += '<tr><th></th>';
-        for (let c = 0; c < numCols; c++) {
-            const cc = cColors[c] || '';
-            const ccStyle = cc ? `background:${cc}; border-color:${cc}` : '';
-            html += `<th class="col-color-wrap">
-                <span class="rc-color-btn" title="Color entire column C${c+1} (double-click to clear)" style="${ccStyle}">
-                    <input type="color" class="rc-color-input col-color-picker" data-tbl="${tableId}" data-c="${c}" value="${cc || '#ffffff'}">
-                </span>
-            </th>`;
+        for (var c = 0; c < numCols; c++) {
+            var cc = cColors[c] || '';
+            var ccStyle = cc ? 'background:' + cc + '; border-color:' + cc : '';
+            html += '<th class="col-color-wrap"><span class="rc-color-btn" title="Color entire column C' + (c + 1) + ' (double-click to clear)" style="' + ccStyle + '">' +
+                '<input type="color" class="rc-color-input col-color-picker" data-tbl="' + tableId + '" data-c="' + c + '" value="' + (cc || '#ffffff') + '"></span></th>';
         }
         html += '</tr></thead><tbody>';
 
-        // ── Data rows ──
-        for (let r = 0; r < numRows; r++) {
-            html += `<tr>`;
-            // Row header + row color picker
-            const rc = rColors[r] || '';
-            const rcStyle = rc ? `background:${rc}; border-color:${rc}` : '';
-            html += `<td class="row-head">
-                <span class="rc-label">R${r+1}</span>
-                <span class="rc-color-btn" title="Color entire row R${r+1} (double-click to clear)" style="${rcStyle}">
-                    <input type="color" class="rc-color-input row-color-picker" data-tbl="${tableId}" data-r="${r}" value="${rc || '#ffffff'}">
-                </span>
-            </td>`;
-            for (let c = 0; c < numCols; c++) {
-                const cell = grid[r][c];
-                // Priority: individual cell bg_color > row color > column color
-                // If the row has a color, column color is ignored for this row
-                const effectiveBg = cell.bg_color || (rc ? rc : (cColors[c] || ''));
-                const bgStyle = effectiveBg ? `background:${effectiveBg}; border-color:${effectiveBg}` : '';
-                const boldClass = cell.bold ? ' active' : '';
-                const wrapBg = effectiveBg ? `background:${effectiveBg}20` : '';
-                html += `<td>
-                    <div class="cell-wrap" style="${wrapBg}">
-                        <input type="text" class="cell-text" data-tbl="${tableId}" data-r="${r}" data-c="${c}"
-                            value="${escapeHtml(cell.text)}" placeholder="..." style="${cell.bold ? 'font-weight:700' : ''}">
-                        <span class="cell-bold-btn${boldClass}" title="Bold" data-tbl="${tableId}" data-r="${r}" data-c="${c}">B</span>
-                    </div>
-                </td>`;
+        for (var r = 0; r < numRows; r++) {
+            html += '<tr>';
+            var rc = rColors[r] || '';
+            var rcStyle = rc ? 'background:' + rc + '; border-color:' + rc : '';
+            html += '<td class="row-head"><span class="rc-label">R' + (r + 1) + '</span>' +
+                '<span class="rc-color-btn" title="Color entire row R' + (r + 1) + ' (double-click to clear)" style="' + rcStyle + '">' +
+                '<input type="color" class="rc-color-input row-color-picker" data-tbl="' + tableId + '" data-r="' + r + '" value="' + (rc || '#ffffff') + '"></span></td>';
+            for (var c = 0; c < numCols; c++) {
+                var cell = grid[r][c];
+                var effectiveBg = cell.bg_color || (rc ? rc : (cColors[c] || ''));
+                var wrapBg = effectiveBg ? 'background:' + effectiveBg + '20' : '';
+                var boldClass = cell.bold ? ' active' : '';
+                html += '<td><div class="cell-wrap" style="' + wrapBg + '">' +
+                    '<input type="text" class="cell-text" data-tbl="' + tableId + '" data-r="' + r + '" data-c="' + c + '" value="' + escapeHtml(cell.text) + '" placeholder="..." style="' + (cell.bold ? 'font-weight:700' : '') + '">' +
+                    '<span class="cell-bold-btn' + boldClass + '" title="Bold" data-tbl="' + tableId + '" data-r="' + r + '" data-c="' + c + '">B</span></div></td>';
             }
             html += '</tr>';
         }
         html += '</tbody></table>';
-        $(`#grid_${tableId}`).html(html);
+        $('#grid_' + tableId).html(html);
         serializeTableGrid(tableId);
     }
 
     function serializeTableGrid(tableId) {
-        const grid = tableGrids[tableId];
+        var grid = tableGrids[tableId];
         if (!grid) return;
-        const title = $(`.tbl-title[data-tbl="${tableId}"]`).val() || '';
-        const rounded = $(`.tbl-rounded[data-tbl="${tableId}"]`).is(':checked');
-        const rows = grid.map(row => row.map(cell => {
-            // If cell has no styling, return plain string
-            if (!cell.bg_color && !cell.bold) return cell.text;
-            const obj = { text: cell.text };
-            if (cell.bg_color) obj.bg_color = cell.bg_color;
-            if (cell.bold) obj.bold = true;
-            return obj;
-        }));
-        const payload = { rows };
+        var title = $('.tbl-title[data-tbl="' + tableId + '"]').val() || '';
+        var rounded = $('.tbl-rounded[data-tbl="' + tableId + '"]').is(':checked');
+        var rows = grid.map(function(row) {
+            return row.map(function(cell) {
+                if (!cell.bg_color && !cell.bold) return cell.text;
+                var obj = { text: cell.text };
+                if (cell.bg_color) obj.bg_color = cell.bg_color;
+                if (cell.bold) obj.bold = true;
+                return obj;
+            });
+        });
+        var payload = { rows: rows };
         if (title) payload.title = title;
         if (rounded) payload.rounded = true;
 
-        // Persist row & column colors
-        const rColors = tableRowColors[tableId] || [];
-        const cColors = tableColColors[tableId] || [];
-        if (rColors.some(c => c)) payload.row_colors = rColors;
-        if (cColors.some(c => c)) payload.col_colors = cColors;
+        var rColors = tableRowColors[tableId] || [];
+        var cColors = tableColColors[tableId] || [];
+        if (rColors.some(function(c) { return c; })) payload.row_colors = rColors;
+        if (cColors.some(function(c) { return c; })) payload.col_colors = cColors;
 
-        $(`#json_${tableId}`).val(JSON.stringify(payload));
+        $('#json_' + tableId).val(JSON.stringify(payload));
     }
 
     function resizeGrid(tableId, newCols, newRows) {
-        const grid = tableGrids[tableId] || [[]];
-        const result = [];
-        for (let r = 0; r < newRows; r++) {
-            const row = [];
-            for (let c = 0; c < newCols; c++) {
+        var grid = tableGrids[tableId] || [[]];
+        var result = [];
+        for (var r = 0; r < newRows; r++) {
+            var row = [];
+            for (var c = 0; c < newCols; c++) {
                 if (grid[r] && grid[r][c]) {
-                    row.push({...grid[r][c]});
+                    row.push(Object.assign({}, grid[r][c]));
                 } else {
                     row.push({ text: '', bg_color: '', bold: false });
                 }
@@ -1274,25 +1279,22 @@
         }
         tableGrids[tableId] = result;
 
-        // Resize row/col color arrays to match new dimensions
-        const oldRC = tableRowColors[tableId] || [];
-        const oldCC = tableColColors[tableId] || [];
-        tableRowColors[tableId] = Array.from({length: newRows}, (_, i) => oldRC[i] || '');
-        tableColColors[tableId] = Array.from({length: newCols}, (_, i) => oldCC[i] || '');
+        var oldRC = tableRowColors[tableId] || [];
+        var oldCC = tableColColors[tableId] || [];
+        tableRowColors[tableId] = Array.from({ length: newRows }, function(_, i) { return oldRC[i] || ''; });
+        tableColColors[tableId] = Array.from({ length: newCols }, function(_, i) { return oldCC[i] || ''; });
 
         renderTableGrid(tableId);
     }
 
-    // ─── Event Delegation for Table Grid ───────────────────────────────────
-    // Cell text change
+    // ─── Table Grid Event Delegation ───────────────────────────────────────
     $(document).on('input', '.cell-text', function() {
-        const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
+        var t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
         if (tableGrids[t]) { tableGrids[t][r][c].text = $(this).val(); serializeTableGrid(t); }
     });
 
-    // Bold toggle
     $(document).on('click', '.cell-bold-btn', function() {
-        const t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
+        var t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
         if (tableGrids[t]) {
             tableGrids[t][r][c].bold = !tableGrids[t][r][c].bold;
             $(this).toggleClass('active');
@@ -1300,62 +1302,63 @@
             serializeTableGrid(t);
         }
     });
-    // Title / Rounded change
+
     $(document).on('input change', '.tbl-title, .tbl-rounded', function() {
         serializeTableGrid($(this).data('tbl'));
     });
-    // Grid size change
+
     $(document).on('change', '.tbl-cols, .tbl-rows', function() {
-        const t = $(this).data('tbl');
-        const cols = parseInt($(`.tbl-cols[data-tbl="${t}"]`).val()) || 1;
-        const rows = parseInt($(`.tbl-rows[data-tbl="${t}"]`).val()) || 1;
+        var t = $(this).data('tbl');
+        var cols = parseInt($('.tbl-cols[data-tbl="' + t + '"]').val()) || 1;
+        var rows = parseInt($('.tbl-rows[data-tbl="' + t + '"]').val()) || 1;
         resizeGrid(t, cols, rows);
     });
-    // Add/Remove row/col buttons
+
     $(document).on('click', '.tbl-add-row', function() {
-        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g) return;
-        const cols = g[0]?.length || 3;
-        g.push(Array.from({length: cols}, () => ({text:'',color:'',bg_color:'',bold:false})));
+        var t = $(this).data('tbl'), g = tableGrids[t]; if (!g) return;
+        var cols = g[0] ? g[0].length : 3;
+        g.push(Array.from({ length: cols }, function() { return { text: '', bg_color: '', bold: false }; }));
         (tableRowColors[t] = tableRowColors[t] || []).push('');
-        $(`.tbl-rows[data-tbl="${t}"]`).val(g.length);
+        $('.tbl-rows[data-tbl="' + t + '"]').val(g.length);
         renderTableGrid(t);
     });
+
     $(document).on('click', '.tbl-add-col', function() {
-        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g) return;
-        g.forEach(row => row.push({text:'',color:'',bg_color:'',bold:false}));
+        var t = $(this).data('tbl'), g = tableGrids[t]; if (!g) return;
+        g.forEach(function(row) { row.push({ text: '', bg_color: '', bold: false }); });
         (tableColColors[t] = tableColColors[t] || []).push('');
-        $(`.tbl-cols[data-tbl="${t}"]`).val(g[0].length);
+        $('.tbl-cols[data-tbl="' + t + '"]').val(g[0].length);
         renderTableGrid(t);
     });
+
     $(document).on('click', '.tbl-del-row', function() {
-        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g || g.length <= 1) return;
+        var t = $(this).data('tbl'), g = tableGrids[t]; if (!g || g.length <= 1) return;
         g.pop();
         (tableRowColors[t] || []).pop();
-        $(`.tbl-rows[data-tbl="${t}"]`).val(g.length);
+        $('.tbl-rows[data-tbl="' + t + '"]').val(g.length);
         renderTableGrid(t);
     });
+
     $(document).on('click', '.tbl-del-col', function() {
-        const t = $(this).data('tbl'), g = tableGrids[t]; if(!g || g[0].length <= 1) return;
-        g.forEach(row => row.pop());
+        var t = $(this).data('tbl'), g = tableGrids[t]; if (!g || g[0].length <= 1) return;
+        g.forEach(function(row) { row.pop(); });
         (tableColColors[t] || []).pop();
-        $(`.tbl-cols[data-tbl="${t}"]`).val(g[0].length);
+        $('.tbl-cols[data-tbl="' + t + '"]').val(g[0].length);
         renderTableGrid(t);
     });
 
     // ─── Row Color Picker ──────────────────────────────────────────────────
     $(document).on('input', '.row-color-picker', function() {
-        const t = $(this).data('tbl'), r = $(this).data('r');
-        const color = $(this).val();
+        var t = $(this).data('tbl'), r = $(this).data('r');
         if (!tableGrids[t]) return;
-        // Only store in row colors — do NOT write to individual cell.bg_color
-        tableRowColors[t][r] = color;
+        tableRowColors[t][r] = $(this).val();
         serializeTableGrid(t);
         renderTableGrid(t);
     });
-    // Double-click row color to clear
+
     $(document).on('dblclick', '.row-color-picker', function(e) {
         e.preventDefault(); e.stopPropagation();
-        const t = $(this).data('tbl'), r = $(this).data('r');
+        var t = $(this).data('tbl'), r = $(this).data('r');
         if (!tableGrids[t]) return;
         tableRowColors[t][r] = '';
         serializeTableGrid(t);
@@ -1364,18 +1367,16 @@
 
     // ─── Column Color Picker ───────────────────────────────────────────────
     $(document).on('input', '.col-color-picker', function() {
-        const t = $(this).data('tbl'), c = $(this).data('c');
-        const color = $(this).val();
+        var t = $(this).data('tbl'), c = $(this).data('c');
         if (!tableGrids[t]) return;
-        // Only store in col colors — do NOT write to individual cell.bg_color
-        tableColColors[t][c] = color;
+        tableColColors[t][c] = $(this).val();
         serializeTableGrid(t);
         renderTableGrid(t);
     });
-    // Double-click col color to clear
+
     $(document).on('dblclick', '.col-color-picker', function(e) {
         e.preventDefault(); e.stopPropagation();
-        const t = $(this).data('tbl'), c = $(this).data('c');
+        var t = $(this).data('tbl'), c = $(this).data('c');
         if (!tableGrids[t]) return;
         tableColColors[t][c] = '';
         serializeTableGrid(t);
@@ -1383,381 +1384,215 @@
     });
 
     /* ═══════════════════════════════════════════════════════════════════════
-     * BEAT GRID (SENTENCE VISUAL) — Visual builder functions
+     * BEAT GRID (SENTENCE VISUAL) BUILDER
      * ═══════════════════════════════════════════════════════════════════════ */
 
-    function newChordBeat() {
-        return { type:'normal', function:'T', superscript:'', notes:'1 3 5', annotation:'', root_annotation:'' };
-    }
-    function newEmptyBeat() {
-        return { type:'empty', function:'', superscript:'', notes:'', annotation:'' };
-    }
-    function newPairBeat(variant = 'B') {
-        return {
-            type: variant === 'A' ? 'pair_v_a' : 'pair_v_b',
-            variant: variant,
-            left:  { function:'T', superscript:'', notes:'1 3 5', annotation:'OLD', span:1, root_annotation:'' },
-            right: { function:'D', superscript:'', notes:'5 7 2', annotation:'NEW', span:1, root_annotation:'' },
-        };
-    }
-
-    // Helper: normalise a raw chord sub-object from stored data
-    function normChordSub(b) {
-        if (!b || typeof b !== 'object') return newChordBeat();
-        const nArr = Array.isArray(b.notes) ? b.notes : (b.notes || '').split(/\s+/).filter(n=>n);
-        return {
-            function:         b.function || 'T',
-            superscript:      b.superscript || '',
-            notes:            Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
-
-            annotation:       b.annotation || '',
-            root_annotation:  b.root_annotation || '',
-
-        };
-    }
-
-    function normBeat(b) {
-        const isPair = b.type === 'pair_v_a' || b.type === 'pair_v_b' || b.type === 'pair';
-        const isEmpty = b.type === 'empty';
-        if (isPair) {
-            const resolvedType = b.type === 'pair' ? 'pair_v_b' : b.type;
-            return { type: resolvedType, variant: b.variant || (b.type === 'pair_v_a' ? 'A' : 'B'), left: normChordSub(b.left), right: normChordSub(b.right) };
-        }
-        if (isEmpty) {
-            return { type: 'empty', annotation: b.annotation || '' };
-        }
-        // normal or chord (backward compat)
-        return {
-            type:             b.type === 'chord' ? 'normal' : (b.type || 'normal'),
-            function:         b.function || 'T',
-            superscript:      b.superscript || '',
-            notes:            Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
-
-            annotation:       b.annotation || '',
-            root_annotation:  b.root_annotation || '',
-
-        };
-    }
-
-    function notesToString(notes) {
-        if (!Array.isArray(notes)) return notes || '';
-        return notes.map(n => typeof n === 'object' ? (n.number || '') : n).filter(Boolean).join(' ');
-    }
-
-    function rootToText(root) {
-        if (!root || typeof root !== 'object') return root || '';
-        if (root.degree && root.pitch) return `${root.degree} = ${root.pitch}`;
-        return root.pitch || root.degree || '';
-    }
-
-    function canonicalFunctionToChord(fn, role) {
-        const chord = normChordSub({
-            function: fn.world || 'T',
-            notes: notesToString(fn.notes || []),
-            annotation: role ? role.toUpperCase() : '',
-        });
-        return chord;
-    }
-
-    function canonicalCellToBeat(cell) {
-        const functions = Array.isArray(cell.functions) ? cell.functions : [];
-        const cellType = cell.type || (functions.length === 2 ? ((cell.reframe || {}).variant === 'A' ? 'pair_v_a' : 'pair_v_b') : (functions.length === 0 ? 'empty' : 'normal'));
-
-        if (cellType === 'empty' || functions.length === 0) return newEmptyBeat();
-
-        if (cellType === 'pair_v_a' || cellType === 'pair_v_b' || functions.length === 2) {
-            const resolvedType = cellType === 'pair_v_a' ? 'pair_v_a' : 'pair_v_b';
-            return {
-                type: resolvedType,
-                variant: cellType === 'pair_v_a' ? 'A' : 'B',
-                left: {
-                    ...canonicalFunctionToChord(functions.find(f => f.reframe_role === 'old') || functions[0], 'old'),
-                    root_annotation: rootToText(((cell.reframe || {}).roots || {}).old),
-                },
-                right: {
-                    ...canonicalFunctionToChord(functions.find(f => f.reframe_role === 'new') || functions[1], 'new'),
-                    root_annotation: rootToText(((cell.reframe || {}).roots || {}).new),
-                },
-            };
-        }
-
-        const chordBeat = canonicalFunctionToChord(functions[0]);
-
-        return chordBeat;
-    }
-
-    function canonicalRowsToEditorRows(rows, rulerBeats) {
-        return rows.map(r => {
-            if ((r.mode || 'cells') === 'held') {
-                return {
-                    title: r.label || '',
-                    mode: 'held',
-                    segments: (r.segments || []).map(s => ({
-                        world: s.world || 'T',
-                        beat_from: parseInt(s.beat_from) || 0,
-                        beat_to: parseInt(s.beat_to) || 0,
-                        weight: parseFloat(s.weight) || 1,
-                        notes: notesToString(s.notes || []),
-                        root: rootToText(s.root),
-                    })),
-                };
-            }
-
-            const cellsByBeat = {};
-            (r.cells || []).forEach(c => {
-                cellsByBeat[Math.max(1, parseInt(c.beat) || 1)] = c;
-            });
-            const maxBeat = Math.max(
-                Array.isArray(rulerBeats) ? rulerBeats.length : 0,
-                ...(r.cells || []).map(c => parseInt(c.beat) || 1),
-                1
-            );
-            const beats = [];
-            for (let beatNumber = 1; beatNumber <= maxBeat; beatNumber++) {
-                const editorBeat = cellsByBeat[beatNumber] ? canonicalCellToBeat(cellsByBeat[beatNumber]) : newEmptyBeat();
-                beats.push(editorBeat);
-            }
-            return { title: r.label || '', mode: 'cells', beats };
-        });
-    }
-
     function initBeatGrid(gridId, data) {
-        let rows = [];
+        var rows = [];
         if (data.type === 'sentence_block' && data.rows && Array.isArray(data.rows)) {
             rows = canonicalRowsToEditorRows(data.rows, data.beats || []);
-            if ($(`.bg-title[data-bg="${gridId}"]`).length && data.label) {
-                $(`.bg-title[data-bg="${gridId}"]`).val(data.label);
+            if ($('.bg-title[data-bg="' + gridId + '"]').length && data.label) {
+                $('.bg-title[data-bg="' + gridId + '"]').val(data.label);
             }
         } else if (data.rows && Array.isArray(data.rows)) {
-            rows = data.rows.map(r => ({
-                title: r.title || '',
-                mode: r.mode || 'cells',
-                beats: (r.beats || []).map(b => normBeat(b))
-            }));
+            rows = data.rows.map(function(r) {
+                return {
+                    title: r.title || '',
+                    mode: r.mode || 'cells',
+                    beats: (r.beats || []).map(function(b) { return normBeat(b); })
+                };
+            });
         } else if (data.beats && Array.isArray(data.beats)) {
-            // Legacy format migration — no title (blank row)
-            rows = [{
-                title: '',
-                beats: data.beats.map(b => normBeat(b))
-            }];
+            rows = [{ title: '', beats: data.beats.map(function(b) { return normBeat(b); }) }];
         } else {
-            // Fresh empty grid — no title by default
-            rows = [{
-                title: '',
-                mode: 'cells',
-                beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()]
-            }];
+            rows = [{ title: '', mode: 'cells', beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()] }];
         }
-        beatGrids[gridId] = { rows };
+        beatGrids[gridId] = { rows: rows };
         renderBeatGrid(gridId);
     }
 
-    // ── Build the inner HTML for a single chord sub-beat (left or right of pair) ──
     function buildChordSubHtml(gridId, rowIdx, beatIdx, side, chord) {
-        const sup = chord.superscript ? `<sup>${escapeHtml(chord.superscript)}</sup>` : '';
-        const notes = chord.notes ? chord.notes.split(/\s+/).filter(n => n) : [];
-        const nHtml = notes.map(n => `<span class="beat-note">${escapeHtml(n)}</span>`).join(' ');
+        var sup = chord.superscript ? '<sup>' + escapeHtml(chord.superscript) + '</sup>' : '';
+        var notes = chord.notes ? chord.notes.split(/\s+/).filter(function(n) { return n; }) : [];
+        var nHtml = notes.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
 
-        let h = `<div class="pair-side">`;
-        h += `<div class="beat-preview">`;
-        if (chord.annotation) h += `<div class="beat-ann">${escapeHtml(chord.annotation)}</div>`;
-        h += `<div class="beat-func">${escapeHtml(chord.function)}${sup}</div>`;
-        h += `<div class="beat-notes-row">${nHtml}</div>`;
-        h += `<div class="beat-bar"></div>`;
-        h += `</div>`; // close preview
-        // Edit fields for this sub-beat
-        h += `<div class="beat-fields mt-1">`;
-        
-        h += `<div class="d-flex gap-1 align-items-end">`;
-        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div><select class="form-select form-select-sm bg-pair-func" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" style="width:55px">`;
-        h += `<option value="T" ${chord.function === 'T' ? 'selected' : ''}>T</option>`;
-        h += `<option value="S" ${chord.function === 'S' ? 'selected' : ''}>S</option>`;
-        h += `<option value="D" ${chord.function === 'D' ? 'selected' : ''}>D</option>`;
-        h += `<option value="_custom" ${!['T','S','D',''].includes(chord.function) ? 'selected' : ''}>Other</option>`;
-        h += `</select></div>`;
-        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div><input type="text" class="form-control form-control-sm bg-pair-super" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.superscript)}" placeholder="#" style="width:38px" title="Superscript"></div>`;
-        h += `</div>`;
-        
-        if (!['T','S','D',''].includes(chord.function)) {
-            h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div><input type="text" class="form-control form-control-sm bg-pair-func-custom-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.function)}" placeholder="Label"></div>`;
+        var h = '<div class="pair-side">';
+        h += '<div class="beat-preview">';
+        if (chord.annotation) h += '<div class="beat-ann">' + escapeHtml(chord.annotation) + '</div>';
+        h += '<div class="beat-func">' + escapeHtml(chord.function) + sup + '</div>';
+        h += '<div class="beat-notes-row">' + nHtml + '</div>';
+        h += '<div class="beat-bar"></div></div>';
+        h += '<div class="beat-fields mt-1">';
+        h += '<div class="d-flex gap-1 align-items-end">';
+        h += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div>' +
+            '<select class="form-select form-select-sm bg-pair-func" data-bg="' + gridId + '" data-idx="' + beatIdx + '" data-row="' + rowIdx + '" data-side="' + side + '" style="width:55px">' +
+            '<option value="T"' + (chord.function === 'T' ? ' selected' : '') + '>T</option>' +
+            '<option value="S"' + (chord.function === 'S' ? ' selected' : '') + '>S</option>' +
+            '<option value="D"' + (chord.function === 'D' ? ' selected' : '') + '>D</option>' +
+            '<option value="_custom"' + (['T','S','D',''].indexOf(chord.function) === -1 ? ' selected' : '') + '>Other</option></select></div>';
+        h += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div>' +
+            '<input type="text" class="form-control form-control-sm bg-pair-super" data-bg="' + gridId + '" data-idx="' + beatIdx + '" data-row="' + rowIdx + '" data-side="' + side + '" value="' + escapeHtml(chord.superscript) + '" placeholder="#" style="width:38px"></div></div>';
+        if (['T','S','D',''].indexOf(chord.function) === -1) {
+            h += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div>' +
+                '<input type="text" class="form-control form-control-sm bg-pair-func-custom-in" data-bg="' + gridId + '" data-idx="' + beatIdx + '" data-row="' + rowIdx + '" data-side="' + side + '" value="' + escapeHtml(chord.function) + '" placeholder="Label"></div>';
         }
-        
-        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div><input type="text" class="form-control form-control-sm bg-pair-notes" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.notes)}" placeholder="1 3 5" title="Notes"></div>`;
-        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div><input type="text" class="form-control form-control-sm bg-pair-ann" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.annotation)}" placeholder="e.g. OLD/NEW" title="Annotation e.g. OLD/NEW"></div>`;
-        
-        
-        h += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Root Label</div><input type="text" class="form-control form-control-sm bg-pair-root-ann-in" data-bg="${gridId}" data-idx="${beatIdx}" data-row="${rowIdx}" data-side="${side}" value="${escapeHtml(chord.root_annotation || '')}" placeholder="e.g. 1 = A\u266f" title="Root annotation (shown when Show Root is active)"></div>`;
-        h += `</div>`;
-        h += `</div>`; // close pair-side
+        h += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
+            '<input type="text" class="form-control form-control-sm bg-pair-notes" data-bg="' + gridId + '" data-idx="' + beatIdx + '" data-row="' + rowIdx + '" data-side="' + side + '" value="' + escapeHtml(chord.notes) + '" placeholder="1 3 5"></div>';
+        h += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
+            '<input type="text" class="form-control form-control-sm bg-pair-ann" data-bg="' + gridId + '" data-idx="' + beatIdx + '" data-row="' + rowIdx + '" data-side="' + side + '" value="' + escapeHtml(chord.annotation) + '" placeholder="e.g. OLD/NEW"></div>';
+        h += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Root Label</div>' +
+            '<input type="text" class="form-control form-control-sm bg-pair-root-ann-in" data-bg="' + gridId + '" data-idx="' + beatIdx + '" data-row="' + rowIdx + '" data-side="' + side + '" value="' + escapeHtml(chord.root_annotation || '') + '" placeholder="e.g. 1 = A♯"></div>';
+        h += '</div></div>';
         return h;
     }
 
     function renderBeatGrid(gridId) {
-        const grid = beatGrids[gridId];
+        var grid = beatGrids[gridId];
         if (!grid) return;
-        let html = '';
+        var html = '';
 
-        grid.rows.forEach((row, rowIdx) => {
-            html += `<div class="beat-grid-row-container mb-3 border-bottom pb-2">`;
-            html += `<div class="d-flex justify-content-between align-items-center mb-2" style="position: sticky; left: 0;">`;
-            html += `<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="${gridId}" data-row="${rowIdx}" value="${escapeHtml(row.title)}" placeholder="Row label" style="width: 220px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:${row.title ? '1' : '0.45'};">`;
-            html += `<select class="form-select form-select-sm bg-row-mode" data-bg="${gridId}" data-row="${rowIdx}" style="width:130px"><option value="cells" ${(row.mode || 'cells') === 'cells' ? 'selected' : ''}>Normal</option><option value="held" ${(row.mode || 'cells') === 'held' ? 'selected' : ''}>Held mode</option></select>`;
-            html += `<div>`;
+        grid.rows.forEach(function(row, rowIdx) {
+            html += '<div class="beat-grid-row-container mb-3 border-bottom pb-2">';
+            html += '<div class="d-flex justify-content-between align-items-center mb-2" style="position: sticky; left: 0;">';
+            html += '<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + escapeHtml(row.title) + '" placeholder="Row label" style="width: 220px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:' + (row.title ? '1' : '0.45') + ';">';
+            html += '<select class="form-select form-select-sm bg-row-mode" data-bg="' + gridId + '" data-row="' + rowIdx + '" style="width:130px"><option value="cells"' + ((row.mode || 'cells') === 'cells' ? ' selected' : '') + '>Normal</option><option value="held"' + ((row.mode || 'cells') === 'held' ? ' selected' : '') + '>Held mode</option></select>';
+            html += '<div>';
             if ((row.mode || 'cells') === 'held') {
-                html += `<button type="button" class="btn btn-sm btn-outline-success bg-held-add-segment me-2" data-bg="${gridId}" data-row="${rowIdx}">+ Segment</button>`;
+                html += '<button type="button" class="btn btn-sm btn-outline-success bg-held-add-segment me-2" data-bg="' + gridId + '" data-row="' + rowIdx + '">+ Segment</button>';
             } else {
-                html += `<button type="button" class="btn btn-sm btn-outline-success bg-add-beat me-2" data-bg="${gridId}" data-row="${rowIdx}">+ Add Beat</button>`;
-                html += `<button type="button" class="btn btn-sm btn-outline-danger bg-del-beat me-2" data-bg="${gridId}" data-row="${rowIdx}">- Remove Beat</button>`;
+                html += '<button type="button" class="btn btn-sm btn-outline-success bg-add-beat me-2" data-bg="' + gridId + '" data-row="' + rowIdx + '">+ Add Beat</button>';
+                html += '<button type="button" class="btn btn-sm btn-outline-danger bg-del-beat me-2" data-bg="' + gridId + '" data-row="' + rowIdx + '">- Remove Beat</button>';
             }
-            html += `<button type="button" class="btn btn-sm btn-outline-danger bg-del-row" data-bg="${gridId}" data-row="${rowIdx}">Remove Row</button>`;
-            html += `</div>`;
-            html += `</div>`;
-            html += `<div class="beat-grid-scroll mb-2"><div class="beat-grid-row">`;
-            
+            html += '<button type="button" class="btn btn-sm btn-outline-danger bg-del-row" data-bg="' + gridId + '" data-row="' + rowIdx + '">Remove Row</button></div></div>';
+
             if ((row.mode || 'cells') === 'held') {
-                (row.segments || []).forEach((segment, sIdx) => {
-            
-                    html += `<div class="beat-card held-segment-card" style="min-width:170px;border-bottom:3px solid #e2e8f0;background:#f8fafc">`;
-                    html += `<div class="beat-num">${parseInt(segment.beat_from) + 1}-${parseInt(segment.beat_to) + 1}</div>`;
-                    html += `<div class="beat-preview"><div class="beat-func" style="color:#334155">${escapeHtml(segment.world)}</div><div class="beat-notes-row">${escapeHtml(segment.notes || '')}</div><div class="beat-bar" style="background:#94a3b8"></div></div>`;
-                    html += `<div class="beat-fields mt-1">`;
-                    html += `<div class="d-flex gap-1"><input class="form-control form-control-sm bg-held-world" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}" value="${escapeHtml(segment.world)}" placeholder="T#"><input type="number" min="0" class="form-control form-control-sm bg-held-from" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}" value="${segment.beat_from}" title="Beat from, 0-based"><input type="number" min="0" class="form-control form-control-sm bg-held-to" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}" value="${segment.beat_to}" title="Beat to, 0-based"></div>`;
-                    html += `<input class="form-control form-control-sm mt-1 bg-held-notes" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}" value="${escapeHtml(segment.notes || '')}" placeholder="1 3# 5">`;
-                    html += `<div class="d-flex gap-1 mt-1"><input type="number" step="0.1" min="0.1" class="form-control form-control-sm bg-held-weight" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}" value="${segment.weight || 1}" title="Weight"><input class="form-control form-control-sm bg-held-root" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}" value="${escapeHtml(segment.root || '')}" placeholder="1 = A#"></div>`;
-                    html += `<button type="button" class="btn btn-sm btn-outline-danger mt-1 bg-held-del-segment" data-bg="${gridId}" data-row="${rowIdx}" data-seg="${sIdx}">Remove</button>`;
-                    html += `</div></div>`;
+                html += '<div class="beat-grid-scroll mb-2"><div class="beat-grid-row">';
+                (row.segments || []).forEach(function(segment, sIdx) {
+                    html += '<div class="beat-card held-segment-card" style="min-width:170px;border-bottom:3px solid #e2e8f0;background:#f8fafc">' +
+                        '<div class="beat-num">' + (parseInt(segment.beat_from) + 1) + '-' + (parseInt(segment.beat_to) + 1) + '</div>' +
+                        '<div class="beat-preview"><div class="beat-func" style="color:#334155">' + escapeHtml(segment.world) + '</div>' +
+                        '<div class="beat-notes-row">' + escapeHtml(segment.notes || '') + '</div><div class="beat-bar" style="background:#94a3b8"></div></div>' +
+                        '<div class="beat-fields mt-1">' +
+                        '<div class="d-flex gap-1"><input class="form-control form-control-sm bg-held-world" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.world) + '" placeholder="T#">' +
+                        '<input type="number" min="0" class="form-control form-control-sm bg-held-from" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_from + '">' +
+                        '<input type="number" min="0" class="form-control form-control-sm bg-held-to" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_to + '"></div>' +
+                        '<input class="form-control form-control-sm mt-1 bg-held-notes" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.notes || '') + '" placeholder="1 3# 5">' +
+                        '<div class="d-flex gap-1 mt-1"><input type="number" step="0.1" min="0.1" class="form-control form-control-sm bg-held-weight" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + (segment.weight || 1) + '">' +
+                        '<input class="form-control form-control-sm bg-held-root" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.root || '') + '" placeholder="1 = A#"></div>' +
+                        '<button type="button" class="btn btn-sm btn-outline-danger mt-1 bg-held-del-segment" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '">Remove</button></div></div>';
                 });
-                html += `</div></div>`; // close beat-grid-row + beat-grid-scroll
-                html += `</div>`; // close beat-grid-row-container
+                html += '</div></div></div>';
                 return;
             }
 
-            let beatNum = 1;
-            row.beats.forEach((beat, i) => {
+            var beatNum = 1;
+            row.beats.forEach(function(beat, i) {
                 if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
-                    html += `<div class="beat-card beat-pair" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}">`;
-                    html += `<div class="beat-num">${beatNum}</div>`;
+                    html += '<div class="beat-card beat-pair" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
+                    html += '<div class="beat-num">' + beatNum + '</div>';
                     beatNum++;
-                    html += `<div class="d-flex align-items-stretch gap-0">`;
-                    html += buildChordSubHtml(gridId, rowIdx, i, 'left',  beat.left);
-                    html += `<div class="pair-arrow">&#x276F;</div>`;
+                    html += '<div class="d-flex align-items-stretch gap-0">';
+                    html += buildChordSubHtml(gridId, rowIdx, i, 'left', beat.left);
+                    html += '<div class="pair-arrow">&#x276F;</div>';
                     html += buildChordSubHtml(gridId, rowIdx, i, 'right', beat.right);
-                    html += `</div>`;
-                    // Type selector to allow changing away from pair
-                    html += `<div class="beat-fields mt-1">`;
-                    html += `<div class="d-flex gap-1 align-items-end">`;
-                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div><select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="width:auto">`;
-                    html += `<option value="normal">Normal</option>`;
-                    html += `<option value="empty">Empty</option>`;
-                    html += `<option value="pair_v_a" ${(beat.variant || 'B') === 'A' ? 'selected' : ''}>Pair V-A</option>`;
-                    html += `<option value="pair_v_b" ${(beat.variant || 'B') === 'B' ? 'selected' : ''}>Pair V-B</option>`;
-                    html += `</select></div>`;
-                    html += `</div>`;
-                    html += `</div>`;
-                    html += `</div>`;
+                    html += '</div>';
+                    html += '<div class="beat-fields mt-1"><div class="d-flex gap-1 align-items-end">';
+                    html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div>' +
+                        '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:auto">' +
+                        '<option value="normal">Normal</option><option value="empty">Empty</option>' +
+                        '<option value="pair_v_a"' + ((beat.variant || 'B') === 'A' ? ' selected' : '') + '>Pair V-A</option>' +
+                        '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div></div></div></div>';
                     return;
                 }
 
-                const isChord = beat.type === 'chord' || beat.type === 'normal';
-                const isEmpty = beat.type === 'empty';
-                
-
-                const beatNumLabel = `${beatNum}`;
-
-                html += `<div class="beat-card" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" >`;
-                html += `<div class="beat-num">${beatNumLabel}</div>`;
-                beatNum += 1;
-
-                // Preview
-                html += `<div class="beat-preview ${isEmpty ? 'is-empty' : ''}">`;
+                var isChord = beat.type === 'chord' || beat.type === 'normal';
+                var isEmpty = beat.type === 'empty';
+                html += '<div class="beat-card" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
+                html += '<div class="beat-num">' + beatNum + '</div>';
+                beatNum++;
+                html += '<div class="beat-preview' + (isEmpty ? ' is-empty' : '') + '">';
                 if (isChord) {
-                    if (beat.annotation) html += `<div class="beat-ann">${escapeHtml(beat.annotation)}</div>`;
-                    const sup = beat.superscript ? `<sup>${escapeHtml(beat.superscript)}</sup>` : '';
-                    html += `<div class="beat-func">${escapeHtml(beat.function)}${sup}</div>`;
-                    const notes = beat.notes ? beat.notes.split(/\s+/).filter(n => n) : [];
-                    const nHtml = notes.map(n => `<span class="beat-note">${escapeHtml(n)}</span>`).join(' ');
-                    html += `<div class="beat-notes-row">${nHtml}</div>`;
-                    html += `<div class="beat-bar"></div>`;
+                    if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
+                    var sup = beat.superscript ? '<sup>' + escapeHtml(beat.superscript) + '</sup>' : '';
+                    html += '<div class="beat-func">' + escapeHtml(beat.function) + sup + '</div>';
+                    var notes = beat.notes ? beat.notes.split(/\s+/).filter(function(n) { return n; }) : [];
+                    var nHtml = notes.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
+                    html += '<div class="beat-notes-row">' + nHtml + '</div><div class="beat-bar"></div>';
                 } else if (isEmpty) {
-                    if (beat.annotation) html += `<div class="beat-ann">${escapeHtml(beat.annotation)}</div>`;
-                    html += `<div class="beat-dash">–</div>`;
+                    if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
+                    html += '<div class="beat-dash">–</div>';
                 }
-                html += `</div>`; // close preview
-
-                // Edit fields
-                html += `<div class="beat-fields">`;
-                html += `<select class="form-select form-select-sm bg-type-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}">`;
-                html += `<option value="normal" ${isChord ? 'selected' : ''}>Normal</option>`;
-                html += `<option value="empty" ${isEmpty ? 'selected' : ''}>Empty</option>`;
-                html += `<option value="pair_v_a">Pair V-A</option>`;
-                html += `<option value="pair_v_b">Pair V-B</option>`;
-                html += `</select>`;
+                html += '</div>';
+                html += '<div class="beat-fields">';
+                html += '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">' +
+                    '<option value="normal"' + (isChord ? ' selected' : '') + '>Normal</option>' +
+                    '<option value="empty"' + (isEmpty ? ' selected' : '') + '>Empty</option>' +
+                    '<option value="pair_v_a">Pair V-A</option><option value="pair_v_b">Pair V-B</option></select>';
 
                 if (isChord) {
-                    html += `<div class="d-flex gap-1 align-items-end" style="margin-top:4px">`;
-                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div><select class="form-select form-select-sm bg-func-sel" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" style="width:55px">`;
-                    html += `<option value="T" ${beat.function === 'T' ? 'selected' : ''}>T</option>`;
-                    html += `<option value="S" ${beat.function === 'S' ? 'selected' : ''}>S</option>`;
-                    html += `<option value="D" ${beat.function === 'D' ? 'selected' : ''}>D</option>`;
-                    html += `<option value="_custom" ${!['T','S','D',''].includes(beat.function) ? 'selected' : ''}>Other</option>`;
-                    html += `</select></div>`;
-                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div><input type="text" class="form-control form-control-sm bg-super-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.superscript)}" placeholder="#" style="width:38px" title="Superscript"></div>`;
-                    html += `</div>`;
-                    if (!['T','S','D',''].includes(beat.function)) {
-                        html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div><input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.function)}" placeholder="Label"></div>`;
+                    html += '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">';
+                    html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div>' +
+                        '<select class="form-select form-select-sm bg-func-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:55px">' +
+                        '<option value="T"' + (beat.function === 'T' ? ' selected' : '') + '>T</option>' +
+                        '<option value="S"' + (beat.function === 'S' ? ' selected' : '') + '>S</option>' +
+                        '<option value="D"' + (beat.function === 'D' ? ' selected' : '') + '>D</option>' +
+                        '<option value="_custom"' + (['T','S','D',''].indexOf(beat.function) === -1 ? ' selected' : '') + '>Other</option></select></div>';
+                    html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div>' +
+                        '<input type="text" class="form-control form-control-sm bg-super-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.superscript) + '" placeholder="#" style="width:38px"></div></div>';
+                    if (['T','S','D',''].indexOf(beat.function) === -1) {
+                        html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div>' +
+                            '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.function) + '" placeholder="Label"></div>';
                     }
-                    html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div><input type="text" class="form-control form-control-sm bg-notes-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.notes)}" placeholder="1 3 5" title="Notes (space-separated)"></div>`;
-                    html += `</div>`;
+                    html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
+                        '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes) + '" placeholder="1 3 5"></div></div>';
                 }
-                html += `<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div><input type="text" class="form-control form-control-sm bg-ann-in" data-bg="${gridId}" data-row="${rowIdx}" data-idx="${i}" value="${escapeHtml(beat.annotation || '')}" placeholder="e.g. OLD, NEW" title="Annotation (e.g. OLD, NEW)"></div>`;
-                html += `</div>`; // close fields
-                html += `</div>`; // close beat-card
+                html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
+                    '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
+                html += '</div></div>';
             });
-            html += `</div></div>`; // close beat-grid-row + beat-grid-scroll
-            html += `</div>`; // close beat-grid-row-container
+            html += '</div></div></div>';
         });
 
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeBeatGrid(gridId);
     }
 
     function serializeBeatGrid(gridId) {
-        const grid = beatGrids[gridId];
+        var grid = beatGrids[gridId];
         if (!grid) return;
-        const title = $(`.bg-title[data-bg="${gridId}"]`).val() || '';
-        const exampleTitle = $(`.bg-example-title[data-bg="${gridId}"]`).val() || '';
-        const exampleDesc = $(`.bg-example-desc[data-bg="${gridId}"]`).val() || '';
-        const tapToPlay = $(`.bg-tap-play[data-bg="${gridId}"]`).is(':checked');
-        const showRoot = $(`.bg-show-root[data-bg="${gridId}"]`).is(':checked');
-        const showReframeLabels = $(`.bg-reframe-labels[data-bg="${gridId}"]`).is(':checked');
-        const playbackLabel = $(`.bg-playback[data-bg="${gridId}"]`).val() || '';
+        var title = $('.bg-title[data-bg="' + gridId + '"]').val() || '';
+        var exampleTitle = $('.bg-example-title[data-bg="' + gridId + '"]').val() || '';
+        var exampleDesc = $('.bg-example-desc[data-bg="' + gridId + '"]').val() || '';
+        var tapToPlay = $('.bg-tap-play[data-bg="' + gridId + '"]').is(':checked');
+        var showRoot = $('.bg-show-root[data-bg="' + gridId + '"]').is(':checked');
+        var showReframeLabels = $('.bg-reframe-labels[data-bg="' + gridId + '"]').is(':checked');
+        var playbackLabel = $('.bg-playback[data-bg="' + gridId + '"]').val() || '';
 
-        // Use window.* versions from beatGridHelpers.js (loaded via beatGrid.js Vite entry)
-        // which include superscript support (unlike this inline copy)
-
-        const canonicalRows = grid.rows.map(row => {
+        var canonicalRows = grid.rows.map(function(row) {
             if ((row.mode || 'cells') === 'held') {
-                const heldRow = {
+                var heldRow = {
                     mode: 'held',
-                    segments: (row.segments || []).map(s => ({
-                        world: s.world || 'T',
-                        beat_from: parseInt(s.beat_from) || 0,
-                        beat_to: parseInt(s.beat_to) || 0,
-                        weight: parseFloat(s.weight) || 1,
-                        notes: noteObjects(s.notes || '', s.world || 'T'),
-                        root: rootObject(s.root || ''),
-                    }))
+                    segments: (row.segments || []).map(function(s) {
+                        return {
+                            world: s.world || 'T',
+                            beat_from: parseInt(s.beat_from) || 0,
+                            beat_to: parseInt(s.beat_to) || 0,
+                            weight: parseFloat(s.weight) || 1,
+                            notes: noteObjects(s.notes || '', s.world || 'T'),
+                            root: rootObject(s.root || ''),
+                        };
+                    })
                 };
                 if (row.title && row.title.trim()) heldRow.label = row.title.trim();
                 return heldRow;
             }
 
-            const cells = (row.beats || []).map((beat, slotIdx) => {
-                const slot = slotIdx + 1;
-                let cellType = 'normal';
+            var cells = (row.beats || []).map(function(beat, slotIdx) {
+                var slot = slotIdx + 1;
+                var cellType = 'normal';
                 if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') cellType = beat.variant === 'A' ? 'pair_v_a' : 'pair_v_b';
                 else if (beat.type === 'empty') cellType = 'empty';
-                const cell = { type: cellType, beat: slot, functions: [] };
+                var cell = { type: cellType, beat: slot, functions: [] };
                 if (beat.type === 'chord' || beat.type === 'normal') {
                     cell.functions = [chordFunction(beat)];
                 } else if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
@@ -1772,28 +1607,26 @@
                 }
                 return cell;
             });
-            const rowPayload = { mode: 'cells', cells };
+            var rowPayload = { mode: 'cells', cells: cells };
             if (row.title && row.title.trim()) rowPayload.label = row.title.trim();
             return rowPayload;
         });
 
-        // Compute beats (ruler) from the maximum beat index across all rows
-        let maxBeat = 0;
-        grid.rows.forEach(row => {
+        var maxBeat = 0;
+        grid.rows.forEach(function(row) {
             if (row.beats && row.beats.length > maxBeat) {
                 maxBeat = row.beats.length;
             }
         });
         if (maxBeat === 0) maxBeat = 4;
-        const beats = Array.from({length: maxBeat}, (_, i) => ({
-            label: String(i + 1),
-            strong: false
-        }));
-        $(`#json_${gridId}`).val(JSON.stringify({
+        var beats = Array.from({ length: maxBeat }, function(_, i) {
+            return { label: String(i + 1), strong: false };
+        });
+        $('#json_' + gridId).val(JSON.stringify({
             type: 'sentence_block',
             id: '',
             label: title,
-            title,
+            title: title,
             example_title: exampleTitle,
             example_description: exampleDesc,
             tap_to_play: tapToPlay,
@@ -1804,22 +1637,213 @@
             rows: canonicalRows
         }));
     }
-        const $container = $(this).closest('.table-grid-container');
-        if (!$container.length) return;
-        const el = $(this).closest('td')[0] || this;
-        const containerRect = $container[0].getBoundingClientRect();
-        const elRect = el.getBoundingClientRect();
-        // If element is to the right of the visible area, scroll right
-        if (elRect.right > containerRect.right) {
-            $container[0].scrollLeft += (elRect.right - containerRect.right + 20);
+
+    // ─── Beat Grid Event Delegation ───────────────────────────────────────
+    $(document).on('change', '.bg-type-sel', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (!beatGrids[g]) return;
+        var newType = $(this).val();
+        if (newType === 'pair_v_a' || newType === 'pair_v_b') {
+            beatGrids[g].rows[r].beats[i] = newPairBeat(newType === 'pair_v_a' ? 'A' : 'B');
+        } else if (newType === 'empty') {
+            beatGrids[g].rows[r].beats[i] = newEmptyBeat();
+        } else {
+            beatGrids[g].rows[r].beats[i] = newChordBeat();
         }
-        // If element is to the left of the visible area, scroll left
-        if (elRect.left < containerRect.left) {
-            $container[0].scrollLeft -= (containerRect.left - elRect.left + 20);
+        renderBeatGrid(g);
+    });
+
+    $(document).on('change', '.bg-func-sel', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (!beatGrids[g] || !beatGrids[g].rows[r] || !beatGrids[g].rows[r].beats[i]) return;
+        var val = $(this).val();
+        if (val === '_custom') {
+            beatGrids[g].rows[r].beats[i].function = beatGrids[g].rows[r].beats[i].function || 'Custom';
+        } else {
+            beatGrids[g].rows[r].beats[i].function = val;
+        }
+        renderBeatGrid(g);
+    });
+
+    $(document).on('input', '.bg-func-custom-in', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            beatGrids[g].rows[r].beats[i].function = $(this).val();
+            serializeBeatGrid(g);
         }
     });
+
+    $(document).on('input', '.bg-super-in', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            beatGrids[g].rows[r].beats[i].superscript = $(this).val();
+            serializeBeatGrid(g);
+        }
+    });
+
+    $(document).on('input', '.bg-notes-in', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            beatGrids[g].rows[r].beats[i].notes = $(this).val();
+            serializeBeatGrid(g);
+        }
+    });
+
+    $(document).on('input', '.bg-ann-in', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            beatGrids[g].rows[r].beats[i].annotation = $(this).val();
+            serializeBeatGrid(g);
+        }
+    });
+
+    $(document).on('click', '.bg-add-row', function() {
+        var g = $(this).data('bg');
+        if (beatGrids[g]) {
+            beatGrids[g].rows.push({ title: '', mode: 'cells', beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()] });
+            renderBeatGrid(g);
+        }
+    });
+
+    $(document).on('click', '.bg-del-row', function() {
+        var g = $(this).data('bg'), r = $(this).data('row');
+        if (beatGrids[g] && beatGrids[g].rows.length > 1) {
+            beatGrids[g].rows.splice(r, 1);
+            renderBeatGrid(g);
+        }
+    });
+
+    $(document).on('click', '.bg-add-beat', function() {
+        var g = $(this).data('bg'), r = $(this).data('row');
+        if (beatGrids[g] && beatGrids[g].rows[r]) {
+            beatGrids[g].rows[r].beats.push(newEmptyBeat());
+            renderBeatGrid(g);
+        }
+    });
+
+    $(document).on('click', '.bg-del-beat', function() {
+        var g = $(this).data('bg'), r = $(this).data('row');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats.length > 1) {
+            beatGrids[g].rows[r].beats.pop();
+            renderBeatGrid(g);
+        }
+    });
+
+    // ─── Pair beat event handlers ──────────────────────────────────────────
+    $(document).on('change', '.bg-pair-func', function() {
+        var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
+        var val = $(this).val();
+        if (side === 'left') {
+            beatGrids[g].rows[row].beats[idx].left.function = val;
+        } else {
+            beatGrids[g].rows[row].beats[idx].right.function = val;
+        }
+        renderBeatGrid(g);
+    });
+
+    $(document).on('input', '.bg-pair-super', function() {
+        var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
+        if (side === 'left') beatGrids[g].rows[row].beats[idx].left.superscript = $(this).val();
+        else beatGrids[g].rows[row].beats[idx].right.superscript = $(this).val();
+        serializeBeatGrid(g);
+    });
+
+    $(document).on('input', '.bg-pair-func-custom-in', function() {
+        var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
+        if (side === 'left') beatGrids[g].rows[row].beats[idx].left.function = $(this).val();
+        else beatGrids[g].rows[row].beats[idx].right.function = $(this).val();
+        serializeBeatGrid(g);
+    });
+
+    $(document).on('input', '.bg-pair-notes', function() {
+        var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
+        if (side === 'left') beatGrids[g].rows[row].beats[idx].left.notes = $(this).val();
+        else beatGrids[g].rows[row].beats[idx].right.notes = $(this).val();
+        serializeBeatGrid(g);
+    });
+
+    $(document).on('input', '.bg-pair-ann', function() {
+        var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
+        if (side === 'left') beatGrids[g].rows[row].beats[idx].left.annotation = $(this).val();
+        else beatGrids[g].rows[row].beats[idx].right.annotation = $(this).val();
+        serializeBeatGrid(g);
+    });
+
+    $(document).on('input', '.bg-pair-root-ann-in', function() {
+        var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
+        if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
+        if (side === 'left') beatGrids[g].rows[row].beats[idx].left.root_annotation = $(this).val();
+        else beatGrids[g].rows[row].beats[idx].right.root_annotation = $(this).val();
+        serializeBeatGrid(g);
+    });
+
+    // ─── Row title and mode changes ───────────────────────────────────────
+    $(document).on('input', '.bg-row-title', function() {
+        var g = $(this).data('bg'), r = $(this).data('row');
+        if (beatGrids[g] && beatGrids[g].rows[r]) {
+            beatGrids[g].rows[r].title = $(this).val();
+            $(this).css('opacity', $(this).val() ? '1' : '0.45');
+            serializeBeatGrid(g);
+        }
+    });
+
+    $(document).on('change', '.bg-row-mode', function() {
+        var g = $(this).data('bg'), r = $(this).data('row');
+        if (!beatGrids[g] || !beatGrids[g].rows[r]) return;
+        var newMode = $(this).val();
+        beatGrids[g].rows[r].mode = newMode;
+        if (newMode === 'held' && !beatGrids[g].rows[r].segments) {
+            beatGrids[g].rows[r].segments = [{ world: 'T', beat_from: 0, beat_to: 0, weight: 1, notes: '', root: '' }];
+        }
+        renderBeatGrid(g);
+    });
+
+    // ─── Held mode segment events ─────────────────────────────────────────
+    $(document).on('click', '.bg-held-add-segment', function() {
+        var g = $(this).data('bg'), r = $(this).data('row');
+        if (beatGrids[g] && beatGrids[g].rows[r]) {
+            beatGrids[g].rows[r].segments.push({ world: 'T', beat_from: 0, beat_to: 0, weight: 1, notes: '', root: '' });
+            renderBeatGrid(g);
+        }
+    });
+
+    $(document).on('click', '.bg-held-del-segment', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), s = $(this).data('seg');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].segments.length > 1) {
+            beatGrids[g].rows[r].segments.splice(s, 1);
+            renderBeatGrid(g);
+        }
+    });
+
+    $(document).on('input', '.bg-held-world, .bg-held-from, .bg-held-to, .bg-held-notes, .bg-held-weight, .bg-held-root', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), s = $(this).data('seg');
+        if (!beatGrids[g] || !beatGrids[g].rows[r] || !beatGrids[g].rows[r].segments[s]) return;
+        var seg = beatGrids[g].rows[r].segments[s];
+        if ($(this).hasClass('bg-held-world')) seg.world = $(this).val();
+        if ($(this).hasClass('bg-held-from')) seg.beat_from = parseInt($(this).val()) || 0;
+        if ($(this).hasClass('bg-held-to')) seg.beat_to = parseInt($(this).val()) || 0;
+        if ($(this).hasClass('bg-held-notes')) seg.notes = $(this).val();
+        if ($(this).hasClass('bg-held-weight')) seg.weight = parseFloat($(this).val()) || 1;
+        if ($(this).hasClass('bg-held-root')) seg.root = $(this).val();
+        serializeBeatGrid(g);
+    });
+
+    // ─── Title, Example, Playback field serialization ─────────────────────
+    $(document).on('input', '.bg-title, .bg-example-title, .bg-example-desc, .bg-playback', function() {
+        serializeBeatGrid($(this).data('bg'));
+    });
+
+    $(document).on('change', '.bg-tap-play, .bg-show-root, .bg-reframe-labels', function() {
+        serializeBeatGrid($(this).data('bg'));
+    });
+
     /* ═══════════════════════════════════════════════════════════════════════
-     * FNH ELEMENT BUILDERS — Init / Render / Serialize / Event Handlers
+     * FNH ELEMENT BUILDERS
      * ═══════════════════════════════════════════════════════════════════════ */
 
     // ── template_form_table ──────────────────────────────────────────────
@@ -1828,233 +1852,212 @@
             t_form_color: data.t_form_color || '#2457E6',
             t_sharp_form_color: data.t_sharp_form_color || '#E97B00',
             rows: Array.isArray(data.rows) && data.rows.length > 0
-                ? data.rows.map(r => ({
-                    template:         r.template         || '',
-                    t_form:           r.t_form           || '',
-                    t_sharp_form:     r.t_sharp_form     || '',
-                    template_color:   r.template_color   || '',
-                    t_form_color:     r.t_form_color     || '',
-                    t_sharp_form_color: r.t_sharp_form_color || '',
-                  }))
+                ? data.rows.map(function(r) {
+                    return {
+                        template: r.template || '', t_form: r.t_form || '', t_sharp_form: r.t_sharp_form || '',
+                        template_color: r.template_color || '', t_form_color: r.t_form_color || '', t_sharp_form_color: r.t_sharp_form_color || ''
+                    };
+                  })
                 : [{template:'', t_form:'', t_sharp_form:'', template_color:'', t_form_color:'', t_sharp_form_color:''}]
         };
         renderTft(gridId);
     }
+
     function renderTft(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th>TEMPLATE COLOR</th><th>TEMPLATE</th><th>T FORM COLOR</th><th>T FORM</th><th>T# FORM COLOR</th><th>T# FORM</th></tr></thead><tbody>';
-        d.rows.forEach((r, i) => {
-            const tplBg   = r.template_color    ? ` style="background:${r.template_color}"` : '';
-            const tfBg    = r.t_form_color      ? ` style="background:${r.t_form_color}"` : '';
-            const tsfBg   = r.t_sharp_form_color? ` style="background:${r.t_sharp_form_color}"` : '';
-            html += `<tr>
-                <td style="text-align:center;vertical-align:middle">
-                    <div class="d-flex flex-column align-items-center gap-1">
-                        <input type="color" class="form-control form-control-color fnh-tft-tmpl-color" data-grid="${gridId}" data-r="${i}"
-                            value="${r.template_color || '#ffffff'}" title="Template cell color (double-click to clear)" style="width:36px;height:28px;padding:2px;cursor:pointer">
-                    </div>
-                </td>
-                <td${tplBg}>
-                    <input type="text" class="form-control form-control-sm fnh-tft-tmpl" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.template)}" placeholder="Template name">
-                </td>
-                <td style="text-align:center;vertical-align:middle">
-                    <div class="d-flex flex-column align-items-center gap-1">
-                        <input type="color" class="form-control form-control-color fnh-tft-tf-color" data-grid="${gridId}" data-r="${i}"
-                            value="${r.t_form_color || '#ffffff'}" title="T Form cell color (double-click to clear)" style="width:36px;height:28px;padding:2px;cursor:pointer">
-                    </div>
-                </td>
-                <td${tfBg}>
-                    <input type="text" class="form-control form-control-sm fnh-tft-tf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_form)}" placeholder="T->S->D->D#" style="color:${d.t_form_color}">
-                </td>
-                <td style="text-align:center;vertical-align:middle">
-                    <div class="d-flex flex-column align-items-center gap-1">
-                        <input type="color" class="form-control form-control-color fnh-tft-tsf-color" data-grid="${gridId}" data-r="${i}"
-                            value="${r.t_sharp_form_color || '#ffffff'}" title="T# Form cell color (double-click to clear)" style="width:36px;height:28px;padding:2px;cursor:pointer">
-                    </div>
-                </td>
-                <td${tsfBg}>
-                    <input type="text" class="form-control form-control-sm fnh-tft-tsf" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.t_sharp_form)}" placeholder="T#->S#->D->D#" style="color:${d.t_sharp_form_color}">
-                </td>
-            </tr>`;
+        var d = fnhData[gridId]; if (!d) return;
+        var html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th>TEMPLATE COLOR</th><th>TEMPLATE</th><th>T FORM COLOR</th><th>T FORM</th><th>T# FORM COLOR</th><th>T# FORM</th></tr></thead><tbody>';
+        d.rows.forEach(function(r, i) {
+            var tplBg = r.template_color ? ' style="background:' + r.template_color + '"' : '';
+            var tfBg = r.t_form_color ? ' style="background:' + r.t_form_color + '"' : '';
+            var tsfBg = r.t_sharp_form_color ? ' style="background:' + r.t_sharp_form_color + '"' : '';
+            html += '<tr><td style="text-align:center;vertical-align:middle"><div class="d-flex flex-column align-items-center gap-1">' +
+                '<input type="color" class="form-control form-control-color fnh-tft-tmpl-color" data-grid="' + gridId + '" data-r="' + i + '" value="' + (r.template_color || '#ffffff') + '" style="width:36px;height:28px;padding:2px;cursor:pointer"></div></td>' +
+                '<td' + tplBg + '><input type="text" class="form-control form-control-sm fnh-tft-tmpl" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.template) + '" placeholder="Template name"></td>' +
+                '<td style="text-align:center;vertical-align:middle"><div class="d-flex flex-column align-items-center gap-1">' +
+                '<input type="color" class="form-control form-control-color fnh-tft-tf-color" data-grid="' + gridId + '" data-r="' + i + '" value="' + (r.t_form_color || '#ffffff') + '" style="width:36px;height:28px;padding:2px;cursor:pointer"></div></td>' +
+                '<td' + tfBg + '><input type="text" class="form-control form-control-sm fnh-tft-tf" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.t_form) + '" placeholder="T->S->D->D#" style="color:' + d.t_form_color + '"></td>' +
+                '<td style="text-align:center;vertical-align:middle"><div class="d-flex flex-column align-items-center gap-1">' +
+                '<input type="color" class="form-control form-control-color fnh-tft-tsf-color" data-grid="' + gridId + '" data-r="' + i + '" value="' + (r.t_sharp_form_color || '#ffffff') + '" style="width:36px;height:28px;padding:2px;cursor:pointer"></div></td>' +
+                '<td' + tsfBg + '><input type="text" class="form-control form-control-sm fnh-tft-tsf" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.t_sharp_form) + '" placeholder="T#->S#->D->D#" style="color:' + d.t_sharp_form_color + '"></td></tr>';
         });
         html += '</tbody></table>';
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeTft(gridId);
     }
+
     function serializeTft(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        d.t_form_color = $(`.fnh-tft-t-color[data-grid="${gridId}"]`).val() || d.t_form_color;
-        d.t_sharp_form_color = $(`.fnh-tft-ts-color[data-grid="${gridId}"]`).val() || d.t_sharp_form_color;
-        // Read per-column row colors from pickers
-        $(`.fnh-tft-tmpl-color[data-grid="${gridId}"]`).each(function() {
-            const r = $(this).data('r');
-            if (d.rows[r]) d.rows[r].template_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
+        var d = fnhData[gridId]; if (!d) return;
+        d.t_form_color = $('.fnh-tft-t-color[data-grid="' + gridId + '"]').val() || d.t_form_color;
+        d.t_sharp_form_color = $('.fnh-tft-ts-color[data-grid="' + gridId + '"]').val() || d.t_sharp_form_color;
+        $('.fnh-tft-tmpl-color[data-grid="' + gridId + '"]').each(function() {
+            var r = $(this).data('r'); if (d.rows[r]) d.rows[r].template_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
         });
-        $(`.fnh-tft-tf-color[data-grid="${gridId}"]`).each(function() {
-            const r = $(this).data('r');
-            if (d.rows[r]) d.rows[r].t_form_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
+        $('.fnh-tft-tf-color[data-grid="' + gridId + '"]').each(function() {
+            var r = $(this).data('r'); if (d.rows[r]) d.rows[r].t_form_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
         });
-        $(`.fnh-tft-tsf-color[data-grid="${gridId}"]`).each(function() {
-            const r = $(this).data('r');
-            if (d.rows[r]) d.rows[r].t_sharp_form_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
+        $('.fnh-tft-tsf-color[data-grid="' + gridId + '"]').each(function() {
+            var r = $(this).data('r'); if (d.rows[r]) d.rows[r].t_sharp_form_color = $(this).val() !== '#ffffff' ? $(this).val() : '';
         });
-        $(`#json_${gridId}`).val(JSON.stringify(d));
+        $('#json_' + gridId).val(JSON.stringify(d));
     }
+
+    // ─── TFT Event Delegation ────────────────────────────────────────────
     $(document).on('input', '.fnh-tft-tmpl', function() {
-        const g = $(this).data('grid'), r = $(this).data('r');
-        if(fnhData[g]) { fnhData[g].rows[r].template = $(this).val(); serializeTft(g); }
+        var g = $(this).data('grid'), r = $(this).data('r');
+        if (fnhData[g]) { fnhData[g].rows[r].template = $(this).val(); serializeTft(g); }
     });
     $(document).on('input', '.fnh-tft-tf', function() {
-        const g = $(this).data('grid'), r = $(this).data('r');
-        if(fnhData[g]) { fnhData[g].rows[r].t_form = $(this).val(); serializeTft(g); }
+        var g = $(this).data('grid'), r = $(this).data('r');
+        if (fnhData[g]) { fnhData[g].rows[r].t_form = $(this).val(); serializeTft(g); }
     });
     $(document).on('input', '.fnh-tft-tsf', function() {
-        const g = $(this).data('grid'), r = $(this).data('r');
-        if(fnhData[g]) { fnhData[g].rows[r].t_sharp_form = $(this).val(); serializeTft(g); }
+        var g = $(this).data('grid'), r = $(this).data('r');
+        if (fnhData[g]) { fnhData[g].rows[r].t_sharp_form = $(this).val(); serializeTft(g); }
     });
     $(document).on('input', '.fnh-tft-t-color, .fnh-tft-ts-color', function() {
-        const g = $(this).data('grid');
-        if(fnhData[g]) { serializeTft(g); renderTft(g); }
+        var g = $(this).data('grid');
+        if (fnhData[g]) { serializeTft(g); renderTft(g); }
     });
     $(document).on('input', '.fnh-tft-tmpl-color, .fnh-tft-tf-color, .fnh-tft-tsf-color', function() {
-        const g = $(this).data('grid'), r = $(this).data('r');
-        if(fnhData[g] && fnhData[g].rows[r]) {
-            const cls = $(this).hasClass('fnh-tft-tmpl-color') ? 'template_color'
-                       : $(this).hasClass('fnh-tft-tf-color')   ? 't_form_color'
-                       : 't_sharp_form_color';
-            const val = $(this).val();
+        var g = $(this).data('grid'), r = $(this).data('r');
+        if (fnhData[g] && fnhData[g].rows[r]) {
+            var cls = $(this).hasClass('fnh-tft-tmpl-color') ? 'template_color'
+                : $(this).hasClass('fnh-tft-tf-color') ? 't_form_color' : 't_sharp_form_color';
+            var val = $(this).val();
             fnhData[g].rows[r][cls] = val !== '#ffffff' ? val : '';
             serializeTft(g);
-            // Update adjacent cell background immediately
-            const cell = $(this).closest('td').next('td');
-            cell.css('background', fnhData[g].rows[r][cls] || '');
+            $(this).closest('td').next('td').css('background', fnhData[g].rows[r][cls] || '');
         }
     });
-    // Double-click per-column row color to clear
     $(document).on('dblclick', '.fnh-tft-tmpl-color, .fnh-tft-tf-color, .fnh-tft-tsf-color', function(e) {
         e.preventDefault(); e.stopPropagation();
-        const g = $(this).data('grid'), r = $(this).data('r');
-        if(fnhData[g] && fnhData[g].rows[r]) {
-            const cls = $(this).hasClass('fnh-tft-tmpl-color') ? 'template_color'
-                       : $(this).hasClass('fnh-tft-tf-color')   ? 't_form_color'
-                       : 't_sharp_form_color';
+        var g = $(this).data('grid'), r = $(this).data('r');
+        if (fnhData[g] && fnhData[g].rows[r]) {
+            var cls = $(this).hasClass('fnh-tft-tmpl-color') ? 'template_color'
+                : $(this).hasClass('fnh-tft-tf-color') ? 't_form_color' : 't_sharp_form_color';
             fnhData[g].rows[r][cls] = '';
             $(this).val('#ffffff');
             $(this).closest('td').next('td').css('background', '');
             serializeTft(g);
         }
     });
+    $(document).on('click', '.fnh-tft-add-row', function() {
+        var g = $(this).data('grid');
+        if (fnhData[g]) {
+            fnhData[g].rows.push({template:'', t_form:'', t_sharp_form:'', template_color:'', t_form_color:'', t_sharp_form_color:''});
+            renderTft(g);
+        }
+    });
     $(document).on('click', '.fnh-tft-del-row', function() {
-        const g = $(this).data('grid');
-        if(fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderTft(g); }
+        var g = $(this).data('grid');
+        if (fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderTft(g); }
     });
 
     // ── movement_quality_table ───────────────────────────────────────────
     function initMqt(gridId, data) {
         fnhData[gridId] = {
             rows: Array.isArray(data.rows) && data.rows.length > 0
-                ? data.rows.map(r => ({movement: r.movement||'', movement_color: r.movement_color||'#16A34A', emotional_quality: r.emotional_quality||'', from_t: r.from_t||'', from_t_sharp: r.from_t_sharp||''}))
+                ? data.rows.map(function(r) { return {movement: r.movement||'', movement_color: r.movement_color||'#16A34A', emotional_quality: r.emotional_quality||'', from_t: r.from_t||'', from_t_sharp: r.from_t_sharp||''}; })
                 : [{movement:'', movement_color:'#16A34A', emotional_quality:'', from_t:'', from_t_sharp:''}]
         };
         renderMqt(gridId);
     }
+
     function renderMqt(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th style="width:20%">MOVEMENT</th><th>EMOTIONAL QUALITY</th><th>FROM T</th><th>FROM T#</th></tr></thead><tbody>';
-        d.rows.forEach((r, i) => {
-            html += `<tr>
-                <td><div class="d-flex gap-1 align-items-center">
-                    <input type="color" class="form-control form-control-color form-control-sm fnh-mqt-color" data-grid="${gridId}" data-r="${i}" value="${r.movement_color}" style="width:30px;height:30px;padding:1px">
-                    <input type="text" class="form-control form-control-sm fnh-mqt-name" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.movement)}" placeholder="EXPANSION" style="color:${r.movement_color};font-weight:700">
-                </div></td>
-                <td><input type="text" class="form-control form-control-sm fnh-mqt-eq" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.emotional_quality)}" placeholder="Opening up, possibility"></td>
-                <td><input type="text" class="form-control form-control-sm fnh-mqt-ft" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.from_t)}" placeholder="Introspective widening"></td>
-                <td><input type="text" class="form-control form-control-sm fnh-mqt-fts" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.from_t_sharp)}" placeholder="Hopeful widening"></td>
-            </tr>`;
+        var d = fnhData[gridId]; if (!d) return;
+        var html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th style="width:20%">MOVEMENT</th><th>EMOTIONAL QUALITY</th><th>FROM T</th><th>FROM T#</th></tr></thead><tbody>';
+        d.rows.forEach(function(r, i) {
+            html += '<tr><td><div class="d-flex gap-1 align-items-center">' +
+                '<input type="color" class="form-control form-control-color form-control-sm fnh-mqt-color" data-grid="' + gridId + '" data-r="' + i + '" value="' + r.movement_color + '" style="width:30px;height:30px;padding:1px">' +
+                '<input type="text" class="form-control form-control-sm fnh-mqt-name" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.movement) + '" placeholder="EXPANSION" style="color:' + r.movement_color + ';font-weight:700">' +
+                '</div></td><td><input type="text" class="form-control form-control-sm fnh-mqt-eq" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.emotional_quality) + '"></td>' +
+                '<td><input type="text" class="form-control form-control-sm fnh-mqt-ft" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.from_t) + '"></td>' +
+                '<td><input type="text" class="form-control form-control-sm fnh-mqt-fts" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.from_t_sharp) + '"></td></tr>';
         });
         html += '</tbody></table>';
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeMqt(gridId);
     }
-    function serializeMqt(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        $(`#json_${gridId}`).val(JSON.stringify(d));
-    }
-    $(document).on('input', '.fnh-mqt-name', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].movement=$(this).val();serializeMqt(g);} });
-    $(document).on('input', '.fnh-mqt-color', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].movement_color=$(this).val();renderMqt(g);} });
-    $(document).on('input', '.fnh-mqt-eq', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].emotional_quality=$(this).val();serializeMqt(g);} });
-    $(document).on('input', '.fnh-mqt-ft', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].from_t=$(this).val();serializeMqt(g);} });
-    $(document).on('input', '.fnh-mqt-fts', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].from_t_sharp=$(this).val();serializeMqt(g);} });
-    $(document).on('click', '.fnh-mqt-add-row', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].rows.push({movement:'',movement_color:'#16A34A',emotional_quality:'',from_t:'',from_t_sharp:''});renderMqt(g);} });
-    $(document).on('click', '.fnh-mqt-del-row', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].rows.length>1){fnhData[g].rows.pop();renderMqt(g);} });
+
+    function serializeMqt(gridId) { var d = fnhData[gridId]; if (!d) return; $('#json_' + gridId).val(JSON.stringify(d)); }
+
+    $(document).on('input', '.fnh-mqt-name', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].movement = $(this).val(); serializeMqt(g); } });
+    $(document).on('input', '.fnh-mqt-color', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].movement_color = $(this).val(); renderMqt(g); } });
+    $(document).on('input', '.fnh-mqt-eq', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].emotional_quality = $(this).val(); serializeMqt(g); } });
+    $(document).on('input', '.fnh-mqt-ft', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].from_t = $(this).val(); serializeMqt(g); } });
+    $(document).on('input', '.fnh-mqt-fts', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].from_t_sharp = $(this).val(); serializeMqt(g); } });
+    $(document).on('click', '.fnh-mqt-add-row', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].rows.push({movement:'',movement_color:'#16A34A',emotional_quality:'',from_t:'',from_t_sharp:''}); renderMqt(g); } });
+    $(document).on('click', '.fnh-mqt-del-row', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderMqt(g); } });
 
     // ── centre_character_table ───────────────────────────────────────────
     function initCct(gridId, data) {
         fnhData[gridId] = {
             rows: Array.isArray(data.rows) && data.rows.length > 0
-                ? data.rows.map(r => ({centre: r.centre||'', centre_color: r.centre_color||'#2457E6', character: r.character||'', what_home_feels_like: r.what_home_feels_like||''}))
+                ? data.rows.map(function(r) { return {centre: r.centre||'', centre_color: r.centre_color||'#2457E6', character: r.character||'', what_home_feels_like: r.what_home_feels_like||''}; })
                 : [{centre:'', centre_color:'#2457E6', character:'', what_home_feels_like:''}]
         };
         renderCct(gridId);
     }
+
     function renderCct(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        let html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th style="width:15%">CENTRE</th><th style="width:25%">CHARACTER</th><th>WHAT HOME FEELS LIKE</th></tr></thead><tbody>';
-        d.rows.forEach((r, i) => {
-            html += `<tr>
-                <td><div class="d-flex gap-1 align-items-center">
-                    <input type="color" class="form-control form-control-color form-control-sm fnh-cct-color" data-grid="${gridId}" data-r="${i}" value="${r.centre_color}" style="width:30px;height:30px;padding:1px">
-                    <input type="text" class="form-control form-control-sm fnh-cct-name" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.centre)}" placeholder="T" style="color:${r.centre_color};font-weight:700">
-                </div></td>
-                <td><input type="text" class="form-control form-control-sm fnh-cct-char" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.character)}" placeholder="Deep, grounded"></td>
-                <td><input type="text" class="form-control form-control-sm fnh-cct-home" data-grid="${gridId}" data-r="${i}" value="${escapeHtml(r.what_home_feels_like)}" placeholder="Resting in depth"></td>
-            </tr>`;
+        var d = fnhData[gridId]; if (!d) return;
+        var html = '<table class="table table-bordered table-sm mb-0"><thead><tr><th style="width:15%">CENTRE</th><th style="width:25%">CHARACTER</th><th>WHAT HOME FEELS LIKE</th></tr></thead><tbody>';
+        d.rows.forEach(function(r, i) {
+            html += '<tr><td><div class="d-flex gap-1 align-items-center">' +
+                '<input type="color" class="form-control form-control-color form-control-sm fnh-cct-color" data-grid="' + gridId + '" data-r="' + i + '" value="' + r.centre_color + '" style="width:30px;height:30px;padding:1px">' +
+                '<input type="text" class="form-control form-control-sm fnh-cct-name" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.centre) + '" placeholder="T" style="color:' + r.centre_color + ';font-weight:700">' +
+                '</div></td><td><input type="text" class="form-control form-control-sm fnh-cct-char" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.character) + '"></td>' +
+                '<td><input type="text" class="form-control form-control-sm fnh-cct-home" data-grid="' + gridId + '" data-r="' + i + '" value="' + escapeHtml(r.what_home_feels_like) + '"></td></tr>';
         });
         html += '</tbody></table>';
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeCct(gridId);
     }
-    function serializeCct(gridId) { const d=fnhData[gridId]; if(!d)return; $(`#json_${gridId}`).val(JSON.stringify(d)); }
-    $(document).on('input', '.fnh-cct-name', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].centre=$(this).val();serializeCct(g);} });
-    $(document).on('input', '.fnh-cct-color', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].centre_color=$(this).val();renderCct(g);} });
-    $(document).on('input', '.fnh-cct-char', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].character=$(this).val();serializeCct(g);} });
-    $(document).on('input', '.fnh-cct-home', function() { const g=$(this).data('grid'),r=$(this).data('r'); if(fnhData[g]){fnhData[g].rows[r].what_home_feels_like=$(this).val();serializeCct(g);} });
-    $(document).on('click', '.fnh-cct-add-row', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].rows.push({centre:'',centre_color:'#2457E6',character:'',what_home_feels_like:''});renderCct(g);} });
-    $(document).on('click', '.fnh-cct-del-row', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].rows.length>1){fnhData[g].rows.pop();renderCct(g);} });
+
+    function serializeCct(gridId) { var d = fnhData[gridId]; if (!d) return; $('#json_' + gridId).val(JSON.stringify(d)); }
+
+    $(document).on('input', '.fnh-cct-name', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].centre = $(this).val(); serializeCct(g); } });
+    $(document).on('input', '.fnh-cct-color', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].centre_color = $(this).val(); renderCct(g); } });
+    $(document).on('input', '.fnh-cct-char', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].character = $(this).val(); serializeCct(g); } });
+    $(document).on('input', '.fnh-cct-home', function() { var g=$(this).data('grid'), r=$(this).data('r'); if (fnhData[g]) { fnhData[g].rows[r].what_home_feels_like = $(this).val(); serializeCct(g); } });
+    $(document).on('click', '.fnh-cct-add-row', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].rows.push({centre:'',centre_color:'#2457E6',character:'',what_home_feels_like:''}); renderCct(g); } });
+    $(document).on('click', '.fnh-cct-del-row', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderCct(g); } });
 
     // ── functional_flow ──────────────────────────────────────────────────
     function initFf(gridId, data) {
         fnhData[gridId] = {
             title: data.title || '',
             steps: Array.isArray(data.steps) && data.steps.length > 0
-                ? data.steps.map(s => ({label: s.label||'', color: s.color||'#94A3B8'}))
+                ? data.steps.map(function(s) { return {label: s.label||'', color: s.color||'#94A3B8'}; })
                 : [{label:'T#', color:'#DC2626'}]
         };
         renderFf(gridId);
     }
+
     function renderFf(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        let html = '';
-        d.steps.forEach((s, i) => {
+        var d = fnhData[gridId]; if (!d) return;
+        var html = '';
+        d.steps.forEach(function(s, i) {
             if (i > 0) html += '<span class="text-muted fw-bold" style="font-size:18px">›</span>';
-            html += `<div class="d-flex gap-1 align-items-center border rounded px-2 py-1">
-                <input type="color" class="form-control form-control-color form-control-sm fnh-ff-color" data-grid="${gridId}" data-i="${i}" value="${s.color}" style="width:24px;height:24px;padding:0;border:0">
-                <input type="text" class="form-control form-control-sm fnh-ff-label" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(s.label)}" placeholder="T#" style="width:60px;color:${s.color};font-weight:700">
-            </div>`;
+            html += '<div class="d-flex gap-1 align-items-center border rounded px-2 py-1">' +
+                '<input type="color" class="form-control form-control-color form-control-sm fnh-ff-color" data-grid="' + gridId + '" data-i="' + i + '" value="' + s.color + '" style="width:24px;height:24px;padding:0;border:0">' +
+                '<input type="text" class="form-control form-control-sm fnh-ff-label" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(s.label) + '" placeholder="T#" style="width:60px;color:' + s.color + ';font-weight:700"></div>';
         });
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeFf(gridId);
     }
+
     function serializeFf(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        d.title = $(`.fnh-ff-title[data-grid="${gridId}"]`).val() || d.title;
-        $(`#json_${gridId}`).val(JSON.stringify(d));
+        var d = fnhData[gridId]; if (!d) return;
+        d.title = $('.fnh-ff-title[data-grid="' + gridId + '"]').val() || d.title;
+        $('#json_' + gridId).val(JSON.stringify(d));
     }
-    $(document).on('input', '.fnh-ff-label', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].steps[i].label=$(this).val();serializeFf(g);} });
-    $(document).on('input', '.fnh-ff-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].steps[i].color=$(this).val();renderFf(g);} });
-    $(document).on('input', '.fnh-ff-title', function() { const g=$(this).data('grid'); if(fnhData[g]) serializeFf(g); });
-    $(document).on('click', '.fnh-ff-add-step', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].steps.push({label:'',color:'#94A3B8'});renderFf(g);} });
-    $(document).on('click', '.fnh-ff-del-step', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].steps.length>1){fnhData[g].steps.pop();renderFf(g);} });
+
+    $(document).on('input', '.fnh-ff-label', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].steps[i].label = $(this).val(); serializeFf(g); } });
+    $(document).on('input', '.fnh-ff-color', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].steps[i].color = $(this).val(); renderFf(g); } });
+    $(document).on('input', '.fnh-ff-title', function() { var g=$(this).data('grid'); if (fnhData[g]) serializeFf(g); });
+    $(document).on('click', '.fnh-ff-add-step', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].steps.push({label:'',color:'#94A3B8'}); renderFf(g); } });
+    $(document).on('click', '.fnh-ff-del-step', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].steps.length > 1) { fnhData[g].steps.pop(); renderFf(g); } });
 
     // ── exploring_section ────────────────────────────────────────────────
     function initEs(gridId, data) {
@@ -2062,111 +2065,111 @@
             title: data.title || '',
             subtitle: data.subtitle || '',
             formulas: Array.isArray(data.formulas) && data.formulas.length > 0
-                ? data.formulas.map(f => ({label: f.label||'', formula: f.formula||'', color: f.color||'#2457E6'}))
+                ? data.formulas.map(function(f) { return {label: f.label||'', formula: f.formula||'', color: f.color||'#2457E6'}; })
                 : [{label:'T', formula:'', color:'#2457E6'}]
         };
         renderEs(gridId);
     }
+
     function renderEs(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        let html = '';
-        d.formulas.forEach((f, i) => {
-            html += `<div class="d-flex gap-2 align-items-center mb-2 border rounded p-2">
-                <input type="color" class="form-control form-control-color form-control-sm fnh-es-color" data-grid="${gridId}" data-i="${i}" value="${f.color}" style="width:30px;height:30px;padding:1px">
-                <input type="text" class="form-control form-control-sm fnh-es-label" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(f.label)}" placeholder="T" style="width:50px;font-weight:700;color:${f.color}">
-                <span class="text-muted">:</span>
-                <input type="text" class="form-control form-control-sm fnh-es-formula" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(f.formula)}" placeholder="T->S->D->(open)">
-            </div>`;
+        var d = fnhData[gridId]; if (!d) return;
+        var html = '';
+        d.formulas.forEach(function(f, i) {
+            html += '<div class="d-flex gap-2 align-items-center mb-2 border rounded p-2">' +
+                '<input type="color" class="form-control form-control-color form-control-sm fnh-es-color" data-grid="' + gridId + '" data-i="' + i + '" value="' + f.color + '" style="width:30px;height:30px;padding:1px">' +
+                '<input type="text" class="form-control form-control-sm fnh-es-label" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(f.label) + '" placeholder="T" style="width:50px;font-weight:700;color:' + f.color + '">' +
+                '<span class="text-muted">:</span>' +
+                '<input type="text" class="form-control form-control-sm fnh-es-formula" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(f.formula) + '" placeholder="T->S->D->(open)"></div>';
         });
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeEs(gridId);
     }
+
     function serializeEs(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        d.title = $(`.fnh-es-title[data-grid="${gridId}"]`).val() || d.title;
-        d.subtitle = $(`.fnh-es-subtitle[data-grid="${gridId}"]`).val() || d.subtitle;
-        $(`#json_${gridId}`).val(JSON.stringify(d));
+        var d = fnhData[gridId]; if (!d) return;
+        d.title = $('.fnh-es-title[data-grid="' + gridId + '"]').val() || d.title;
+        d.subtitle = $('.fnh-es-subtitle[data-grid="' + gridId + '"]').val() || d.subtitle;
+        $('#json_' + gridId).val(JSON.stringify(d));
     }
-    $(document).on('input', '.fnh-es-label', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].formulas[i].label=$(this).val();serializeEs(g);} });
-    $(document).on('input', '.fnh-es-formula', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].formulas[i].formula=$(this).val();serializeEs(g);} });
-    $(document).on('input', '.fnh-es-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].formulas[i].color=$(this).val();renderEs(g);} });
-    $(document).on('input', '.fnh-es-title, .fnh-es-subtitle', function() { const g=$(this).data('grid'); if(fnhData[g]) serializeEs(g); });
-    $(document).on('click', '.fnh-es-add', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].formulas.push({label:'',formula:'',color:'#2457E6'});renderEs(g);} });
-    $(document).on('click', '.fnh-es-del', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].formulas.length>1){fnhData[g].formulas.pop();renderEs(g);} });
+
+    $(document).on('input', '.fnh-es-label', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].formulas[i].label = $(this).val(); serializeEs(g); } });
+    $(document).on('input', '.fnh-es-formula', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].formulas[i].formula = $(this).val(); serializeEs(g); } });
+    $(document).on('input', '.fnh-es-color', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].formulas[i].color = $(this).val()); renderEs(g); } });
+    $(document).on('input', '.fnh-es-title, .fnh-es-subtitle', function() { var g=$(this).data('grid'); if (fnhData[g]) serializeEs(g); });
+    $(document).on('click', '.fnh-es-add', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].formulas.push({label:'',formula:'',color:'#2457E6'}); renderEs(g); } });
+    $(document).on('click', '.fnh-es-del', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].formulas.length > 1) { fnhData[g].formulas.pop(); renderEs(g); } });
 
     // ── centre_identity_card ─────────────────────────────────────────────
     function initCic(gridId, data) {
         fnhData[gridId] = {
             centres: Array.isArray(data.centres) && data.centres.length > 0
-                ? data.centres.map(c => ({centre: c.centre||'', character: c.character||'', description: c.description||'', colour: c.colour||'#2457E6'}))
+                ? data.centres.map(function(c) { return {centre: c.centre||'', character: c.character||'', description: c.description||'', colour: c.colour||'#2457E6'}; })
                 : [{centre:'', character:'', description:'', colour:'#2457E6'}]
         };
         renderCic(gridId);
     }
+
     function renderCic(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        let html = '<div class="row g-2">';
-        d.centres.forEach((c, i) => {
-            html += `<div class="col-md-6">
-                <div class="border rounded p-2 bg-white">
-                    <div class="d-flex gap-1 align-items-center mb-1">
-                        <input type="color" class="form-control form-control-color form-control-sm fnh-cic-color" data-grid="${gridId}" data-i="${i}" value="${c.colour}" style="width:28px;height:28px;padding:1px">
-                        <input type="text" class="form-control form-control-sm fnh-cic-centre" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.centre)}" placeholder="T" style="font-weight:700;color:${c.colour}">
-                    </div>
-                    <input type="text" class="form-control form-control-sm mb-1 fnh-cic-char" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.character)}" placeholder="Deep, grounded">
-                    <input type="text" class="form-control form-control-sm fnh-cic-desc" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.description)}" placeholder="Resting in depth">
-                </div>
-            </div>`;
+        var d = fnhData[gridId]; if (!d) return;
+        var html = '<div class="row g-2">';
+        d.centres.forEach(function(c, i) {
+            html += '<div class="col-md-6"><div class="border rounded p-2 bg-white">' +
+                '<div class="d-flex gap-1 align-items-center mb-1">' +
+                '<input type="color" class="form-control form-control-color form-control-sm fnh-cic-color" data-grid="' + gridId + '" data-i="' + i + '" value="' + c.colour + '" style="width:28px;height:28px;padding:1px">' +
+                '<input type="text" class="form-control form-control-sm fnh-cic-centre" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(c.centre) + '" placeholder="T" style="font-weight:700;color:' + c.colour + '">' +
+                '</div><input type="text" class="form-control form-control-sm mb-1 fnh-cic-char" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(c.character) + '" placeholder="Deep, grounded">' +
+                '<input type="text" class="form-control form-control-sm fnh-cic-desc" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(c.description) + '" placeholder="Resting in depth"></div></div>';
         });
         html += '</div>';
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeCic(gridId);
     }
-    function serializeCic(gridId) { const d=fnhData[gridId]; if(!d)return; $(`#json_${gridId}`).val(JSON.stringify(d)); }
-    $(document).on('input', '.fnh-cic-centre', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].centre=$(this).val();serializeCic(g);} });
-    $(document).on('input', '.fnh-cic-char', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].character=$(this).val();serializeCic(g);} });
-    $(document).on('input', '.fnh-cic-desc', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].description=$(this).val();serializeCic(g);} });
-    $(document).on('input', '.fnh-cic-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].centres[i].colour=$(this).val();renderCic(g);} });
-    $(document).on('click', '.fnh-cic-add', function() { const g=$(this).data('grid'); if(fnhData[g]){fnhData[g].centres.push({centre:'',character:'',description:'',colour:'#2457E6'});renderCic(g);} });
-    $(document).on('click', '.fnh-cic-del', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].centres.length>1){fnhData[g].centres.pop();renderCic(g);} });
+
+    function serializeCic(gridId) { var d = fnhData[gridId]; if (!d) return; $('#json_' + gridId).val(JSON.stringify(d)); }
+
+    $(document).on('input', '.fnh-cic-centre', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].centres[i].centre = $(this).val(); serializeCic(g); } });
+    $(document).on('input', '.fnh-cic-char', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].centres[i].character = $(this).val(); serializeCic(g); } });
+    $(document).on('input', '.fnh-cic-desc', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].centres[i].description = $(this).val(); serializeCic(g); } });
+    $(document).on('input', '.fnh-cic-color', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].centres[i].colour = $(this).val(); renderCic(g); } });
+    $(document).on('click', '.fnh-cic-add', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].centres.push({centre:'',character:'',description:'',colour:'#2457E6'}); renderCic(g); } });
+    $(document).on('click', '.fnh-cic-del', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].centres.length > 1) { fnhData[g].centres.pop(); renderCic(g); } });
 
     // ── form_identity_card ───────────────────────────────────────────────
     function initFic(gridId, data) {
         fnhData[gridId] = {
             cards: Array.isArray(data.cards) && data.cards.length > 0
-                ? data.cards.map(c => ({label: c.label||'', character: c.character||'', description: c.description||'', colour: c.colour||'#2457E6'}))
+                ? data.cards.map(function(c) { return {label: c.label||'', character: c.character||'', description: c.description||'', colour: c.colour||'#2457E6'}; })
                 : [{label:'', character:'', description:'', colour:'#2457E6'}]
         };
         renderFic(gridId);
     }
+
     function renderFic(gridId) {
-        const d = fnhData[gridId]; if(!d) return;
-        let html = '<div class="row g-2">';
-        d.cards.forEach((c, i) => {
-            html += `<div class="col-md-6">
-                <div class="border rounded p-2 bg-white">
-                    <div class="d-flex gap-1 align-items-center mb-1">
-                        <input type="color" class="form-control form-control-color form-control-sm fnh-fic-color" data-grid="${gridId}" data-i="${i}" value="${c.colour}" style="width:28px;height:28px;padding:1px">
-                        <input type="text" class="form-control form-control-sm fnh-fic-label" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.label)}" placeholder="T Form (Minor)" style="font-weight:700;color:${c.colour}">
-                    </div>
-                    <input type="text" class="form-control form-control-sm mb-1 fnh-fic-char" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.character)}" placeholder="Darker, introspective">
-                    <input type="text" class="form-control form-control-sm fnh-fic-desc" data-grid="${gridId}" data-i="${i}" value="${escapeHtml(c.description)}" placeholder="Tension is closer to home">
-                </div>
-            </div>`;
+        var d = fnhData[gridId]; if (!d) return;
+        var html = '<div class="row g-2">';
+        d.cards.forEach(function(c, i) {
+            html += '<div class="col-md-6"><div class="border rounded p-2 bg-white">' +
+                '<div class="d-flex gap-1 align-items-center mb-1">' +
+                '<input type="color" class="form-control form-control-color form-control-sm fnh-fic-color" data-grid="' + gridId + '" data-i="' + i + '" value="' + c.colour + '" style="width:28px;height:28px;padding:1px">' +
+                '<input type="text" class="form-control form-control-sm fnh-fic-label" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(c.label) + '" placeholder="T Form (Minor)" style="font-weight:700;color:' + c.colour + '">' +
+                '</div><input type="text" class="form-control form-control-sm mb-1 fnh-fic-char" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(c.character) + '" placeholder="Darker, introspective">' +
+                '<input type="text" class="form-control form-control-sm fnh-fic-desc" data-grid="' + gridId + '" data-i="' + i + '" value="' + escapeHtml(c.description) + '" placeholder="Tension is closer to home"></div></div>';
         });
         html += '</div>';
-        $(`#grid_${gridId}`).html(html);
+        $('#grid_' + gridId).html(html);
         serializeFic(gridId);
     }
-    function serializeFic(gridId) { const d=fnhData[gridId]; if(!d)return; $(`#json_${gridId}`).val(JSON.stringify(d)); }
-    $(document).on('input', '.fnh-fic-label', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].label=$(this).val();serializeFic(g);} });
-    $(document).on('input', '.fnh-fic-char', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].character=$(this).val();serializeFic(g);} });
-    $(document).on('input', '.fnh-fic-desc', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].description=$(this).val();serializeFic(g);} });
-    $(document).on('input', '.fnh-fic-color', function() { const g=$(this).data('grid'),i=$(this).data('i'); if(fnhData[g]){fnhData[g].cards[i].colour=$(this).val();renderFic(g);} });
-    $(document).on('click', '.fnh-fic-add', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].cards.length<2){fnhData[g].cards.push({label:'',character:'',description:'',colour:'#DC2626'});renderFic(g);} });
-    $(document).on('click', '.fnh-fic-del', function() { const g=$(this).data('grid'); if(fnhData[g]&&fnhData[g].cards.length>1){fnhData[g].cards.pop();renderFic(g);} });
 
-    // ── FNH Grid Initializer (routes pending grids to correct init function) ──
+    function serializeFic(gridId) { var d = fnhData[gridId]; if (!d) return; $('#json_' + gridId).val(JSON.stringify(d)); }
+
+    $(document).on('input', '.fnh-fic-label', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].cards[i].label = $(this).val(); serializeFic(g); } });
+    $(document).on('input', '.fnh-fic-char', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].cards[i].character = $(this).val(); serializeFic(g); } });
+    $(document).on('input', '.fnh-fic-desc', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].cards[i].description = $(this).val(); serializeFic(g); } });
+    $(document).on('input', '.fnh-fic-color', function() { var g=$(this).data('grid'), i=$(this).data('i'); if (fnhData[g]) { fnhData[g].cards[i].colour = $(this).val(); renderFic(g); } });
+    $(document).on('click', '.fnh-fic-add', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].cards.length < 2) { fnhData[g].cards.push({label:'',character:'',description:'',colour:'#DC2626'}); renderFic(g); } });
+    $(document).on('click', '.fnh-fic-del', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].cards.length > 1) { fnhData[g].cards.pop(); renderFic(g); } });
+
+    // ── FNH Grid Initializer ─────────────────────────────────────────────
     function initFnhGrid(gridId, info) {
         switch(info.type) {
             case 'template_form_table': initTft(gridId, info.data); break;
@@ -2179,50 +2182,17 @@
         }
     }
 
-    /* ─── Init table/beat/fnh grids after element is added to DOM ───────── */
-    function initPendingGrids() {
-        const tblPending = window._pendingTableGrids || {};
-        Object.keys(tblPending).forEach(function(tableId) {
-            if ($(`#grid_${tableId}`).length && !tableGrids[tableId]) {
-                const info = tblPending[tableId];
-                initTableGrid(tableId, info.rows, info.data);
-                delete tblPending[tableId];
-            }
-        });
-        const bgPending = window._pendingBeatGrids || {};
-        Object.keys(bgPending).forEach(function(gridId) {
-            if ($(`#grid_${gridId}`).length && !beatGrids[gridId]) {
-                initBeatGrid(gridId, bgPending[gridId]);
-                delete bgPending[gridId];
-            }
-        });
-        // FNH grids
-        const fnhPending = window._pendingFnhGrids || {};
-        Object.keys(fnhPending).forEach(function(gridId) {
-            if ($(`#grid_${gridId}`).length && !fnhData[gridId]) {
-                initFnhGrid(gridId, fnhPending[gridId]);
-                delete fnhPending[gridId];
-            }
-        });
+    // ─── Initial filter state ────────────────────────────────────────────
+    filterGroupsByCategory();
+    var initialCat = $('#category').val();
+    if (initialCat === 'case_study' || initialCat === 'fnh_architecture') {
+        $('#groupField').show();
+    } else {
+        $('#groupField').hide();
     }
 
-    // Hook into addElement: after DOM insert, init any pending grids
-    const _origAddElement = addElement;
-    window.addElement = function() {
-        _origAddElement.apply(this, arguments);
-        setTimeout(initPendingGrids, 10);
-    };
+    console.log('✅ Learning form initialized and fully ready!');
 
-    // Init any grids from existing pages loaded on edit
-    setTimeout(initPendingGrids, 100);
-
-    // Initial category-based dropdown filter
-    setTimeout(refreshElementTypeDropdowns, 150);
-
-        console.log('✅ Learning form initialized and fully ready!');
-
-    }); // ← End $(document).ready())
-
+}); // ← End $(document).ready()
 </script>
 @endpush
-
