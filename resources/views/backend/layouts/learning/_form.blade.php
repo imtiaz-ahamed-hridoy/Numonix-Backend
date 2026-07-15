@@ -1138,13 +1138,13 @@ $(document).ready(function() {
         '.tbl-grid .rc-color-btn:hover { border-color:#666; box-shadow:0 0 0 2px rgba(36,87,230,.15); }' +
         '.tbl-grid .rc-color-input { position:absolute; opacity:0; width:18px; height:18px; cursor:pointer; top:0; left:0; }' +
         '.tbl-grid .rc-label { font-size:9px; color:#aaa; font-weight:600; display:block; line-height:1; margin-bottom:2px; }' +
-        '.beat-grid-scroll { overflow-x:auto; overflow-y:hidden; max-width:100%; padding:4px 0; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#adb5bd #e9ecef; }' +
-        '.beat-grid-scroll::-webkit-scrollbar { height:8px; }' +
+        '.beat-grid-scroll { display:block; overflow-x:auto; overflow-y:visible; width:100%; max-width:100%; box-sizing:border-box; padding:4px 0 10px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#adb5bd #e9ecef; }' +
+        '.beat-grid-scroll::-webkit-scrollbar { height:6px; }' +
         '.beat-grid-scroll::-webkit-scrollbar-track { background:#e9ecef; border-radius:4px; }' +
         '.beat-grid-scroll::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:4px; }' +
         '.beat-grid-scroll::-webkit-scrollbar-thumb:hover { background:#8a94a1; }' +
-        '.beat-grid-row-container { width:100%; max-width:100%; }' +
-        '.beat-grid-row { display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; align-items:stretch; gap:12px; width:max-content; min-width:100%; padding:4px 8px; max-width:none !important; }' +
+        '.beat-grid-row-container { width:100%; min-width:0; position:relative; overflow:visible; }' +
+        '.beat-grid-row { display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; align-items:flex-start !important; gap:12px; width:max-content; min-width:100%; padding:4px 8px; box-sizing:border-box; }' +
         '.beat-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; width:170px; min-width:170px; max-width:170px; min-height:240px; flex: 0 0 170px; flex-shrink:0; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s; position: relative; overflow:hidden; }' +
         '.beat-card.beat-pair { border-color: #c7d2fe; background: #f8f8ff; width:340px; min-width:340px; max-width:340px; flex: 0 0 340px; }' +
         '.beat-card.held-segment-card { width:170px; min-width:170px; max-width:170px; flex: 0 0 170px; flex-shrink:0; }' +
@@ -1505,7 +1505,7 @@ $(document).ready(function() {
                 '<option value="normal">Normal</option><option value="empty">Empty</option>' +
                 '<option value="pair_v_a"' + ((beat.variant || 'B') === 'A' ? ' selected' : '') + '>Pair V-A</option>' +
                 '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div></div></div>';
-            html += '</div></div></div>';
+            html += '</div>'; // close .beat-card
             return html;
         }
 
@@ -1552,7 +1552,7 @@ $(document).ready(function() {
                     '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(effectiveFunc) + '" placeholder="Label"></div>';
             }
             html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
-                '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div></div>';
+                '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div>';
         }
         html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
             '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
@@ -1581,7 +1581,7 @@ $(document).ready(function() {
 
         grid.rows.forEach(function(row, rowIdx) {
             html += '<div class="beat-grid-row-container mb-3 border-bottom pb-2">';
-            html += '<div class="d-flex justify-content-between align-items-center mb-2" style="position: sticky; left: 0;">';
+            html += '<div class="beat-row-header d-flex justify-content-between align-items-center mb-2">';
             html += '<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + escapeHtml(row.title) + '" placeholder="Row label" style="width: 220px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:' + (row.title ? '1' : '0.45') + ';">';
             html += '<div>';
             if (mode === 'held') {
@@ -1635,7 +1635,7 @@ $(document).ready(function() {
                         '<option value="normal">Normal</option><option value="empty">Empty</option>' +
                         '<option value="pair_v_a"' + ((beat.variant || 'B') === 'A' ? ' selected' : '') + '>Pair V-A</option>' +
                         '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div></div></div>';
-                    html += '</div></div></div>';
+                    html += '</div>'; // close .beat-card
                     return;
                 }
 
@@ -1682,7 +1682,7 @@ $(document).ready(function() {
                             '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(effectiveFunc) + '" placeholder="Label"></div>';
                     }
                     html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
-                        '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div></div>';
+                        '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div>';
                 }
                 html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
                     '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
@@ -1864,7 +1864,8 @@ $(document).ready(function() {
         renderBeatGrid(g);
     });
 
-    $(document).on('click', '.bg-add-row', function() {
+    $(document).on('click', '.bg-add-row', function(e) {
+        e.stopImmediatePropagation();
         var g = $(this).data('bg');
         if (beatGrids[g]) {
             var currentMode = $('.bg-mode[data-bg="' + g + '"]').val() || 'cells';
@@ -1877,7 +1878,8 @@ $(document).ready(function() {
         }
     });
 
-    $(document).on('click', '.bg-del-row', function() {
+    $(document).on('click', '.bg-del-row', function(e) {
+        e.stopImmediatePropagation();
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows.length > 1) {
             beatGrids[g].rows.splice(r, 1);
@@ -1885,7 +1887,8 @@ $(document).ready(function() {
         }
     });
 
-    $(document).on('click', '.bg-add-beat', function() {
+    $(document).on('click', '.bg-add-beat', function(e) {
+        e.stopImmediatePropagation();
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows[r]) {
             var newIdx = beatGrids[g].rows[r].beats.length;
@@ -1897,7 +1900,8 @@ $(document).ready(function() {
         }
     });
 
-    $(document).on('click', '.bg-del-beat', function() {
+    $(document).on('click', '.bg-del-beat', function(e) {
+        e.stopImmediatePropagation();
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats.length > 1) {
             beatGrids[g].rows[r].beats.pop();
