@@ -1155,6 +1155,7 @@ $(document).ready(function() {
         '.beat-card .beat-fields .d-flex.gap-1 { flex-wrap:wrap; }' +
         '.beat-card .beat-fields .d-flex.gap-1 > div { flex:1; min-width:0; }' +
         '.beat-num { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; letter-spacing:.5px; }' +
+        '.beat-num.beat-num-cycle-start { color:#ef4444; font-size:11px; }' +
         '.beat-preview { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 6px 7px; min-height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); position: relative; }' +
         '.beat-preview.is-empty { border-style:dashed; border-color:#cbd5e1; }' +
         '.beat-func { font-weight:800; font-size:15px; line-height:1.2; }' +
@@ -1483,12 +1484,14 @@ $(document).ready(function() {
      * appended/replaced without full re-render.
      */
     function buildSingleBeatCardHtml(gridId, rowIdx, beat, i) {
-        var beatNum = i + 1;
+        // Beat numbers cycle 1-8: beat index 8 (9th beat) displays as "1"
+        var beatNum = (i % 8) + 1;
+        var isOctaveStart = i > 0 && i % 8 === 0; // marks the start of a new cycle
         var html = '';
 
         if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
             html += '<div class="beat-card beat-pair" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
-            html += '<div class="beat-num">' + beatNum + '</div>';
+            html += '<div class="beat-num' + (isOctaveStart ? ' beat-num-cycle-start' : '') + '">' + beatNum + '</div>';
             var leftColor = getFunctionColor(beat.left && beat.left.function);
             var rightColor = getFunctionColor(beat.right && beat.right.function);
             html += '<div class="d-flex align-items-stretch gap-0" style="flex:1;min-height:0;">';
@@ -1506,20 +1509,24 @@ $(document).ready(function() {
             return html;
         }
 
-        var isChord = beat.type === 'chord' || beat.type === 'normal';
+        // Treat any type that is not explicitly 'empty' as a chord/normal beat.
+        // This prevents Normal-type cards from collapsing when type is missing/unrecognised.
         var isEmpty = beat.type === 'empty';
-        var barColor = isChord ? getFunctionColor(beat.function) : '#cbd5e1';
+        var isChord = !isEmpty; // everything that is not empty is a chord (normal)
+        var effectiveFunc = (beat.function && beat.function.trim()) ? beat.function : 'T';
+        var barColor = isChord ? getFunctionColor(effectiveFunc) : '#cbd5e1';
         html += '<div class="beat-card" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
-        html += '<div class="beat-num">' + beatNum + '</div>';
+        html += '<div class="beat-num' + (isOctaveStart ? ' beat-num-cycle-start' : '') + '">' + beatNum + '</div>';
         html += '<div class="beat-preview' + (isEmpty ? ' is-empty' : '') + '">';
         if (isChord) {
             if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
             var sup = beat.superscript ? '<sup>' + escapeHtml(beat.superscript) + '</sup>' : '';
-            html += '<div class="beat-func" style="color:' + barColor + '">' + escapeHtml(beat.function) + sup + '</div>';
+            html += '<div class="beat-func" style="color:' + barColor + '">' + escapeHtml(effectiveFunc) + sup + '</div>';
             var notesArr = beat.notes ? beat.notes.split(/\s+/).filter(function(n) { return n; }) : [];
             var nHtml = notesArr.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
             html += '<div class="beat-notes-row">' + nHtml + '</div><div class="beat-bar" style="background:' + barColor + '"></div>';
-        } else if (isEmpty) {
+        } else {
+            // isEmpty
             if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
             html += '<div class="beat-dash">–</div>';
         }
@@ -1534,18 +1541,18 @@ $(document).ready(function() {
             html += '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">';
             html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div>' +
                 '<select class="form-select form-select-sm bg-func-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:55px">' +
-                '<option value="T"' + (beat.function === 'T' ? ' selected' : '') + '>T</option>' +
-                '<option value="S"' + (beat.function === 'S' ? ' selected' : '') + '>S</option>' +
-                '<option value="D"' + (beat.function === 'D' ? ' selected' : '') + '>D</option>' +
-                '<option value="_custom"' + (['T','S','D',''].indexOf(beat.function) === -1 ? ' selected' : '') + '>Other</option></select></div>';
+                '<option value="T"' + (effectiveFunc === 'T' ? ' selected' : '') + '>T</option>' +
+                '<option value="S"' + (effectiveFunc === 'S' ? ' selected' : '') + '>S</option>' +
+                '<option value="D"' + (effectiveFunc === 'D' ? ' selected' : '') + '>D</option>' +
+                '<option value="_custom"' + (['T','S','D',''].indexOf(effectiveFunc) === -1 ? ' selected' : '') + '>Other</option></select></div>';
             html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div>' +
-                '<input type="text" class="form-control form-control-sm bg-super-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.superscript) + '" placeholder="#" style="width:38px"></div></div>';
-            if (['T','S','D',''].indexOf(beat.function) === -1) {
+                '<input type="text" class="form-control form-control-sm bg-super-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.superscript || '') + '" placeholder="#" style="width:38px"></div></div>';
+            if (['T','S','D',''].indexOf(effectiveFunc) === -1) {
                 html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div>' +
-                    '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.function) + '" placeholder="Label"></div>';
+                    '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(effectiveFunc) + '" placeholder="Label"></div>';
             }
             html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
-                '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes) + '" placeholder="1 3 5"></div></div>';
+                '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div></div>';
         }
         html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
             '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
@@ -1607,12 +1614,14 @@ $(document).ready(function() {
                 return;
             }
 
-            var beatNum = 1;
             row.beats.forEach(function(beat, i) {
+                // Beat numbers cycle 1-8: index 8 (9th beat) resets to "1"
+                var beatNum = (i % 8) + 1;
+                var isOctaveStart = i > 0 && i % 8 === 0;
+
                 if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
                     html += '<div class="beat-card beat-pair" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
-                    html += '<div class="beat-num">' + beatNum + '</div>';
-                    beatNum++;
+                    html += '<div class="beat-num' + (isOctaveStart ? ' beat-num-cycle-start' : '') + '">' + beatNum + '</div>';
                     var leftColor = getFunctionColor(beat.left && beat.left.function);
                     var rightColor = getFunctionColor(beat.right && beat.right.function);
                     html += '<div class="d-flex align-items-stretch gap-0" style="flex:1;min-height:0;">';
@@ -1630,21 +1639,24 @@ $(document).ready(function() {
                     return;
                 }
 
-                var isChord = beat.type === 'chord' || beat.type === 'normal';
+                // Treat any type that is not explicitly 'empty' as a chord/normal beat.
+                // This prevents Normal-type cards from collapsing when type is missing/unrecognised.
                 var isEmpty = beat.type === 'empty';
-                var barColor = isChord ? getFunctionColor(beat.function) : '#cbd5e1';
+                var isChord = !isEmpty;
+                var effectiveFunc = (beat.function && beat.function.trim()) ? beat.function : 'T';
+                var barColor = isChord ? getFunctionColor(effectiveFunc) : '#cbd5e1';
                 html += '<div class="beat-card" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
-                html += '<div class="beat-num">' + beatNum + '</div>';
-                beatNum++;
+                html += '<div class="beat-num' + (isOctaveStart ? ' beat-num-cycle-start' : '') + '">' + beatNum + '</div>';
                 html += '<div class="beat-preview' + (isEmpty ? ' is-empty' : '') + '">';
                 if (isChord) {
                     if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
                     var sup = beat.superscript ? '<sup>' + escapeHtml(beat.superscript) + '</sup>' : '';
-                    html += '<div class="beat-func" style="color:' + barColor + '">' + escapeHtml(beat.function) + sup + '</div>';
+                    html += '<div class="beat-func" style="color:' + barColor + '">' + escapeHtml(effectiveFunc) + sup + '</div>';
                     var notes = beat.notes ? beat.notes.split(/\s+/).filter(function(n) { return n; }) : [];
                     var nHtml = notes.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
                     html += '<div class="beat-notes-row">' + nHtml + '</div><div class="beat-bar" style="background:' + barColor + '"></div>';
-                } else if (isEmpty) {
+                } else {
+                    // isEmpty
                     if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
                     html += '<div class="beat-dash">–</div>';
                 }
@@ -1659,18 +1671,18 @@ $(document).ready(function() {
                     html += '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">';
                     html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div>' +
                         '<select class="form-select form-select-sm bg-func-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:55px">' +
-                        '<option value="T"' + (beat.function === 'T' ? ' selected' : '') + '>T</option>' +
-                        '<option value="S"' + (beat.function === 'S' ? ' selected' : '') + '>S</option>' +
-                        '<option value="D"' + (beat.function === 'D' ? ' selected' : '') + '>D</option>' +
-                        '<option value="_custom"' + (['T','S','D',''].indexOf(beat.function) === -1 ? ' selected' : '') + '>Other</option></select></div>';
+                        '<option value="T"' + (effectiveFunc === 'T' ? ' selected' : '') + '>T</option>' +
+                        '<option value="S"' + (effectiveFunc === 'S' ? ' selected' : '') + '>S</option>' +
+                        '<option value="D"' + (effectiveFunc === 'D' ? ' selected' : '') + '>D</option>' +
+                        '<option value="_custom"' + (['T','S','D',''].indexOf(effectiveFunc) === -1 ? ' selected' : '') + '>Other</option></select></div>';
                     html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">#</div>' +
-                        '<input type="text" class="form-control form-control-sm bg-super-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.superscript) + '" placeholder="#" style="width:38px"></div></div>';
-                    if (['T','S','D',''].indexOf(beat.function) === -1) {
+                        '<input type="text" class="form-control form-control-sm bg-super-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.superscript || '') + '" placeholder="#" style="width:38px"></div></div>';
+                    if (['T','S','D',''].indexOf(effectiveFunc) === -1) {
                         html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Custom Label</div>' +
-                            '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.function) + '" placeholder="Label"></div>';
+                            '<input type="text" class="form-control form-control-sm bg-func-custom-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(effectiveFunc) + '" placeholder="Label"></div>';
                     }
                     html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
-                        '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes) + '" placeholder="1 3 5"></div></div>';
+                        '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div></div>';
                 }
                 html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
                     '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
@@ -1891,9 +1903,15 @@ $(document).ready(function() {
             beatGrids[g].rows[r].beats.pop();
             var $container = $(this).closest('.beat-grid-row-container');
             $container.find('.beat-card[data-bg="' + g + '"][data-row="' + r + '"]').last().remove();
-            // Update beat numbering
+            // Update beat numbering — cycles every 8 beats
             $container.find('.beat-num').each(function(idx) {
-                $(this).text(idx + 1);
+                var cycleNum = (idx % 8) + 1;
+                $(this).text(cycleNum);
+                if (idx > 0 && idx % 8 === 0) {
+                    $(this).addClass('beat-num-cycle-start');
+                } else {
+                    $(this).removeClass('beat-num-cycle-start');
+                }
             });
             serializeBeatGrid(g);
         }
