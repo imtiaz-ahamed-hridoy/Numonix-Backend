@@ -28,6 +28,7 @@ class LearningElementFormatter
 
         return match ($type) {
             'checklist' => self::formatChecklist($data, $elementId, $checklistProgressMap),
+            'bullet_list' => self::formatBulletList($data),
             'table' => self::formatTable($data),
             'sentence_visual' => self::formatSentenceVisual($data),
             'what_fnh_reveals' => self::formatWhatFnhReveals($data),
@@ -52,20 +53,31 @@ class LearningElementFormatter
                 ? array_map('intval', $progress->checked_items ?? [])
                 : [];
 
-            $data['items'] = collect($data['items'])->map(function ($item, $index) use ($checkedIndexes) {
+            $data['checklist_items'] = collect($data['items'])->map(function ($item, $index) use ($checkedIndexes) {
                 if (is_array($item)) {
                     $item['checked'] = in_array((int) $index, $checkedIndexes, true);
                 }
 
                 return $item;
             })->all();
+            unset($data['items']);
 
-            $totalItems = count($data['items']);
+            $totalItems = count($data['checklist_items']);
             $checkedCount = count($checkedIndexes);
             $data['completed_count'] = $checkedCount;
             $data['total_count'] = $totalItems;
 
             unset($data['footer']);
+        }
+
+        return $data;
+    }
+
+    private static function formatBulletList(array $data): array
+    {
+        if (isset($data['items'])) {
+            $data['bullet_list_items'] = $data['items'];
+            unset($data['items']);
         }
 
         return $data;

@@ -1805,10 +1805,9 @@ $(document).ready(function() {
         if (!beatGrids[g] || !beatGrids[g].rows[r] || !beatGrids[g].rows[r].beats[i]) return;
         var val = $(this).val();
         if (val === '_custom') {
-            beatGrids[g].rows[r].beats[i].function = beatGrids[g].rows[r].beats[i].function || 'Custom';
-        } else {
-            beatGrids[g].rows[r].beats[i].function = val;
+            val = 'Custom';
         }
+        beatGrids[g].rows[r].beats[i].function = val;
         replaceBeatCard(g, r, i);
         serializeBeatGrid(g);
     });
@@ -1817,6 +1816,12 @@ $(document).ready(function() {
         var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
             beatGrids[g].rows[r].beats[i].function = $(this).val();
+            
+            var sup = beatGrids[g].rows[r].beats[i].superscript || '';
+            var supHtml = sup ? '<sup>' + escapeHtml(sup) + '</sup>' : '';
+            var fnText = $(this).val() || 'T';
+            $(this).closest('.beat-card').find('.beat-func').html(escapeHtml(fnText) + supHtml);
+            
             serializeBeatGrid(g);
         }
     });
@@ -1825,6 +1830,11 @@ $(document).ready(function() {
         var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
             beatGrids[g].rows[r].beats[i].superscript = $(this).val();
+            
+            var fnText = beatGrids[g].rows[r].beats[i].function || 'T';
+            var supHtml = $(this).val() ? '<sup>' + escapeHtml($(this).val()) + '</sup>' : '';
+            $(this).closest('.beat-card').find('.beat-func').html(escapeHtml(fnText) + supHtml);
+            
             serializeBeatGrid(g);
         }
     });
@@ -1833,6 +1843,11 @@ $(document).ready(function() {
         var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
             beatGrids[g].rows[r].beats[i].notes = $(this).val();
+            
+            var notesArr = $(this).val() ? $(this).val().split(/\s+/).filter(function(n) { return n; }) : [];
+            var nHtml = notesArr.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
+            $(this).closest('.beat-card').find('.beat-notes-row').html(nHtml);
+            
             serializeBeatGrid(g);
         }
     });
@@ -1841,6 +1856,14 @@ $(document).ready(function() {
         var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
             beatGrids[g].rows[r].beats[i].annotation = $(this).val();
+            
+            var $ann = $(this).closest('.beat-card').find('.beat-ann');
+            if ($ann.length) {
+                $ann.text($(this).val());
+            } else if ($(this).val()) {
+                $(this).closest('.beat-card').find('.beat-preview').prepend('<div class="beat-ann">' + escapeHtml($(this).val()) + '</div>');
+            }
+            
             serializeBeatGrid(g);
         }
     });
@@ -1926,6 +1949,9 @@ $(document).ready(function() {
         var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
         if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
         var val = $(this).val();
+        if (val === '_custom') {
+            val = 'Custom';
+        }
         if (side === 'left') {
             beatGrids[g].rows[row].beats[idx].left.function = val;
         } else {
@@ -1940,6 +1966,13 @@ $(document).ready(function() {
         if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
         if (side === 'left') beatGrids[g].rows[row].beats[idx].left.superscript = $(this).val();
         else beatGrids[g].rows[row].beats[idx].right.superscript = $(this).val();
+        
+        var bSide = side === 'left' ? beatGrids[g].rows[row].beats[idx].left : beatGrids[g].rows[row].beats[idx].right;
+        var fnText = bSide.function || 'T';
+        var supHtml = $(this).val() ? '<sup>' + escapeHtml($(this).val()) + '</sup>' : '';
+        var $sideCont = side === 'left' ? $(this).closest('.beat-card').find('.pair-side').first() : $(this).closest('.beat-card').find('.pair-side').last();
+        $sideCont.find('.beat-func').html(escapeHtml(fnText) + supHtml);
+        
         serializeBeatGrid(g);
     });
 
@@ -1948,6 +1981,14 @@ $(document).ready(function() {
         if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
         if (side === 'left') beatGrids[g].rows[row].beats[idx].left.function = $(this).val();
         else beatGrids[g].rows[row].beats[idx].right.function = $(this).val();
+        
+        var bSide = side === 'left' ? beatGrids[g].rows[row].beats[idx].left : beatGrids[g].rows[row].beats[idx].right;
+        var sup = bSide.superscript || '';
+        var supHtml = sup ? '<sup>' + escapeHtml(sup) + '</sup>' : '';
+        var fnText = $(this).val() || 'T';
+        var $sideCont = side === 'left' ? $(this).closest('.beat-card').find('.pair-side').first() : $(this).closest('.beat-card').find('.pair-side').last();
+        $sideCont.find('.beat-func').html(escapeHtml(fnText) + supHtml);
+        
         serializeBeatGrid(g);
     });
 
@@ -1956,6 +1997,12 @@ $(document).ready(function() {
         if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
         if (side === 'left') beatGrids[g].rows[row].beats[idx].left.notes = $(this).val();
         else beatGrids[g].rows[row].beats[idx].right.notes = $(this).val();
+        
+        var notesArr = $(this).val() ? $(this).val().split(/\s+/).filter(function(n) { return n; }) : [];
+        var nHtml = notesArr.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
+        var $sideCont = side === 'left' ? $(this).closest('.beat-card').find('.pair-side').first() : $(this).closest('.beat-card').find('.pair-side').last();
+        $sideCont.find('.beat-notes-row').html(nHtml);
+        
         serializeBeatGrid(g);
     });
 
@@ -1964,6 +2011,15 @@ $(document).ready(function() {
         if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
         if (side === 'left') beatGrids[g].rows[row].beats[idx].left.annotation = $(this).val();
         else beatGrids[g].rows[row].beats[idx].right.annotation = $(this).val();
+        
+        var $sideCont = side === 'left' ? $(this).closest('.beat-card').find('.pair-side').first() : $(this).closest('.beat-card').find('.pair-side').last();
+        var $ann = $sideCont.find('.beat-ann');
+        if ($ann.length) {
+            $ann.text($(this).val());
+        } else if ($(this).val()) {
+            $sideCont.prepend('<div class="beat-ann">' + escapeHtml($(this).val()) + '</div>');
+        }
+        
         serializeBeatGrid(g);
     });
 
