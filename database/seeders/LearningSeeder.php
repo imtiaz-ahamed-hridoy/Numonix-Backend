@@ -221,7 +221,7 @@ class LearningSeeder extends Seeder
 
     /* ------------------------------------------------------------------
      * FNH page elements (fnh_architecture / case_study)
-     * Covers all 10 FNH_CASE_STUDY_TYPES + 8 FNH_SHARED_STANDARD_TYPES
+     * Covers all 10 FNH_CASE_STUDY_TYPES + 9 FNH_SHARED_STANDARD_TYPES
      * ------------------------------------------------------------------ */
 
     private function generateFnhPageElements(int $pageId, int $pageNum): array

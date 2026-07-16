@@ -55,6 +55,7 @@
         'key_insight',
         'image',
         'transparent_image',
+        'sentence_visual',
     ]));
 
     // Combined labels for JS

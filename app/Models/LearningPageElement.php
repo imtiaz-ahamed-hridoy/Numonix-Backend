@@ -56,6 +56,7 @@ class LearningPageElement extends Model
         'key_insight',
         'image',
         'transparent_image',
+        'sentence_visual',
         'divider',
     ];
 
