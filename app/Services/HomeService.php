@@ -171,10 +171,6 @@ class HomeService
             $completedInCategory = $allInCategory
                 ->whereIn('id', $completedLearningIds)
                 ->count();
-                
-            $positionIndex = $allInCategory->search(fn ($item) => $item->id === $nextLearning->id);
-            $position = ($positionIndex === false) ? 1 : $positionIndex + 1;
-
             $progressPercent = $totalInCategory > 0
                 ? (int) round(($completedInCategory / $totalInCategory) * 100)
                 : 0;
@@ -185,7 +181,7 @@ class HomeService
                 'label' => 'START LEARNING',
                 'learning_id' => $nextLearning->id,
                 'title' => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
-                'subtitle' => $itemLabel.' '.$position.' of '.$totalInCategory,
+                'subtitle' => $itemLabel.' '.$completedInCategory.' of '.$totalInCategory,
                 'progress_percent' => $progressPercent,
                 'accent_color' => $accentColors[$category] ?? '#2457E6',
                 'module_key' => $category,
