@@ -144,49 +144,7 @@ class HomeService
             'advanced_insight' => '#C40E46',
         ];
 
-        // Priority 1: Resume an in-progress learning (only 'lesson' category)
-        $inProgressRecords = $allProgress
-            ->filter(fn ($p) => ! $p->is_completed && (int) $p->last_viewed_page > 0)
-            ->sortByDesc('updated_at');
-
-        foreach ($inProgressRecords as $inProgressRecord) {
-            $learning = $this->learningRepository->findById($inProgressRecord->learning_id);
-
-            if ($learning && $learning->is_published && $learning->status === 'active' && $learning->category === 'lesson') {
-                $category = $learning->category;
-
-                $allInCategory = $this->learningRepository->getPublishedByCategory($category);
-
-                $totalInCategory = $allInCategory->count();
-
-                $positionIndex = $allInCategory->search(fn ($item) => $item->id === $learning->id);
-                $position = ($positionIndex === false) ? 1 : $positionIndex + 1;
-
-                $totalPages = $learning->pages()->count();
-                $lastViewedPage = (int) $inProgressRecord->last_viewed_page;
-                $progressPercent = ($totalPages > 0 && $lastViewedPage > 0)
-                    ? (int) min(100, round(($lastViewedPage / $totalPages) * 100))
-                    : 0;
-
-                $itemLabel = $itemLabels[$category] ?? 'Lesson';
-
-                return [
-                    'label' => 'CONTINUE LEARNING',
-                    'learning_id' => $learning->id,
-                    'title' => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
-                    'subtitle' => $itemLabel.' '.$position.' of '.$totalInCategory,
-                    'progress_percent' => $progressPercent,
-                    'accent_color' => $accentColors[$category] ?? '#2457E6',
-                    'module_key' => $category,
-                    'continue_route' => '/learnings/show/'.$learning->id,
-                    'learning_title' => $learning->title,
-                    'learning_slug' => $learning->slug,
-                    'last_viewed_page' => $lastViewedPage ?: 1,
-                    'total_pages' => $totalPages,
-                    'all_lessons_route' => $this->categoryRoute($category),
-                ];
-            }
-        }
+        // Continue Learning hero only suggests the next unstarted lesson based on completed ones.
 
         // Priority 2: Start the next unstarted learning after completed lessons
         $categories = [
@@ -213,6 +171,9 @@ class HomeService
             $completedInCategory = $allInCategory
                 ->whereIn('id', $completedLearningIds)
                 ->count();
+                
+            $positionIndex = $allInCategory->search(fn ($item) => $item->id === $nextLearning->id);
+            $position = ($positionIndex === false) ? 1 : $positionIndex + 1;
 
             $progressPercent = $totalInCategory > 0
                 ? (int) round(($completedInCategory / $totalInCategory) * 100)
@@ -224,14 +185,13 @@ class HomeService
                 'label' => 'START LEARNING',
                 'learning_id' => $nextLearning->id,
                 'title' => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
-                'subtitle' => $itemLabel.' '.max(1, $completedInCategory).' of '.$totalInCategory,
+                'subtitle' => $itemLabel.' '.$position.' of '.$totalInCategory,
                 'progress_percent' => $progressPercent,
                 'accent_color' => $accentColors[$category] ?? '#2457E6',
                 'module_key' => $category,
                 'continue_route' => '/learnings/show/'.$nextLearning->id,
                 'learning_title' => $nextLearning->title,
                 'learning_slug' => $nextLearning->slug,
-                'last_viewed_page' => 1,
                 'total_pages' => $nextLearning->pages()->count(),
                 'all_lessons_route' => $this->categoryRoute($category),
             ];

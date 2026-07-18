@@ -369,8 +369,7 @@ class LearningService
             ];
         }
 
-        // Track which page the user is viewing
-        $this->trackPageView($learning, $user, $request, $pageNum);
+        // Track which page the user is viewing - REMOVED (no longer tracking page views)
 
         return [
             'learning' => (new LearningResource(
@@ -819,28 +818,5 @@ class LearningService
         return collect();
     }
 
-    /**
-     * Persist the page number the user is currently viewing for resume-later functionality.
-     *
-     * @param  User|null  $user
-     */
-    private function trackPageView(Learning $learning, $user, Request $request, int $pageNum): void
-    {
-        $guestDevice = $user ? null : $this->getGuestDevice($request);
 
-        if ($user || $guestDevice) {
-            $viewedPage = $pageNum > 0 ? $pageNum : 1;
-            $matchAttrs = ['learning_id' => $learning->id];
-            $updateValues = ['last_viewed_page' => $viewedPage];
-
-            if ($user) {
-                $matchAttrs['user_id'] = $user->id;
-            } else {
-                $matchAttrs['guest_device_id'] = $guestDevice->id;
-                $guestDevice->markActivity();
-            }
-
-            $this->progressRepository->updateOrCreateLearningProgress($matchAttrs, $updateValues);
-        }
-    }
 }

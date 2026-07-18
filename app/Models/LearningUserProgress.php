@@ -20,12 +20,10 @@ class LearningUserProgress extends Model
         'guest_device_id',
         'guest_fingerprint',
         'is_completed',
-        'last_viewed_page',
     ];
 
     protected $casts = [
         'is_completed'     => 'boolean',
-        'last_viewed_page' => 'integer',
     ];
 
     public function getActivitylogOptions(): LogOptions
