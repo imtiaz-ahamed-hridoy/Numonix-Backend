@@ -144,16 +144,15 @@ class HomeService
             'advanced_insight' => '#C40E46',
         ];
 
-        // Priority 1: Resume an in-progress learning
-        $inProgressRecord = $allProgress
+        // Priority 1: Resume an in-progress learning (only 'lesson' category)
+        $inProgressRecords = $allProgress
             ->filter(fn ($p) => ! $p->is_completed && (int) $p->last_viewed_page > 0)
-            ->sortByDesc('updated_at')
-            ->first();
+            ->sortByDesc('updated_at');
 
-        if ($inProgressRecord) {
+        foreach ($inProgressRecords as $inProgressRecord) {
             $learning = $this->learningRepository->findById($inProgressRecord->learning_id);
 
-            if ($learning && $learning->is_published && $learning->status === 'active') {
+            if ($learning && $learning->is_published && $learning->status === 'active' && $learning->category === 'lesson') {
                 $category = $learning->category;
 
                 $allInCategory = $this->learningRepository->getPublishedByCategory($category);
@@ -192,10 +191,6 @@ class HomeService
         // Priority 2: Start the next unstarted learning after completed lessons
         $categories = [
             'lesson',
-            'case_study',
-            'core_theory',
-            'fnh_architecture',
-            'advanced_insight',
         ];
 
         foreach ($categories as $category) {
