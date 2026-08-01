@@ -191,7 +191,7 @@ class LearningElementFormatter
                         }
                         $data['beats'] = [];
                         for ($i = 1; $i <= $maxBeat; $i++) {
-                            $data['beats'][] = ['label' => (string) $i, 'strong' => false];
+                            $data['beats'][] = ['label' => (string) $i];
                         }
                     }
 
@@ -278,7 +278,6 @@ class LearningElementFormatter
         foreach ($beatLabels as $label) {
             $beats[] = [
                 'label' => (string) $label,
-                'strong' => false,
             ];
         }
 
@@ -328,7 +327,7 @@ class LearningElementFormatter
         // Build beats from the first row
         $beatNum = 1;
         foreach (array_values($firstRowBeats) as $raw) {
-            $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
+            $allBeats[] = ['label' => (string) $beatNum];
             $beatNum++;
         }
 
@@ -378,7 +377,7 @@ class LearningElementFormatter
         $allBeats = [];
         $beatNum = 1;
         foreach ($rawBeats as $raw) {
-            $allBeats[] = ['label' => (string) $beatNum, 'strong' => false];
+            $allBeats[] = ['label' => (string) $beatNum];
             $beatNum++;
         }
 
@@ -484,10 +483,10 @@ class LearningElementFormatter
             self::buildCanonicalBlock([
                 'label' => $data['title'] ?? $data['label'] ?? null,
                 'beats' => [
-                    ['label' => '1', 'strong' => false],
-                    ['label' => '2', 'strong' => false],
-                    ['label' => '3', 'strong' => false],
-                    ['label' => '4', 'strong' => false],
+                    ['label' => '1'],
+                    ['label' => '2'],
+                    ['label' => '3'],
+                    ['label' => '4'],
                 ],
                 'tap_to_play' => ! empty($data['playback_label']),
                 'show_root_toggle' => (bool) ($data['show_root_button'] ?? false),
@@ -519,10 +518,10 @@ class LearningElementFormatter
             'description' => $data['description'] ?? '',
             'label' => $data['title'] ?? $data['label'] ?? null,
             'beats' => [
-                ['label' => '1', 'strong' => false],
-                ['label' => '2', 'strong' => false],
-                ['label' => '3', 'strong' => false],
-                ['label' => '4', 'strong' => false],
+                ['label' => '1'],
+                ['label' => '2'],
+                ['label' => '3'],
+                ['label' => '4'],
             ],
             'tap_to_play' => ! empty($data['playback_label']),
             'show_root_toggle' => (bool) ($data['show_root_button'] ?? false),
@@ -556,7 +555,7 @@ class LearningElementFormatter
             'T♭', 'T_FLAT' => 'T♭',
             'S♭', 'S_FLAT' => 'S♭',
             'D♭', 'D_FLAT' => 'D♭',
-            default => 'T',
+            default => $func !== '' ? $func : 'T',
         };
     }
 

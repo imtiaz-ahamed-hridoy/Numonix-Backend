@@ -245,7 +245,6 @@ function serializeCellsMode(editorRows, beats) {
     return {
         beats: beats || Array.from({ length: 4 }, (_, i) => ({
             label: String(i + 1),
-            strong: false,
         })),
         rows: editorRows.map((row) => {
             if ((row.mode || 'cells') === 'held') {

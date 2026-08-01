@@ -70,13 +70,12 @@ class SentenceVisualMapper
      * Map a single beat to canonical format.
      *
      * @param  array  $beat  Raw beat data
-     * @return array{label: string, strong: bool}
+     * @return array{label: string}
      */
     private function beat(array $beat): array
     {
         return [
             'label' => (string) ($beat['label'] ?? ''),
-            'strong' => (bool) ($beat['strong'] ?? false),
         ];
     }
 
@@ -160,7 +159,7 @@ class SentenceVisualMapper
      */
     private function segment(array $segment): array
     {
-        return [
+        $payload = [
             'world' => SentenceFunctionWorld::normalize($segment['world'] ?? null),
             'notes' => $this->notes($segment['notes'] ?? []),
             'beat_from' => (int) ($segment['beat_from'] ?? 0),
@@ -168,6 +167,12 @@ class SentenceVisualMapper
             'weight' => (float) ($segment['weight'] ?? 1),
             ...(! empty($segment['root']) ? ['root' => $segment['root']] : []),
         ];
+
+        if (isset($segment['superscript'])) {
+            $payload['superscript'] = (string) $segment['superscript'];
+        }
+
+        return $payload;
     }
 
     /**
@@ -186,6 +191,10 @@ class SentenceVisualMapper
 
         if (isset($function['reframe_role'])) {
             $payload['reframe_role'] = $function['reframe_role'];
+        }
+
+        if (isset($function['superscript'])) {
+            $payload['superscript'] = (string) $function['superscript'];
         }
 
         // Color fields intentionally omitted — Flutter handles visual styling

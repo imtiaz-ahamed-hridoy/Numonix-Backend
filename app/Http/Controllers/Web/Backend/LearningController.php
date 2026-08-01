@@ -222,20 +222,7 @@ class LearningController extends Controller
             $learning->update($data);
 
             if ($request->has('pages') && is_array($request->pages)) {
-                $retainedFileUrls = $this->collectRetainedFileUrls($request->pages, $request);
-
-                foreach ($learning->pages as $page) {
-                    foreach ($page->elements as $element) {
-                        $oldFileUrl = $element->getRawOriginal('file_url');
-
-                        if ($oldFileUrl && ! in_array($oldFileUrl, $retainedFileUrls, true)) {
-                            $this->deletePublicFile($oldFileUrl);
-                        }
-                    }
-                    $page->delete();
-                }
-
-                $this->savePagesAndElements($learning, $request->pages, $request);
+                $this->syncPagesAndElements($learning, $request->pages, $request);
             } else {
                 // Remove all if empty
                 foreach ($learning->pages as $page) {
@@ -342,74 +329,190 @@ class LearningController extends Controller
                 'learning_id'    => $learning->id,
                 'page_number'    => $pageOrder++,
                 'title'          => $pageData['title'] ?? null,
-                'section_title' => $pageData['section_title'] ?? null,
+                'section_title'  => $pageData['section_title'] ?? null,
             ]);
 
             if (isset($pageData['elements']) && is_array($pageData['elements'])) {
-                $elementOrder = 1;
-
                 foreach ($pageData['elements'] as $eIndex => $elementData) {
-                    if (empty($elementData['type']) || ! in_array($elementData['type'], LearningPageElement::TYPES, true)) {
+                    if (! $this->isAllowedElementForLearning($learning, $elementData)) {
                         continue;
                     }
 
-                    // Hard-block: FNH types only for FNH/Case Study categories, standard types only for standard categories
-                    // Standard types in FNH_SHARED_STANDARD_TYPES are allowed in both.
-                    $isFnhCategory = in_array($learning->category, LearningPageElement::FNH_CATEGORIES, true);
-                    $isFnhType = in_array($elementData['type'], LearningPageElement::FNH_CASE_STUDY_TYPES, true);
-                    $isSharedStandard = in_array($elementData['type'], LearningPageElement::FNH_SHARED_STANDARD_TYPES, true);
-
-                    if ($learning->category === 'case_study' && $elementData['type'] === 'audio') {
-                        $isSharedStandard = true;
-                    }
-
-                    if ($isFnhCategory && ! $isFnhType && ! $isSharedStandard) {
-                        continue; // Skip non-shared standard types in FNH categories
-                    }
-                    if (! $isFnhCategory && $isFnhType) {
-                        continue; // Skip FNH types in standard categories
-                    }
-
-                    $fileUrl = $elementData['existing_file_url'] ?? null;
-
-                    if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
-                        $file = $request->file("pages.{$pIndex}.elements.{$eIndex}.file");
-                        $folder = $elementData['type'] === 'audio' ? 'audio' : 'images';
-                        $fileUrl = $this->storePublicFile($file, "learnings/elements/{$folder}");
-                    }
-
-                    $element = [
-                        'learning_page_id' => $page->id,
-                        'type' => $elementData['type'],
-                        'data' => $this->normalizeElementData($elementData['type'], $elementData['data'] ?? []),
-                        'file_url' => $fileUrl,
-                    ];
-
-                    LearningPageElement::create($element);
+                    LearningPageElement::create($this->buildElementAttributes(
+                        $page,
+                        $elementData,
+                        $request,
+                        $pIndex,
+                        $eIndex
+                    ));
                 }
             }
         }
     }
 
-    private function collectRetainedFileUrls(array $pages, Request $request): array
+    private function syncPagesAndElements(Learning $learning, array $pages, Request $request): void
     {
-        $urls = [];
+        $learning->load('pages.elements');
+
+        $existingPages = $learning->pages->keyBy('id');
+        $seenPageIds = [];
+        $pageOrder = 1;
 
         foreach ($pages as $pIndex => $pageData) {
+            if (empty($pageData['elements']) && empty($pageData['title']) && empty($pageData['section_title'])) {
+                continue;
+            }
+
+            $page = null;
+            $pageId = isset($pageData['id']) ? (int) $pageData['id'] : null;
+            if ($pageId && $existingPages->has($pageId)) {
+                $page = $existingPages->get($pageId);
+                $page->update([
+                    'page_number'    => $pageOrder++,
+                    'title'          => $pageData['title'] ?? null,
+                    'section_title'  => $pageData['section_title'] ?? null,
+                ]);
+            } else {
+                $page = LearningPage::create([
+                    'learning_id'    => $learning->id,
+                    'page_number'    => $pageOrder++,
+                    'title'          => $pageData['title'] ?? null,
+                    'section_title'  => $pageData['section_title'] ?? null,
+                ]);
+            }
+
+            $seenPageIds[] = $page->id;
+            $page->loadMissing('elements');
+            $existingElements = $page->elements->keyBy('id');
+            $seenElementIds = [];
+
             foreach (($pageData['elements'] ?? []) as $eIndex => $elementData) {
-                if (empty($elementData['existing_file_url'])) {
+                if (! $this->isAllowedElementForLearning($learning, $elementData)) {
                     continue;
                 }
 
-                if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
-                    continue;
+                $element = null;
+                $elementId = isset($elementData['id']) ? (int) $elementData['id'] : null;
+                if ($elementId && $existingElements->has($elementId)) {
+                    $element = $existingElements->get($elementId);
                 }
 
-                $urls[] = $elementData['existing_file_url'];
+                $attributes = $this->buildElementAttributes($page, $elementData, $request, $pIndex, $eIndex, $element);
+
+                if ($element) {
+                    $element->update($attributes);
+                    $seenElementIds[] = $element->id;
+                } else {
+                    $createdElement = LearningPageElement::create($attributes);
+                    $seenElementIds[] = $createdElement->id;
+                }
+            }
+
+            foreach ($existingElements as $existingElement) {
+                if (! in_array($existingElement->id, $seenElementIds, true)) {
+                    $this->deletePublicFile($existingElement->getRawOriginal('file_url'));
+                    $existingElement->delete();
+                }
             }
         }
 
-        return array_values(array_unique($urls));
+        foreach ($existingPages as $existingPage) {
+            if (! in_array($existingPage->id, $seenPageIds, true)) {
+                foreach ($existingPage->elements as $element) {
+                    $this->deletePublicFile($element->getRawOriginal('file_url'));
+                }
+                $existingPage->delete();
+            }
+        }
+    }
+
+    private function isAllowedElementForLearning(Learning $learning, array $elementData): bool
+    {
+        if (empty($elementData['type']) || ! in_array($elementData['type'], LearningPageElement::TYPES, true)) {
+            return false;
+        }
+
+        $isFnhCategory = in_array($learning->category, LearningPageElement::FNH_CATEGORIES, true);
+        $isFnhType = in_array($elementData['type'], LearningPageElement::FNH_CASE_STUDY_TYPES, true);
+        $isSharedStandard = in_array($elementData['type'], LearningPageElement::FNH_SHARED_STANDARD_TYPES, true);
+
+        if ($learning->category === 'case_study' && $elementData['type'] === 'audio') {
+            $isSharedStandard = true;
+        }
+
+        if ($isFnhCategory && ! $isFnhType && ! $isSharedStandard) {
+            return false;
+        }
+
+        return $isFnhCategory || ! $isFnhType;
+    }
+
+    private function buildElementAttributes(
+        LearningPage $page,
+        array $elementData,
+        Request $request,
+        int|string $pIndex,
+        int|string $eIndex,
+        ?LearningPageElement $existingElement = null
+    ): array {
+        $type = $elementData['type'];
+        $oldFileUrl = $existingElement?->getRawOriginal('file_url');
+        $fileUrl = $elementData['existing_file_url'] ?? $oldFileUrl;
+
+        if ($type === 'sentence_visual') {
+            $fileUrl = null;
+            $this->deletePublicFile($oldFileUrl);
+        } elseif ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
+            $file = $request->file("pages.{$pIndex}.elements.{$eIndex}.file");
+            $folder = $type === 'audio' ? 'audio' : 'images';
+            $fileUrl = $this->storePublicFile($file, "learnings/elements/{$folder}");
+
+            if ($oldFileUrl && $oldFileUrl !== $fileUrl) {
+                $this->deletePublicFile($oldFileUrl);
+            }
+        }
+
+        return [
+            'learning_page_id' => $page->id,
+            'type'             => $type,
+            'data'             => $this->normalizeElementDataForSave($type, $elementData['data'] ?? [], $existingElement),
+            'file_url'         => $fileUrl,
+        ];
+    }
+
+    private function normalizeElementDataForSave(string $type, array $data, ?LearningPageElement $existingElement = null): array
+    {
+        if ($type === 'sentence_visual') {
+            $sentenceJson = $data['sentence_json'] ?? null;
+            $decoded = is_string($sentenceJson) ? json_decode($sentenceJson, true) : null;
+
+            if (! is_array($decoded) && $existingElement) {
+                return $this->removeSentenceVisualBeatStrong($existingElement->data ?? []);
+            }
+        }
+
+        $normalized = $this->normalizeElementData($type, $data);
+
+        return $type === 'sentence_visual'
+            ? $this->removeSentenceVisualBeatStrong($normalized)
+            : $normalized;
+    }
+
+    private function removeSentenceVisualBeatStrong(array $data): array
+    {
+        if (! isset($data['beats']) || ! is_array($data['beats'])) {
+            return $data;
+        }
+
+        $data['beats'] = array_map(function ($beat) {
+            if (is_array($beat)) {
+                unset($beat['strong']);
+            }
+
+            return $beat;
+        }, $data['beats']);
+
+        return $data;
     }
 
     /**

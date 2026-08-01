@@ -39,8 +39,11 @@ class StoreLearningRequest extends FormRequest
             'group_id' => 'nullable|integer|exists:learning_groups,id',
             'thumbnail' => 'nullable|file|mimes:jpg,jpeg,png,webp,svg|max:10240',
             'pages' => 'nullable|array',
+            'pages.*.id' => 'nullable|integer|exists:learning_pages,id',
             'pages.*.title' => 'nullable|string|max:255',
             'pages.*.section_title' => 'nullable|string|max:255',
+            'pages.*.elements' => 'nullable|array',
+            'pages.*.elements.*.id' => 'nullable|integer|exists:learning_page_elements,id',
         ];
     }
 

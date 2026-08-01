@@ -45,8 +45,8 @@ class LearningElementResource extends JsonResource
             unset($formattedData['description']);
         }
 
-        $payload['data']     = $formattedData;
-        $payload['file_url'] = $element->file_url;
+        $payload['data'] = $formattedData;
+        $payload['file_url'] = $element->type === 'sentence_visual' ? null : $element->file_url;
 
         return $payload;
     }

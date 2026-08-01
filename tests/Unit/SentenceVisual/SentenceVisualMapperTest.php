@@ -52,6 +52,42 @@ class SentenceVisualMapperTest extends TestCase
         $this->assertSame('new', $cell['functions'][1]['reframe_role']);
     }
 
+    public function test_custom_function_world_and_superscript_are_preserved(): void
+    {
+        $block = $this->mapper->toCanonical([
+            'type' => 'sentence_visual',
+            'beats' => [
+                ['label' => '1'],
+                ['label' => '2'],
+                ['label' => '3'],
+                ['label' => '4'],
+            ],
+            'rows' => [[
+                'label' => 'BASS',
+                'cells' => [[
+                    'type' => 'normal',
+                    'beat' => 4,
+                    'functions' => [[
+                        'world' => 'TS#',
+                        'superscript' => '3',
+                        'notes' => [
+                            ['number' => '1'],
+                            ['number' => '3'],
+                            ['number' => '5'],
+                            ['number' => '6#'],
+                        ],
+                    ]],
+                ]],
+            ]],
+        ]);
+
+        $function = $block['rows'][0]['cells'][0]['functions'][0];
+
+        $this->assertSame('TS#', $function['world']);
+        $this->assertSame('3', $function['superscript']);
+        $this->assertSame('6#', $function['notes'][3]['number']);
+    }
+
     public function test_pair_v_b_output_excludes_obsolete_fields(): void
     {
         $block = $this->mapper->toCanonical([

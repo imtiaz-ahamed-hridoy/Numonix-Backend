@@ -485,10 +485,10 @@ class LearningSeeder extends Seeder
             'show_root_toggle'   => false,
             'show_reframe_labels'=> true,
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
                 ['label' => '3'],
-                ['label' => '4', 'strong' => true],
+                ['label' => '4'],
             ],
             'rows' => [
                 [
@@ -517,7 +517,7 @@ class LearningSeeder extends Seeder
             'show_root_toggle'   => true,
             'show_reframe_labels'=> true,
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
                 ['label' => '3'],
             ],
@@ -559,7 +559,7 @@ class LearningSeeder extends Seeder
             'show_root_toggle'   => true,
             'show_reframe_labels'=> false,
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
                 ['label' => '3'],
                 ['label' => '4'],
@@ -620,9 +620,9 @@ class LearningSeeder extends Seeder
             'show_root_toggle'   => true,
             'show_reframe_labels'=> true,
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
-                ['label' => '3', 'strong' => true],
+                ['label' => '3'],
                 ['label' => '4'],
             ],
             'rows' => [
@@ -669,9 +669,9 @@ class LearningSeeder extends Seeder
             'show_root_toggle'   => true,
             'show_reframe_labels'=> false,
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
-                ['label' => '3', 'strong' => true],
+                ['label' => '3'],
                 ['label' => '4'],
             ],
             'rows' => [
@@ -738,9 +738,9 @@ class LearningSeeder extends Seeder
             'show_root_toggle'   => false,
             'show_reframe_labels'=> true,
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
-                ['label' => '3', 'strong' => true],
+                ['label' => '3'],
             ],
             'rows' => [[
                 'mode'  => 'cells',
@@ -786,9 +786,9 @@ class LearningSeeder extends Seeder
             'show_root_toggle'   => false,
             'show_reframe_labels'=> true,
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
-                ['label' => '3', 'strong' => true],
+                ['label' => '3'],
                 ['label' => '4'],
             ],
             'rows' => [[

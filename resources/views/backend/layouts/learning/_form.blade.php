@@ -67,10 +67,12 @@
     $initialPages = $learning
         ? $learning->pages->map(function ($page) {
             return [
+                'id'            => $page->id,
                 'title'         => $page->title,
                 'section_title' => $page->section_title,
                 'elements'      => $page->elements->map(function ($el) {
                     return [
+                        'id'             => $el->id,
                         'type'           => $el->type,
                         'data'           => $el->data ?? [],
                         'file_url'       => $el->getRawOriginal('file_url'),
@@ -346,6 +348,7 @@ function normBeat(b) {
 function canonicalFunctionToChord(fn, role) {
     var chord = normChordSub({
         function: fn.world || 'T',
+        superscript: fn.superscript || '',
         notes: notesToString(fn.notes || []),
         annotation: role ? role.toUpperCase() : '',
     });
@@ -728,8 +731,6 @@ $(document).ready(function() {
             var gridId = 'bg_' + pId + '_' + eId;
             window._pendingBeatGrids = window._pendingBeatGrids || {};
             window._pendingBeatGrids[gridId] = data;
-            var audioLink = element.public_file_url
-                ? '<div class="mt-1"><a href="' + element.public_file_url + '" target="_blank">🔊 Current audio</a></div>' : '';
             return '<div class="row mb-3">' +
                 '<div class="col-md-4"><label class="form-label fw-semibold">Example Title <small class="text-muted fw-normal">(optional)</small></label>' +
                 '<input type="text" class="form-control bg-example-title" data-bg="' + gridId + '" value="' + escapeHtml(data.example_title || '') + '" placeholder="Example 2 -- T# reframed as T"></div>' +
@@ -750,9 +751,6 @@ $(document).ready(function() {
                 (data.show_reframe_labels !== false ? ' checked' : '') + '><label class="form-check-label" for="rl_' + gridId + '">Enable</label></div></div>' +
                 '<div class="col-md-2"><label class="form-label fw-semibold">Playback Label</label>' +
                 '<input type="text" class="form-control bg-playback" data-bg="' + gridId + '" value="' + escapeHtml(data.playback_label || '') + '" placeholder="Play"></div></div>' +
-                '<div class="row mb-3"><div class="col-md-4"><label class="form-label fw-semibold">Audio File</label>' +
-                '<input type="file" name="pages[' + pId + '][elements][' + eId + '][file]" class="form-control" accept="audio/*">' + audioLink +
-                '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][existing_file_url]" value="' + escapeHtml(element.file_url || '') + '"></div></div>' +
                 '<label class="form-label fw-semibold mb-1">Beat Grid Rows</label>' +
                 '<div id="grid_' + gridId + '"></div>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][sentence_json]" class="d-none" id="json_' + gridId + '"></textarea>' +
@@ -922,6 +920,7 @@ $(document).ready(function() {
             '<div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-secondary move-element-up" title="Move Up">↑</button>' +
             '<button type="button" class="btn btn-sm btn-outline-secondary move-element-down" title="Move Down">↓</button>' +
             '<button type="button" class="btn btn-sm btn-outline-danger remove-element">✕ Remove</button></div></div>' +
+            (element.id ? '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][id]" value="' + escapeHtml(element.id) + '">' : '') +
             '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][type]" value="' + type + '">' +
             elementFields(pId, eId, type, data, element) + '</div>';
 
@@ -943,6 +942,7 @@ $(document).ready(function() {
         });
 
         var pageHtml = '<div class="border p-3 mb-4 bg-light page-block" data-page-index="' + pId + '">' +
+            (page.id ? '<input type="hidden" name="pages[' + pId + '][id]" value="' + escapeHtml(page.id) + '">' : '') +
             '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">' +
             '<h5 class="mb-0">📄 Page <span class="page-number">' + (pId + 1) + '</span></h5>' +
             '<button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button></div>' +
@@ -1763,7 +1763,7 @@ $(document).ready(function() {
         });
         if (maxBeat === 0) maxBeat = 4;
         var beats = Array.from({ length: maxBeat }, function(_, i) {
-            return { label: String(i + 1), strong: false };
+            return { label: String(i + 1) };
         });
 
         var payload = {

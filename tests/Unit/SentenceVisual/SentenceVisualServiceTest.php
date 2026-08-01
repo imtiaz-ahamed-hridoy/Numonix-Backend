@@ -15,7 +15,7 @@ class SentenceVisualServiceTest extends TestCase
             'id' => 'sb_017',
             'label' => 'T reframed as D',
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
                 ['label' => '3'],
             ],
@@ -53,7 +53,7 @@ class SentenceVisualServiceTest extends TestCase
             'type' => 'sentence_visual',
             'label' => 'Variant B paired mini-cells',
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
                 ['label' => '3'],
             ],
@@ -92,7 +92,7 @@ class SentenceVisualServiceTest extends TestCase
             'id' => 'sb_held_full_controls',
             'label' => 'Held chord with full controls',
             'beats' => [
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
                 ['label' => '2'],
                 ['label' => '3'],
                 ['label' => '4'],
@@ -100,7 +100,7 @@ class SentenceVisualServiceTest extends TestCase
                 ['label' => '6'],
                 ['label' => '7'],
                 ['label' => '8'],
-                ['label' => '1', 'strong' => true],
+                ['label' => '1'],
             ],
             'tap_to_play' => true,
             'show_root_toggle' => true,
@@ -206,7 +206,7 @@ class SentenceVisualServiceTest extends TestCase
         $block = app(SentenceVisualService::class)->format([
             'type' => 'sentence_visual',
             'label' => 'Pair V-B test',
-            'beats' => [['label' => '1', 'strong' => true], ['label' => '2'], ['label' => '3']],
+            'beats' => [['label' => '1'], ['label' => '2'], ['label' => '3']],
             'tap_to_play' => true,
             'show_root_toggle' => false,
             'show_reframe_labels' => true,
@@ -253,14 +253,14 @@ class SentenceVisualServiceTest extends TestCase
         }
     }
 
-    public function test_beats_are_label_strong_objects(): void
+    public function test_beats_are_label_only_objects(): void
     {
         $block = app(SentenceVisualService::class)->format([
             'type' => 'sentence_visual',
             'label' => 'Beat format test',
             'beats' => [
-                ['label' => '1', 'strong' => true],
-                ['label' => '2', 'strong' => false],
+                ['label' => '1'],
+                ['label' => '2'],
                 ['label' => '3'],
             ],
             'tap_to_play' => false,
@@ -277,11 +277,11 @@ class SentenceVisualServiceTest extends TestCase
 
         $this->assertCount(3, $block['beats']);
         $this->assertSame('1', $block['beats'][0]['label']);
-        $this->assertTrue($block['beats'][0]['strong']);
+        $this->assertArrayNotHasKey('strong', $block['beats'][0]);
         $this->assertSame('2', $block['beats'][1]['label']);
-        $this->assertFalse($block['beats'][1]['strong']);
+        $this->assertArrayNotHasKey('strong', $block['beats'][1]);
         $this->assertSame('3', $block['beats'][2]['label']);
-        $this->assertFalse($block['beats'][2]['strong']);
+        $this->assertArrayNotHasKey('strong', $block['beats'][2]);
     }
 
     public function test_normal_cell_has_no_reframe(): void
