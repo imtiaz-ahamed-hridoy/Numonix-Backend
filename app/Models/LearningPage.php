@@ -15,6 +15,7 @@ class LearningPage extends Model
         'learning_id',
         'page_number',
         'title',
+        'section_title',
     ];
 
     public function getActivitylogOptions(): LogOptions

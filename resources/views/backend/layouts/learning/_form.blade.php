@@ -67,8 +67,9 @@
     $initialPages = $learning
         ? $learning->pages->map(function ($page) {
             return [
-                'title'    => $page->title,
-                'elements' => $page->elements->map(function ($el) {
+                'title'         => $page->title,
+                'section_title' => $page->section_title,
+                'elements'      => $page->elements->map(function ($el) {
                     return [
                         'type'           => $el->type,
                         'data'           => $el->data ?? [],
@@ -945,8 +946,10 @@ $(document).ready(function() {
             '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">' +
             '<h5 class="mb-0">📄 Page <span class="page-number">' + (pId + 1) + '</span></h5>' +
             '<button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button></div>' +
-            '<div class="mb-3"><label class="form-label fw-semibold">Page Title <small class="text-muted fw-normal">(optional)</small></label>' +
+            '<div class="row g-3 mb-3"><div class="col-md-6"><label class="form-label fw-semibold">Page Title <small class="text-muted fw-normal">(optional)</small></label>' +
             '<input type="text" name="pages[' + pId + '][title]" class="form-control" value="' + escapeHtml(page.title) + '" placeholder="e.g. The Three Families"></div>' +
+            '<div class="col-md-6"><label class="form-label fw-semibold">Section Title <small class="text-muted fw-normal">(optional)</small></label>' +
+            '<input type="text" name="pages[' + pId + '][section_title]" class="form-control" value="' + escapeHtml(page.section_title) + '" placeholder="e.g. Core Pattern"></div></div>' +
             '<div class="elements-container mb-3" id="elements-container-' + pId + '"></div>' +
             '<div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">' +
             '<select class="form-select w-auto" id="element-type-' + pId + '">' + optionsHtml + '</select>' +

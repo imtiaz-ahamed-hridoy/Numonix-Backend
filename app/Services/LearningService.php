@@ -327,6 +327,7 @@ class LearningService
         $pageTabs = $allPages->map(fn ($page) => [
             'id' => $page->id,
             'title' => $page->title,
+            'section_title' => $page->section_title,
         ])->all();
 
         // Apply pagination if requested

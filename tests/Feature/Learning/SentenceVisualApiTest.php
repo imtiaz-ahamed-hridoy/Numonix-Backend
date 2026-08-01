@@ -48,9 +48,10 @@ class SentenceVisualApiTest extends TestCase
 
         // ── Create a page ──────────────────────────────────────────
         $this->page = LearningPage::create([
-            'learning_id' => $this->learning->id,
-            'page_number' => 1,
-            'title'       => 'Test Page',
+            'learning_id'   => $this->learning->id,
+            'page_number'   => 1,
+            'title'         => 'Test Page',
+            'section_title' => 'Test Section',
         ]);
 
         // ── Create a reusable guest device ─────────────────────────
@@ -132,6 +133,8 @@ class SentenceVisualApiTest extends TestCase
             ->getJson("/api/learnings/show/{$this->learning->id}");
 
         $response->assertStatus(200);
+        $response->assertJsonPath('data.learning.tabs.0.section_title', 'Test Section');
+        $response->assertJsonPath('data.learning.pages.0.section_title', 'Test Section');
 
         $element = $response->json('data.learning.pages.0.elements.0');
 

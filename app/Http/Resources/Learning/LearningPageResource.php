@@ -26,10 +26,11 @@ class LearningPageResource extends JsonResource
             ->all();
 
         return [
-            'id'          => $page->id,
-            'page_number' => $page->page_number,
-            'title'       => $page->title,
-            'elements'    => $elements,
+            'id'            => $page->id,
+            'page_number'   => $page->page_number,
+            'title'         => $page->title,
+            'section_title' => $page->section_title,
+            'elements'      => $elements,
         ];
     }
 }

@@ -334,14 +334,15 @@ class LearningController extends Controller
         $pageOrder = 1;
 
         foreach ($pages as $pIndex => $pageData) {
-            if (empty($pageData['elements']) && empty($pageData['title'])) {
+            if (empty($pageData['elements']) && empty($pageData['title']) && empty($pageData['section_title'])) {
                 continue;
             }
 
             $page = LearningPage::create([
-                'learning_id' => $learning->id,
-                'page_number' => $pageOrder++,
-                'title' => $pageData['title'] ?? null,
+                'learning_id'    => $learning->id,
+                'page_number'    => $pageOrder++,
+                'title'          => $pageData['title'] ?? null,
+                'section_title' => $pageData['section_title'] ?? null,
             ]);
 
             if (isset($pageData['elements']) && is_array($pageData['elements'])) {
