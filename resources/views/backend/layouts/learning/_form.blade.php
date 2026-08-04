@@ -1606,13 +1606,15 @@ $(document).ready(function() {
                         '<div class="beat-preview"><div class="beat-func" style="color:' + barColor + '">' + escapeHtml(segment.world) + '</div>' +
                         '<div class="beat-notes-row">' + escapeHtml(segment.notes || '') + '</div><div class="beat-bar" style="background:' + barColor + '"></div></div>' +
                         '<div class="beat-fields mt-1">' +
-                        '<div class="d-flex gap-1"><input class="form-control form-control-sm bg-held-world" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.world) + '" placeholder="T#">' +
-                        '<input type="number" min="0" class="form-control form-control-sm bg-held-from" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_from + '">' +
-                        '<input type="number" min="0" class="form-control form-control-sm bg-held-to" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_to + '"></div>' +
-                        '<input class="form-control form-control-sm mt-1 bg-held-notes" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.notes || '') + '" placeholder="1 3# 5">' +
-                        '<div class="d-flex gap-1 mt-1"><input type="number" step="0.1" min="0.1" class="form-control form-control-sm bg-held-weight" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + (segment.weight || 1) + '">' +
-                        '<input class="form-control form-control-sm bg-held-root" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.root || '') + '" placeholder="1 = A#"></div>' +
-                        '<button type="button" class="btn btn-sm btn-outline-danger mt-1 bg-held-del-segment" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '">Remove</button></div></div>';
+                        '<div class="d-flex gap-1 align-items-end">' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div><input class="form-control form-control-sm bg-held-world" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.world) + '" placeholder="T#"></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">From</div><input type="number" min="0" class="form-control form-control-sm bg-held-from" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_from + '"></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">To</div><input type="number" min="0" class="form-control form-control-sm bg-held-to" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_to + '"></div></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div><input class="form-control form-control-sm bg-held-notes" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.notes || '') + '" placeholder="1 3# 5"></div>' +
+                        '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Weight</div><input type="number" step="0.1" min="0.1" class="form-control form-control-sm bg-held-weight" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + (segment.weight || 1) + '"></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Root Label</div><input class="form-control form-control-sm bg-held-root" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.root || '') + '" placeholder="1 = A#"></div></div>' +
+                        '<button type="button" class="btn btn-sm btn-outline-danger mt-2 bg-held-del-segment" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '">Remove</button></div></div>';
                 });
                 html += '</div></div></div>';
                 return;

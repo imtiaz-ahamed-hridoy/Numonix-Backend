@@ -456,18 +456,30 @@ class LearningController extends Controller
         ?LearningPageElement $existingElement = null
     ): array {
         $type = $elementData['type'];
+        $isFileType = in_array($type, LearningPageElement::FILE_TYPES, true);
         $oldFileUrl = $existingElement?->getRawOriginal('file_url');
-        $fileUrl = $elementData['existing_file_url'] ?? $oldFileUrl;
+        $fileUrl = null;
 
-        if ($type === 'sentence_visual') {
-            $fileUrl = null;
-            $this->deletePublicFile($oldFileUrl);
-        } elseif ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
-            $file = $request->file("pages.{$pIndex}.elements.{$eIndex}.file");
-            $folder = $type === 'audio' ? 'audio' : 'images';
-            $fileUrl = $this->storePublicFile($file, "learnings/elements/{$folder}");
+        if ($isFileType) {
+            // Start from the existing URL (or whatever was passed back from the form)
+            $fileUrl = $elementData['existing_file_url'] ?? $oldFileUrl;
 
-            if ($oldFileUrl && $oldFileUrl !== $fileUrl) {
+            if ($request->hasFile("pages.{$pIndex}.elements.{$eIndex}.file")) {
+                $file   = $request->file("pages.{$pIndex}.elements.{$eIndex}.file");
+                $folder = $type === 'audio' ? 'audio' : 'images';
+                $newUrl = $this->storePublicFile($file, "learnings/elements/{$folder}");
+
+                // Delete the old file only after the new one is safely stored
+                if ($oldFileUrl && $oldFileUrl !== $newUrl) {
+                    $this->deletePublicFile($oldFileUrl);
+                }
+
+                $fileUrl = $newUrl;
+            }
+        } else {
+            // Non-file element — clean up any stale file that may have been stored
+            // previously (e.g. if the element type was changed), then force null.
+            if ($oldFileUrl) {
                 $this->deletePublicFile($oldFileUrl);
             }
         }

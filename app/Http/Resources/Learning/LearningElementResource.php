@@ -46,7 +46,14 @@ class LearningElementResource extends JsonResource
         }
 
         $payload['data'] = $formattedData;
-        $payload['file_url'] = $element->type === 'sentence_visual' ? null : $element->file_url;
+
+        // Only file-based element types (image, transparent_image, audio) carry a
+        // file_url. For every other type the key is intentionally omitted from the
+        // response to keep the payload clean and avoid confusing consumers with
+        // a null value that has no meaning for non-file elements.
+        if (in_array($element->type, \App\Models\LearningPageElement::FILE_TYPES, true)) {
+            $payload['file_url'] = $element->file_url;
+        }
 
         return $payload;
     }

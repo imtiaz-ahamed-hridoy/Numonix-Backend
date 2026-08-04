@@ -215,7 +215,6 @@ class LearningSeeder extends Seeder
                     '#FEF9C3', // Yellow-50: Character column
                 ],
             ]),
-            $this->makeElement($pageId, 'divider', []),
         ];
     }
 
@@ -304,7 +303,6 @@ class LearningSeeder extends Seeder
                     ['col1' => 'D → T',   'col2' => 'Resolving, landing',     'col3' => 'Full resolution',  'col4' => 'Grounded return'],
                 ],
             ]),
-            $this->makeElement($pageId, 'divider', []),
         ];
     }
 
@@ -455,7 +453,6 @@ class LearningSeeder extends Seeder
                 'url'     => 'https://via.placeholder.com/800x400',
                 'caption' => 'Overlay: functional flow arrows showing directional movement.',
             ]),
-            $this->makeElement($pageId, 'divider', []),
         ];
     }
 

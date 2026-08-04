@@ -12,6 +12,12 @@ class LearningPageElement extends Model
     /**
      * Standard element types — available for lesson, core_theory, advanced_insight.
      */
+    /**
+     * Element types that store a file on disk (image, transparent_image, audio).
+     * Only these types will have a non-null file_url returned by the API.
+     */
+    public const FILE_TYPES = ['image', 'transparent_image', 'audio'];
+
     public const STANDARD_TYPES = [
         'title',
         'subtitle',
@@ -26,7 +32,6 @@ class LearningPageElement extends Model
         'transparent_image',
         'audio',
         'sentence_visual',
-        'divider',
     ];
 
     /**
@@ -57,7 +62,6 @@ class LearningPageElement extends Model
         'image',
         'transparent_image',
         'sentence_visual',
-        'divider',
     ];
 
     /**
@@ -83,7 +87,6 @@ class LearningPageElement extends Model
         'transparent_image',
         'audio',
         'sentence_visual',
-        'divider',
         // FNH Architecture & Case Study
         'what_fnh_reveals',
         'template_form_table',
