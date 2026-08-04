@@ -1444,6 +1444,7 @@ $(document).ready(function() {
         var h = '<div class="pair-side">';
         h += '<div class="beat-preview">';
         if (chord.annotation) h += '<div class="beat-ann">' + escapeHtml(chord.annotation) + '</div>';
+        if (chord.root_annotation) h += '<div class="beat-ann" style="color:#64748b">' + escapeHtml(chord.root_annotation) + '</div>';
         h += '<div class="beat-func" style="color:' + color + '">' + escapeHtml(chord.function) + sup + '</div>';
         h += '<div class="beat-notes-row">' + nHtml + '</div>';
         h += '<div class="beat-bar" style="background:' + color + '"></div></div>';
@@ -1601,19 +1602,22 @@ $(document).ready(function() {
             if (mode === 'held') {
                 (row.segments || []).forEach(function(segment, sIdx) {
                     var barColor = getFunctionColor(segment.world);
+                    var rootHtml = segment.root ? '<div class="beat-ann" style="color:#64748b">' + escapeHtml(segment.root) + '</div>' : '';
+                    var notesArr = (segment.notes || '').split(/\\s+/).filter(function(n) { return n; });
+                    var nHtml = notesArr.map(function(n) { return '<span class="beat-note">' + escapeHtml(n) + '</span>'; }).join(' ');
                     html += '<div class="beat-card held-segment-card">' +
                         '<div class="beat-num">' + (parseInt(segment.beat_from) + 1) + '-' + (parseInt(segment.beat_to) + 1) + '</div>' +
-                        '<div class="beat-preview"><div class="beat-func" style="color:' + barColor + '">' + escapeHtml(segment.world) + '</div>' +
-                        '<div class="beat-notes-row">' + escapeHtml(segment.notes || '') + '</div><div class="beat-bar" style="background:' + barColor + '"></div></div>' +
+                        '<div class="beat-preview">' + rootHtml + '<div class="beat-func" style="color:' + barColor + '">' + escapeHtml(segment.world) + '</div>' +
+                        '<div class="beat-notes-row">' + nHtml + '</div><div class="beat-bar" style="background:' + barColor + '"></div></div>' +
                         '<div class="beat-fields mt-1">' +
                         '<div class="d-flex gap-1 align-items-end">' +
-                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div><input class="form-control form-control-sm bg-held-world" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.world) + '" placeholder="T#"></div>' +
-                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">From</div><input type="number" min="0" class="form-control form-control-sm bg-held-from" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_from + '"></div>' +
-                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">To</div><input type="number" min="0" class="form-control form-control-sm bg-held-to" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_to + '"></div></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Func</div><input class="form-control form-control-sm bg-held-world" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.world) + '" placeholder="T#" style="width:55px"></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">From</div><input type="number" min="0" class="form-control form-control-sm bg-held-from" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_from + '" style="width:45px"></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">To</div><input type="number" min="0" class="form-control form-control-sm bg-held-to" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + segment.beat_to + '" style="width:45px"></div></div>' +
                         '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div><input class="form-control form-control-sm bg-held-notes" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.notes || '') + '" placeholder="1 3# 5"></div>' +
                         '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">' +
-                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Weight</div><input type="number" step="0.1" min="0.1" class="form-control form-control-sm bg-held-weight" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + (segment.weight || 1) + '"></div>' +
-                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Root Label</div><input class="form-control form-control-sm bg-held-root" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.root || '') + '" placeholder="1 = A#"></div></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Weight</div><input type="number" step="0.1" min="0.1" class="form-control form-control-sm bg-held-weight" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + (segment.weight || 1) + '" style="width:50px"></div>' +
+                        '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Root Label</div><input class="form-control form-control-sm bg-held-root" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '" value="' + escapeHtml(segment.root || '') + '" placeholder="1 = A#" style="width:90px"></div></div>' +
                         '<button type="button" class="btn btn-sm btn-outline-danger mt-2 bg-held-del-segment" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-seg="' + sIdx + '">Remove</button></div></div>';
                 });
                 html += '</div></div></div>';

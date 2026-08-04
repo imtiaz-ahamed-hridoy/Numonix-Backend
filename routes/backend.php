@@ -141,6 +141,14 @@ Route::get('/ear-training/quizzes/{quizId}/questions/edit/{id}', [EarTrainingQue
 Route::post('/ear-training/quizzes/{quizId}/questions/update/{id}', [EarTrainingQuestionController::class, 'update'])->name('ear-training.questions.update');
 Route::delete('/ear-training/quizzes/{quizId}/questions/delete/{id}', [EarTrainingQuestionController::class, 'destroy'])->name('ear-training.questions.destroy');
 
+// Ear Training Explanation Templates
+Route::get('/ear-training/templates', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'index'])->name('admin.ear-training.templates.index');
+Route::get('/ear-training/templates/create', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'create'])->name('admin.ear-training.templates.create');
+Route::post('/ear-training/templates/store', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'store'])->name('admin.ear-training.templates.store');
+Route::get('/ear-training/templates/edit/{template}', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'edit'])->name('admin.ear-training.templates.edit');
+Route::post('/ear-training/templates/update/{template}', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'update'])->name('admin.ear-training.templates.update');
+Route::delete('/ear-training/templates/delete/{template}', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'destroy'])->name('admin.ear-training.templates.destroy');
+
 
 // CMS Pages
 Route::prefix('cms')->name('cms.')->group(function () {

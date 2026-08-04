@@ -207,9 +207,8 @@
                     </a>
                 </li>
 
-                <li class="slide">
-                    <a class="side-menu__item has-link" data-bs-toggle="slide"
-                        href="{{ route('ear-training.levels.index') }}">
+                <li class="slide {{ request()->routeIs('ear-training.*') || request()->routeIs('admin.ear-training.*') ? 'active is-expanded' : '' }}">
+                    <a class="side-menu__item" data-bs-toggle="slide" href="javascript:void(0);">
                         <svg class="side-menu__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M9 18V5l12-2v13"></path>
@@ -217,7 +216,12 @@
                             <circle cx="18" cy="16" r="3"></circle>
                         </svg>
                         <span class="side-menu__label"> Ear Training </span>
+                        <i class="angle fe fe-chevron-right"></i>
                     </a>
+                    <ul class="slide-menu">
+                        <li><a href="{{ route('ear-training.levels.index') }}" class="slide-item {{ request()->routeIs('ear-training.levels.*', 'ear-training.quizzes.*') ? 'active' : '' }}">Stages & Quizzes</a></li>
+                        <li><a href="{{ route('admin.ear-training.templates.index') }}" class="slide-item {{ request()->routeIs('admin.ear-training.templates.*') ? 'active' : '' }}">Explanation Templates</a></li>
+                    </ul>
                 </li>
 
 
