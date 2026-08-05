@@ -37,12 +37,22 @@ class SystemSetting extends Model
         'youtube_url',
         'whatsapp_url',
         'telegram_url',
+        'soft_update_alert',
+        'force_update_alert',
+        'latest_version',
+        'app_store_url',
+        'play_store_url',
     ];
 
     protected $hidden = [
         'created_at',
         'updated_at',
         'deleted_at',
+    ];
+
+    protected $casts = [
+        'soft_update_alert'  => 'boolean',
+        'force_update_alert' => 'boolean',
     ];
 
     public function getLogoAttribute($value)

@@ -31,8 +31,9 @@ return new class extends Migration
             $table->string('patterns_label', 255)->nullable()->comment('Short label below stage name, e.g. T-S-T, T-D-T');
             $table->string('next_stage_teaser', 255)->nullable()->comment('Preview line shown on locked stage card');
 
-            // ── Ordering & unlock chain ───────────────────────────────────
-            $table->unsignedTinyInteger('sort_order')->default(0)->comment('Display order of stages');
+            // ── Unlock chain ──────────────────────────────────────────────
+            // Ordering is implicit: exactly 3 stages exist in fixed order
+            // (beginner → intermediate → advance) driven by id.
             $table->foreignId('unlock_after_level_id')
                 ->nullable()
                 ->constrained('ear_training_levels')
@@ -53,7 +54,6 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['level'],      'ear_training_levels_level_index');
-            $table->index(['sort_order'], 'ear_training_levels_sort_order_index');
         });
     }
 

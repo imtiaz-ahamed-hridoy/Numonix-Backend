@@ -20,7 +20,17 @@
     </source>
 
     <php>
-        <env name="APP_ENV"                  value="testing"/>
+        <!-- Windows/Git Bash quirk: the shell pre-exports .env values (APP_ENV,
+             SESSION_PATH, SESSION_DRIVER, ...) and MSYS mangles "/" into
+             "C:/Program Files/Git/". PHPUnit skips existing env vars without
+             force="true", and its <env> does not overwrite $_SERVER — which is
+             what Laravel's env() reads first. So pin via <server> as well. -->
+        <env name="APP_ENV"                  value="testing" force="true"/>
+        <server name="APP_ENV"               value="testing"/>
+        <env name="SESSION_PATH"             value="/" force="true"/>
+        <server name="SESSION_PATH"          value="/"/>
+        <env name="SESSION_DRIVER"           value="array" force="true"/>
+        <server name="SESSION_DRIVER"        value="array"/>
         <env name="APP_KEY"                  value="base64:DYdPP/4HS3zPWDBDO2YOpXTHbOcSIBDsvtV4aWWrHdg="/>
         <env name="APP_MAINTENANCE_DRIVER"   value="file"/>
         <env name="BCRYPT_ROUNDS"            value="4"/>
@@ -35,7 +45,6 @@
         <env name="CACHE_STORE"              value="array"/>
         <env name="MAIL_MAILER"              value="array"/>
         <env name="QUEUE_CONNECTION"         value="sync"/>
-        <env name="SESSION_DRIVER"           value="array"/>
         <!-- ── Disable optional packages that require external services -->
         <env name="PULSE_ENABLED"            value="false"/>
         <env name="TELESCOPE_ENABLED"        value="false"/>

@@ -120,7 +120,6 @@ class EarTrainingService
                 'accent_colour'       => $level->accent_colour,
                 'patterns_label'      => $level->patterns_label,
                 'next_stage_teaser'   => $level->next_stage_teaser,
-                'sort_order'          => $level->sort_order ?? 0,
             ];
         })->all();
 
@@ -323,7 +322,6 @@ class EarTrainingService
                 ->map(fn ($id) => (int) $id)
                 ->values()
                 ->all(),
-            'current_question_index' => $totalQuestions,
             'score' => $score,
             'status' => 'completed',
         ];
@@ -336,7 +334,6 @@ class EarTrainingService
             $guestDevice = $this->getGuestDevice($request);
             if ($guestDevice) {
                 $attemptData['guest_device_id'] = $guestDevice->id;
-                $attemptData['guest_fingerprint'] = $guestDevice->guest_fingerprint;
                 $guestDevice->markActivity();
             }
         }

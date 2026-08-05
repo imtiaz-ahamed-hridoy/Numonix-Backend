@@ -10,14 +10,16 @@ class EarTrainingLevelController extends Controller
 {
     public function index()
     {
-        $levels = EarTrainingLevel::orderBy('sort_order')->orderBy('id')->get();
+        // Ordering is implicit: exactly 3 stages (beginner → intermediate → advance),
+        // driven by insertion order (id).
+        $levels = EarTrainingLevel::orderBy('id')->get();
 
         return view('backend.layouts.ear-training.levels.index', compact('levels'));
     }
 
     public function create()
     {
-        $allLevels = EarTrainingLevel::orderBy('sort_order')->get(['id', 'level']);
+        $allLevels = EarTrainingLevel::orderBy('id')->get(['id', 'level']);
 
         return view('backend.layouts.ear-training.levels.create', compact('allLevels'));
     }
@@ -33,7 +35,7 @@ class EarTrainingLevelController extends Controller
     public function edit($id)
     {
         $level     = EarTrainingLevel::findOrFail($id);
-        $allLevels = EarTrainingLevel::where('id', '!=', $id)->orderBy('sort_order')->get(['id', 'level']);
+        $allLevels = EarTrainingLevel::where('id', '!=', $id)->orderBy('id')->get(['id', 'level']);
 
         return view('backend.layouts.ear-training.levels.edit', compact('level', 'allLevels'));
     }
@@ -94,8 +96,7 @@ class EarTrainingLevelController extends Controller
             'patterns_label'         => $request->patterns_label,
             'next_stage_teaser'      => $request->next_stage_teaser,
 
-            // Ordering & unlock
-            'sort_order'             => $request->input('sort_order', 0),
+            // Unlock chain (ordering is implicit via id)
             'unlock_after_level_id'  => $request->input('unlock_after_level_id') ?: null,
 
             // Level Complete Screen

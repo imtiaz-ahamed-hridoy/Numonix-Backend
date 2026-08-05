@@ -23,8 +23,7 @@ class EarTrainingLevel extends Model
         'patterns_label',
         'next_stage_teaser',
 
-        // Ordering & unlock chain
-        'sort_order',
+        // Unlock chain
         'unlock_after_level_id',
 
         // Level Complete Screen (legacy — kept for backwards compat)
@@ -42,7 +41,6 @@ class EarTrainingLevel extends Model
 
     protected $casts = [
         'is_premium'    => 'boolean',
-        'sort_order'    => 'integer',
         // is_guest_accessible intentionally NOT cast as boolean.
         // It is a tri-state field: null = "Use Category Rule",
         // true = "Force Unlocked", false = "Force Locked".

@@ -45,6 +45,53 @@ class LearningSeeder extends Seeder
         ],
     ];
 
+    /**
+     * Real asset pools — files already uploaded via the admin CMS.
+     * Stored as storage-relative paths so the model accessors
+     * (Learning::thumbnail_image_url, LearningPageElement::file_url)
+     * resolve them to absolute URLs at response time.
+     *
+     * NOTE: These files live in storage/app/public (gitignored) and must
+     * exist on the target environment (they are the same CMS-uploaded
+     * files present on the production server). If a fresh environment is
+     * missing them, the seeded URLs will 404 — upload the matching
+     * learnings/ and lessons/ files (or re-save a learning via the admin
+     * CMS) before going live.
+     */
+    private const THUMBNAIL_POOL = [
+        '/storage/learnings/thumbnails/9GgDpLC6TkOW0JRCaHSuDjIFq0XVpW4kj1mO0poA.jpg',
+        '/storage/lessons/thumbnails/2WRhHuqxpSV374l0HpaKJSZOvNiWpYrMOqRHYn9x.png',
+        '/storage/lessons/thumbnails/3QgDIOX2veLgCQN4homqvgGnyIPzxMAin0j49ZYW.png',
+        '/storage/lessons/thumbnails/8Ed73HhYmtgoeGmJhtY0Kane2uzowHoqBl9xcFTn.png',
+        '/storage/lessons/thumbnails/ADxJZglLqPifd5crd8t8c8YsGyHAMH3BJY2RvMrx.png',
+        '/storage/lessons/thumbnails/k8VtDeJJyGV8kdb9nYALkKUbqFo1pPJ1q9cMIFxi.png',
+        '/storage/lessons/thumbnails/uvCKu6oxleXIx1sVY2Lgs81rwx6xrWpx2SB1ozfi.png',
+    ];
+
+    private const IMAGE_POOL = [
+        '/storage/learnings/elements/images/Gi56sVlBYg9rdGxU1ZMd3dyXKYojuxfKSJhYQuY0.jpg',
+        '/storage/learnings/elements/images/gIO5zevQvPGA2IARoKr5zTYn26kAPTwFCapFz1cX.jpg',
+        '/storage/learnings/elements/images/k9oEDNa95gFKVTzZKgML42rzp53fDxPjuMoGjkKx.jpg',
+        '/storage/lessons/contents/images/0cbiglmBaOwqewFbJTp3s9oiKXpVNQ8pCEkVsReu.png',
+        '/storage/lessons/contents/images/2Mg2ZbB8DIX8DJ5tXJrtiuClOGLB2pwHSrXdL70R.png',
+        '/storage/lessons/contents/images/dIowRTF9rtA63SGlOb64B4ePXkIjMXlqEfRP66z8.png',
+        '/storage/lessons/contents/images/F4WGLfCSsUyQMiNab8YtQ6ck1S2Rl2ZJ48fCqfT2.png',
+        '/storage/lessons/contents/images/gmDih5ba2jyonaWn6C1ZIFbfWFofs7lTjaH5g04V.png',
+        '/storage/lessons/contents/images/rkxyaybjWFuJEJJ9M9B48Mw0yGZQW288QYKz2K10.png',
+        '/storage/lessons/contents/images/xfuY4JTxIFmiV94o0zu38EkZwj4VahOHI634YPMc.png',
+    ];
+
+    private const AUDIO_POOL = [
+        '/storage/learnings/elements/images/GwW5wlwx1vkKG99BsZw4BbEPm8qmzNE6xtpVYnCX.mp3',
+        '/storage/lessons/contents/audios/bI8rZfPETtYg6OkHgLkQyQGR2kDQ7hQb8dTjIPRF.mp3',
+        '/storage/lessons/contents/audios/edRQHoMq7OAf84A0wYzhBPEmHgPOoKbOrS6KQ2oN.mp3',
+        '/storage/lessons/contents/audios/F2jvPy6kJIfEeEydWzGX7LJ8SlGOdVi9gmgUefYF.mp3',
+        '/storage/lessons/contents/audios/NFeoBjLUtXV2Ht8t7W8mq7kJrb49icbmDNNjurP0.mp3',
+        '/storage/lessons/contents/audios/vY4hNXZtvvizuVuMbfnNjaGSgzZ8SMKEB4Mu8RgZ.mp3',
+        '/storage/lessons/contents/audios/w5kVDexyHw0ZNW4yJckNuH95O380a5ET08xx33mR.mp3',
+        '/storage/lessons/contents/audios/zKo1UjuL2gE3s5AvehIecP6prNadye7KF75375E8.mp3',
+    ];
+
     public function run(): void
     {
         Schema::disableForeignKeyConstraints();
@@ -54,12 +101,14 @@ class LearningSeeder extends Seeder
         LearningGroup::truncate();
         Schema::enableForeignKeyConstraints();
 
+        $categoryIndex = 0;
         foreach (self::CATEGORY_META as $category => $meta) {
-            $this->seedCategory($category, $meta);
+            $this->seedCategory($category, $meta, $categoryIndex);
+            $categoryIndex++;
         }
     }
 
-    private function seedCategory(string $category, array $meta): void
+    private function seedCategory(string $category, array $meta, int $categoryIndex): void
     {
         $group = LearningGroup::create([
             'category'    => $category,
@@ -72,6 +121,10 @@ class LearningSeeder extends Seeder
         $isFnhCategory = in_array($category, LearningPageElement::FNH_CATEGORIES, true);
 
         for ($i = 0; $i < 3; $i++) {
+            // Deterministic per-learning asset index so each of the 15
+            // learnings gets varied real thumbnails / images / audio.
+            $assetIndex = ($categoryIndex * 3) + $i;
+
             $learning = Learning::create([
                 'category'            => $category,
                 'group_id'            => $group->id,
@@ -80,7 +133,7 @@ class LearningSeeder extends Seeder
                 'slug'                => Str::slug($meta['titles'][$i]),
                 'summary'             => "Key Takeaway 1: Harmony creates motion.\nKey Takeaway 2: Tension resolves to rest.\nKey Takeaway 3: Structure defines meaning.",
                 'read_time'           => '5 min read',
-                'thumbnail_image_url' => 'https://via.placeholder.com/400x300',
+                'thumbnail_image_url' => $this->thumbnailAsset($assetIndex),
                 'status'              => 'active',
                 'is_published'        => true,
                 'is_guest_accessible' => null,
@@ -94,8 +147,8 @@ class LearningSeeder extends Seeder
                 ]);
 
                 $elements = $isFnhCategory
-                    ? $this->generateFnhPageElements($page->id, $p)
-                    : $this->generateStandardPageElements($page->id, $p);
+                    ? $this->generateFnhPageElements($page->id, $p, $assetIndex)
+                    : $this->generateStandardPageElements($page->id, $p, $assetIndex);
 
                 foreach ($elements as $el) {
                     LearningPageElement::create($el);
@@ -108,16 +161,16 @@ class LearningSeeder extends Seeder
      * Standard page elements (lesson / core_theory / advanced_insight)
      * ------------------------------------------------------------------ */
 
-    private function generateStandardPageElements(int $pageId, int $pageNum): array
+    private function generateStandardPageElements(int $pageId, int $pageNum, int $assetIndex): array
     {
         if ($pageNum === 1) {
-            return $this->standardPage1($pageId);
+            return $this->standardPage1($pageId, $assetIndex);
         }
 
-        return $this->standardPage2($pageId);
+        return $this->standardPage2($pageId, $assetIndex);
     }
 
-    private function standardPage1(int $pageId): array
+    private function standardPage1(int $pageId, int $assetIndex): array
     {
         return [
             $this->makeElement($pageId, 'title', ['text' => 'The Role of the Tonic']),
@@ -170,24 +223,24 @@ class LearningSeeder extends Seeder
             $this->makeElement($pageId, 'info_box', ['text' => 'Remember: Functional harmony relies on the dynamic relationship between tension and release. The T-S-D-T cycle is the engine of Western tonal music.']),
             $this->makeElement($pageId, 'key_insight', ['text' => 'Harmonic movement is not just about chords — it is about emotional storytelling. Every function has a role in that story.']),
             $this->makeElement($pageId, 'image', [
-                'url'     => 'https://via.placeholder.com/800x400',
+                'url'     => $this->imageAsset($assetIndex),
                 'caption' => 'Visual representation of harmonic gravity and the T-S-D-T cycle.',
-            ]),
+            ], $this->imageAsset($assetIndex)),
         ];
     }
 
-    private function standardPage2(int $pageId): array
+    private function standardPage2(int $pageId, int $assetIndex): array
     {
         return [
             $this->makeElement($pageId, 'section_label', ['text' => 'LISTEN & APPLY']),
             $this->makeElement($pageId, 'transparent_image', [
-                'url'     => 'https://via.placeholder.com/800x400',
+                'url'     => $this->imageAsset($assetIndex + 1),
                 'caption' => 'A transparent diagram of the functional cycle showing directional movement.',
-            ]),
+            ], $this->imageAsset($assetIndex + 1)),
             $this->makeElement($pageId, 'audio', [
-                'url'     => 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+                'url'     => $this->audioAsset($assetIndex),
                 'caption' => 'Listen to a full T-S-D-T progression in a major key.',
-            ]),
+            ], $this->audioAsset($assetIndex)),
             $this->makeElement($pageId, 'sentence_visual', $this->buildSentenceVisualPayload()),
             $this->makeElement($pageId, 'sentence_visual', $this->buildMultiRowCellsPayload()),
             $this->makeElement($pageId, 'sentence_visual', $this->buildEmptyCellsPayload()),
@@ -223,13 +276,13 @@ class LearningSeeder extends Seeder
      * Covers all 10 FNH_CASE_STUDY_TYPES + 9 FNH_SHARED_STANDARD_TYPES
      * ------------------------------------------------------------------ */
 
-    private function generateFnhPageElements(int $pageId, int $pageNum): array
+    private function generateFnhPageElements(int $pageId, int $pageNum, int $assetIndex): array
     {
         if ($pageNum === 1) {
             return $this->fnhPage1($pageId);
         }
 
-        return $this->fnhPage2($pageId);
+        return $this->fnhPage2($pageId, $assetIndex);
     }
 
     private function fnhPage1(int $pageId): array
@@ -306,7 +359,7 @@ class LearningSeeder extends Seeder
         ];
     }
 
-    private function fnhPage2(int $pageId): array
+    private function fnhPage2(int $pageId, int $assetIndex): array
     {
         return [
             $this->makeElement($pageId, 'section_heading', ['text' => 'Centre Identity & Form Reference']),
@@ -341,12 +394,12 @@ class LearningSeeder extends Seeder
             $this->makeElement($pageId, 'centre_identity_card', [
                 'title'       => 'The Tonic Centre',
                 'description' => 'The gravitational foundation of the key. Everything departs from and returns to this point.',
-                'image_url'   => 'https://via.placeholder.com/400x200',
+                'image_url'   => $this->imageAsset($assetIndex + 2),
             ]),
             $this->makeElement($pageId, 'form_identity_card', [
                 'title'       => 'T Form (Major Root)',
                 'description' => 'The major Tonic form. Bright, stable, and forward-facing.',
-                'image_url'   => 'https://via.placeholder.com/400x200',
+                'image_url'   => $this->imageAsset($assetIndex + 3),
             ]),
             $this->makeElement($pageId, 'sentence_visual', $this->buildHeldSentenceVisualPayload()),
             $this->makeElement($pageId, 'table', [
@@ -446,13 +499,13 @@ class LearningSeeder extends Seeder
                 ],
             ]),
             $this->makeElement($pageId, 'image', [
-                'url'     => 'https://via.placeholder.com/800x400',
+                'url'     => $this->imageAsset($assetIndex + 4),
                 'caption' => 'Diagram: Tonic centre expansions across T and T# territories.',
-            ]),
+            ], $this->imageAsset($assetIndex + 4)),
             $this->makeElement($pageId, 'transparent_image', [
-                'url'     => 'https://via.placeholder.com/800x400',
+                'url'     => $this->imageAsset($assetIndex + 5),
                 'caption' => 'Overlay: functional flow arrows showing directional movement.',
-            ]),
+            ], $this->imageAsset($assetIndex + 5)),
         ];
     }
 
@@ -460,13 +513,34 @@ class LearningSeeder extends Seeder
      * Helper methods
      * ------------------------------------------------------------------ */
 
-    private function makeElement(int $pageId, string $type, array $data): array
+    private function makeElement(int $pageId, string $type, array $data, ?string $fileUrl = null): array
     {
-        return [
+        $element = [
             'learning_page_id' => $pageId,
             'type'             => $type,
             'data'             => $data,
         ];
+
+        if ($fileUrl !== null) {
+            $element['file_url'] = $fileUrl;
+        }
+
+        return $element;
+    }
+
+    private function thumbnailAsset(int $index): string
+    {
+        return self::THUMBNAIL_POOL[$index % count(self::THUMBNAIL_POOL)];
+    }
+
+    private function imageAsset(int $index): string
+    {
+        return self::IMAGE_POOL[$index % count(self::IMAGE_POOL)];
+    }
+
+    private function audioAsset(int $index): string
+    {
+        return self::AUDIO_POOL[$index % count(self::AUDIO_POOL)];
     }
 
     private function buildSentenceVisualPayload(): array

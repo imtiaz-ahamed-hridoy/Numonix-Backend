@@ -38,7 +38,7 @@ return new class extends Migration
             $table->foreignId('learning_id')->constrained('learnings')->cascadeOnDelete();
             $table->unsignedInteger('page_number');
             $table->string('title')->nullable();
-            $table->string('section_title')->nullable()->after('title');
+            $table->string('section_title')->nullable();
             $table->timestamps();
         });
 

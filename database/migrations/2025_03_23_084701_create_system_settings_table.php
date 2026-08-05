@@ -29,6 +29,16 @@ return new class extends Migration
             $table->string('youtube_url')->nullable();
             $table->string('whatsapp_url')->nullable();
             $table->string('telegram_url')->nullable();
+
+            // Update-alert flags + optional metadata. The mobile app queries
+            // these via /api/app-update/soft and /api/app-update/force to
+            // decide whether to show a soft or force update dialog.
+            $table->boolean('soft_update_alert')->default(false)->comment('When true the mobile app shows a dismissible update dialog');
+            $table->boolean('force_update_alert')->default(false)->comment('When true the mobile app forces the user to update before continuing');
+            $table->string('latest_version')->nullable()->comment('Latest available app version, e.g. 2.1.0');
+            $table->string('app_store_url')->nullable()->comment('App Store (iOS) link for the update dialog');
+            $table->string('play_store_url')->nullable()->comment('Google Play Store (Android) link for the update dialog');
+
             $table->timestamps();
             $table->softDeletes();
         });

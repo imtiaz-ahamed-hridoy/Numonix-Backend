@@ -30,8 +30,7 @@ class StoreEarTrainingLevelRequest extends FormRequest
             'patterns_label'        => 'nullable|string|max:255',
             'next_stage_teaser'     => 'nullable|string|max:255',
 
-            // Ordering & unlock
-            'sort_order'            => 'nullable|integer|min:0',
+            // Unlock chain
             'unlock_after_level_id' => 'nullable|integer|exists:ear_training_levels,id',
 
             // Level Complete Screen
@@ -54,7 +53,6 @@ class StoreEarTrainingLevelRequest extends FormRequest
             'accent_colour.max'            => 'Accent colour must not exceed 20 characters.',
             'patterns_label.max'           => 'Patterns label must not exceed 255 characters.',
             'next_stage_teaser.max'        => 'Next stage teaser must not exceed 255 characters.',
-            'sort_order.integer'           => 'Sort order must be a whole number.',
             'unlock_after_level_id.exists' => 'The selected unlock stage does not exist.',
             'completion_title.max'         => 'Completion title must not exceed 255 characters.',
             'motivational_quote.max'       => 'Motivational quote must not exceed 500 characters.',

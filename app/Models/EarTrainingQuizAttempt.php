@@ -15,21 +15,13 @@ class EarTrainingQuizAttempt extends Model
     protected $fillable = [
         'user_id',
         'guest_device_id',
-        'guest_fingerprint',
         'ear_training_quiz_id',
         'total_questions',
         'attempted_questions',
         'correct_answers',
-        'current_question_index',
         'score',
         'status',
         'answered_question_ids',
-        'hint_used_question_ids',
-        'total_hints_used',
-    ];
-
-    protected $hidden = [
-        'guest_fingerprint',
     ];
 
     public function getActivitylogOptions(): LogOptions
@@ -41,7 +33,6 @@ class EarTrainingQuizAttempt extends Model
 
     protected $casts = [
         'answered_question_ids' => 'array',
-        'hint_used_question_ids' => 'array',
     ];
 
     public function user(): BelongsTo

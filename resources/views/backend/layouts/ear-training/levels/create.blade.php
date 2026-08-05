@@ -35,11 +35,6 @@
                                 </select>
                             </div>
                             <div class="col-md-4 form-group">
-                                <label for="sort_order">Sort Order</label>
-                                <input type="number" name="sort_order" id="sort_order" class="form-control" min="0" value="{{ old('sort_order', 0) }}">
-                                <small class="text-muted">Controls display order of stages</small>
-                            </div>
-                            <div class="col-md-4 form-group">
                                 <label for="status">Status</label>
                                 <select name="status" id="status" class="form-control">
                                     <option value="published">Published</option>

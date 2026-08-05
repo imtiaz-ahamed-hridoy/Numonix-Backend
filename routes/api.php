@@ -10,6 +10,7 @@ use App\Http\Controllers\API\Quiz\QuizApiController;
 use App\Http\Controllers\API\Review\ReviewController;
 use App\Http\Controllers\API\Support\SupportController;
 use App\Http\Controllers\API\SystemSetting\SystemSettingController;
+use App\Http\Controllers\API\SystemSetting\UpdateAlertApiController;
 
 use App\Http\Controllers\API\LearningController;
 use App\Http\Controllers\API\SocialLogin\SocialLoginController;
@@ -45,6 +46,11 @@ Route::get('/guest/device', [GuestDeviceController::class, 'device'])
 
 // System Setting
 Route::get('/system-setting', [SystemSettingController::class, 'systemSetting']);
+
+// App Update Alerts — public endpoints consumed by the mobile app
+// Returns { "status": 200, "data": true|false, "message": "..." }
+Route::get('/app-update/soft',  [UpdateAlertApiController::class, 'softUpdate']);
+Route::get('/app-update/force', [UpdateAlertApiController::class, 'forceUpdate']);
 
 // Public FAQ endpoint
 Route::get('/faq', [FaqController::class, 'index']);

@@ -32,6 +32,8 @@
                                     <th>Type</th>
                                     <th>Title</th>
                                     <th>Pattern/Phrase</th>
+                                    <th>Hint Text</th>
+                                    <th>Prompt Text</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -42,6 +44,8 @@
                                         <td><span class="badge bg-info">{{ ucfirst($template->type) }}</span></td>
                                         <td>{{ $template->title ?: 'N/A' }}</td>
                                         <td>{{ $template->pattern ?: ($template->phrase ?: 'N/A') }}</td>
+                                        <td>{{ Str::limit($template->hint_text, 60) ?: 'N/A' }}</td>
+                                        <td>{{ Str::limit($template->prompt_text, 60) ?: 'N/A' }}</td>
                                         <td>
                                             <a href="{{ route('admin.ear-training.templates.edit', $template->id) }}"
                                                 class="btn btn-sm btn-primary">Edit</a>

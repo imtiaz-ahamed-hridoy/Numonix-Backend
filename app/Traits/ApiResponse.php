@@ -33,15 +33,16 @@ Trait ApiResponse
      * @param  string  $message  Success message
      * @param  mixed  $data  Response data
      * @param  int  $statusCode  HTTP status code
+     * @param  array  $extra  Optional extra top-level keys merged into the response
      * @return JsonResponse
      */
-    public function success($message, $data = [], $statusCode = 200): JsonResponse
+    public function success($message, $data = [], $statusCode = 200, array $extra = []): JsonResponse
     {
-        return response()->json([
+        return response()->json(array_merge([
             'data' => $data,
             'message' => $message,
             'status' => $statusCode
-        ],$statusCode);
+        ], $extra), $statusCode);
     }
 
     /**

@@ -45,7 +45,6 @@ class EarTrainingSeeder extends Seeder
             'is_premium'         => false,
             'icon'               => 'music_note',
             'is_guest_accessible'=> true,
-            'sort_order'         => 1,
             'status'             => 'published',
         ]);
 
@@ -57,7 +56,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => false,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_function',
-                'function_patterns'=> json_encode(['T', 'S']),
+                'function_patterns'=> ['T', 'S'],
                 'tempo_bpm'        => 72,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'block',
@@ -80,7 +79,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => false,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_function',
-                'function_patterns'=> json_encode(['T', 'S', 'D']),
+                'function_patterns'=> ['T', 'S', 'D'],
                 'tempo_bpm'        => 72,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'block',
@@ -103,7 +102,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => false,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_progression',
-                'function_patterns'=> json_encode(['T', 'S', 'D', 'T']),
+                'function_patterns'=> ['T', 'S', 'D', 'T'],
                 'tempo_bpm'        => 76,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'block',
@@ -135,7 +134,6 @@ class EarTrainingSeeder extends Seeder
             'is_premium'         => true,
             'icon'               => 'graphic_eq',
             'is_guest_accessible'=> false,
-            'sort_order'         => 2,
             'status'             => 'published',
         ]);
 
@@ -147,7 +145,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => true,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_progression',
-                'function_patterns'=> json_encode(['V/V', 'V', 'I']),
+                'function_patterns'=> ['V/V', 'V', 'I'],
                 'tempo_bpm'        => 80,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'block',
@@ -170,7 +168,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => true,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_function',
-                'function_patterns'=> json_encode(['I', 'bVII', 'IV']),
+                'function_patterns'=> ['I', 'bVII', 'IV'],
                 'tempo_bpm'        => 78,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'block',
@@ -193,7 +191,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => true,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_progression',
-                'function_patterns'=> json_encode(['I', 'V/V', 'V', 'bVI']),
+                'function_patterns'=> ['I', 'V/V', 'V', 'bVI'],
                 'tempo_bpm'        => 82,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'block',
@@ -225,7 +223,6 @@ class EarTrainingSeeder extends Seeder
             'is_premium'         => true,
             'icon'               => 'piano',
             'is_guest_accessible'=> false,
-            'sort_order'         => 3,
             'status'             => 'published',
         ]);
 
@@ -237,7 +234,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => true,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_progression',
-                'function_patterns'=> json_encode(['I', 'pivot', 'V']),
+                'function_patterns'=> ['I', 'pivot', 'V'],
                 'tempo_bpm'        => 84,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'block',
@@ -260,7 +257,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => true,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_function',
-                'function_patterns'=> json_encode(['ii7', 'bII7', 'I']),
+                'function_patterns'=> ['ii7', 'bII7', 'I'],
                 'tempo_bpm'        => 80,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'arpeggiated',
@@ -283,7 +280,7 @@ class EarTrainingSeeder extends Seeder
                 'is_premium'       => true,
                 'status'           => 'published',
                 'exercise_type'    => 'identify_progression',
-                'function_patterns'=> json_encode(['ii7', 'V7alt', 'Imaj7']),
+                'function_patterns'=> ['ii7', 'V7alt', 'Imaj7'],
                 'tempo_bpm'        => 88,
                 'midi_program'     => 0,
                 'chord_voicing'    => 'arpeggiated',
@@ -308,8 +305,6 @@ class EarTrainingSeeder extends Seeder
 
     private function seedExplanationTemplates(): void
     {
-        $templates = [];
-
         // ── Transition templates ───────────────────────────────────────────
         $transitions = [
             ['T', 'S', 'From rest into gentle departure — the tonic releases and the subdominant opens outward.'],
@@ -323,8 +318,9 @@ class EarTrainingSeeder extends Seeder
             ['D', 'D', 'Tension sustains — the dominant holds its pull before resolving.'],
         ];
 
+        $rows = [];
         foreach ($transitions as [$from, $to, $phrase]) {
-            $templates[] = [
+            $rows[] = [
                 'type'          => 'transition',
                 'from_function' => $from,
                 'to_function'   => $to,
@@ -333,11 +329,12 @@ class EarTrainingSeeder extends Seeder
                 'updated_at'    => now(),
             ];
         }
+        DB::table('ear_training_explanation_templates')->insert($rows);
 
         // ── Pattern templates ──────────────────────────────────────────────
         $patterns = [
             ['T-S-T',       'Departure and Return',          'A short journey from home, a moment of floating, and a gentle return. The most common short phrase shape in tonal music.'],
-            ['T-D-T',       'Tension and Immediate Relief',  'Direct leap into the dominant's pull, then immediate resolution. Urgent and decisive.'],
+            ['T-D-T',       'Tension and Immediate Relief',  'Direct leap into the dominant\'s pull, then immediate resolution. Urgent and decisive.'],
             ['T-S-D-T',     'The Primary Cycle',             'The complete functional arc — rest, departure, tension, resolution. The backbone of Western harmony.'],
             ['S-D-T',       'The Resolution Arc',            'Departure builds into tension and then resolves home. The most satisfying three-chord progression.'],
             ['T-S-D',       'Unresolved Journey',            'The progression departs and builds tension but does not resolve — it ends on an open question.'],
@@ -347,8 +344,9 @@ class EarTrainingSeeder extends Seeder
             ['ii7-bII7-I',  'Tritone Substitution Cadence',  'The dominant is replaced by its tritone substitute — chromatic half-step bass descent creates silky resolution.'],
         ];
 
+        $rows = [];
         foreach ($patterns as [$pattern, $title, $body]) {
-            $templates[] = [
+            $rows[] = [
                 'type'       => 'pattern',
                 'pattern'    => $pattern,
                 'title'      => $title,
@@ -357,6 +355,7 @@ class EarTrainingSeeder extends Seeder
                 'updated_at' => now(),
             ];
         }
+        DB::table('ear_training_explanation_templates')->insert($rows);
 
         // ── Contrast templates ─────────────────────────────────────────────
         $contrasts = [
@@ -365,8 +364,9 @@ class EarTrainingSeeder extends Seeder
             ['D-T',   'S-T',   'Powerful vs. Gentle Resolution',           'D resolves to T with maximum force — the authentic cadence. S to T is softer and more contemplative — the plagal cadence.'],
         ];
 
+        $rows = [];
         foreach ($contrasts as [$p1, $p2, $title, $body]) {
-            $templates[] = [
+            $rows[] = [
                 'type'    => 'contrast',
                 'pattern' => $p1 . '|' . $p2,
                 'title'   => $title,
@@ -375,6 +375,7 @@ class EarTrainingSeeder extends Seeder
                 'updated_at' => now(),
             ];
         }
+        DB::table('ear_training_explanation_templates')->insert($rows);
 
         // ── Hint templates ─────────────────────────────────────────────────
         $hints = [
@@ -387,8 +388,9 @@ class EarTrainingSeeder extends Seeder
             ['bII7', 'Hear the chromatic bass', 'The tritone substitute resolves by half-step descent in the bass. The smoothest possible approach to the tonic.'],
         ];
 
+        $rows = [];
         foreach ($hints as [$display, $hint, $description]) {
-            $templates[] = [
+            $rows[] = [
                 'type'          => 'hint',
                 'from_function' => $display,
                 'hint_text'     => $hint,
@@ -397,6 +399,7 @@ class EarTrainingSeeder extends Seeder
                 'updated_at'    => now(),
             ];
         }
+        DB::table('ear_training_explanation_templates')->insert($rows);
 
         // ── Prompt templates (default question text per exercise type) ─────
         $prompts = [
@@ -404,8 +407,9 @@ class EarTrainingSeeder extends Seeder
             ['identify_progression', 'Which progression do you hear?'],
         ];
 
+        $rows = [];
         foreach ($prompts as [$exerciseType, $promptText]) {
-            $templates[] = [
+            $rows[] = [
                 'type'          => 'prompt',
                 'exercise_type' => $exerciseType,
                 'prompt_text'   => $promptText,
@@ -413,7 +417,6 @@ class EarTrainingSeeder extends Seeder
                 'updated_at'    => now(),
             ];
         }
-
-        DB::table('ear_training_explanation_templates')->insert($templates);
+        DB::table('ear_training_explanation_templates')->insert($rows);
     }
 }

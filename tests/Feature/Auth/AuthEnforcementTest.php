@@ -16,7 +16,7 @@ use Tests\TestCase;
  *
  *   Group 1: Guest Device  (2)  — POST /guest/identify: no auth; GET /guest/device: guest headers
  *   Group 2: Public        (13) — No auth required at all
- *   Group 3: Guest-Aware   (25) — Guest headers OR auth:sanctum
+ *   Group 3: Guest-Aware   (22) — Guest headers OR auth:sanctum
  *   Group 4: Cookie        (2)  — Guest headers only
  *   Group 5: Webhook       (1)  — Server-to-server auth (no user auth)
  *   Group 6: Guest Auth    (7)  — Only unauthenticated users (guest:sanctum)
@@ -183,7 +183,7 @@ class AuthEnforcementTest extends TestCase
     }
 
     /* ==================================================================
-     * GROUP 3: Guest-Aware Routes (25 endpoints)
+     * GROUP 3: Guest-Aware Routes (22 endpoints)
      * GROUP 4: Cookie Settings Routes (2 endpoints)
      *
      * These routes:
@@ -210,12 +210,11 @@ class AuthEnforcementTest extends TestCase
             'POST /learnings/completed'               => ['POST', '/api/learnings/completed'],
             'POST /learnings/checklist/update'        => ['POST', '/api/learnings/checklist/update'],
             // Ear training
+            // (questions-by-quiz / tonic-root-hint / level-complete routes were
+            //  removed when the app moved to the automated on-device engine)
             'GET  /ear-training/levels'               => ['GET', '/api/ear-training/levels'],
             'GET  /ear-training/levels/quizzes/{id}'  => ['GET', '/api/ear-training/levels/quizzes/{id}'],
-            'GET  /ear-training/quizzes/questions/{id}' => ['GET', '/api/ear-training/quizzes/questions/{id}'],
             'POST /ear-training/submit/{id}'          => ['POST', '/api/ear-training/submit/{id}'],
-            'GET  /ear-training/tonic-root-hint/{id}' => ['GET', '/api/ear-training/tonic-root-hint/{id}'],
-            'GET  /ear-training/level-complete/{id}'  => ['GET', '/api/ear-training/level-complete/{id}'],
             // Quiz
             'GET  /quiz/by-learning/{id}'             => ['GET', '/api/quiz/by-learning/{id}'],
             'POST /quiz/check-answer'                 => ['POST', '/api/quiz/check-answer'],

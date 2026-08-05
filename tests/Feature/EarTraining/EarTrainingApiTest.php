@@ -18,14 +18,13 @@ use Tests\TestCase;
  * Comprehensive end-to-end test suite for Ear Training APIs.
  *
  * Covers:
- *   1. Guest flow: identify → levels → quizzes → questions → submit → verify stats
+ *   1. Guest flow: identify → levels → quizzes → submit → verify stats
  *   2. Authenticated user flow (same sequence via Sanctum)
- *   3. Accuracy consistency across all read endpoints after submit
+ *   3. Accuracy consistency across read endpoints after submit
  *   4. Best-score tracking across multiple attempts
  *   5. Partial / zero score edge cases
  *   6. User progress endpoint verification
- *   7. Level-complete endpoint verification
- *   8. Auth enforcement (missing headers, invalid IDs)
+ *   7. Auth enforcement (missing headers, invalid IDs)
  */
 class EarTrainingApiTest extends TestCase
 {
@@ -198,18 +197,6 @@ class EarTrainingApiTest extends TestCase
     }
 
     /** @test */
-    public function guest_flow_questions_by_quiz_returns_questions(): void
-    {
-        $response = $this->withHeaders($this->guestHeaders)
-            ->getJson("/api/ear-training/quizzes/questions/{$this->quiz->id}");
-
-        $response->assertStatus(200);
-        $questions = $response->json('data');
-        $this->assertCount($this->totalQuestions, $questions, 'Should return all questions');
-        $this->assertArrayHasKey('correct_answer', $questions[0], 'Questions should include correct_answer');
-    }
-
-    /** @test */
     public function guest_flow_submit_correct_returns_100_accuracy(): void
     {
         $answers = $this->correctAnswers();
@@ -273,31 +260,6 @@ class EarTrainingApiTest extends TestCase
         $this->assertEquals('practised', $quizData['status'], 'Quiz status should be practised');
         $this->assertEquals(1, $quizData['total_attempts'], 'Quiz total_attempts should be 1');
         $this->assertEquals(1, $quizData['completed_attempts'], 'Quiz completed_attempts should be 1');
-    }
-
-    /** @test */
-    public function guest_flow_level_complete_returns_accurate_stats(): void
-    {
-        // Submit with correct answers
-        $this->withHeaders($this->guestHeaders)
-            ->postJson("/api/ear-training/submit/{$this->quiz->id}", [
-                'answers' => $this->correctAnswers(),
-            ]);
-
-        // Verify levelComplete endpoint
-        $response = $this->withHeaders($this->guestHeaders)
-            ->getJson("/api/ear-training/level-complete/{$this->level->id}");
-
-        $response->assertStatus(200);
-        $stats = collect($response->json('data.stats'));
-
-        $accuracyStat = $stats->firstWhere('key', 'accuracy');
-        $this->assertNotNull($accuracyStat, 'Accuracy stat should be present');
-        $this->assertEquals('100%', $accuracyStat['value'], 'Level complete accuracy should be 100%');
-
-        $correctStat = $stats->firstWhere('key', 'correct');
-        $this->assertNotNull($correctStat, 'Correct stat should be present');
-        $this->assertEquals("{$this->totalQuestions}/{$this->totalQuestions}", $correctStat['value'], 'Correct fraction should match total questions');
     }
 
     /** @test */
@@ -517,15 +479,9 @@ class EarTrainingApiTest extends TestCase
             ->getJson("/api/ear-training/levels/quizzes/{$this->level->id}");
         $quizAccuracy = $quizRes->json('data.quizzes.0.accuracy');
 
-        // Level complete accuracy
-        $lcRes = $this->withHeaders($this->guestHeaders)
-            ->getJson("/api/ear-training/level-complete/{$this->level->id}");
-        $lcAccuracy = (int) rtrim(collect($lcRes->json('data.stats'))->firstWhere('key', 'accuracy')['value'], '%');
-
-        // All three should be 80%
+        // Both read endpoints should agree on 80%
         $this->assertEquals(80, $levelsAccuracy, 'Levels accuracy should be 80%');
         $this->assertEquals(80, $quizAccuracy, 'Quiz accuracy should be 80%');
-        $this->assertEquals(80, $lcAccuracy, 'Level complete accuracy should be 80%');
     }
 
     /* ==================================================================
@@ -569,24 +525,6 @@ class EarTrainingApiTest extends TestCase
             ]);
 
         $response->assertStatus(422);
-    }
-
-    /** @test */
-    public function level_complete_with_invalid_level_returns_404(): void
-    {
-        $response = $this->withHeaders($this->guestHeaders)
-            ->getJson('/api/ear-training/level-complete/99999');
-
-        $response->assertStatus(404);
-    }
-
-    /** @test */
-    public function questions_with_invalid_quiz_returns_404(): void
-    {
-        $response = $this->withHeaders($this->guestHeaders)
-            ->getJson('/api/ear-training/quizzes/questions/99999');
-
-        $response->assertStatus(404);
     }
 
     /** @test */
