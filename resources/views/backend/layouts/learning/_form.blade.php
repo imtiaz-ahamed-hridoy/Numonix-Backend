@@ -1537,10 +1537,11 @@ $(document).ready(function() {
         }
         html += '</div>';
         html += '<div class="beat-fields">';
-        html += '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">' +
+        html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div>' +
+            '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">' +
             '<option value="normal"' + (isChord ? ' selected' : '') + '>Normal</option>' +
             '<option value="empty"' + (isEmpty ? ' selected' : '') + '>Empty</option>' +
-            '<option value="pair_v_a">Pair V-A</option><option value="pair_v_b">Pair V-B</option></select>';
+            '<option value="pair_v_a">Pair V-A</option><option value="pair_v_b">Pair V-B</option></select></div>';
 
         if (isChord) {
             html += '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">';
@@ -1672,10 +1673,11 @@ $(document).ready(function() {
                 }
                 html += '</div>';
                 html += '<div class="beat-fields">';
-                html += '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">' +
+                html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div>' +
+                    '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">' +
                     '<option value="normal"' + (isChord ? ' selected' : '') + '>Normal</option>' +
                     '<option value="empty"' + (isEmpty ? ' selected' : '') + '>Empty</option>' +
-                    '<option value="pair_v_a">Pair V-A</option><option value="pair_v_b">Pair V-B</option></select>';
+                    '<option value="pair_v_a">Pair V-A</option><option value="pair_v_b">Pair V-B</option></select></div>';
 
                 if (isChord) {
                     html += '<div class="d-flex gap-1 align-items-end" style="margin-top:4px">';

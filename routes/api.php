@@ -114,10 +114,7 @@ Route::middleware(['track.guest.activity', 'validate.guest.headers'])->group(fun
     // device_id + token using APP_KEY.
     Route::get('/ear-training/levels', [EarTrainingApiController::class, 'levels']);
     Route::get('/ear-training/levels/quizzes/{levelId}', [EarTrainingApiController::class, 'quizzesByLevel']);
-    Route::get('/ear-training/quizzes/questions/{quizId}', [EarTrainingApiController::class, 'questionsByQuiz']);
     Route::post('/ear-training/submit/{quizId}', [EarTrainingApiController::class, 'submit']);
-    Route::get('/ear-training/tonic-root-hint/{questionId}', [EarTrainingApiController::class, 'tonicRootHint']);
-    Route::get('/ear-training/level-complete/{levelId}', [EarTrainingApiController::class, 'levelComplete']);
 
     // Quiz — Guest-accessible listing, stateless answer check, full submit,
     // review, attempt details, and retry. All use optional auth: guests are

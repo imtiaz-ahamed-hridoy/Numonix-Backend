@@ -15,6 +15,17 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 
+// Fix mbstring encoding detection on Windows/Herd.
+// mb_convert_encoding() without a source encoding returns false when PHP's
+// mbstring has no detect order set, causing Dotenv's Str::utf8() to throw
+// an InvalidEncodingException even on a perfectly valid UTF-8 .env file.
+if (function_exists('mb_internal_encoding')) {
+    mb_internal_encoding('UTF-8');
+}
+if (function_exists('mb_detect_order')) {
+    mb_detect_order('UTF-8, ISO-8859-1, Windows-1252');
+}
+
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__ . '/../routes/web.php',
