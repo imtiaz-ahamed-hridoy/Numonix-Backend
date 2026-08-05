@@ -23,6 +23,7 @@ return new class extends Migration
             $table->foreignId('element_id')->constrained('learning_page_elements')->cascadeOnDelete();
             $table->json('checked_items')->nullable(); // array of checked item indexes
             $table->timestamps();
+            $table->index('guest_device_id', 'learning_checklist_progress_guest_device_id_index');
         });
     }
 

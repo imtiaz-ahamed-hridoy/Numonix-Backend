@@ -32,6 +32,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['learning_id', 'is_completed']);
+            $table->index('guest_device_id', 'learning_user_progress_guest_device_id_index');
         });
 
         Schema::enableForeignKeyConstraints();
