@@ -7,7 +7,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">Access Control Settings</h1>
-            <p class="text-muted">Manage content access for Tier 1, Tier 2, and Tier 3 users</p>
+            <p class="text-muted">Manage how many lessons and modules your users can access across all subscription tiers.</p>
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
@@ -95,8 +95,8 @@
         <div class="col-lg-8">
             <div class="card">
                 <div class="card-header border-bottom">
-                    <h3 class="card-title">Tier 1 Content Limits</h3>
-                    <p class="text-muted mb-0 ms-3 fs-13">Number of items unlocked for tier-1 users per category</p>
+                    <h3 class="card-title">Default Category Limits</h3>
+                    <p class="text-muted mb-0 ms-3 fs-13">Set the default number of accessible items for each category</p>
                 </div>
                 <div class="card-body">
                     <form method="POST" action="{{ route('guest-access.update') }}" id="settingsForm">
@@ -105,8 +105,8 @@
                         <div class="row">
                             {{-- TIER 1 Limits --}}
                             <div class="col-12 mb-2">
-                                <h5 class="fw-semibold mb-1">Tier 1 (Guest / Tier 1 Registered)</h5>
-                                <p class="text-muted fs-13 mb-0">Limits for unregistered guests and registered Tier 1 users</p>
+                                <h5 class="fw-semibold mb-1">Tier 1 (Free & Guests)</h5>
+                                <p class="text-muted fs-13 mb-0">Control how many free items users can access before hitting a paywall.</p>
                             </div>
                             @foreach([
                                 'tier1_limit_lesson' => ['Lessons', 'lesson'],
@@ -133,7 +133,7 @@
                             {{-- TIER 2 Limits --}}
                             <div class="col-12 mb-2 mt-3">
                                 <h5 class="fw-semibold mb-1">Tier 2 (Partial Premium)</h5>
-                                <p class="text-muted fs-13 mb-0">Limits for tier-2 subscribed users (99 = unlimited access)</p>
+                                <p class="text-muted fs-13 mb-0">Control access for Tier 2 subscribers. (Set to 99 for unlimited access)</p>
                             </div>
                             @foreach([
                                 'tier2_limit_lesson' => ['Lessons', 'lesson'],
@@ -160,7 +160,7 @@
                             {{-- TIER 3 Limits --}}
                             <div class="col-12 mb-2 mt-3">
                                 <h5 class="fw-semibold mb-1">Tier 3 (Full Premium)</h5>
-                                <p class="text-muted fs-13 mb-0">Limits for tier-3 subscribed users (99 = unlimited access)</p>
+                                <p class="text-muted fs-13 mb-0">Control access for Tier 3 subscribers. (Set to 99 for unlimited access)</p>
                             </div>
                             @foreach([
                                 'tier3_limit_lesson' => ['Lessons', 'lesson'],
@@ -205,7 +205,7 @@
                                         </a>
                                     </div>
                                 </div>
-                                <p class="text-muted fs-13 mb-3">Set premium status at the group level. Tier 1 users can access all learnings in Tier 1 groups. Premium groups require a subscription. Toggle each group below to control access.</p>
+                                <p class="text-muted fs-13 mb-3">Set premium status at the group level. Tier 1 users can access all learnings in free groups. Premium groups require a subscription. Toggle the switches below to easily lock or unlock entire groups.</p>
 
                                 @if($caseStudyGroups->isEmpty() && $fnhArchitectureGroups->isEmpty())
                                     <div class="alert alert-warning py-2 mb-0">
@@ -622,8 +622,8 @@
 
                         <hr>
 
-                        <h5 class="mb-3">Hidden Categories</h5>
-                        <p class="text-muted fs-13 mb-3">Categories completely hidden from users (listing not shown in API)</p>
+                        <h5 class="mb-3">Hide Entire Categories</h5>
+                        <p class="text-muted fs-13 mb-3">Select categories to completely hide from users in the mobile app. They won't even know these categories exist!</p>
 
                         <div class="row mb-3">
                             <div class="col-12">
@@ -696,7 +696,7 @@
                     </div>
                     <div class="alert alert-warning mb-3">
                         <h6 class="fw-semibold mb-1">Hidden Categories</h6>
-                        <p class="mb-0 fs-13">Hidden categories are completely invisible to Tier 1 users — they won't even see the category name in the API.</p>
+                        <p class="mb-0 fs-13">Hidden categories are completely invisible to the selected tiers — the category will completely disappear from their mobile app dashboard.</p>
                     </div>
                     <div class="alert alert-success mb-0">
                         <h6 class="fw-semibold mb-1">Per-Item Overrides</h6>
@@ -718,13 +718,13 @@
                     </div>
                     <div>
                         <span class="badge bg-light text-dark me-2">
-                            <span class="text-success">●</span> Use Category Rule (Default)
+                            <span class="text-success">●</span> Follow Category Default
                         </span>
                         <span class="badge bg-light text-dark me-2">
-                            <span class="text-primary">●</span> Force Unlocked
+                            <span class="text-primary">●</span> Always Unlocked
                         </span>
                         <span class="badge bg-light text-dark">
-                            <span class="text-danger">●</span> Force Locked
+                            <span class="text-danger">●</span> Always Locked
                         </span>
                     </div>
                 </div>
@@ -775,13 +775,13 @@
                                                 data-type="learning" data-id="{{ $learning->id }}"
                                                 style="min-width:170px;">
                                                 <option value="null" {{ $learning->is_guest_accessible === null ? 'selected' : '' }}>
-                                                    🟢 Use Category Rule
+                                                    🟢 Follow Category Default
                                                 </option>
                                                 <option value="true" {{ $learning->is_guest_accessible === true ? 'selected' : '' }}>
-                                                    🔵 Force Unlocked
+                                                    🔵 Always Unlocked
                                                 </option>
                                                 <option value="false" {{ $learning->is_guest_accessible === false ? 'selected' : '' }}>
-                                                    🔴 Force Locked
+                                                    🔴 Always Locked
                                                 </option>
                                             </select>
                                         </td>
@@ -820,33 +820,34 @@
                                     <tr>
                                         <td>{{ $index + 1 }}</td>
                                         <td>
-                                            <span class="badge bg-{{ match(strtolower($level->level)) {
+                                            @php $stageTitle = strtolower($level->stage->title ?? ''); @endphp
+                                            <span class="badge bg-{{ match($stageTitle) {
                                                 'beginner' => 'success',
                                                 'intermediate' => 'warning',
-                                                'advance' => 'danger',
+                                                'advanced' => 'danger',
                                                 default => 'secondary'
                                             } }}-transparent">
-                                                {{ ucfirst($level->level) }}
+                                                {{ ucfirst($level->stage->title ?? 'Unknown') }} - Lvl {{ $level->level_number }}
                                             </span>
                                         </td>
                                         <td>{{ \Illuminate\Support\Str::limit($level->description, 60) }}</td>
                                         <td>
-                                            <span class="badge bg-{{ $level->status === 'published' ? 'success' : 'warning' }}-transparent">
-                                                {{ ucfirst($level->status) }}
+                                            <span class="badge bg-{{ $level->is_active ? 'success' : 'warning' }}-transparent">
+                                                {{ $level->is_active ? 'Published' : 'Draft' }}
                                             </span>
                                         </td>
                                         <td>
                                             <select class="form-select form-select-sm guest-access-toggle"
                                                 data-type="ear_training" data-id="{{ $level->id }}"
                                                 style="min-width:170px;">
-                                                <option value="null" {{ $level->is_guest_accessible === null ? 'selected' : '' }}>
-                                                    🟢 Use Level Rule
+                                                <option value="Use Level Rule" {{ $level->guest_access_override === 'Use Level Rule' ? 'selected' : '' }}>
+                                                    🟢 Follow Category Default
                                                 </option>
-                                                <option value="true" {{ $level->is_guest_accessible === true ? 'selected' : '' }}>
-                                                    🔵 Force Unlocked
+                                                <option value="Unlocked" {{ $level->guest_access_override === 'Unlocked' ? 'selected' : '' }}>
+                                                    🔵 Always Unlocked
                                                 </option>
-                                                <option value="false" {{ $level->is_guest_accessible === false ? 'selected' : '' }}>
-                                                    🔴 Force Locked
+                                                <option value="Locked" {{ $level->guest_access_override === 'Locked' ? 'selected' : '' }}>
+                                                    🔴 Always Locked
                                                 </option>
                                             </select>
                                         </td>

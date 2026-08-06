@@ -7,7 +7,6 @@ use App\Http\Requests\Web\Backend\GuestAccess\ToggleGuestAccessItemRequest;
 use App\Http\Requests\Web\Backend\GuestAccess\UpdateGuestAccessRequest;
 use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingStage;
-use App\Models\EarTrainingLevel;
 use App\Models\Learning;
 use App\Models\LearningGroup;
 use App\Repositories\Interfaces\GuestAccessSettingRepositoryInterface;
@@ -95,6 +94,7 @@ class GuestAccessController extends Controller
 
         // All ear training stages with levels count
         $earTrainingStages = EarTrainingStage::withCount('levels')->get();
+        $earTrainingLevels = EarTrainingLevel::with('stage')->orderBy('ear_training_stage_id')->orderBy('level_number')->get();
 
         // Case Study groups with premium status
         $caseStudyGroups = LearningGroup::where('category', 'case_study')
@@ -124,6 +124,7 @@ class GuestAccessController extends Controller
             'totalLearnings' => $totalLearnings,
             'learnings' => $learnings,
             'earTrainingStages' => $earTrainingStages,
+            'earTrainingLevels' => $earTrainingLevels,
             'categories' => $categories,
             'caseStudyGroups' => $caseStudyGroups,
             'fnhArchitectureGroups' => $fnhArchitectureGroups,
@@ -262,14 +263,16 @@ class GuestAccessController extends Controller
         $validated = $request->validated();
 
         try {
-            $newValue = match ($validated['value']) {
-                'null' => null,
-                'true' => true,
-                'false' => false,
-            };
-
             if ($validated['type'] === 'learning') {
                 $item = Learning::findOrFail($validated['id']);
+                
+                $newValue = match ($validated['value']) {
+                    'null' => null,
+                    'true' => true,
+                    'false' => false,
+                    default => null,
+                };
+                
                 $item->is_guest_accessible = $newValue;
                 
                 if ($newValue === false) {
@@ -283,10 +286,13 @@ class GuestAccessController extends Controller
                 // Ear Training Level uses guest_access_override string
                 $item = EarTrainingLevel::findOrFail($validated['id']);
                 
-                if ($newValue === false) {
+                // Natively accept the strings from the UI
+                $newValue = $validated['value'];
+                
+                if ($newValue === 'Locked') {
                     $item->guest_access_override = 'Locked';
                     $item->is_premium = true;
-                } elseif ($newValue === true) {
+                } elseif ($newValue === 'Unlocked') {
                     $item->guest_access_override = 'Unlocked';
                     $item->is_premium = false;
                 } else {

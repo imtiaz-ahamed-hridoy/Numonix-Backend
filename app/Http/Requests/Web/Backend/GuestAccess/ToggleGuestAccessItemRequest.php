@@ -22,7 +22,7 @@ class ToggleGuestAccessItemRequest extends FormRequest
         return [
             'type' => 'required|in:learning,ear_training',
             'id' => 'required|integer',
-            'value' => 'required|in:null,true,false',
+            'value' => 'required|string',
         ];
     }
 

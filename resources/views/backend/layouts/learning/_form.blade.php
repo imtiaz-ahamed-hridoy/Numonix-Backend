@@ -167,9 +167,9 @@
             <div class="col-md-4 mb-3">
               <label class="form-label fw-semibold">Guest Access Override</label>
               <select name="guest_access_override" class="form-select">
-                <option value="null" @selected(old('guest_access_override', $learning ? var_export($learning->is_guest_accessible, true) : 'null') === 'NULL')>🟢 Use Category Rule (Default)</option>
-                <option value="true" @selected(old('guest_access_override', $learning ? var_export($learning->is_guest_accessible, true) : 'null') === 'true')>🔵 Force Unlocked (Accessible to Guests)</option>
-                <option value="false" @selected(old('guest_access_override', $learning ? var_export($learning->is_guest_accessible, true) : 'null') === 'false')>🔴 Force Locked (Restrict Guests)</option>
+                <option value="null" @selected(old('guest_access_override', $learning ? var_export($learning->is_guest_accessible, true) : 'null') === 'NULL')>🟢 Follow Category Default</option>
+                <option value="true" @selected(old('guest_access_override', $learning ? var_export($learning->is_guest_accessible, true) : 'null') === 'true')>🔵 Always Unlocked</option>
+                <option value="false" @selected(old('guest_access_override', $learning ? var_export($learning->is_guest_accessible, true) : 'null') === 'false')>🔴 Always Locked</option>
               </select>
             </div>
             <div class="col-md-4 mb-3">

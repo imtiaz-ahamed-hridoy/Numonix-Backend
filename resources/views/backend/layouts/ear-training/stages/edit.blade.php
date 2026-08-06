@@ -98,9 +98,9 @@
                 <div class="col-md-4">
                     <label class="form-label text-muted small">Guest Access Override</label>
                     <select name="guest_access_override" class="form-select">
-                        <option value="Use Level Rule" {{ $stage->guest_access_override === 'Use Level Rule' ? 'selected' : '' }}>Use Level Rule</option>
-                        <option value="Unlocked" {{ $stage->guest_access_override === 'Unlocked' ? 'selected' : '' }}>Force Unlocked (Accessible to Guests)</option>
-                        <option value="Locked" {{ $stage->guest_access_override === 'Locked' ? 'selected' : '' }}>Force Locked</option>
+                        <option value="Use Level Rule" {{ $stage->guest_access_override === 'Use Level Rule' ? 'selected' : '' }}>🟢 Use Level Rule (Default)</option>
+                        <option value="Unlocked" {{ $stage->guest_access_override === 'Unlocked' ? 'selected' : '' }}>🔵 Always Unlocked</option>
+                        <option value="Locked" {{ $stage->guest_access_override === 'Locked' ? 'selected' : '' }}>🔴 Always Locked</option>
                     </select>
                 </div>
                 <div class="col-md-4">

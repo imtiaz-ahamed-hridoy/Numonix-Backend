@@ -79,7 +79,14 @@
         toastr.options.timeOut = 10000;
         toastr.options.positionClass = 'toast-top-right';
 
-        @if (Session::has('t-success'))
+        @php
+            $successMsg = session('t-success') ?? session('success');
+            $errorMsg = session('t-error') ?? session('error');
+            $infoMsg = session('t-info') ?? session('info');
+            $warningMsg = session('t-warning') ?? session('warning');
+        @endphp
+
+        @if ($successMsg)
             toastr.options = {
                 'closeButton': true,
                 'debug': false,
@@ -96,10 +103,10 @@
                 'showMethod': 'fadeIn',
                 'hideMethod': 'fadeOut',
             };
-            toastr.success("{{ session('t-success') }}");
+            toastr.success("{{ $successMsg }}");
         @endif
 
-        @if (Session::has('t-error'))
+        @if ($errorMsg)
             toastr.options = {
                 'closeButton': true,
                 'debug': false,
@@ -116,10 +123,10 @@
                 'showMethod': 'fadeIn',
                 'hideMethod': 'fadeOut',
             };
-            toastr.error("{{ session('t-error') }}");
+            toastr.error("{{ $errorMsg }}");
         @endif
 
-        @if (Session::has('t-info'))
+        @if ($infoMsg)
             toastr.options = {
                 'closeButton': true,
                 'debug': false,
@@ -136,10 +143,10 @@
                 'showMethod': 'fadeIn',
                 'hideMethod': 'fadeOut',
             };
-            toastr.info("{{ session('t-info') }}");
+            toastr.info("{{ $infoMsg }}");
         @endif
 
-        @if (Session::has('t-warning'))
+        @if ($warningMsg)
             toastr.options = {
                 'closeButton': true,
                 'debug': false,
@@ -156,7 +163,29 @@
                 'showMethod': 'fadeIn',
                 'hideMethod': 'fadeOut',
             };
-            toastr.warning("{{ session('t-warning') }}");
+            toastr.warning("{{ $warningMsg }}");
+        @endif
+
+        @if ($errors->any())
+            toastr.options = {
+                'closeButton': true,
+                'debug': false,
+                'newestOnTop': true,
+                'progressBar': true,
+                'positionClass': 'toast-top-right',
+                'preventDuplicates': false,
+                'showDuration': '1000',
+                'hideDuration': '1000',
+                'timeOut': '5000',
+                'extendedTimeOut': '1000',
+                'showEasing': 'swing',
+                'hideEasing': 'linear',
+                'showMethod': 'fadeIn',
+                'hideMethod': 'fadeOut',
+            };
+            @foreach ($errors->all() as $error)
+                toastr.error("{{ $error }}");
+            @endforeach
         @endif
     });
 </script>

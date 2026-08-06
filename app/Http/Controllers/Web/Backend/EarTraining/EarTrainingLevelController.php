@@ -122,10 +122,20 @@ class EarTrainingLevelController extends Controller
             'completion_footer' => 'nullable|string|max:255',
         ]);
 
-        $validated['is_active'] = $request->has('is_active');
-        $validated['is_premium'] = $request->has('is_premium');
+        $validated['is_active'] = (bool) $request->input('is_active');
         $validated['closes_on_following_one'] = $request->has('closes_on_following_one');
         $validated['guest_access_override'] = $validated['guest_access_override'] ?? 'Use Level Rule';
+
+        // Sync is_premium with guest_access_override for dynamic consistency
+        // If admin explicitly locks/unlocks via override, force is_premium accordingly
+        if ($validated['guest_access_override'] === 'Locked') {
+            $validated['is_premium'] = true;
+        } elseif ($validated['guest_access_override'] === 'Unlocked') {
+            $validated['is_premium'] = false;
+        } else {
+            // Use Level Rule → respect the checkbox
+            $validated['is_premium'] = $request->has('is_premium');
+        }
         
         return $validated;
     }

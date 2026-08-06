@@ -28,17 +28,25 @@
                 <textarea name="description" class="form-control" rows="2">{{ $level->description }}</textarea>
             </div>
             <div class="row">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <div class="form-check mt-2">
                         <input class="form-check-input" type="checkbox" name="is_premium" value="1" {{ $level->is_premium ? 'checked' : '' }}>
                         <label class="form-check-label">Is Premium (Locked)</label>
                     </div>
                 </div>
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label">Status</label>
                     <select name="is_active" class="form-select">
                         <option value="1" {{ $level->is_active ? 'selected' : '' }}>Published (Active)</option>
                         <option value="0" {{ !$level->is_active ? 'selected' : '' }}>Draft (Inactive)</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Guest Access Override</label>
+                    <select name="guest_access_override" class="form-select">
+                        <option value="Use Level Rule" {{ ($level->guest_access_override ?? 'Use Level Rule') === 'Use Level Rule' ? 'selected' : '' }}>🟢 Use Level Rule (Default)</option>
+                        <option value="Unlocked" {{ $level->guest_access_override === 'Unlocked' ? 'selected' : '' }}>🔵 Always Unlocked</option>
+                        <option value="Locked" {{ $level->guest_access_override === 'Locked' ? 'selected' : '' }}>🔴 Always Locked</option>
                     </select>
                 </div>
             </div>
@@ -83,18 +91,22 @@
                 <div class="col-md-3">
                     <label class="form-label">Tempo (BPM)</label>
                     <input type="number" name="tempo_bpm" class="form-control" value="{{ $level->tempo_bpm }}">
+                    @error('tempo_bpm') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">MIDI Program (0-127)</label>
                     <input type="number" name="midi_program" class="form-control" value="{{ $level->midi_program }}">
+                    @error('midi_program') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Bar Length (Beats)</label>
                     <input type="number" name="bar_length" class="form-control" value="{{ $level->bar_length }}">
+                    @error('bar_length') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Repetitions</label>
                     <input type="number" name="repetitions" class="form-control" value="{{ $level->repetitions }}">
+                    @error('repetitions') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
             </div>
             

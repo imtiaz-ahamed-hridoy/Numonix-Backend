@@ -51,9 +51,17 @@ class EarTrainingStageController extends Controller
         ]);
 
         $validated['is_locked_by_default'] = $request->has('is_locked_by_default');
-        $validated['is_active'] = $request->has('is_active');
-        $validated['is_premium'] = $request->has('is_premium');
+        $validated['is_active'] = (bool) $request->input('is_active');
         $validated['guest_access_override'] = $validated['guest_access_override'] ?? 'Use Level Rule';
+
+        // Sync is_premium with guest_access_override for dynamic consistency
+        if ($validated['guest_access_override'] === 'Locked') {
+            $validated['is_premium'] = true;
+        } elseif ($validated['guest_access_override'] === 'Unlocked') {
+            $validated['is_premium'] = false;
+        } else {
+            $validated['is_premium'] = (bool) $request->input('is_premium');
+        }
 
         return $validated;
     }

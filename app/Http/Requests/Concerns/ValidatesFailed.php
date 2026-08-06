@@ -5,36 +5,46 @@ namespace App\Http\Requests\Concerns;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Provides a consistent JSON error response when Form Request validation fails.
+ * Provides consistent validation failure handling for both
+ * web (admin panel) and API form request classes.
  *
- * Use this trait in API-facing Form Request classes to ensure validation
- * errors are always returned as structured JSON with a 422 status code,
- * matching the pattern used by the ApiResponse trait in controllers.
+ * - Web requests: redirects back with errors + validation messages
+ *   so the global toastr handler in scripts.blade.php can display them.
+ * - API requests: returns structured 422 JSON matching ApiResponse format.
  */
 trait ValidatesFailed
 {
     /**
-     * Handle a failed validation attempt for API requests.
+     * Handle a failed validation attempt.
      *
-     * Returns a 422 JSON response with the first validation error message
-     * and the full error map under a "meta" key, consistent with the
-     * API's error response format.
+     * For web requests, throws a standard ValidationException which
+     * Laravel converts into a redirect-back with $errors in the session.
+     * For API/AJAX requests, returns a 422 JSON response.
      */
     protected function failedValidation(Validator $validator): void
     {
-        $errors = $validator->errors();
+        // API or AJAX request → return JSON
+        if ($this->expectsJson()) {
+            $errors = $validator->errors();
 
-        throw new HttpResponseException(
-            response()->json([
-                'status' => 'error',
-                'message' => $errors->first(),
-                'errors' => $errors->toArray(),
-                'meta' => [
+            throw new HttpResponseException(
+                response()->json([
+                    'status' => 'error',
+                    'message' => $errors->first(),
                     'errors' => $errors->toArray(),
-                ],
-            ], JsonResponse::HTTP_UNPROCESSABLE_ENTITY)
-        );
+                    'meta' => [
+                        'errors' => $errors->toArray(),
+                    ],
+                ], JsonResponse::HTTP_UNPROCESSABLE_ENTITY)
+            );
+        }
+
+        // Web request → redirect back with errors (toastr will pick them up)
+        throw (new ValidationException($validator))
+            ->errorBag($this->errorBag)
+            ->redirectTo($this->getRedirectUrl());
     }
 }
