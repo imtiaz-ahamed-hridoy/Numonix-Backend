@@ -24,13 +24,17 @@ class UpdateUserGuideRequest extends FormRequest
             'tabs.*.tab' => 'required|in:getting_started,harmonic_builder',
             'tabs.*.heading' => 'required|string|max:255',
             'tabs.*.intro_text' => 'nullable|string',
-            'tabs.*.sections' => 'required|array',
+            'tabs.*.sections' => 'nullable|array',
             'tabs.*.sections.*.id' => 'nullable|integer|exists:cms_user_guide_sections,id',
             'tabs.*.sections.*.heading' => 'nullable|string|max:255',
             'tabs.*.sections.*.items' => 'nullable|array',
             'tabs.*.sections.*.items.*.id' => 'nullable|integer|exists:cms_user_guide_items,id',
             'tabs.*.sections.*.items.*.title' => 'nullable|string|max:500',
             'tabs.*.sections.*.items.*.body' => 'nullable|string',
+            'tabs.*.sections.*.items.*.existing_images' => 'nullable|array',
+            'tabs.*.sections.*.items.*.new_images' => 'nullable|array',
+            'tabs.*.sections.*.items.*.new_images.*' => 'nullable|file|image',
+            'tabs.*.sections.*.items.*.keys' => 'nullable|array',
         ];
     }
 

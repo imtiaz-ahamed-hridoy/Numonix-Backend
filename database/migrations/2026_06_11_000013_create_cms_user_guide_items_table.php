@@ -12,7 +12,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('section_id')->constrained('cms_user_guide_sections')->cascadeOnDelete();
             $table->string('title')->nullable();
-            $table->text('body');
+            $table->string('anchor_id')->nullable();
+            $table->text('body')->nullable();
+            $table->json('images')->nullable();
+            $table->json('keys')->nullable();
             $table->timestamps();
         });
     }

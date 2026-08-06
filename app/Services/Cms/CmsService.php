@@ -26,14 +26,35 @@ class CmsService
 
         $formattedTabs = $tabs->map(function ($tab) {
             if ($tab->tab === 'harmonic_builder') {
+                $tiles = [];
+                foreach ($tab->sections as $section) {
+                    foreach ($section->items as $item) {
+                        $imagesFormatted = [];
+                        if (is_array($item->images)) {
+                            foreach ($item->images as $img) {
+                                $imagesFormatted[] = [
+                                    'src' => isset($img['src']) ? asset('storage/' . $img['src']) : null,
+                                ];
+                            }
+                        }
+
+                        $tiles[] = [
+                            'id' => (string) $item->id,
+                            'section' => $section->heading,
+                            'title' => $item->title,
+                            'body' => $item->body,
+                            'images' => $imagesFormatted,
+                            'keys' => is_array($item->keys) ? $item->keys : [],
+                        ];
+                    }
+                }
+
                 return [
                     'tab' => $tab->tab,
                     'label' => 'Harmonic Builder',
                     'heading' => $tab->heading,
                     'intro_text' => $tab->intro_text,
-                    'points' => $tab->sections->flatMap(function ($section) {
-                        return $section->items->pluck('body');
-                    })->values(),
+                    'tiles' => $tiles,
                 ];
             }
 

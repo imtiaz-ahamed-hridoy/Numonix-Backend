@@ -49,20 +49,44 @@ class CmsSeeder extends Seeder
         ]);
 
         $harmonicSection = $harmonic->sections()->create([
-            'heading'    => '',
+            'heading'    => 'Getting Started with the Builder',
         ]);
 
         $harmonicItems = [
-            ['title' => '', 'body' => 'Tap beats on the sentence skeleton grid to place chords.'],
-            ['title' => '', 'body' => 'Browse the chord library filtered by function, purity, and note count.'],
-            ['title' => '', 'body' => 'Long-press any chord to view its full harmonic analysis.'],
-            ['title' => '', 'body' => 'Hear your compositions played back in real time via the piano engine.'],
+            [
+                'title' => 'Access via Library',
+                'body' => 'Tap beats on the sentence skeleton grid to place chords.',
+                'keys' => ['1', '2'],
+                'images' => [
+                    ['src' => 'cms/user-guide/sample1.png']
+                ]
+            ],
+            [
+                'title' => 'Browse Chords',
+                'body' => 'Browse the chord library filtered by function, purity, and note count.',
+                'keys' => ['3'],
+                'images' => []
+            ],
+            [
+                'title' => 'Analysis',
+                'body' => 'Long-press any chord to view its full harmonic analysis.',
+                'keys' => ['4'],
+                'images' => []
+            ],
+            [
+                'title' => 'Playback',
+                'body' => 'Hear your compositions played back in real time via the piano engine.',
+                'keys' => ['5'],
+                'images' => []
+            ],
         ];
 
         foreach ($harmonicItems as $i => $item) {
             $harmonicSection->items()->create([
-                'title'      => '',
+                'title'      => $item['title'],
                 'body'       => $item['body'],
+                'keys'       => $item['keys'],
+                'images'     => $item['images'],
             ]);
         }
 

@@ -34,7 +34,7 @@ class UserGuideController extends Controller
 
                 $submittedSectionIds = [];
 
-                foreach ($tabData['sections'] as $sIndex => $sectionData) {
+                foreach ($tabData['sections'] ?? [] as $sIndex => $sectionData) {
                     if (! empty($sectionData['id'])) {
                         // Update existing section
                         $section = UserGuideSection::findOrFail($sectionData['id']);
@@ -59,22 +59,50 @@ class UserGuideController extends Controller
                     $items = $sectionData['items'] ?? [];
 
                     foreach ($items as $iIndex => $itemData) {
+                        $itemDataImages = [];
+                        
+                        // Process newly uploaded images first
+                        if (isset($itemData['new_images']) && is_array($itemData['new_images'])) {
+                            foreach ($itemData['new_images'] as $file) {
+                                if ($file->isValid()) {
+                                    $path = $file->store('cms/user-guide', 'public');
+                                    $itemDataImages[] = ['src' => $path];
+                                }
+                            }
+                        } else {
+                            // Only process existing if NO new images were uploaded
+                            if (isset($itemData['existing_images']) && is_array($itemData['existing_images'])) {
+                                foreach ($itemData['existing_images'] as $src) {
+                                    $itemDataImages[] = ['src' => $src];
+                                }
+                            }
+                        }
+
+                        $keys = [];
+                        if (isset($itemData['keys']) && is_array($itemData['keys'])) {
+                            foreach ($itemData['keys'] as $k) {
+                                if (trim($k) !== '') {
+                                    $keys[] = trim($k);
+                                }
+                            }
+                        }
+                        
+                        $itemUpdate = [
+                            'title' => $itemData['title'] ?? null,
+                            'body' => $itemData['body'] ?? '',
+                            'images' => empty($itemDataImages) ? null : $itemDataImages,
+                            'keys' => empty($keys) ? null : $keys,
+                            'id' => $iIndex + 1,
+                        ];
+
                         if (! empty($itemData['id'])) {
                             // Update existing item
                             $item = UserGuideItem::findOrFail($itemData['id']);
-                            $item->update([
-                                'title' => $itemData['title'] ?? null,
-                                'body' => $itemData['body'] ?? '',
-                                'id' => $iIndex + 1,
-                            ]);
+                            $item->update($itemUpdate);
                             $submittedItemIds[] = $item->id;
                         } else {
                             // Create new item
-                            $item = $section->items()->create([
-                                'title' => $itemData['title'] ?? null,
-                                'body' => $itemData['body'] ?? '',
-                                'id' => $iIndex + 1,
-                            ]);
+                            $item = $section->items()->create($itemUpdate);
                             $submittedItemIds[] = $item->id;
                         }
                     }

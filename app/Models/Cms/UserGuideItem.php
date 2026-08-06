@@ -13,6 +13,13 @@ class UserGuideItem extends Model
         'section_id',
         'title',
         'body',
+        'images',
+        'keys',
+    ];
+
+    protected $casts = [
+        'images' => 'array',
+        'keys' => 'array',
     ];
 
 

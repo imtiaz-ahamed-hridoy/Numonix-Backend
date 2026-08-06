@@ -16,7 +16,7 @@
                 <h3 class="card-title">Manage User Guide</h3>
             </div>
             <div class="card-body">
-                <form action="{{ route('cms.user-guide.update') }}" method="POST">
+                <form action="{{ route('cms.user-guide.update') }}" method="POST" enctype="multipart/form-data">
                     @csrf
 
                     <div class="panel panel-primary tabs-style-2">
@@ -149,53 +149,113 @@
                                     </div>
 
                                     <div class="mt-4">
-                                        <h4 class="card-title mb-3 text-primary">Bullet Points</h4>
+                                        <h4 class="card-title mb-3 text-primary">Sections & Items</h4>
 
+                                        <div id="harmonic-sections-container">
                                         @php
                                             $harmonicSections = old('tabs.1.sections', $harmonicTab ? $harmonicTab->sections->toArray() : []);
                                         @endphp
 
                                         @forelse($harmonicSections as $sIndex => $section)
-                                            <div class="section-group border border-primary p-4 mb-4">
+                                            <div class="section-group border border-primary p-4 mb-4 harmonic-section">
                                                 <input type="hidden" name="tabs[1][sections][{{$sIndex}}][id]" value="{{ $section['id'] ?? '' }}">
+
+                                                <div class="d-flex justify-content-between align-items-start mb-4">
+                                                    <div class="flex-grow-1 me-3">
+                                                        <label class="form-label text-primary fw-bold">Section Heading</label>
+                                                        <input type="text" class="form-control fw-bold"
+                                                            name="tabs[1][sections][{{$sIndex}}][heading]"
+                                                            value="{{ $section['heading'] ?? '' }}" required>
+                                                    </div>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm remove-harmonic-section mt-4" style="cursor: pointer;" title="Remove section">
+                                                        <i class="fe fe-trash-2"></i>
+                                                    </button>
+                                                </div>
 
                                                 <div class="card shadow-none border">
                                                     <div class="card-header border-bottom bg-light d-flex justify-content-between align-items-center">
-                                                        <h5 class="card-title mb-0">Bullet Points</h5>
+                                                        <h5 class="card-title mb-0">Items</h5>
                                                     </div>
-                                                    <div class="card-body p-3 harmonic-items-container" data-section="{{$sIndex}}">
+                                                    <div class="card-body p-3 harmonic-items-container" data-tab="1" data-section="{{$sIndex}}">
                                                         @php
                                                             $items = $section['items'] ?? [];
                                                         @endphp
 
                                                         @forelse($items as $iIndex => $item)
-                                                            <div class="harmonic-item border p-3 mb-3 d-flex align-items-start gap-2">
+                                                            <div class="harmonic-item border p-3 mb-3 position-relative">
                                                                 <input type="hidden" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][id]" value="{{ $item['id'] ?? '' }}">
-                                                                <input type="hidden" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][title]" value="">
-                                                                <span class="badge bg-primary mt-2 item-number" style="min-width: 28px; min-height: 28px; line-height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                                                                    {{ $iIndex + 1 }}
-                                                                </span>
-                                                                <div class="flex-grow-1">
-                                                                    <input type="text" class="form-control" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][body]"
-                                                                        value="{{ $item['body'] ?? '' }}" placeholder="Enter bullet point text..." required>
+                                                                
+                                                                <div class="row">
+                                                                    <div class="col-md-12 mb-3">
+                                                                        <label class="form-label">Title</label>
+                                                                        <input type="text" class="form-control" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][title]" value="{{ $item['title'] ?? '' }}" required>
+                                                                    </div>
+                                                                    <div class="col-md-12 mb-3">
+                                                                        <label class="form-label">Body</label>
+                                                                        <textarea class="form-control" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][body]" rows="3">{{ $item['body'] ?? '' }}</textarea>
+                                                                    </div>
                                                                 </div>
-                                                                <button type="button" class="btn btn-outline-danger btn-sm remove-harmonic-item mt-2" style="cursor: pointer;" title="Remove bullet point">
-                                                                    <i class="fe fe-trash-2"></i>
+
+                                                                <!-- Images Block -->
+                                                                <div class="card shadow-none border mb-3">
+                                                                    <div class="card-header bg-light p-2"><h6 class="mb-0">Images</h6></div>
+                                                                    <div class="card-body p-2">
+                                                                        @php $images = $item['images'] ?? []; @endphp
+                                                                        <div class="d-flex flex-wrap gap-2 mb-2">
+                                                                        @forelse($images as $imgIndex => $img)
+                                                                            @if(isset($img['src']))
+                                                                            <div class="position-relative existing-image-block" style="width: 80px; height: 80px;">
+                                                                                <img src="{{ asset('storage/' . $img['src']) }}" class="img-thumbnail w-100 h-100" style="object-fit: cover;">
+                                                                                <input type="hidden" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][existing_images][]" value="{{ $img['src'] }}">
+                                                                                <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 p-0 remove-existing-image" style="width: 20px; height: 20px; line-height: 1;"><i class="fe fe-x" style="font-size: 12px;"></i></button>
+                                                                            </div>
+                                                                            @endif
+                                                                        @empty
+                                                                        @endforelse
+                                                                        </div>
+                                                                        <label class="form-label" style="font-size: 12px;">Upload New Images</label>
+                                                                        <input type="file" class="form-control form-control-sm" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][new_images][]" multiple accept="image/*">
+                                                                    </div>
+                                                                </div>
+
+                                                                <!-- Keys Block -->
+                                                                <div class="card shadow-none border mb-3">
+                                                                    <div class="card-header bg-light p-2"><h6 class="mb-0">Numbered Marker Keys</h6></div>
+                                                                    <div class="card-body p-2 harmonic-keys-container" data-section="{{$sIndex}}" data-item="{{$iIndex}}">
+                                                                        @php $keys = $item['keys'] ?? []; @endphp
+                                                                        @forelse($keys as $kIndex => $kText)
+                                                                            <div class="harmonic-key-block d-flex gap-2 mb-2">
+                                                                                <input type="text" class="form-control form-control-sm" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][keys][]" value="{{ $kText }}" placeholder="Key label">
+                                                                                <button type="button" class="btn btn-sm btn-outline-danger remove-key"><i class="fe fe-x"></i></button>
+                                                                            </div>
+                                                                        @empty
+                                                                        @endforelse
+                                                                        <button type="button" class="btn btn-sm btn-outline-secondary add-key">Add Key</button>
+                                                                    </div>
+                                                                </div>
+
+                                                                <button type="button" class="btn btn-outline-danger btn-sm remove-harmonic-item mt-2 w-100">
+                                                                    <i class="fe fe-trash-2"></i> Remove Item
                                                                 </button>
                                                             </div>
                                                         @empty
-                                                            <p class="text-muted mb-0 text-center py-3 harmonic-empty">No bullet points yet. Click "Add Bullet Point" below.</p>
+                                                            <p class="text-muted mb-0 text-center py-3 harmonic-empty">No items yet. Click "Add Item" below.</p>
                                                         @endforelse
 
                                                         <button type="button" class="btn btn-outline-primary btn-sm add-harmonic-item mt-2" data-section="{{$sIndex}}">
-                                                            <i class="fe fe-plus me-1"></i> Add Bullet Point
+                                                            <i class="fe fe-plus me-1"></i> Add Item
                                                         </button>
                                                     </div>
                                                 </div>
                                             </div>
                                         @empty
-                                            <p class="text-muted mb-0 text-center py-3">No sections configured. Please run the seeder to set up default content.</p>
+                                            <p class="text-muted mb-0 text-center py-3" id="harmonic-empty-state">No sections yet. Click "Add Section" below.</p>
                                         @endforelse
+                                        </div>
+
+                                        <button type="button" class="btn btn-outline-primary add-harmonic-section mt-2">
+                                            <i class="fe fe-plus me-1"></i> Add Section
+                                        </button>
                                     </div>
                                 </div>
 
@@ -220,28 +280,105 @@
         }
         jQuery(function($) {
 
-            // ---- HARMONIC BUILDER: Add Bullet Point ----
+            // ---- HARMONIC BUILDER: Add Section ----
+            var harmonicSectionCounter = {{ $harmonicTab ? $harmonicTab->sections->count() : 0 }};
+            $(document).on('click', '.add-harmonic-section', function() {
+                var sIndex = harmonicSectionCounter++;
+                $('#harmonic-empty-state').remove();
+
+                var template = '<div class="section-group border border-primary p-4 mb-4 harmonic-section">' +
+                    '<input type="hidden" name="tabs[1][sections][' + sIndex + '][id]" value="">' +
+                    '<div class="d-flex justify-content-between align-items-start mb-4">' +
+                        '<div class="flex-grow-1 me-3">' +
+                            '<label class="form-label text-primary fw-bold">Section Heading</label>' +
+                            '<input type="text" class="form-control fw-bold" name="tabs[1][sections][' + sIndex + '][heading]" required>' +
+                        '</div>' +
+                        '<button type="button" class="btn btn-outline-danger btn-sm remove-harmonic-section mt-4"><i class="fe fe-trash-2"></i></button>' +
+                    '</div>' +
+                    '<div class="card shadow-none border">' +
+                        '<div class="card-header border-bottom bg-light d-flex justify-content-between align-items-center">' +
+                            '<h5 class="card-title mb-0">Items</h5>' +
+                        '</div>' +
+                        '<div class="card-body p-3 harmonic-items-container" data-tab="1" data-section="' + sIndex + '">' +
+                            '<p class="text-muted mb-0 text-center py-3 harmonic-empty">No items yet. Click "Add Item" below.</p>' +
+                            '<button type="button" class="btn btn-outline-primary btn-sm add-harmonic-item mt-2" data-section="' + sIndex + '">' +
+                                '<i class="fe fe-plus me-1"></i> Add Item' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+
+                $('#harmonic-sections-container').append(template);
+            });
+
+            $(document).on('click', '.remove-harmonic-section', function() {
+                $(this).closest('.harmonic-section').remove();
+            });
+
+            // ---- HARMONIC BUILDER: Add Item ----
             $(document).on('click', '.add-harmonic-item', function() {
                 var container = $(this).closest('.harmonic-items-container');
-                var sectionIndex = container.data('section');
+                var sIndex = container.data('section');
                 var items = container.find('.harmonic-item');
-                var newIndex = items.length;
+                var iIndex = items.length;
 
                 container.find('.harmonic-empty').remove();
 
-                var template = '<div class="harmonic-item border p-3 mb-3 d-flex align-items-start gap-2">' +
-                    '<input type="hidden" name="tabs[1][sections][' + sectionIndex + '][items][' + newIndex + '][id]" value="">' +
-                    '<input type="hidden" name="tabs[1][sections][' + sectionIndex + '][items][' + newIndex + '][title]" value="">' +
-                    '<span class="badge bg-primary mt-2 item-number" style="min-width: 28px; min-height: 28px; line-height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">' + (newIndex + 1) + '</span>' +
-                    '<div class="flex-grow-1">' +
-                        '<input type="text" class="form-control" name="tabs[1][sections][' + sectionIndex + '][items][' + newIndex + '][body]" placeholder="Enter bullet point text..." required>' +
+                var template = '<div class="harmonic-item border p-3 mb-3 position-relative">' +
+                    '<input type="hidden" name="tabs[1][sections][' + sIndex + '][items][' + iIndex + '][id]" value="">' +
+                    '<div class="row">' +
+                        '<div class="col-md-12 mb-3">' +
+                            '<label class="form-label">Title</label>' +
+                            '<input type="text" class="form-control" name="tabs[1][sections][' + sIndex + '][items][' + iIndex + '][title]" required>' +
+                        '</div>' +
+                        '<div class="col-md-12 mb-3">' +
+                            '<label class="form-label">Body</label>' +
+                            '<textarea class="form-control" name="tabs[1][sections][' + sIndex + '][items][' + iIndex + '][body]" rows="3"></textarea>' +
+                        '</div>' +
                     '</div>' +
-                    '<button type="button" class="btn btn-outline-danger btn-sm remove-harmonic-item mt-2" style="cursor: pointer;" title="Remove bullet point">' +
-                        '<i class="fe fe-trash-2"></i>' +
-                    '</button>' +
+                    '<div class="card shadow-none border mb-3">' +
+                        '<div class="card-header bg-light p-2"><h6 class="mb-0">Images</h6></div>' +
+                        '<div class="card-body p-2">' +
+                            '<label class="form-label" style="font-size: 12px;">Upload Images</label>' +
+                            '<input type="file" class="form-control form-control-sm" name="tabs[1][sections][' + sIndex + '][items][' + iIndex + '][new_images][]" multiple accept="image/*">' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="card shadow-none border mb-3">' +
+                        '<div class="card-header bg-light p-2"><h6 class="mb-0">Numbered Marker Keys</h6></div>' +
+                        '<div class="card-body p-2 harmonic-keys-container" data-section="' + sIndex + '" data-item="' + iIndex + '">' +
+                            '<button type="button" class="btn btn-sm btn-outline-secondary add-key">Add Key</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-outline-danger btn-sm remove-harmonic-item mt-2 w-100"><i class="fe fe-trash-2"></i> Remove Item</button>' +
                 '</div>';
 
                 $(template).insertBefore(this);
+            });
+
+            $(document).on('click', '.remove-harmonic-item', function() {
+                $(this).closest('.harmonic-item').remove();
+            });
+
+            // ---- HARMONIC BUILDER: Remove Existing Image ----
+            $(document).on('click', '.remove-existing-image', function() {
+                $(this).closest('.existing-image-block').remove();
+            });
+
+            // ---- HARMONIC BUILDER: Add Key ----
+            $(document).on('click', '.add-key', function() {
+                var container = $(this).closest('.harmonic-keys-container');
+                var sIndex = container.data('section');
+                var iIndex = container.data('item');
+
+                var template = '<div class="harmonic-key-block d-flex gap-2 mb-2">' +
+                    '<input type="text" class="form-control form-control-sm" name="tabs[1][sections][' + sIndex + '][items][' + iIndex + '][keys][]" placeholder="Key label">' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger remove-key"><i class="fe fe-x"></i></button>' +
+                '</div>';
+                $(template).insertBefore(this);
+            });
+
+            $(document).on('click', '.remove-key', function() {
+                $(this).closest('.harmonic-key-block').remove();
             });
 
             // ---- WELCOME TAB: Add Section (with persistent counter) ----
