@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\API\EarTraining;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\EarTraining\EarTrainingSubmitRequest;
-use App\Http\Resources\EarTraining\EarTrainingSubmitResultResource;
 use App\Models\GuestDevice;
 use App\Services\EarTrainingService;
 use App\Traits\ApiResponse;
@@ -25,65 +23,70 @@ class EarTrainingApiController extends Controller
     ) {}
 
     /**
-     * GET /api/ear-training/levels
+     * GET /api/ear-training/stages
      */
-    public function levels(): JsonResponse
+    public function stages(): JsonResponse
     {
         try {
             $user = auth('sanctum')->user();
             $guestDevice = $user ? null : $this->getGuestDevice(request());
 
-            $data = $this->earTrainingService->getLevels($user, $guestDevice);
+            $data = $this->earTrainingService->getStages($user, $guestDevice);
 
             return $this->success('Ear training levels fetched successfully.', $data);
         } catch (\Throwable $e) {
-            return $this->error('Levels not found.', 404);
+            return $this->error('Stages not found. ' . $e->getMessage(), 404);
         }
     }
 
     /**
-     * GET /api/ear-training/levels/quizzes/{levelId}
+     * GET /api/ear-training/stages/{stageId}/levels
      */
-    public function quizzesByLevel($levelId): JsonResponse
+    public function levels($stageId): JsonResponse
     {
         try {
             $user = auth('sanctum')->user();
             $guestDevice = $user ? null : $this->getGuestDevice(request());
 
-            $data = $this->earTrainingService->getQuizzesByLevel((int) $levelId, $user, $guestDevice);
+            $data = $this->earTrainingService->getLevelsForStage((int)$stageId, $user, $guestDevice);
 
             return $this->success('Level quizzes fetched successfully.', $data);
-        } catch (HttpException $e) {
-            return $this->error($e->getMessage(), $e->getStatusCode(), $e->getHeaders());
         } catch (\Throwable $e) {
-            return $this->error('Level quizzes not found.', 404);
+            return $this->error('Levels not found. ' . $e->getMessage(), 404);
         }
     }
 
     /**
-     * POST /api/ear-training/submit/{quizId}
+     * POST /api/ear-training/submit/{levelId}
      */
-    public function submit(EarTrainingSubmitRequest $request, $quizId): JsonResponse
+    public function submit(Request $request, $levelId): JsonResponse
     {
+        $validated = $request->validate([
+            'correct_answers' => 'required|integer|min:0',
+            'total_exercises' => 'required|integer|min:1',
+            'answers' => 'nullable|array',
+            'answers.*.user_answer' => 'required',
+            'answers.*.correct_answer' => 'required',
+            'answers.*.is_correct' => 'required|boolean',
+        ]);
+
         try {
             $user = auth('sanctum')->user();
 
-            $data = $this->earTrainingService->submitQuiz(
-                (int) $quizId,
-                $request->validated(),
+            $data = $this->earTrainingService->submitLevel(
+                (int) $levelId,
+                $validated,
                 $user,
                 $request
             );
 
-            $resource = new EarTrainingSubmitResultResource($data);
-
-            return $this->success('Ear training quiz submitted successfully.', $resource->toArray($request));
+            return $this->success('Ear training level submitted successfully.', $data);
         } catch (HttpException $e) {
             return $this->error($e->getMessage(), $e->getStatusCode(), $e->getHeaders());
         } catch (ModelNotFoundException $e) {
-            return $this->error('Quiz not found.', 404);
+            return $this->error('Level not found.', 404);
         } catch (\Throwable $e) {
-            return $this->error('Quiz submission failed.', 400);
+            return $this->error('Level submission failed: ' . $e->getMessage(), 400);
         }
     }
 

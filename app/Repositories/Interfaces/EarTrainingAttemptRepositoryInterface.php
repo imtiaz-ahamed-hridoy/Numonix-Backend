@@ -2,7 +2,7 @@
 
 namespace App\Repositories\Interfaces;
 
-use App\Models\EarTrainingQuizAttempt;
+use App\Models\EarTrainingUserProgress;
 use Illuminate\Support\Collection;
 
 /**
@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
  */
 interface EarTrainingAttemptRepositoryInterface
 {
-    public function create(array $data): EarTrainingQuizAttempt;
+    public function create(array $data): EarTrainingUserProgress;
 
     public function getAttemptsForUser(int $userId): Collection;
 

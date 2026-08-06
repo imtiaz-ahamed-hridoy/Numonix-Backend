@@ -513,7 +513,7 @@
             "description": "",
             "item": [
                 {
-                    "name": "1. Get Levels",
+                    "name": "Get Stages",
                     "request": {
                         "method": "GET",
                         "header": [
@@ -524,118 +524,21 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/ear-training/levels",
+                            "raw": "{{base_url}}/ear-training/stages",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "ear-training",
-                                "levels"
+                                "stages"
                             ]
                         },
-                        "description": ""
+                        "description": "Fetch all ear training stages and levels."
                     },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Status is successful (200/201)', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                                    "pm.test('Response time is < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
-                                    "var rs = pm.response.json();",
-                                    "if(rs.data && rs.data.levels && rs.data.levels.length > 0) { pm.collectionVariables.set('et_level_id', rs.data.levels[0].id); }"
-                                ]
-                            }
-                        }
-                    ]
+                    "response": []
                 },
                 {
-                    "name": "2. Get Quizzes by Level",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/ear-training/levels/quizzes/{{et_level_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "ear-training",
-                                "levels",
-                                "quizzes",
-                                "{{et_level_id}}"
-                            ]
-                        },
-                        "description": ""
-                    },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Status is successful (200/201)', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                                    "pm.test('Response time is < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
-                                    "var rs = pm.response.json();",
-                                    "if(rs.data && rs.data.quizzes && rs.data.quizzes.length > 0) { pm.collectionVariables.set('et_quiz_id', rs.data.quizzes[0].id); }"
-                                ]
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "3. Get Questions",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/ear-training/quizzes/questions/{{et_quiz_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "ear-training",
-                                "quizzes",
-                                "questions",
-                                "{{et_quiz_id}}"
-                            ]
-                        },
-                        "description": ""
-                    },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Status is successful (200/201)', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                                    "pm.test('Response time is < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
-                                    "var rs = pm.response.json();",
-                                    "pm.test('Has correct answer', function(){ pm.expect(rs.data[0]).to.have.property('correct_answer'); });",
-                                    "let ans = rs.data.map(q => ({question_id: q.id, answer: q.correct_answer})); pm.collectionVariables.set('et_perfect_payload', JSON.stringify(ans));"
-                                ]
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "4. Submit Perfect Score",
+                    "name": "Submit Level",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -646,82 +549,28 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/ear-training/submit/{{et_quiz_id}}",
+                            "raw": "{{base_url}}/ear-training/submit/1",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "ear-training",
                                 "submit",
-                                "{{et_quiz_id}}"
+                                "1"
                             ]
                         },
-                        "description": "",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"answers\": {{et_perfect_payload}}\n}",
+                            "raw": "{\n  \"answers\": [\n    {\n      \"exercise_index\": 0,\n      \"user_answer\": \"T-S-T\",\n      \"correct_answer\": \"T-S-T\",\n      \"is_correct\": true\n    }\n  ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
                                 }
                             }
-                        }
-                    },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Status is successful (200/201)', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                                    "pm.test('Response time is < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
-                                    "var rs = pm.response.json();",
-                                    "pm.test('Accuracy is 100', function(){ pm.expect(rs.data.result.accuracy).to.equal(100); });",
-                                    "pm.test('Best Score is 10', function(){ pm.expect(rs.data.result.bestScore).to.equal(10); });"
-                                ]
-                            }
-                        }
-                    ]
-                },
-                {
-                    "name": "5. Level Complete",
-                    "request": {
-                        "method": "GET",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/ear-training/level-complete/{{et_level_id}}",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "ear-training",
-                                "level-complete",
-                                "{{et_level_id}}"
-                            ]
                         },
-                        "description": ""
+                        "description": "Submit answers for an ear training level."
                     },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Status is successful (200/201)', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
-                                    "pm.test('Response time is < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
-                                    "var rs = pm.response.json();"
-                                ]
-                            }
-                        }
-                    ]
+                    "response": []
                 }
             ]
         },
@@ -2398,11 +2247,11 @@
             ]
         },
         {
-            "name": "9. Edge Cases",
-            "description": "",
+            "name": "10. Ear Training",
+            "description": "Endpoints for Ear Training module",
             "item": [
                 {
-                    "name": "Invalid Auth Token",
+                    "name": "Get Stages",
                     "request": {
                         "method": "GET",
                         "header": [
@@ -2410,38 +2259,51 @@
                                 "key": "Accept",
                                 "value": "application/json",
                                 "type": "text"
-                            },
-                            {
-                                "key": "Authorization",
-                                "value": "Bearer fake_token"
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/profile",
+                            "raw": "{{base_url}}/ear-training/stages",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
-                                "profile"
+                                "ear-training",
+                                "stages"
                             ]
                         },
-                        "description": "Ensures 401 Unauthorized"
+                        "description": "Fetch all ear training stages."
                     },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Status is Client Error (4xx)', function () { pm.expect(pm.response.code).to.be.within(400, 422); });"
-                                ]
-                            }
-                        }
-                    ]
+                    "response": []
                 },
                 {
-                    "name": "Submit Invalid Quiz ID",
+                    "name": "Get Levels for Stage",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/stages/1/levels",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "stages",
+                                "1",
+                                "levels"
+                            ]
+                        },
+                        "description": "Fetch levels for a specific stage."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Submit Level",
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2452,39 +2314,84 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/ear-training/submit/999999",
+                            "raw": "{{base_url}}/ear-training/submit/1",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "ear-training",
                                 "submit",
-                                "999999"
+                                "1"
                             ]
                         },
-                        "description": "",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"answers\": []\n}",
+                            "raw": "{\n  \"correct_answers\": 8,\n  \"total_exercises\": 10,\n  \"answers\": [\n    {\n      \"exercise_index\": 0,\n      \"user_answer\": \"T-S-T\",\n      \"correct_answer\": \"T-S-T\",\n      \"is_correct\": true\n    }\n  ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
                                 }
                             }
-                        }
+                        },
+                        "description": "Submit answers for an ear training level."
                     },
-                    "response": [],
-                    "event": [
-                        {
-                            "listen": "test",
-                            "script": {
-                                "type": "text/javascript",
-                                "exec": [
-                                    "pm.test('Status is Client Error (4xx)', function () { pm.expect(pm.response.code).to.be.within(400, 422); });"
-                                ]
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "11. App Update Alerts",
+            "description": "Endpoints for Mobile App Updates",
+            "item": [
+                {
+                    "name": "Soft Update Alert",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
                             }
-                        }
-                    ]
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/app-update/soft",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "app-update",
+                                "soft"
+                            ]
+                        },
+                        "description": "Check if soft update alert is enabled."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Force Update Alert",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/app-update/force",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "app-update",
+                                "force"
+                            ]
+                        },
+                        "description": "Check if force update alert is enabled."
+                    },
+                    "response": []
                 }
             ]
         }

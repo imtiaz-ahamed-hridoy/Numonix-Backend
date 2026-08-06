@@ -155,94 +155,96 @@ class ContentAccessConfig
         ];
     }
 
+    // ── Ear Training Toggles ────────────────────────────────────────────────
+
     /**
-     * Get the number of tier_1 beginner ear training levels.
+     * Get whether tier_1 has access to beginner ear training.
      */
-    public static function getTier1EarTrainingBeginnerLevels(): int
+    public static function hasTier1EarTrainingBeginnerAccess(): bool
     {
         if (self::$tier1EarTrainingCache !== null) {
-            return self::$tier1EarTrainingCache;
+            return (bool) self::$tier1EarTrainingCache;
         }
 
-        return self::$tier1EarTrainingCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier1EarTrainingCache = GuestAccessSetting::getInt(
             'tier1_ear_training_beginner_levels',
-            self::DEFAULT_TIER1_EAR_TRAINING_BEGINNER_LEVELS
-        );
+            1
+        ));
     }
 
     /**
-     * Get the number of tier_1 intermediate ear training levels.
+     * Get whether tier_1 has access to intermediate ear training.
      */
-    public static function getTier1EarTrainingIntermediateLevels(): int
+    public static function hasTier1EarTrainingIntermediateAccess(): bool
     {
         if (self::$tier1EarTrainingIntermediateCache !== null) {
-            return self::$tier1EarTrainingIntermediateCache;
+            return (bool) self::$tier1EarTrainingIntermediateCache;
         }
 
-        return self::$tier1EarTrainingIntermediateCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier1EarTrainingIntermediateCache = GuestAccessSetting::getInt(
             'tier1_ear_training_intermediate_levels',
-            self::DEFAULT_TIER1_EAR_TRAINING_INTERMEDIATE_LEVELS
-        );
+            1
+        ));
     }
 
     /**
-     * Get the number of tier_1 advanced ear training levels.
+     * Get whether tier_1 has access to advanced ear training.
      */
-    public static function getTier1EarTrainingAdvancedLevels(): int
+    public static function hasTier1EarTrainingAdvancedAccess(): bool
     {
         if (self::$tier1EarTrainingAdvancedCache !== null) {
-            return self::$tier1EarTrainingAdvancedCache;
+            return (bool) self::$tier1EarTrainingAdvancedCache;
         }
 
-        return self::$tier1EarTrainingAdvancedCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier1EarTrainingAdvancedCache = GuestAccessSetting::getInt(
             'tier1_ear_training_advanced_levels',
-            self::DEFAULT_TIER1_EAR_TRAINING_ADVANCED_LEVELS
-        );
+            1
+        ));
     }
 
     /**
-     * Get the number of tier-2 beginner ear training levels.
+     * Get whether tier-2 has access to beginner ear training.
      */
-    public static function getTier2EarTrainingBeginnerLevels(): int
+    public static function hasTier2EarTrainingBeginnerAccess(): bool
     {
         if (self::$tier2EarTrainingCache !== null) {
-            return self::$tier2EarTrainingCache;
+            return (bool) self::$tier2EarTrainingCache;
         }
 
-        return self::$tier2EarTrainingCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier2EarTrainingCache = GuestAccessSetting::getInt(
             'tier2_ear_training_beginner_levels',
             1
-        );
+        ));
     }
 
     /**
-     * Get the number of tier-2 intermediate ear training levels.
+     * Get whether tier-2 has access to intermediate ear training.
      */
-    public static function getTier2EarTrainingIntermediateLevels(): int
+    public static function hasTier2EarTrainingIntermediateAccess(): bool
     {
         if (self::$tier2EarTrainingIntermediateCache !== null) {
-            return self::$tier2EarTrainingIntermediateCache;
+            return (bool) self::$tier2EarTrainingIntermediateCache;
         }
 
-        return self::$tier2EarTrainingIntermediateCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier2EarTrainingIntermediateCache = GuestAccessSetting::getInt(
             'tier2_ear_training_intermediate_levels',
             1
-        );
+        ));
     }
 
     /**
-     * Get the number of tier-2 advanced ear training levels.
+     * Get whether tier-2 has access to advanced ear training.
      */
-    public static function getTier2EarTrainingAdvancedLevels(): int
+    public static function hasTier2EarTrainingAdvancedAccess(): bool
     {
         if (self::$tier2EarTrainingAdvancedCache !== null) {
-            return self::$tier2EarTrainingAdvancedCache;
+            return (bool) self::$tier2EarTrainingAdvancedCache;
         }
 
-        return self::$tier2EarTrainingAdvancedCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier2EarTrainingAdvancedCache = GuestAccessSetting::getInt(
             'tier2_ear_training_advanced_levels',
             1
-        );
+        ));
     }
 
     /**
@@ -278,48 +280,48 @@ class ContentAccessConfig
     // ── TIER 3 Ear Training ────────────────────────────────────────────────
 
     /**
-     * Get the number of tier-3 beginner ear training levels.
+     * Get whether tier-3 has access to beginner ear training.
      */
-    public static function getTier3EarTrainingBeginnerLevels(): int
+    public static function hasTier3EarTrainingBeginnerAccess(): bool
     {
         if (self::$tier3EarTrainingCache !== null) {
-            return self::$tier3EarTrainingCache;
+            return (bool) self::$tier3EarTrainingCache;
         }
 
-        return self::$tier3EarTrainingCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier3EarTrainingCache = GuestAccessSetting::getInt(
             'tier3_ear_training_beginner_levels',
             1
-        );
+        ));
     }
 
     /**
-     * Get the number of tier-3 intermediate ear training levels.
+     * Get whether tier-3 has access to intermediate ear training.
      */
-    public static function getTier3EarTrainingIntermediateLevels(): int
+    public static function hasTier3EarTrainingIntermediateAccess(): bool
     {
         if (self::$tier3EarTrainingIntermediateCache !== null) {
-            return self::$tier3EarTrainingIntermediateCache;
+            return (bool) self::$tier3EarTrainingIntermediateCache;
         }
 
-        return self::$tier3EarTrainingIntermediateCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier3EarTrainingIntermediateCache = GuestAccessSetting::getInt(
             'tier3_ear_training_intermediate_levels',
             1
-        );
+        ));
     }
 
     /**
-     * Get the number of tier-3 advanced ear training levels.
+     * Get whether tier-3 has access to advanced ear training.
      */
-    public static function getTier3EarTrainingAdvancedLevels(): int
+    public static function hasTier3EarTrainingAdvancedAccess(): bool
     {
         if (self::$tier3EarTrainingAdvancedCache !== null) {
-            return self::$tier3EarTrainingAdvancedCache;
+            return (bool) self::$tier3EarTrainingAdvancedCache;
         }
 
-        return self::$tier3EarTrainingAdvancedCache = GuestAccessSetting::getInt(
+        return (bool) (self::$tier3EarTrainingAdvancedCache = GuestAccessSetting::getInt(
             'tier3_ear_training_advanced_levels',
             1
-        );
+        ));
     }
 
     /**
@@ -373,25 +375,25 @@ class ContentAccessConfig
     }
 
     /**
-     * Get the appropriate ear training limits for a given user tier.
+     * Get the appropriate ear training access toggles for a given user tier.
      */
     private static function getEarTrainingForTier(string $tier): array
     {
         return match ($tier) {
             'tier_2' => [
-                'beginner' => self::getTier2EarTrainingBeginnerLevels(),
-                'intermediate' => self::getTier2EarTrainingIntermediateLevels(),
-                'advance' => self::getTier2EarTrainingAdvancedLevels(),
+                'beginner' => self::hasTier2EarTrainingBeginnerAccess(),
+                'intermediate' => self::hasTier2EarTrainingIntermediateAccess(),
+                'advanced' => self::hasTier2EarTrainingAdvancedAccess(),
             ],
             'tier_3' => [
-                'beginner' => self::getTier3EarTrainingBeginnerLevels(),
-                'intermediate' => self::getTier3EarTrainingIntermediateLevels(),
-                'advance' => self::getTier3EarTrainingAdvancedLevels(),
+                'beginner' => self::hasTier3EarTrainingBeginnerAccess(),
+                'intermediate' => self::hasTier3EarTrainingIntermediateAccess(),
+                'advanced' => self::hasTier3EarTrainingAdvancedAccess(),
             ],
             default => [
-                'beginner' => self::getTier1EarTrainingBeginnerLevels(),
-                'intermediate' => self::getTier1EarTrainingIntermediateLevels(),
-                'advance' => self::getTier1EarTrainingAdvancedLevels(),
+                'beginner' => self::hasTier1EarTrainingBeginnerAccess(),
+                'intermediate' => self::hasTier1EarTrainingIntermediateAccess(),
+                'advanced' => self::hasTier1EarTrainingAdvancedAccess(),
             ],
         };
     }
@@ -570,32 +572,54 @@ class ContentAccessConfig
     /**
      * Determine whether an Ear Training Level is accessible.
      *
-     * @param  int  $positionInDifficulty  1-based position within
-     *                                     the same difficulty tier
+     * @param  EarTrainingLevel  $level  The level object
+     * @param  User|null  $user  Authenticated user, or null for guest
      * @return array{is_locked: bool, lock_reason: string|null, is_guest_accessible: bool, hide_sublisting: bool}
      */
     public static function isEarTrainingLevelAccessible(
         EarTrainingLevel $level,
-        ?User $user,
-        int $positionInDifficulty
+        ?User $user
     ): array {
         $tier = self::resolveUserTier($user);
-        $difficulty = strtolower($level->level ?? '');
+        
+        // Ensure stage is loaded
+        $stage = $level->stage;
+        $difficulty = $stage ? strtolower($stage->title ?? '') : '';
+        // Map 'advance' to 'advanced' if necessary, since our arrays use 'advanced'
+        if ($difficulty === 'advance') $difficulty = 'advanced';
 
         // ─── Step 1: Admin explicit guest override ──────────────────────────
-        // If the user is a guest, check if is_guest_accessible is explicitly set.
+        // If the user is a guest, check if guest_access_override is explicitly set.
         if (! $user) {
-            $rawGuest = $level->getRawOriginal('is_guest_accessible');
-            if ($rawGuest !== null) {
-                if ((bool) $rawGuest === true) {
-                    return [
-                        'is_locked' => false,
-                        'lock_reason' => null,
-                        'is_guest_accessible' => true,
-                        'hide_sublisting' => false,
-                    ];
-                }
-
+            $rawGuestLevel = $level->guest_access_override;
+            $rawGuestStage = $stage ? $stage->guest_access_override : 'Use Level Rule';
+            
+            // Check Level-specific override first
+            if ($rawGuestLevel === 'Unlocked') {
+                return [
+                    'is_locked' => false,
+                    'lock_reason' => null,
+                    'is_guest_accessible' => true,
+                    'hide_sublisting' => false,
+                ];
+            } elseif ($rawGuestLevel === 'Locked') {
+                return [
+                    'is_locked' => true,
+                    'lock_reason' => 'subscription_required',
+                    'is_guest_accessible' => false,
+                    'hide_sublisting' => true,
+                ];
+            }
+            
+            // Fallback to Stage override if Level is 'Use Level Rule'
+            if ($rawGuestStage === 'Unlocked') {
+                return [
+                    'is_locked' => false,
+                    'lock_reason' => null,
+                    'is_guest_accessible' => true,
+                    'hide_sublisting' => false,
+                ];
+            } elseif ($rawGuestStage === 'Locked') {
                 return [
                     'is_locked' => true,
                     'lock_reason' => 'subscription_required',
@@ -605,56 +629,37 @@ class ContentAccessConfig
             }
         }
 
-        // ─── Step 2: Admin individual override (is_premium on the level) ────
-        // This has HIGH priority — overrides tier toggles and position checks.
-        //   is_premium = true  → explicitly locked (only tier 2+ bypass)
-        //   is_premium = false → explicitly accessible for everyone
-        //   is_premium = null  → use category rule (tier toggle + position)
-        $rawPremium = $level->getRawOriginal('is_premium');
+        // ─── Step 2: Admin individual override (is_premium on the level/stage) ────
+        // This has HIGH priority — overrides tier toggles.
+        $levelPremium = $level->is_premium;
+        $stagePremium = $stage ? $stage->is_premium : false;
 
-        if ($rawPremium !== null) {
-            if ((bool) $rawPremium === true) {
-                // Admin explicitly locked this level
-                if ($user && $user->hasTier('tier_2')) {
-                    return [
-                        'is_locked' => false,
-                        'lock_reason' => null,
-                        'is_guest_accessible' => false,
-                        'hide_sublisting' => false,
-                    ];
-                }
-
+        if ($levelPremium || $stagePremium) {
+            // Admin explicitly locked this level or stage
+            if ($user && $user->hasTier('tier_2')) {
                 return [
-                    'is_locked' => true,
-                    'lock_reason' => 'subscription_required',
+                    'is_locked' => false,
+                    'lock_reason' => null,
                     'is_guest_accessible' => false,
-                    'hide_sublisting' => true,
+                    'hide_sublisting' => false,
                 ];
             }
 
-            // is_premium = false → admin explicitly freed this level
             return [
-                'is_locked' => false,
-                'lock_reason' => null,
-                'is_guest_accessible' => true,
-                'hide_sublisting' => false,
+                'is_locked' => true,
+                'lock_reason' => 'subscription_required',
+                'is_guest_accessible' => false,
+                'hide_sublisting' => true,
             ];
         }
 
-        // ─── Step 2: Dashboard tier toggle (position-based) ────────────────
-        // The tier limit value = "how many levels of this difficulty are accessible".
-        // positionInDifficulty is 1-based: 1 = first level, 2 = second, etc.
-        //
-        // Example: tier1_ear_training_beginner_levels = 1
-        //   → only the first beginner level is accessible to Tier 1 users.
-        //
-        // Example: tier2_ear_training_beginner_levels = 99
-        //   → all beginner levels are accessible to Tier 2 users (99 = unlimited).
+        // ─── Step 3: Dashboard tier toggle ──────────────────────────────────────
+        // The tier toggle value = "does this tier have access to this stage?".
         $earTrainingLimits = self::getEarTrainingForTier($tier);
-        $tierLimit = $earTrainingLimits[$difficulty] ?? 0;
+        
+        $isAccessible = $earTrainingLimits[$difficulty] ?? false;
 
-        // 0 = none accessible for this tier; 99 = all accessible
-        if ($tierLimit <= 0) {
+        if (! $isAccessible) {
             return [
                 'is_locked' => true,
                 'lock_reason' => 'subscription_required',
@@ -663,22 +668,12 @@ class ContentAccessConfig
             ];
         }
 
-        // Position is within the tier's allowed count → accessible
-        if ($positionInDifficulty <= $tierLimit) {
-            return [
-                'is_locked' => false,
-                'lock_reason' => null,
-                'is_guest_accessible' => true,
-                'hide_sublisting' => false,
-            ];
-        }
-
-        // Position exceeds tier limit → locked
+        // Tier has access to this stage → accessible
         return [
-            'is_locked' => true,
-            'lock_reason' => 'tier_limit_exceeded',
-            'is_guest_accessible' => false,
-            'hide_sublisting' => true,
+            'is_locked' => false,
+            'lock_reason' => null,
+            'is_guest_accessible' => true,
+            'hide_sublisting' => false,
         ];
     }
 
@@ -686,33 +681,35 @@ class ContentAccessConfig
      * Determine whether an ear training difficulty tier is marked as premium
      * for a given user tier.
      *
-     * @param  string  $difficulty  'beginner', 'intermediate', or 'advance'
+     * @param  string  $difficulty  'beginner', 'intermediate', or 'advanced'
      * @param  string  $userTier  'tier_1', 'tier_2', 'tier_3' (default: 'tier_1')
      */
     public static function isEarTrainingLevelPremium(string $difficulty, string $userTier = 'tier_1'): bool
     {
-        $tierLimit = match ($userTier) {
+        if ($difficulty === 'advance') $difficulty = 'advanced';
+
+        $isAccessible = match ($userTier) {
             'tier_2' => match (strtolower($difficulty)) {
-                'beginner' => self::getTier2EarTrainingBeginnerLevels(),
-                'intermediate' => self::getTier2EarTrainingIntermediateLevels(),
-                'advance' => self::getTier2EarTrainingAdvancedLevels(),
-                default => 0,
+                'beginner' => self::hasTier2EarTrainingBeginnerAccess(),
+                'intermediate' => self::hasTier2EarTrainingIntermediateAccess(),
+                'advanced' => self::hasTier2EarTrainingAdvancedAccess(),
+                default => false,
             },
             'tier_3' => match (strtolower($difficulty)) {
-                'beginner' => self::getTier3EarTrainingBeginnerLevels(),
-                'intermediate' => self::getTier3EarTrainingIntermediateLevels(),
-                'advance' => self::getTier3EarTrainingAdvancedLevels(),
-                default => 0,
+                'beginner' => self::hasTier3EarTrainingBeginnerAccess(),
+                'intermediate' => self::hasTier3EarTrainingIntermediateAccess(),
+                'advanced' => self::hasTier3EarTrainingAdvancedAccess(),
+                default => false,
             },
             default => match (strtolower($difficulty)) {
-                'beginner' => self::getTier1EarTrainingBeginnerLevels(),
-                'intermediate' => self::getTier1EarTrainingIntermediateLevels(),
-                'advance' => self::getTier1EarTrainingAdvancedLevels(),
-                default => 0,
+                'beginner' => self::hasTier1EarTrainingBeginnerAccess(),
+                'intermediate' => self::hasTier1EarTrainingIntermediateAccess(),
+                'advanced' => self::hasTier1EarTrainingAdvancedAccess(),
+                default => false,
             },
         };
 
-        return $tierLimit === 0;
+        return !$isAccessible;
     }
 
     /* ------------------------------------------------------------------

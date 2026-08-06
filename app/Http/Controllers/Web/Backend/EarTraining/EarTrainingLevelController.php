@@ -3,111 +3,130 @@
 namespace App\Http\Controllers\Web\Backend\EarTraining;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Web\Backend\EarTraining\StoreEarTrainingLevelRequest;
 use App\Models\EarTrainingLevel;
+use App\Models\EarTrainingStage;
+use Illuminate\Http\Request;
 
 class EarTrainingLevelController extends Controller
 {
-    public function index()
+    public function index(EarTrainingStage $stage)
     {
-        // Ordering is implicit: exactly 3 stages (beginner → intermediate → advance),
-        // driven by insertion order (id).
-        $levels = EarTrainingLevel::orderBy('id')->get();
-
-        return view('backend.layouts.ear-training.levels.index', compact('levels'));
+        $levels = $stage->levels()->orderBy('level_number')->orderBy('id')->get();
+        return view('backend.layouts.ear-training.levels.index', compact('stage', 'levels'));
     }
 
-    public function create()
+    public function create(EarTrainingStage $stage)
     {
-        $allLevels = EarTrainingLevel::orderBy('id')->get(['id', 'level']);
-
-        return view('backend.layouts.ear-training.levels.create', compact('allLevels'));
+        return view('backend.layouts.ear-training.levels.create', compact('stage'));
     }
 
-    public function store(StoreEarTrainingLevelRequest $request)
+    public function store(Request $request, EarTrainingStage $stage)
     {
-        EarTrainingLevel::create($this->buildAttributes($request));
+        $validated = $this->validateLevel($request);
+        $stage->levels()->create($validated);
 
-        return redirect()->route('ear-training.levels.index')
-            ->with('t-success', 'Stage created successfully.');
+        return redirect()->route('admin.ear-training.levels.index', $stage)
+            ->with('t-success', 'Level created successfully.');
     }
 
-    public function edit($id)
+    public function edit(EarTrainingLevel $level)
     {
-        $level     = EarTrainingLevel::findOrFail($id);
-        $allLevels = EarTrainingLevel::where('id', '!=', $id)->orderBy('id')->get(['id', 'level']);
-
-        return view('backend.layouts.ear-training.levels.edit', compact('level', 'allLevels'));
+        $stage = $level->stage;
+        return view('backend.layouts.ear-training.levels.edit', compact('stage', 'level'));
     }
 
-    public function update(StoreEarTrainingLevelRequest $request, $id)
+    public function update(Request $request, EarTrainingLevel $level)
     {
-        $level = EarTrainingLevel::findOrFail($id);
-        $level->update($this->buildAttributes($request));
+        $validated = $this->validateLevel($request);
+        $level->update($validated);
 
-        return redirect()->route('ear-training.levels.index')
-            ->with('t-success', 'Stage updated successfully.');
+        return redirect()->route('admin.ear-training.levels.index', $level->ear_training_stage_id)
+            ->with('t-success', 'Level updated successfully.');
     }
 
-    public function destroy($id)
+    public function destroy(EarTrainingLevel $level)
     {
-        EarTrainingLevel::findOrFail($id)->delete();
+        $level->delete();
 
         return response()->json([
             't-success' => true,
-            'message'   => 'Stage deleted successfully.',
+            'message'   => 'Level deleted successfully.',
         ]);
     }
 
-    // ── Private helpers ────────────────────────────────────────────────────
-
-    /**
-     * Build the attributes array for store/update from the validated request.
-     * Centralised here to keep store() and update() DRY.
-     */
-    private function buildAttributes(StoreEarTrainingLevelRequest $request): array
+    private function validateLevel(Request $request): array
     {
-        // Tri-state is_guest_accessible / is_premium sync
-        $guestOverride    = $request->input('is_guest_accessible', 'null');
-        $isGuestAccessible = null;
-        $isPremium         = null;
-
-        if ($guestOverride === 'true') {
-            $isGuestAccessible = true;
-            $isPremium         = false;
-        } elseif ($guestOverride === 'false') {
-            $isGuestAccessible = false;
-            $isPremium         = true;
-        } else {
-            $isGuestAccessible = null;
-            if ($request->has('is_premium') && $request->input('is_premium') !== '') {
-                $isPremium = filter_var($request->input('is_premium'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        // Parse function_patterns if it's a string from the textarea
+        if ($request->has('function_patterns') && is_string($request->input('function_patterns'))) {
+            $fp = trim($request->input('function_patterns'));
+            $parsed = [];
+            if ($fp !== '') {
+                // If the user typed multiple bracketed arrays on one line like: [T, S, T], [T, D]
+                if (preg_match_all('/\[(.*?)\]/', $fp, $matches)) {
+                    foreach ($matches[1] as $inner) {
+                        $cleanLine = str_replace(['"', "'"], '', $inner);
+                        $parsed[] = array_values(array_filter(array_map('trim', explode(',', $cleanLine))));
+                    }
+                } else {
+                    // Parse line by line (One pattern per line, comma separated)
+                    $lines = explode("\n", $fp);
+                    foreach ($lines as $line) {
+                        $line = trim($line);
+                        if ($line === '') continue;
+                        
+                        // Attempt to decode if they pasted a raw JSON array string line by line
+                        $lineDecoded = json_decode($line, true);
+                        if (json_last_error() === JSON_ERROR_NONE && is_array($lineDecoded)) {
+                            // It was valid JSON on this line
+                            $parsed[] = array_map('trim', $lineDecoded);
+                        } else {
+                            // Fallback: they typed T, S, D
+                            // Strip out any accidental quotes or brackets they might have copy-pasted
+                            $cleanLine = str_replace(['"', "'", '[', ']'], '', $line);
+                            
+                            $parsed[] = array_values(array_filter(array_map('trim', explode(',', $cleanLine))));
+                        }
+                    }
+                }
             }
+            $request->merge(['function_patterns' => empty($parsed) ? null : $parsed]);
         }
 
-        return [
-            // Core
-            'level'                  => $request->level,
-            'short_description'      => $request->short_description,
-            'description'            => $request->description,
+        $validated = $request->validate([
+            'level_number' => 'required|integer|min:1',
+            'title' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            'is_active' => 'nullable|boolean',
+            'is_premium' => 'nullable|boolean',
+            'guest_access_override' => 'nullable|in:Use Level Rule,Unlocked,Locked',
+            
+            // Generation parameters
+            'exercise_type' => 'required|in:identify_function,identify_progression',
+            'function_patterns' => 'nullable|array',
+            'tempo_bpm' => 'required|integer|min:30|max:300',
+            'midi_program' => 'required|integer|min:0|max:127',
+            'chord_voicing' => 'required|in:block,arpeggiated',
+            'chord_size' => 'required|in:3,4,5',
+            'chord_purity' => 'required|in:pure,mixed,any',
+            'answer_display' => 'required|in:leadership_only,with_influences',
+            'chord_regularity' => 'required|in:regular,irregular,any',
+            'bar_length' => 'required|integer|min:1|max:16',
+            'closes_on_following_one' => 'nullable|boolean',
+            'repetitions' => 'required|integer|min:1|max:10',
+            'exercise_count' => 'required|integer|min:1|max:100',
+            'question_text_override' => 'nullable|string|max:255',
+            
+            // Completion
+            'completion_heading' => 'nullable|string|max:255',
+            'completion_body' => 'nullable|string',
+            'completion_footer' => 'nullable|string|max:255',
+        ]);
 
-            // Stage display
-            'accent_colour'          => $request->accent_colour,
-            'patterns_label'         => $request->patterns_label,
-            'next_stage_teaser'      => $request->next_stage_teaser,
-
-            // Unlock chain (ordering is implicit via id)
-            'unlock_after_level_id'  => $request->input('unlock_after_level_id') ?: null,
-
-            // Level Complete Screen
-            'completion_title'       => $request->completion_title ?: 'Level complete',
-            'completion_description' => $request->completion_description,
-            'motivational_quote'     => $request->motivational_quote,
-
-            // Access & status
-            'is_premium'             => $isPremium,
-            'is_guest_accessible'    => $isGuestAccessible,
-            'status'                 => $request->status,
-        ];
+        $validated['is_active'] = $request->has('is_active');
+        $validated['is_premium'] = $request->has('is_premium');
+        $validated['closes_on_following_one'] = $request->has('closes_on_following_one');
+        $validated['guest_access_override'] = $validated['guest_access_override'] ?? 'Use Level Rule';
+        
+        return $validated;
     }
 }

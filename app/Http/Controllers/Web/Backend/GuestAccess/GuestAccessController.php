@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\Backend\GuestAccess\ToggleGuestAccessItemRequest;
 use App\Http\Requests\Web\Backend\GuestAccess\UpdateGuestAccessRequest;
 use App\Models\EarTrainingLevel;
+use App\Models\EarTrainingStage;
+use App\Models\EarTrainingLevel;
 use App\Models\Learning;
 use App\Models\LearningGroup;
 use App\Repositories\Interfaces\GuestAccessSettingRepositoryInterface;
@@ -91,10 +93,8 @@ class GuestAccessController extends Controller
             ->orderBy('id')
             ->get();
 
-        // All ear training levels
-        $earTrainingLevels = EarTrainingLevel::orderBy('level')
-            ->orderBy('id')
-            ->get();
+        // All ear training stages with levels count
+        $earTrainingStages = EarTrainingStage::withCount('levels')->get();
 
         // Case Study groups with premium status
         $caseStudyGroups = LearningGroup::where('category', 'case_study')
@@ -123,7 +123,7 @@ class GuestAccessController extends Controller
             'guestSessionsToday' => $guestSessionsToday,
             'totalLearnings' => $totalLearnings,
             'learnings' => $learnings,
-            'earTrainingLevels' => $earTrainingLevels,
+            'earTrainingStages' => $earTrainingStages,
             'categories' => $categories,
             'caseStudyGroups' => $caseStudyGroups,
             'fnhArchitectureGroups' => $fnhArchitectureGroups,
@@ -270,31 +270,36 @@ class GuestAccessController extends Controller
 
             if ($validated['type'] === 'learning') {
                 $item = Learning::findOrFail($validated['id']);
+                $item->is_guest_accessible = $newValue;
+                
+                if ($newValue === false) {
+                    $item->is_premium = true;
+                } elseif ($newValue === true) {
+                    $item->is_premium = false;
+                } else {
+                    $item->is_premium = null;
+                }
             } else {
+                // Ear Training Level uses guest_access_override string
                 $item = EarTrainingLevel::findOrFail($validated['id']);
-            }
-
-            $item->is_guest_accessible = $newValue;
-
-            // Sync is_premium with the admin's intent:
-            //   false (restrict) → set is_premium=true (locked)
-            //   true  (accessible) → set is_premium=false (explicitly accessible for all)
-            //   null  (default) → clear is_premium (let category rules decide)
-            // This ensures is_premium always reflects the dashboard toggle
-            // and the API never returns is_premium=false + is_locked=true.
-            if ($newValue === false) {
-                $item->is_premium = true;
-            } elseif ($newValue === true) {
-                $item->is_premium = false;
-            } else {
-                $item->is_premium = null;
+                
+                if ($newValue === false) {
+                    $item->guest_access_override = 'Locked';
+                    $item->is_premium = true;
+                } elseif ($newValue === true) {
+                    $item->guest_access_override = 'Unlocked';
+                    $item->is_premium = false;
+                } else {
+                    $item->guest_access_override = 'Use Level Rule';
+                    $item->is_premium = false;
+                }
             }
 
             $item->save();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Guest access updated for: '.($item->title ?? $item->level),
+                'message' => 'Guest access updated for: '.($item->title ?? 'Ear Training Level'),
                 'value' => $newValue,
             ]);
         } catch (\Throwable $e) {
@@ -338,25 +343,20 @@ class GuestAccessController extends Controller
         });
 
         // Ear Training Levels preview
-        $levels = EarTrainingLevel::orderBy('level')->orderBy('id')->get();
-        $difficultyPositions = [];
-        $levelsPreview = $levels->map(function (EarTrainingLevel $level) use (&$difficultyPositions) {
-            $diff = strtolower($level->level ?? '');
-            $difficultyPositions[$diff] = ($difficultyPositions[$diff] ?? 0) + 1;
-            $position = $difficultyPositions[$diff];
-
-            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, null, $position);
+        $levels = EarTrainingLevel::with('stage')->orderBy('ear_training_stage_id')->orderBy('level_number')->get();
+        $levelsPreview = $levels->map(function (EarTrainingLevel $level) {
+            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, null);
 
             return [
                 'id' => $level->id,
-                'level' => $level->level,
-                'short_description' => $level->short_description,
-                'position' => $position,
+                'level' => current(explode(' ', $level->stage?->title ?? '')),
+                'short_description' => $level->title,
+                'position' => $level->level_number,
                 'is_locked' => $access['is_locked'],
                 'lock_reason' => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
                 'hide_sublisting' => $access['hide_sublisting'],
-                'admin_override' => $level->is_guest_accessible,
+                'admin_override' => $level->guest_access_override === 'Unlocked' ? true : ($level->guest_access_override === 'Locked' ? false : null),
             ];
         });
 

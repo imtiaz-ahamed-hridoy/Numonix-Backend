@@ -5,11 +5,11 @@
 @section('content')
     <div class="page-header">
         <div>
-            <h1 class="page-title">Ear Training Levels</h1>
+            <h1 class="page-title">Levels for {{ $stage->title }}</h1>
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="javascript:void(0);">Ear Training</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('admin.ear-training.stages.index') }}">Stages</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Levels</li>
             </ol>
         </div>
@@ -20,7 +20,7 @@
             <div class="card">
                 <div class="card-header border-bottom" style="display: flex; justify-content: space-between;">
                     <h3 class="card-title">All Levels</h3>
-                    <a href="{{ route('ear-training.levels.create') }}" class="btn btn-primary">Create New Level</a>
+                    <a href="{{ route('admin.ear-training.levels.create', $stage->id) }}" class="btn btn-primary">Create New Level</a>
                 </div>
 
                 <div class="card-body">
@@ -28,41 +28,34 @@
                         <table class="table table-bordered text-nowrap border-bottom w-100">
                             <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Level</th>
-                                    <th>Short Description</th>
+                                    <th>Level #</th>
+                                    <th>Title</th>
+                                    <th>Exercise Type</th>
                                     <th>Premium</th>
                                     <th>Status</th>
-                                    <th>Quizzes</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($levels as $index => $level)
+                                @foreach($levels as $level)
                                     <tr>
-                                        <td>{{ $index + 1 }}</td>
-                                        <td>{{ ucfirst($level->level) }}</td>
-                                        <td>{{ $level->short_description ? Str::limit($level->short_description, 40) : '—' }}</td>
+                                        <td>{{ $level->level_number }}</td>
+                                        <td>{{ $level->title ?? '—' }}</td>
+                                        <td>{{ $level->exercise_type === 'identify_function' ? 'Identify Function' : 'Identify Progression' }}</td>
                                         <td>
                                             @if($level->is_premium)
                                                 <span class="badge bg-danger"><i class="fa fa-lock"></i> Premium</span>
                                             @else
-                                                <span class="badge bg-success"><i class="fa fa-unlock"></i> Tier 1</span>
+                                                <span class="badge bg-success"><i class="fa fa-unlock"></i> Free</span>
                                             @endif
                                         </td>
                                         <td>
-                                            <span class="badge bg-{{ $level->status == 'published' ? 'success' : 'warning' }}">
-                                                {{ ucfirst($level->status) }}
+                                            <span class="badge bg-{{ $level->is_active ? 'success' : 'warning' }}">
+                                                {{ $level->is_active ? 'Active' : 'Inactive' }}
                                             </span>
                                         </td>
                                         <td>
-                                            <a href="{{ route('ear-training.quizzes.index', $level->id) }}"
-                                                class="btn btn-sm btn-info">
-                                                Manage Quizzes ({{ $level->quizzes->count() }})
-                                            </a>
-                                        </td>
-                                        <td>
-                                            <a href="{{ route('ear-training.levels.edit', $level->id) }}"
+                                            <a href="{{ route('admin.ear-training.levels.edit', $level->id) }}"
                                                 class="btn btn-sm btn-primary">Edit</a>
                                             <button onclick="deleteLevel({{ $level->id }})"
                                                 class="btn btn-sm btn-danger">Delete</button>
@@ -81,9 +74,9 @@
 @push('scripts')
     <script>
         function deleteLevel(id) {
-            if (confirm('Are you sure you want to delete this level? This will delete all associated quizzes and questions.')) {
+            if (confirm('Are you sure you want to delete this level?')) {
                 $.ajax({
-                    url: "{{ route('ear-training.levels.destroy', ':id') }}".replace(':id', id),
+                    url: "{{ route('admin.ear-training.levels.destroy', ':id') }}".replace(':id', id),
                     type: 'DELETE',
                     data: { _token: '{{ csrf_token() }}' },
                     success: function (response) {

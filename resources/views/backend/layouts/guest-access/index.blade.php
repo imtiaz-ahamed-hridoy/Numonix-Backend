@@ -338,9 +338,9 @@
                                 </div>
 
                                 @php
-                                    $beginnerLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'beginner')->count();
-                                    $intermediateLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'intermediate')->count();
-                                    $advancedLevelsCount = $earTrainingLevels->filter(fn($l) => strtolower($l->level) === 'advance')->count();
+                                    $beginnerLevelsCount = $earTrainingStages->firstWhere(fn($s) => strtolower($s->title) === 'beginner')?->levels_count ?? 0;
+                                    $intermediateLevelsCount = $earTrainingStages->firstWhere(fn($s) => strtolower($s->title) === 'intermediate')?->levels_count ?? 0;
+                                    $advancedLevelsCount = $earTrainingStages->firstWhere(fn($s) => strtolower($s->title) === 'advanced')?->levels_count ?? 0;
                                 @endphp
 
                                 <div class="row g-3 mb-4">

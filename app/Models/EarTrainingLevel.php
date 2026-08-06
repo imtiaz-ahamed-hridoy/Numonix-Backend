@@ -2,87 +2,66 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Spatie\Activitylog\Models\Concerns\LogsActivity;
-use Spatie\Activitylog\Support\LogOptions;
 
 class EarTrainingLevel extends Model
 {
-    use LogsActivity;
+    use HasFactory;
 
     protected $fillable = [
-        // Core identity
-        'level',
-        'short_description',
+        'ear_training_stage_id',
+        'level_number',
+        'title',
         'description',
-
-        // Stage display (automated model)
-        'accent_colour',
-        'patterns_label',
-        'next_stage_teaser',
-
-        // Unlock chain
-        'unlock_after_level_id',
-
-        // Level Complete Screen (legacy — kept for backwards compat)
-        'completion_title',
-        'completion_description',
-        'motivational_quote',
-
-        // Access control & status
-        'exercises',
-        'icon',
-        'status',
+        'is_active',
         'is_premium',
-        'is_guest_accessible',
+        'guest_access_override',
+        
+        // Generation parameters
+        'exercise_type',
+        'function_patterns',
+        'tempo_bpm',
+        'midi_program',
+        'chord_voicing',
+        'chord_size',
+        'chord_purity',
+        'answer_display',
+        'chord_regularity',
+        'bar_length',
+        'closes_on_following_one',
+        'repetitions',
+        'exercise_count',
+        'question_text_override',
+        
+        // Completion content
+        'completion_heading',
+        'completion_body',
+        'completion_footer',
     ];
 
     protected $casts = [
-        'is_premium'    => 'boolean',
-        // is_guest_accessible intentionally NOT cast as boolean.
-        // It is a tri-state field: null = "Use Category Rule",
-        // true = "Force Unlocked", false = "Force Locked".
-        // A boolean cast would convert null → false and destroy
-        // the null semantics. The custom accessor below handles conversion.
+        'is_active' => 'boolean',
+        'is_premium' => 'boolean',
+        'function_patterns' => 'array',
+        'tempo_bpm' => 'integer',
+        'midi_program' => 'integer',
+        'bar_length' => 'integer',
+        'closes_on_following_one' => 'boolean',
+        'repetitions' => 'integer',
+        'exercise_count' => 'integer',
+        'level_number' => 'integer',
     ];
 
-    /**
-     * Accessor for is_guest_accessible.
-     * Normalises raw DB values (null/1/0) to proper nullable bool:
-     *   null → null  (Use Category Rule)
-     *   1    → true  (Force Unlocked)
-     *   0    → false (Force Locked)
-     *
-     * ContentAccessConfig uses getRawOriginal() which bypasses this
-     * accessor to get the raw DB value.
-     */
-    public function getIsGuestAccessibleAttribute($value): ?bool
+    public function stage(): BelongsTo
     {
-        if ($value === null) {
-            return null;
-        }
-
-        return (bool) $value;
+        return $this->belongsTo(EarTrainingStage::class, 'ear_training_stage_id');
     }
 
-    public function getActivitylogOptions(): LogOptions
+    public function userProgress(): HasMany
     {
-        return LogOptions::defaults()
-            ->logAll()
-            ->logOnlyDirty();
-    }
-
-    // ── Relationships ──────────────────────────────────────────────────────
-
-    public function quizzes(): HasMany
-    {
-        return $this->hasMany(EarTrainingQuiz::class)->orderBy('order');
-    }
-
-    public function unlockAfter(): BelongsTo
-    {
-        return $this->belongsTo(EarTrainingLevel::class, 'unlock_after_level_id');
+        return $this->hasMany(EarTrainingUserProgress::class);
     }
 }

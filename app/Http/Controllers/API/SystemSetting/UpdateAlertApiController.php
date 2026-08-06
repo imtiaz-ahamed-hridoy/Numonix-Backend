@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\SystemSetting;
 
 use App\Http\Controllers\Controller;
 use App\Models\SystemSetting;
+use App\Services\SystemSettingService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
@@ -21,6 +22,10 @@ class UpdateAlertApiController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(
+        private SystemSettingService $systemSettingService
+    ) {}
+
     /**
      * GET /api/app-update/soft
      *
@@ -29,7 +34,7 @@ class UpdateAlertApiController extends Controller
      */
     public function softUpdate(): JsonResponse
     {
-        $setting = SystemSetting::first();
+        $setting = $this->systemSettingService->getSystemSetting();
         $isEnabled = $setting ? (bool) $setting->soft_update_alert : false;
 
         return $this->success(
@@ -48,7 +53,7 @@ class UpdateAlertApiController extends Controller
      */
     public function forceUpdate(): JsonResponse
     {
-        $setting = SystemSetting::first();
+        $setting = $this->systemSettingService->getSystemSetting();
         $isEnabled = $setting ? (bool) $setting->force_update_alert : false;
 
         return $this->success(

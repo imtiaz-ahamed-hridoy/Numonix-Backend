@@ -2,7 +2,7 @@
 
 namespace App\Repositories;
 
-use App\Models\EarTrainingQuizAttempt;
+use App\Models\EarTrainingUserProgress;
 use App\Repositories\Interfaces\EarTrainingAttemptRepositoryInterface;
 use Illuminate\Support\Collection;
 
@@ -11,26 +11,26 @@ use Illuminate\Support\Collection;
  */
 class EarTrainingAttemptRepository implements EarTrainingAttemptRepositoryInterface
 {
-    public function create(array $data): EarTrainingQuizAttempt
+    public function create(array $data): EarTrainingUserProgress
     {
-        return EarTrainingQuizAttempt::create($data);
+        return EarTrainingUserProgress::create($data);
     }
 
     public function getAttemptsForUser(int $userId): Collection
     {
-        return EarTrainingQuizAttempt::where('user_id', $userId)->get();
+        return EarTrainingUserProgress::where('user_id', $userId)->get();
     }
 
     public function getAttemptsForGuest(int $guestDeviceId): Collection
     {
-        return EarTrainingQuizAttempt::where('guest_device_id', $guestDeviceId)
+        return EarTrainingUserProgress::where('guest_device_id', $guestDeviceId)
             ->whereNull('user_id')
             ->get();
     }
 
     public function reassignByGuestDeviceId(int $guestDeviceId, int $userId): int
     {
-        return EarTrainingQuizAttempt::where('guest_device_id', $guestDeviceId)
+        return EarTrainingUserProgress::where('guest_device_id', $guestDeviceId)
             ->whereNull('user_id')
             ->update(['user_id' => $userId]);
     }

@@ -2,9 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Models\EarTrainingStage;
 use App\Models\EarTrainingLevel;
-use App\Models\EarTrainingQuiz;
-use App\Models\EarTrainingQuizAttempt;
+use App\Models\EarTrainingUserProgress;
+use App\Models\EarTrainingUserAnswer;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -15,10 +16,10 @@ class EarTrainingSeeder extends Seeder
     {
         Schema::disableForeignKeyConstraints();
         DB::table('ear_training_explanation_templates')->truncate();
-        EarTrainingQuizAttempt::truncate();
-        DB::table('ear_training_questions')->truncate();
-        EarTrainingQuiz::truncate();
+        EarTrainingUserAnswer::truncate();
+        EarTrainingUserProgress::truncate();
         EarTrainingLevel::truncate();
+        EarTrainingStage::truncate();
         Schema::enableForeignKeyConstraints();
 
         $this->seedLevels();
@@ -26,35 +27,33 @@ class EarTrainingSeeder extends Seeder
     }
 
     /* ------------------------------------------------------------------
-     * Levels (Stages) + Quizzes (Levels)
+     * Stages (Categories) + Levels (Quizzes)
      * ------------------------------------------------------------------ */
 
     private function seedLevels(): void
     {
         // ── BEGINNER ──────────────────────────────────────────────────────
-        $beginner = EarTrainingLevel::create([
-            'level'              => 'beginner',
-            'short_description'  => 'Core chord movements for beginners',
+        $beginner = EarTrainingStage::create([
+            'title'              => 'Beginner',
+            'subtitle'           => 'Core chord movements for beginners',
             'description'        => 'Recognise core functional movements: T-S-T, T-D-T, S-T-S. Short progressions with limited chords.',
-            'motivational_quote' => 'Accuracy measures answers. Awareness measures growth. Both matter.',
             'accent_colour'      => '#3B82F6',
             'patterns_label'     => 'T-S-T, T-D-T, S-D-T',
             'next_stage_teaser'  => 'Unlock Intermediate to explore secondary dominants and borrowed chords.',
-            'completion_title'   => 'Beginner Stage Complete',
-            'completion_description' => 'You have worked through every exercise at this stage. Your ear is building its vocabulary of functional motion — T, S, and D are becoming sounds you recognise, not just labels you read.|This kind of hearing deepens with repetition. Come back and run these exercises again — each pass strengthens the instinct.',
             'is_premium'         => false,
-            'icon'               => 'music_note',
-            'is_guest_accessible'=> true,
-            'status'             => 'published',
+            'is_locked_by_default'=> false,
+            'is_active'          => true,
+            'sort_order'         => 1,
         ]);
 
-        $beginner->quizzes()->createMany([
+        $beginner->levels()->createMany([
             [
                 'title'            => 'T and S Basics',
                 'description'      => 'Hear the difference between home (T) and departure (S).',
-                'order'            => 1,
+                'level_number'     => 1,
                 'is_premium'       => false,
-                'status'           => 'published',
+                'guest_access_override' => 'Unlocked',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_function',
                 'function_patterns'=> ['T', 'S'],
                 'tempo_bpm'        => 72,
@@ -75,9 +74,10 @@ class EarTrainingSeeder extends Seeder
             [
                 'title'            => 'T, S and D',
                 'description'      => 'Hear home, departure, tension, and resolution.',
-                'order'            => 2,
+                'level_number'     => 2,
                 'is_premium'       => false,
-                'status'           => 'published',
+                'guest_access_override' => 'Unlocked',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_function',
                 'function_patterns'=> ['T', 'S', 'D'],
                 'tempo_bpm'        => 72,
@@ -98,9 +98,10 @@ class EarTrainingSeeder extends Seeder
             [
                 'title'            => 'Four-Step Chains',
                 'description'      => 'Hear and identify the full T-S-D-T arc.',
-                'order'            => 3,
+                'level_number'     => 3,
                 'is_premium'       => false,
-                'status'           => 'published',
+                'guest_access_override' => 'Use Level Rule',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_progression',
                 'function_patterns'=> ['T', 'S', 'D', 'T'],
                 'tempo_bpm'        => 76,
@@ -121,29 +122,27 @@ class EarTrainingSeeder extends Seeder
         ]);
 
         // ── INTERMEDIATE ──────────────────────────────────────────────────
-        $intermediate = EarTrainingLevel::create([
-            'level'              => 'intermediate',
-            'short_description'  => 'Secondary dominants and borrowed chords',
+        $intermediate = EarTrainingStage::create([
+            'title'              => 'Intermediate',
+            'subtitle'           => 'Secondary dominants and borrowed chords',
             'description'        => 'Add secondary dominants and borrowed chords. Focus on voice leading and extended progressions.',
-            'motivational_quote' => 'The ear that hears colour hears deeper than the ear that hears only notes.',
             'accent_colour'      => '#8B5CF6',
             'patterns_label'     => 'V/V, bVII, bVI',
             'next_stage_teaser'  => 'Unlock Advanced to explore modulations and jazz harmony.',
-            'completion_title'   => 'Intermediate Stage Complete',
-            'completion_description' => 'You can now hear chords borrowed from outside the diatonic key. Colour is no longer noise — it has meaning.|Keep training. The chromatic world rewards those who listen deeply.',
             'is_premium'         => true,
-            'icon'               => 'graphic_eq',
-            'is_guest_accessible'=> false,
-            'status'             => 'published',
+            'is_locked_by_default'=> true,
+            'is_active'          => true,
+            'sort_order'         => 2,
         ]);
 
-        $intermediate->quizzes()->createMany([
+        $intermediate->levels()->createMany([
             [
                 'title'            => 'Secondary Dominants',
                 'description'      => 'Hear added tension introduced before a resolution.',
-                'order'            => 1,
+                'level_number'     => 4,
                 'is_premium'       => true,
-                'status'           => 'published',
+                'guest_access_override' => 'Use Level Rule',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_progression',
                 'function_patterns'=> ['V/V', 'V', 'I'],
                 'tempo_bpm'        => 80,
@@ -164,9 +163,10 @@ class EarTrainingSeeder extends Seeder
             [
                 'title'            => 'Borrowed Chords',
                 'description'      => 'Recognise chords borrowed from the parallel minor key.',
-                'order'            => 2,
+                'level_number'     => 5,
                 'is_premium'       => true,
-                'status'           => 'published',
+                'guest_access_override' => 'Use Level Rule',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_function',
                 'function_patterns'=> ['I', 'bVII', 'IV'],
                 'tempo_bpm'        => 78,
@@ -187,9 +187,10 @@ class EarTrainingSeeder extends Seeder
             [
                 'title'            => 'Extended Progressions',
                 'description'      => 'Combine secondary dominants and borrowed chords in longer progressions.',
-                'order'            => 3,
+                'level_number'     => 6,
                 'is_premium'       => true,
-                'status'           => 'published',
+                'guest_access_override' => 'Use Level Rule',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_progression',
                 'function_patterns'=> ['I', 'V/V', 'V', 'bVI'],
                 'tempo_bpm'        => 82,
@@ -210,29 +211,27 @@ class EarTrainingSeeder extends Seeder
         ]);
 
         // ── ADVANCED ──────────────────────────────────────────────────────
-        $advanced = EarTrainingLevel::create([
-            'level'              => 'advance',
-            'short_description'  => 'Modulations and jazz harmony',
+        $advanced = EarTrainingStage::create([
+            'title'              => 'Advanced',
+            'subtitle'           => 'Modulations and jazz harmony',
             'description'        => 'Complex modulations, tritone substitutions, and advanced jazz harmony ear training.',
-            'motivational_quote' => 'Mastery is a daily practice of listening deeper than yesterday.',
             'accent_colour'      => '#F59E0B',
             'patterns_label'     => 'ii7-V7alt-Imaj7, bII7',
             'next_stage_teaser'  => 'Advanced — the final frontier of tonal ear training.',
-            'completion_title'   => 'Advanced Stage Complete',
-            'completion_description' => 'You have reached the highest stage of functional ear training. You can now hear modulations, tritone substitutions, and jazz alterations as meaningful structures, not just noise.|This is a rare skill. Maintain it with regular practice.',
             'is_premium'         => true,
-            'icon'               => 'piano',
-            'is_guest_accessible'=> false,
-            'status'             => 'published',
+            'is_locked_by_default'=> true,
+            'is_active'          => true,
+            'sort_order'         => 3,
         ]);
 
-        $advanced->quizzes()->createMany([
+        $advanced->levels()->createMany([
             [
                 'title'            => 'Modulations',
                 'description'      => 'Hear key changes and tonal centre shifts in context.',
-                'order'            => 1,
+                'level_number'     => 7,
                 'is_premium'       => true,
-                'status'           => 'published',
+                'guest_access_override' => 'Use Level Rule',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_progression',
                 'function_patterns'=> ['I', 'pivot', 'V'],
                 'tempo_bpm'        => 84,
@@ -253,9 +252,10 @@ class EarTrainingSeeder extends Seeder
             [
                 'title'            => 'Tritone Substitutions',
                 'description'      => 'Identify tritone substitutions and chromatic bass movement.',
-                'order'            => 2,
+                'level_number'     => 8,
                 'is_premium'       => true,
-                'status'           => 'published',
+                'guest_access_override' => 'Use Level Rule',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_function',
                 'function_patterns'=> ['ii7', 'bII7', 'I'],
                 'tempo_bpm'        => 80,
@@ -276,9 +276,10 @@ class EarTrainingSeeder extends Seeder
             [
                 'title'            => 'Jazz Harmony',
                 'description'      => 'Hear extensions, altered dominants, and ii-V-I turnarounds.',
-                'order'            => 3,
+                'level_number'     => 9,
                 'is_premium'       => true,
-                'status'           => 'published',
+                'guest_access_override' => 'Use Level Rule',
+                'is_active'        => true,
                 'exercise_type'    => 'identify_progression',
                 'function_patterns'=> ['ii7', 'V7alt', 'Imaj7'],
                 'tempo_bpm'        => 88,

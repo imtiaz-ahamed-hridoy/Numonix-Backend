@@ -6,30 +6,29 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('ear_training_questions', function (Blueprint $table) {
+        Schema::create('ear_training_user_progress', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('ear_training_quiz_id')->constrained()->cascadeOnDelete();
-            $table->text('question_text');
-            $table->string('audio_url')->nullable();
-            $table->text('tonic_root_hint')->nullable();
-            $table->text('tonic_root_hint_description')->nullable();
-            $table->json('options'); // For MCQ options
-            $table->json('correct_answer');
-            $table->text('correct_answer_description')->nullable();
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->unsignedBigInteger('guest_device_id')->nullable();
+            $table->foreign('guest_device_id')->references('id')->on('guest_devices')->nullOnDelete();
+            $table->foreignId('ear_training_level_id')->constrained('ear_training_levels')->cascadeOnDelete();
+            
+            $table->integer('total_exercises')->default(0);
+            $table->integer('completed_exercises')->default(0);
+            $table->integer('correct_answers')->default(0);
+            $table->integer('score_percentage')->default(0);
+            $table->enum('status', ['not_started', 'completed'])->default('not_started');
             $table->timestamps();
+            
+            $table->unique(['user_id', 'ear_training_level_id'], 'et_up_uid_lvl_idx');
+            $table->unique(['guest_device_id', 'ear_training_level_id'], 'et_up_gid_lvl_idx');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('ear_training_questions');
+        Schema::dropIfExists('ear_training_user_progress');
     }
 };

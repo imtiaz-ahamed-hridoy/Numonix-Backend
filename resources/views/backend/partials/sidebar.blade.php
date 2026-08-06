@@ -219,7 +219,7 @@
                         <i class="angle fe fe-chevron-right"></i>
                     </a>
                     <ul class="slide-menu">
-                        <li><a href="{{ route('ear-training.levels.index') }}" class="slide-item {{ request()->routeIs('ear-training.levels.*', 'ear-training.quizzes.*') ? 'active' : '' }}">Stages & Quizzes</a></li>
+                        <li><a href="{{ route('admin.ear-training.stages.index') }}" class="slide-item {{ request()->routeIs('admin.ear-training.stages.*', 'admin.ear-training.levels.*') ? 'active' : '' }}">Stages & Levels</a></li>
                         <li><a href="{{ route('admin.ear-training.templates.index') }}" class="slide-item {{ request()->routeIs('admin.ear-training.templates.*') ? 'active' : '' }}">Explanation Templates</a></li>
                     </ul>
                 </li>

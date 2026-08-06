@@ -63,9 +63,9 @@ class GuestDevice extends Model
         return $this->hasMany(GuestActivityLog::class, 'guest_device_id');
     }
 
-    public function earTrainingAttempts(): HasMany
+    public function earTrainingUserProgress(): HasMany
     {
-        return $this->hasMany(EarTrainingQuizAttempt::class, 'guest_device_id');
+        return $this->hasMany(EarTrainingUserProgress::class, 'guest_device_id');
     }
 
     public function quizAttempts(): HasMany
@@ -161,7 +161,7 @@ class GuestDevice extends Model
     {
         // Clear foreign key references on child records so cascade does
         // not delete data already reassigned to the registered user.
-        $this->earTrainingAttempts()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
+        $this->earTrainingUserProgress()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
         $this->quizAttempts()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
         $this->learningUserProgress()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);
         $this->learningChecklistProgress()->where('guest_device_id', $this->id)->update(['guest_device_id' => null]);

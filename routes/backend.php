@@ -9,7 +9,7 @@ use App\Http\Controllers\Web\Backend\Stripe\StripeKeyController;
 use App\Http\Controllers\Web\Backend\EmailLog\EmailLogController;
 use App\Http\Controllers\Web\Backend\Notification\CustomNotificationController;
 use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
-use App\Http\Controllers\Web\Backend\EarTraining\{EarTrainingLevelController, EarTrainingQuizController, EarTrainingQuestionController};
+use App\Http\Controllers\Web\Backend\EarTraining\{EarTrainingStageController, EarTrainingLevelController, EarTrainingExplanationTemplateController};
 use App\Http\Controllers\Web\Backend\LearningController;
 use App\Http\Controllers\Web\Backend\Cms\UserGuideController;
 use App\Http\Controllers\Web\Backend\Cms\TermsConditionsController;
@@ -118,36 +118,29 @@ Route::get('/quiz/{quizId}/questions/edit/{id}', [QuestionController::class, 'ed
 Route::post('/quiz/{quizId}/questions/update/{id}', [QuestionController::class, 'update'])->name('quiz.questions.update');
 Route::delete('/quiz/{quizId}/questions/delete/{id}', [QuestionController::class, 'destroy'])->name('quiz.questions.destroy');
 
+// Ear Training Stage
+Route::get('/ear-training/stages', [EarTrainingStageController::class, 'index'])->name('admin.ear-training.stages.index');
+Route::get('/ear-training/stages/create', [EarTrainingStageController::class, 'create'])->name('admin.ear-training.stages.create');
+Route::post('/ear-training/stages/store', [EarTrainingStageController::class, 'store'])->name('admin.ear-training.stages.store');
+Route::get('/ear-training/stages/edit/{stage}', [EarTrainingStageController::class, 'edit'])->name('admin.ear-training.stages.edit');
+Route::post('/ear-training/stages/update/{stage}', [EarTrainingStageController::class, 'update'])->name('admin.ear-training.stages.update');
+Route::delete('/ear-training/stages/delete/{stage}', [EarTrainingStageController::class, 'destroy'])->name('admin.ear-training.stages.destroy');
+
 // Ear Training Level
-Route::get('/ear-training/levels', [EarTrainingLevelController::class, 'index'])->name('ear-training.levels.index');
-Route::get('/ear-training/levels/create', [EarTrainingLevelController::class, 'create'])->name('ear-training.levels.create');
-Route::post('/ear-training/levels/store', [EarTrainingLevelController::class, 'store'])->name('ear-training.levels.store');
-Route::get('/ear-training/levels/edit/{id}', [EarTrainingLevelController::class, 'edit'])->name('ear-training.levels.edit');
-Route::post('/ear-training/levels/update/{id}', [EarTrainingLevelController::class, 'update'])->name('ear-training.levels.update');
-Route::delete('/ear-training/levels/delete/{id}', [EarTrainingLevelController::class, 'destroy'])->name('ear-training.levels.destroy');
-
-// Ear Training Quiz
-Route::get('/ear-training/levels/{levelId}/quizzes', [EarTrainingQuizController::class, 'index'])->name('ear-training.quizzes.index');
-Route::post('/ear-training/levels/{levelId}/quizzes/store', [EarTrainingQuizController::class, 'store'])->name('ear-training.quizzes.store');
-Route::get('/ear-training/quizzes/edit/{id}', [EarTrainingQuizController::class, 'edit'])->name('ear-training.quizzes.edit');
-Route::post('/ear-training/quizzes/update/{id}', [EarTrainingQuizController::class, 'update'])->name('ear-training.quizzes.update');
-Route::delete('/ear-training/quizzes/delete/{id}', [EarTrainingQuizController::class, 'destroy'])->name('ear-training.quizzes.destroy');
-
-// Ear Training Question
-Route::get('/ear-training/quizzes/{quizId}/questions', [EarTrainingQuestionController::class, 'index'])->name('ear-training.questions.index');
-Route::get('/ear-training/quizzes/{quizId}/questions/create', [EarTrainingQuestionController::class, 'create'])->name('ear-training.questions.create');
-Route::post('/ear-training/quizzes/{quizId}/questions/store', [EarTrainingQuestionController::class, 'store'])->name('ear-training.questions.store');
-Route::get('/ear-training/quizzes/{quizId}/questions/edit/{id}', [EarTrainingQuestionController::class, 'edit'])->name('ear-training.questions.edit');
-Route::post('/ear-training/quizzes/{quizId}/questions/update/{id}', [EarTrainingQuestionController::class, 'update'])->name('ear-training.questions.update');
-Route::delete('/ear-training/quizzes/{quizId}/questions/delete/{id}', [EarTrainingQuestionController::class, 'destroy'])->name('ear-training.questions.destroy');
+Route::get('/ear-training/stages/{stage}/levels', [EarTrainingLevelController::class, 'index'])->name('admin.ear-training.levels.index');
+Route::get('/ear-training/stages/{stage}/levels/create', [EarTrainingLevelController::class, 'create'])->name('admin.ear-training.levels.create');
+Route::post('/ear-training/stages/{stage}/levels/store', [EarTrainingLevelController::class, 'store'])->name('admin.ear-training.levels.store');
+Route::get('/ear-training/levels/edit/{level}', [EarTrainingLevelController::class, 'edit'])->name('admin.ear-training.levels.edit');
+Route::post('/ear-training/levels/update/{level}', [EarTrainingLevelController::class, 'update'])->name('admin.ear-training.levels.update');
+Route::delete('/ear-training/levels/delete/{level}', [EarTrainingLevelController::class, 'destroy'])->name('admin.ear-training.levels.destroy');
 
 // Ear Training Explanation Templates
-Route::get('/ear-training/templates', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'index'])->name('admin.ear-training.templates.index');
-Route::get('/ear-training/templates/create', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'create'])->name('admin.ear-training.templates.create');
-Route::post('/ear-training/templates/store', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'store'])->name('admin.ear-training.templates.store');
-Route::get('/ear-training/templates/edit/{template}', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'edit'])->name('admin.ear-training.templates.edit');
-Route::post('/ear-training/templates/update/{template}', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'update'])->name('admin.ear-training.templates.update');
-Route::delete('/ear-training/templates/delete/{template}', [\App\Http\Controllers\Web\Backend\EarTraining\EarTrainingExplanationTemplateController::class, 'destroy'])->name('admin.ear-training.templates.destroy');
+Route::get('/ear-training/templates', [EarTrainingExplanationTemplateController::class, 'index'])->name('admin.ear-training.templates.index');
+Route::get('/ear-training/templates/create', [EarTrainingExplanationTemplateController::class, 'create'])->name('admin.ear-training.templates.create');
+Route::post('/ear-training/templates/store', [EarTrainingExplanationTemplateController::class, 'store'])->name('admin.ear-training.templates.store');
+Route::get('/ear-training/templates/edit/{template}', [EarTrainingExplanationTemplateController::class, 'edit'])->name('admin.ear-training.templates.edit');
+Route::post('/ear-training/templates/update/{template}', [EarTrainingExplanationTemplateController::class, 'update'])->name('admin.ear-training.templates.update');
+Route::delete('/ear-training/templates/delete/{template}', [EarTrainingExplanationTemplateController::class, 'destroy'])->name('admin.ear-training.templates.destroy');
 
 
 // CMS Pages

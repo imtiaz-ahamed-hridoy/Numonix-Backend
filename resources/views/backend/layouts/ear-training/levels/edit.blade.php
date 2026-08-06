@@ -1,213 +1,186 @@
 @extends('backend.app')
-
-@section('title', 'Edit Ear Training Level (Stage)')
-
+@section('title', 'Edit Level')
 @section('content')
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Edit Stage — {{ ucfirst($level->level) }}</h1>
+<div class="page-header">
+    <div><h1 class="page-title">Edit Level (Engine Config)</h1></div>
+</div>
+<form action="{{ route('admin.ear-training.levels.update', $level->id) }}" method="POST">
+    @csrf
+
+    <!-- CORE IDENTITY -->
+    <div class="card mb-4">
+        <div class="card-header bg-light">
+            <h5 class="card-title mb-0">Core Identity</h5>
         </div>
-        <div class="ms-auto pageheader-btn">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('ear-training.levels.index') }}">Stages</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Edit</li>
-            </ol>
-        </div>
-    </div>
-
-    <div class="row row-sm">
-        <div class="col-lg-12">
-            <div class="card">
-                <div class="card-body">
-                    <form action="{{ route('ear-training.levels.update', $level->id) }}" method="POST">
-                        @csrf
-
-                        {{-- ── Core Identity ──────────────────────────────────────── --}}
-                        <h6 class="fw-semibold mb-3 text-uppercase text-muted" style="letter-spacing:.05em;">Core</h6>
-
-                        <div class="row">
-                            <div class="col-md-4 form-group">
-                                <label for="level">Stage</label>
-                                <select name="level" id="level" class="form-control" required>
-                                    <option value="beginner"     {{ $level->level == 'beginner'     ? 'selected' : '' }}>Beginner</option>
-                                    <option value="intermediate" {{ $level->level == 'intermediate' ? 'selected' : '' }}>Intermediate</option>
-                                    <option value="advance"      {{ $level->level == 'advance'      ? 'selected' : '' }}>Advanced</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label for="status">Status</label>
-                                <select name="status" id="status" class="form-control">
-                                    <option value="published" {{ $level->status == 'published' ? 'selected' : '' }}>Published</option>
-                                    <option value="draft"     {{ $level->status == 'draft'     ? 'selected' : '' }}>Draft</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="short_description">Short Description (Subtitle)</label>
-                            <input type="text" name="short_description" id="short_description" class="form-control"
-                                maxlength="255" placeholder="e.g. Recognise core movements"
-                                value="{{ old('short_description', $level->short_description) }}">
-                        </div>
-                        <div class="form-group">
-                            <label for="description">Full Description</label>
-                            <textarea name="description" id="description" class="form-control" rows="3">{{ old('description', $level->description) }}</textarea>
-                        </div>
-
-                        {{-- ── Stage Display (Automated Model) ───────────────────── --}}
-                        <hr class="my-4">
-                        <h6 class="fw-semibold mb-3 text-uppercase text-muted" style="letter-spacing:.05em;">🎨 Stage Display</h6>
-
-                        <div class="row">
-                            <div class="col-md-4 form-group">
-                                <label for="accent_colour">Accent Colour (HEX)</label>
-                                <input type="text" name="accent_colour" id="accent_colour" class="form-control"
-                                    maxlength="20" placeholder="#3B82F6"
-                                    value="{{ old('accent_colour', $level->accent_colour) }}">
-                                <small class="text-muted">Tint colour used for this stage's card on mobile</small>
-                            </div>
-                            <div class="col-md-8 form-group">
-                                <label for="patterns_label">Patterns Label</label>
-                                <input type="text" name="patterns_label" id="patterns_label" class="form-control"
-                                    maxlength="255" placeholder="e.g. T-S-T, T-D-T, S-T-S"
-                                    value="{{ old('patterns_label', $level->patterns_label) }}">
-                                <small class="text-muted">Short pattern string shown below the stage name</small>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label for="next_stage_teaser">Next Stage Teaser</label>
-                            <input type="text" name="next_stage_teaser" id="next_stage_teaser" class="form-control"
-                                maxlength="255" placeholder="e.g. Identify mixed and extended motion"
-                                value="{{ old('next_stage_teaser', $level->next_stage_teaser) }}">
-                            <small class="text-muted">One-line preview shown when this stage is locked</small>
-                        </div>
-
-                        {{-- ── Unlock Chain ────────────────────────────────────────── --}}
-                        <div class="form-group">
-                            <label for="unlock_after_level_id">Unlock After Stage</label>
-                            <select name="unlock_after_level_id" id="unlock_after_level_id" class="form-control">
-                                <option value="">— None (always unlocked) —</option>
-                                @foreach($allLevels as $other)
-                                    <option value="{{ $other->id }}"
-                                        {{ (int) old('unlock_after_level_id', $level->unlock_after_level_id) === $other->id ? 'selected' : '' }}>
-                                        {{ ucfirst($other->level) }} (ID {{ $other->id }})
-                                    </option>
-                                @endforeach
-                            </select>
-                            <small class="text-muted">This stage will be locked until the selected stage has been passed</small>
-                        </div>
-
-                        {{-- ── Access Control ──────────────────────────────────────── --}}
-                        <hr class="my-4">
-                        <h6 class="fw-semibold mb-3 text-uppercase text-muted" style="letter-spacing:.05em;">🔐 Access Control</h6>
-
-                        <div class="row">
-                            <div class="col-md-6 form-group">
-                                <label for="is_premium">Is Premium?</label>
-                                <select name="is_premium" id="is_premium" class="form-control">
-                                    <option value="0" @selected(old('is_premium', $level->is_premium ?? 0) == 0)>No (Tier 1)</option>
-                                    <option value="1" @selected(old('is_premium', $level->is_premium ?? 0) == 1)>Yes (Premium)</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 form-group">
-                                <label for="guest_access_override">Guest Access Override</label>
-                                <select name="is_guest_accessible" id="guest_access_override" class="form-control">
-                                    <option value="null"  @selected(old('is_guest_accessible', var_export($level->is_guest_accessible, true)) === 'NULL')>🟢 Use Category Rule (Default)</option>
-                                    <option value="true"  @selected(old('is_guest_accessible', var_export($level->is_guest_accessible, true)) === 'true')>🔵 Force Unlocked (Accessible to Guests)</option>
-                                    <option value="false" @selected(old('is_guest_accessible', var_export($level->is_guest_accessible, true)) === 'false')>🔴 Force Locked (Restrict Guests)</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {{-- ── Level Complete Screen ───────────────────────────────── --}}
-                        <hr class="my-4">
-                        <h6 class="fw-semibold mb-3 text-uppercase text-muted" style="letter-spacing:.05em;">📱 Level Complete Screen</h6>
-
-                        <div class="form-group">
-                            <label for="completion_title">Completion Title</label>
-                            <input type="text" name="completion_title" id="completion_title" class="form-control"
-                                maxlength="255" placeholder="e.g. Level complete"
-                                value="{{ old('completion_title', $level->completion_title ?? 'Level complete') }}">
-                        </div>
-                        <div class="form-group">
-                            <label for="completion_description_input">Completion Description Paragraphs</label>
-                            <input type="hidden" name="completion_description" id="completionDescHidden"
-                                value="{{ old('completion_description', $level->completion_description) }}">
-                            <div class="border p-3 bg-light" style="overflow:hidden;">
-                                <div id="completionDescList"></div>
-                                <div id="completionDescEmpty" class="text-center text-muted py-3 mb-2" style="display:none;">
-                                    <small>No paragraphs yet.</small>
-                                </div>
-                                <div class="d-flex gap-2 mt-2">
-                                    <textarea class="form-control" id="completionDescInput" rows="2"
-                                        placeholder="Type a paragraph and click Add" maxlength="1000"></textarea>
-                                    <button type="button" class="btn btn-primary flex-shrink-0 align-self-end" id="addCompletionDescBtn" style="white-space:nowrap;">+ Add</button>
-                                </div>
-                            </div>
-                            <small class="text-muted">Each paragraph stored with | as separator.</small>
-                        </div>
-                        <div class="form-group">
-                            <label for="motivational_quote">Motivational Quote</label>
-                            <input type="text" name="motivational_quote" id="motivational_quote" class="form-control"
-                                maxlength="500" placeholder="e.g. Accuracy measures answers. Awareness measures growth."
-                                value="{{ old('motivational_quote', $level->motivational_quote) }}">
-                        </div>
-
-                        <div class="mt-4">
-                            <button type="submit" class="btn btn-primary">Update Stage</button>
-                            <a href="{{ route('ear-training.levels.index') }}" class="btn btn-secondary">Cancel</a>
-                        </div>
-                    </form>
+        <div class="card-body">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Level Title</label>
+                    <input type="text" name="title" class="form-control" value="{{ $level->title }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Display Order (Level Number)</label>
+                    <input type="number" name="level_number" class="form-control" value="{{ $level->level_number }}" required>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Description (Optional)</label>
+                <textarea name="description" class="form-control" rows="2">{{ $level->description }}</textarea>
+            </div>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-check mt-2">
+                        <input class="form-check-input" type="checkbox" name="is_premium" value="1" {{ $level->is_premium ? 'checked' : '' }}>
+                        <label class="form-check-label">Is Premium (Locked)</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Status</label>
+                    <select name="is_active" class="form-select">
+                        <option value="1" {{ $level->is_active ? 'selected' : '' }}>Published (Active)</option>
+                        <option value="0" {{ !$level->is_active ? 'selected' : '' }}>Draft (Inactive)</option>
+                    </select>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- ENGINE GENERATION PARAMETERS -->
+    <div class="card mb-4" style="border: 1px solid #fd7e14;">
+        <div class="card-header text-white" style="background-color: #fd7e14;">
+            <h5 class="card-title mb-0"><i class="fa fa-cog me-2"></i> Engine Generation Parameters</h5>
+        </div>
+        <div class="card-body bg-light">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Exercise Type</label>
+                    <select name="exercise_type" class="form-select">
+                        <option value="identify_function" {{ $level->exercise_type === 'identify_function' ? 'selected' : '' }}>Identify Function (FNH)</option>
+                        <option value="identify_progression" {{ $level->exercise_type === 'identify_progression' ? 'selected' : '' }}>Identify Progression</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Number of Exercises</label>
+                    <input type="number" name="exercise_count" class="form-control" value="{{ $level->exercise_count }}">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Function Patterns (One pattern per line, comma-separated)</label>
+                @php
+                    $fpDisplay = $level->function_patterns;
+                    if (is_array($fpDisplay)) {
+                        $fpDisplay = implode("\n", array_map(function($pattern) {
+                            return is_array($pattern) ? implode(', ', $pattern) : $pattern;
+                        }, $fpDisplay));
+                    }
+                @endphp
+                <textarea name="function_patterns" class="form-control" rows="4" placeholder="T, S, D&#10;T, D, T">{{ $fpDisplay }}</textarea>
+                <small class="text-muted">Enter patterns as comma-separated tokens (e.g. <code>T, S, D</code>). Each line is a new pattern.</small>
+            </div>
+
+            <h6 class="fw-bold mb-3">Musical Configuration</h6>
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <label class="form-label">Tempo (BPM)</label>
+                    <input type="number" name="tempo_bpm" class="form-control" value="{{ $level->tempo_bpm }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">MIDI Program (0-127)</label>
+                    <input type="number" name="midi_program" class="form-control" value="{{ $level->midi_program }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Bar Length (Beats)</label>
+                    <input type="number" name="bar_length" class="form-control" value="{{ $level->bar_length }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Repetitions</label>
+                    <input type="number" name="repetitions" class="form-control" value="{{ $level->repetitions }}">
+                </div>
+            </div>
+            
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <label class="form-label">Chord Voicing</label>
+                    <select name="chord_voicing" class="form-select">
+                        <option value="block" {{ $level->chord_voicing === 'block' ? 'selected' : '' }}>Block</option>
+                        <option value="arpeggiated" {{ $level->chord_voicing === 'arpeggiated' ? 'selected' : '' }}>Arpeggiated</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Chord Size (Notes)</label>
+                    <select name="chord_size" class="form-select">
+                        <option value="3" {{ $level->chord_size === '3' ? 'selected' : '' }}>3 (Triad)</option>
+                        <option value="4" {{ $level->chord_size === '4' ? 'selected' : '' }}>4 (Tetrad)</option>
+                        <option value="5" {{ $level->chord_size === '5' ? 'selected' : '' }}>5 (Pentad)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Chord Purity</label>
+                    <select name="chord_purity" class="form-select">
+                        <option value="pure" {{ $level->chord_purity === 'pure' ? 'selected' : '' }}>Pure</option>
+                        <option value="mixed" {{ $level->chord_purity === 'mixed' ? 'selected' : '' }}>Mixed</option>
+                        <option value="any" {{ $level->chord_purity === 'any' ? 'selected' : '' }}>Any</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Chord Regularity</label>
+                    <select name="chord_regularity" class="form-select">
+                        <option value="regular" {{ $level->chord_regularity === 'regular' ? 'selected' : '' }}>Regular</option>
+                        <option value="irregular" {{ $level->chord_regularity === 'irregular' ? 'selected' : '' }}>Irregular</option>
+                        <option value="any" {{ $level->chord_regularity === 'any' ? 'selected' : '' }}>Any</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label class="form-label">Answer Display</label>
+                    <select name="answer_display" class="form-select">
+                        <option value="leadership_only" {{ $level->answer_display === 'leadership_only' ? 'selected' : '' }}>Leadership Only</option>
+                        <option value="with_influences" {{ $level->answer_display === 'with_influences' ? 'selected' : '' }}>With Influences</option>
+                    </select>
+                </div>
+                <div class="col-md-6 d-flex align-items-center">
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" name="closes_on_following_one" value="1" {{ $level->closes_on_following_one ? 'checked' : '' }}>
+                        <label class="form-check-label">Closes on following One</label>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="fw-bold mb-3">Overrides</h6>
+            <div class="mb-2">
+                <label class="form-label">Question Text Override (Optional)</label>
+                <input type="text" name="question_text_override" class="form-control" value="{{ $level->question_text_override }}">
+            </div>
+        </div>
+    </div>
+
+    <!-- LEVEL COMPLETE SCREEN -->
+    <div class="card mb-4" style="border: 1px solid #c9cdd2;">
+        <div class="card-header bg-light text-dark">
+            <h5 class="card-title mb-0"><i class="fa fa-flag-checkered me-2" style="color:#6f42c1;"></i> Level Complete Screen</h5>
+        </div>
+        <div class="card-body bg-light">
+            <div class="mb-3">
+                <label class="form-label">Completion Heading</label>
+                <input type="text" name="completion_heading" class="form-control" value="{{ $level->completion_heading }}">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Completion Body (Paragraphs)</label>
+                <textarea name="completion_body" class="form-control" rows="3">{{ $level->completion_body }}</textarea>
+                <small class="text-muted">Use new lines for paragraphs.</small>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Completion Footer (Quote)</label>
+                <input type="text" name="completion_footer" class="form-control" value="{{ $level->completion_footer }}">
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex mb-5">
+        <button type="submit" class="btn btn-warning me-3" style="background-color: #fd7e14; border-color: #fd7e14; color: white;">Save Configuration</button>
+        <a href="{{ route('admin.ear-training.levels.index', $stage->id) }}" class="btn btn-danger" style="background-color: #e83e8c; border-color: #e83e8c;">Cancel</a>
+    </div>
+</form>
 @endsection
-
-@push('scripts')
-<script>
-$(function() {
-    (function() {
-        const SEP     = '|';
-        const $list   = $('#completionDescList');
-        const $empty  = $('#completionDescEmpty');
-        const $input  = $('#completionDescInput');
-        const $hidden = $('#completionDescHidden');
-        const $addBtn = $('#addCompletionDescBtn');
-
-        function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
-
-        function refreshEmpty() { const has = $list.children('.cd-item').length > 0; $empty.toggle(!has); $list.toggle(has); }
-
-        function renumber() { $list.find('.cd-num').each(function(i) { $(this).text(i + 1); }); }
-
-        function syncHidden() {
-            const items = [];
-            $list.find('.cd-text').each(function() { items.push($(this).text().trim()); });
-            $hidden.val(items.join(SEP));
-            refreshEmpty();
-        }
-
-        function addItem(text) {
-            text = text.trim();
-            if (!text) return;
-            const num = $list.children('.cd-item').length + 1;
-            $list.append(`<div class="cd-item bg-white border p-2 mb-2" style="display:flex;align-items:flex-start;gap:8px;overflow:hidden;">
-                <span class="cd-num flex-shrink-0 text-white bg-primary text-center" style="width:24px;height:24px;line-height:24px;font-size:11px;font-weight:600;margin-top:2px;">${num}</span>
-                <span class="cd-text" style="flex:1;min-width:0;word-break:break-word;line-height:1.5;font-size:14px;">${escapeHtml(text)}</span>
-                <button type="button" class="remove-cd flex-shrink-0" style="background:none;border:1px solid #dc3545;color:#dc3545;border-radius:4px;width:24px;height:24px;font-size:12px;cursor:pointer;padding:0;margin-top:2px;">×</button>
-            </div>`);
-            syncHidden();
-        }
-
-        const existing = ($hidden.val() || '').trim();
-        if (existing) existing.split(SEP).forEach(function(item) { if (item.trim()) addItem(item.trim()); });
-        refreshEmpty();
-
-        $addBtn.on('click', function() { addItem($input.val()); $input.val('').focus(); });
-        $input.on('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); addItem($input.val()); $input.val('').focus(); } });
-        $(document).on('click', '.remove-cd', function() { $(this).closest('.cd-item').remove(); renumber(); syncHidden(); });
-    })();
-});
-</script>
-@endpush
