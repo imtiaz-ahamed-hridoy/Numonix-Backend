@@ -151,6 +151,8 @@ Returns all exercise sets (Levels) belonging to a specific stage along with thei
 #### Scoring Rules & Status:
 * **`status`**: Exactly one of `"locked"`, `"not_started"`, or `"practised"`. Note: levels are never marked `"completed"`.
 * **`passed`**: `true` if `best_score / exercise_count >= 0.8` (80% threshold).
+* **`attempts`**: Integer representing how many times the user has submitted this level. Increments automatically upon submission.
+* **`last_practised`**: ISO 8601 timestamp of the user's most recent submission for this level (or `null` if never practised).
 * **Tallies**: Displayed as `"X of Y practised"` (e.g. 2 of 10 practised).
 
 ---
@@ -159,7 +161,8 @@ Returns all exercise sets (Levels) belonging to a specific stage along with thei
 **Endpoint:** `POST /api/ear-training/submit/{levelId}`  
 **Authentication:** Optional (Supports authenticated users and guest session tokens)
 
-Submits session attempt stats upon completing a level run.
+Submits session attempt stats upon completing a level run. 
+**Note:** Hitting this endpoint will automatically increment the user's `attempts` count by 1 and set their `last_practised` timestamp to the current time, even if they score lower than their previous `best_score`.
 
 **Request Payload:**
 ```json
