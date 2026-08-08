@@ -205,7 +205,8 @@
                                     "pm.test('Status is successful (200/201)', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
                                     "pm.test('Response time is < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
                                     "var rs = pm.response.json();",
-                                    "if(rs.data && rs.data.user) { pm.collectionVariables.set('test_email', rs.data.user.email); }"
+                                    "if(rs.data && rs.data.user) { pm.collectionVariables.set('test_email', rs.data.user.email); }",
+                                    "if(rs.token) { pm.collectionVariables.set('token', rs.token); }"
                                 ]
                             }
                         }
@@ -252,7 +253,7 @@
                                     "pm.test('Status is successful (200/201)', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
                                     "pm.test('Response time is < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
                                     "var rs = pm.response.json();",
-                                    "if(rs.data && rs.data.token) { pm.collectionVariables.set('token', rs.data.token); }"
+                                    "if(rs.token) { pm.collectionVariables.set('token', rs.token); }"
                                 ]
                             }
                         }
@@ -510,7 +511,7 @@
         },
         {
             "name": "3. Ear Training API (Guest Flow)",
-            "description": "",
+            "description": "Guest-accessible Ear Training endpoints. Auto-captures stage_id and level_id for chained requests.",
             "item": [
                 {
                     "name": "Get Stages",
@@ -533,9 +534,88 @@
                                 "stages"
                             ]
                         },
-                        "description": "Fetch all ear training stages and levels."
+                        "description": "Fetch all ear training stages and overall progress tally."
                     },
-                    "response": []
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () { pm.expect(pm.response.code).to.equal(200); });",
+                                    "pm.test('Response time < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                                    "var rs = pm.response.json();",
+                                    "pm.test('Has levels array', function () { pm.expect(rs.data).to.have.property('levels'); });",
+                                    "pm.test('Has overall_progress', function () { pm.expect(rs.data).to.have.property('overall_progress'); });",
+                                    "if (rs.data && rs.data.levels && rs.data.levels.length > 0) {",
+                                    "    pm.collectionVariables.set('et_stage_id', rs.data.levels[0].id);",
+                                    "    console.log('Captured et_stage_id:', rs.data.levels[0].id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Levels for Stage",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/stages/{{et_stage_id}}/levels",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "stages",
+                                "{{et_stage_id}}",
+                                "levels"
+                            ]
+                        },
+                        "description": "Fetch all levels (exercise sets) for a specific ear training stage. Requires et_stage_id variable (auto-captured from Get Stages)."
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () { pm.expect(pm.response.code).to.equal(200); });",
+                                    "pm.test('Response time < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                                    "var rs = pm.response.json();",
+                                    "pm.test('Data is array', function () { pm.expect(rs.data).to.be.an('array'); });",
+                                    "if (rs.data && rs.data.length > 0) {",
+                                    "    pm.collectionVariables.set('et_level_id', rs.data[0].id);",
+                                    "    console.log('Captured et_level_id:', rs.data[0].id);",
+                                    "    var lvl = rs.data[0];",
+                                    "    pm.test('Level has engine contract fields', function () {",
+                                    "        pm.expect(lvl).to.have.property('exercise_type');",
+                                    "        pm.expect(lvl).to.have.property('function_patterns');",
+                                    "        pm.expect(lvl).to.have.property('tempo_bpm');",
+                                    "        pm.expect(lvl).to.have.property('chord_size');",
+                                    "        pm.expect(lvl.chord_size).to.be.a('number');",
+                                    "    });",
+                                    "    pm.test('Level has progress fields', function () {",
+                                    "        pm.expect(lvl).to.have.property('status');",
+                                    "        pm.expect(lvl).to.have.property('attempts');",
+                                    "        pm.expect(lvl).to.have.property('last_practised');",
+                                    "        pm.expect(lvl).to.have.property('best_score');",
+                                    "        pm.expect(lvl).to.have.property('passed');",
+                                    "    });",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Submit Level",
@@ -549,28 +629,45 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/ear-training/submit/1",
+                            "raw": "{{base_url}}/ear-training/submit/{{et_level_id}}",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "ear-training",
                                 "submit",
-                                "1"
+                                "{{et_level_id}}"
                             ]
                         },
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"answers\": [\n    {\n      \"exercise_index\": 0,\n      \"user_answer\": \"T-S-T\",\n      \"correct_answer\": \"T-S-T\",\n      \"is_correct\": true\n    }\n  ]\n}",
+                            "raw": "{\n  \"correct_answers\": 8,\n  \"total_exercises\": 10,\n  \"answers\": [\n    {\n      \"exercise_index\": 0,\n      \"user_answer\": \"T\",\n      \"correct_answer\": \"T\",\n      \"is_correct\": true,\n      \"hint_used\": false\n    },\n    {\n      \"exercise_index\": 1,\n      \"user_answer\": \"S\",\n      \"correct_answer\": \"D\",\n      \"is_correct\": false,\n      \"hint_used\": true\n    }\n  ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
                                 }
                             }
                         },
-                        "description": "Submit answers for an ear training level."
+                        "description": "Submit session attempt stats for a level. correct_answers and total_exercises are REQUIRED. Requires et_level_id variable (auto-captured from Get Levels for Stage)."
                     },
-                    "response": []
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () { pm.expect(pm.response.code).to.equal(200); });",
+                                    "pm.test('Response time < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                                    "var rs = pm.response.json();",
+                                    "pm.test('Has best_score', function () { pm.expect(rs.data).to.have.property('best_score'); });",
+                                    "pm.test('Has passed field', function () { pm.expect(rs.data).to.have.property('passed'); });",
+                                    "pm.test('Has correct_answers', function () { pm.expect(rs.data).to.have.property('correct_answers'); });",
+                                    "pm.test('Has total_exercises', function () { pm.expect(rs.data).to.have.property('total_exercises'); });"
+                                ]
+                            }
+                        }
+                    ]
                 }
             ]
         },
@@ -2248,7 +2345,7 @@
         },
         {
             "name": "10. Ear Training",
-            "description": "Endpoints for Ear Training module",
+            "description": "Complete Ear Training Engine endpoints. Captures stage_id and level_id automatically. Includes new Explanation Templates endpoint.",
             "item": [
                 {
                     "name": "Get Stages",
@@ -2271,9 +2368,29 @@
                                 "stages"
                             ]
                         },
-                        "description": "Fetch all ear training stages."
+                        "description": "Fetch all ear training stages and overall practised/total tally. Returns overall_progress object and levels array."
                     },
-                    "response": []
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () { pm.expect(pm.response.code).to.equal(200); });",
+                                    "pm.test('Response time < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                                    "var rs = pm.response.json();",
+                                    "pm.test('success is true', function () { pm.expect(rs.success).to.be.true; });",
+                                    "pm.test('Has levels array', function () { pm.expect(rs.data).to.have.property('levels'); pm.expect(rs.data.levels).to.be.an('array'); });",
+                                    "pm.test('Has overall_progress', function () { pm.expect(rs.data).to.have.property('overall_progress'); });",
+                                    "if (rs.data && rs.data.levels && rs.data.levels.length > 0) {",
+                                    "    pm.collectionVariables.set('et_stage_id', rs.data.levels[0].id);",
+                                    "    console.log('Auto-captured et_stage_id =', rs.data.levels[0].id);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Get Levels for Stage",
@@ -2287,20 +2404,60 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/ear-training/stages/1/levels",
+                            "raw": "{{base_url}}/ear-training/stages/{{et_stage_id}}/levels",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "ear-training",
                                 "stages",
-                                "1",
+                                "{{et_stage_id}}",
                                 "levels"
                             ]
                         },
-                        "description": "Fetch levels for a specific stage."
+                        "description": "Fetch all exercise-set levels for a stage, including full engine generation contract and user progress. et_stage_id is auto-captured from Get Stages."
                     },
-                    "response": []
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () { pm.expect(pm.response.code).to.equal(200); });",
+                                    "pm.test('Response time < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                                    "var rs = pm.response.json();",
+                                    "pm.test('success is true', function () { pm.expect(rs.success).to.be.true; });",
+                                    "pm.test('Data is array', function () { pm.expect(rs.data).to.be.an('array'); });",
+                                    "if (rs.data && rs.data.length > 0) {",
+                                    "    pm.collectionVariables.set('et_level_id', rs.data[0].id);",
+                                    "    console.log('Auto-captured et_level_id =', rs.data[0].id);",
+                                    "    var lvl = rs.data[0];",
+                                    "    pm.test('Level has engine contract: exercise_type', function () { pm.expect(lvl).to.have.property('exercise_type'); });",
+                                    "    pm.test('Level has engine contract: function_patterns', function () { pm.expect(lvl).to.have.property('function_patterns'); });",
+                                    "    pm.test('Level has engine contract: tempo_bpm', function () { pm.expect(lvl).to.have.property('tempo_bpm'); });",
+                                    "    pm.test('Level has engine contract: chord_size as number', function () { pm.expect(lvl.chord_size).to.be.a('number'); });",
+                                    "    pm.test('Level has engine contract: midi_program', function () { pm.expect(lvl).to.have.property('midi_program'); });",
+                                    "    pm.test('Level has engine contract: chord_voicing', function () { pm.expect(lvl).to.have.property('chord_voicing'); });",
+                                    "    pm.test('Level has engine contract: chord_purity', function () { pm.expect(lvl).to.have.property('chord_purity'); });",
+                                    "    pm.test('Level has engine contract: bar_length', function () { pm.expect(lvl).to.have.property('bar_length'); });",
+                                    "    pm.test('Level has engine contract: closes_on_following_one', function () { pm.expect(lvl).to.have.property('closes_on_following_one'); });",
+                                    "    pm.test('Level has engine contract: repetitions', function () { pm.expect(lvl).to.have.property('repetitions'); });",
+                                    "    pm.test('Level has progress: status', function () { pm.expect(['locked','not_started','practised']).to.include(lvl.status); });",
+                                    "    pm.test('Level has progress: attempts (NEW)', function () { pm.expect(lvl).to.have.property('attempts'); pm.expect(lvl.attempts).to.be.a('number'); });",
+                                    "    pm.test('Level has progress: last_practised (NEW)', function () { pm.expect(lvl).to.have.property('last_practised'); });",
+                                    "    pm.test('Level has progress: best_score', function () { pm.expect(lvl).to.have.property('best_score'); });",
+                                    "    pm.test('Level has progress: passed', function () { pm.expect(lvl).to.have.property('passed'); });",
+                                    "    pm.test('Level has completion fields', function () {",
+                                    "        pm.expect(lvl).to.have.property('completion_heading');",
+                                    "        pm.expect(lvl).to.have.property('completion_body');",
+                                    "        pm.expect(lvl).to.have.property('completion_footer');",
+                                    "    });",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
                 },
                 {
                     "name": "Submit Level",
@@ -2314,28 +2471,100 @@
                             }
                         ],
                         "url": {
-                            "raw": "{{base_url}}/ear-training/submit/1",
+                            "raw": "{{base_url}}/ear-training/submit/{{et_level_id}}",
                             "host": [
                                 "{{base_url}}"
                             ],
                             "path": [
                                 "ear-training",
                                 "submit",
-                                "1"
+                                "{{et_level_id}}"
                             ]
                         },
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"correct_answers\": 8,\n  \"total_exercises\": 10,\n  \"answers\": [\n    {\n      \"exercise_index\": 0,\n      \"user_answer\": \"T-S-T\",\n      \"correct_answer\": \"T-S-T\",\n      \"is_correct\": true\n    }\n  ]\n}",
+                            "raw": "{\n  \"correct_answers\": 8,\n  \"total_exercises\": 10,\n  \"answers\": [\n    {\n      \"exercise_index\": 0,\n      \"user_answer\": \"T\",\n      \"correct_answer\": \"T\",\n      \"is_correct\": true,\n      \"hint_used\": false\n    },\n    {\n      \"exercise_index\": 1,\n      \"user_answer\": \"S\",\n      \"correct_answer\": \"D\",\n      \"is_correct\": false,\n      \"hint_used\": true\n    },\n    {\n      \"exercise_index\": 2,\n      \"user_answer\": \"T\",\n      \"correct_answer\": \"T\",\n      \"is_correct\": true,\n      \"hint_used\": false\n    },\n    {\n      \"exercise_index\": 3,\n      \"user_answer\": \"D\",\n      \"correct_answer\": \"D\",\n      \"is_correct\": true,\n      \"hint_used\": false\n    },\n    {\n      \"exercise_index\": 4,\n      \"user_answer\": \"S\",\n      \"correct_answer\": \"S\",\n      \"is_correct\": true,\n      \"hint_used\": false\n    }\n  ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
                                 }
                             }
                         },
-                        "description": "Submit answers for an ear training level."
+                        "description": "Submit session attempt stats for a level run. REQUIRED fields: correct_answers (int), total_exercises (int). Optional: answers array with per-exercise breakdown. Level ID uses et_level_id variable (auto-captured from Get Levels for Stage)."
                     },
-                    "response": []
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () { pm.expect(pm.response.code).to.equal(200); });",
+                                    "pm.test('Response time < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                                    "var rs = pm.response.json();",
+                                    "pm.test('success is true', function () { pm.expect(rs.success).to.be.true; });",
+                                    "pm.test('Has best_score', function () { pm.expect(rs.data).to.have.property('best_score'); });",
+                                    "pm.test('Has passed (boolean)', function () { pm.expect(rs.data.passed).to.be.a('boolean'); });",
+                                    "pm.test('Has correct_answers', function () { pm.expect(rs.data).to.have.property('correct_answers'); });",
+                                    "pm.test('Has total_exercises', function () { pm.expect(rs.data).to.have.property('total_exercises'); });",
+                                    "pm.test('Has is_guest', function () { pm.expect(rs.data).to.have.property('is_guest'); });",
+                                    "console.log('Submit result:', JSON.stringify(rs.data));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Get Explanation Templates (NEW)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ear-training/explanation-templates",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ear-training",
+                                "explanation-templates"
+                            ]
+                        },
+                        "description": "Fetch the full library of explanation and hint templates for the engine to render per-exercise feedback. Returns templates of types: transition, pattern, contrast, hint, prompt."
+                    },
+                    "response": [],
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test('Status is 200', function () { pm.expect(pm.response.code).to.equal(200); });",
+                                    "pm.test('Response time < 2000ms', function () { pm.expect(pm.response.responseTime).to.be.below(2000); });",
+                                    "var rs = pm.response.json();",
+                                    "pm.test('success is true', function () { pm.expect(rs.success).to.be.true; });",
+                                    "pm.test('Data is array', function () { pm.expect(rs.data).to.be.an('array'); });",
+                                    "if (rs.data && rs.data.length > 0) {",
+                                    "    var validTypes = ['transition', 'pattern', 'contrast', 'hint', 'prompt'];",
+                                    "    pm.test('Each template has a valid type', function () {",
+                                    "        rs.data.forEach(function(t) {",
+                                    "            pm.expect(validTypes).to.include(t.type);",
+                                    "        });",
+                                    "    });",
+                                    "    pm.test('Each template has id', function () {",
+                                    "        rs.data.forEach(function(t) { pm.expect(t).to.have.property('id'); });",
+                                    "    });",
+                                    "    console.log('Total explanation templates:', rs.data.length);",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
                 }
             ]
         },

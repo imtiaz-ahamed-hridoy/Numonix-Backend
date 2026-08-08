@@ -85,6 +85,8 @@ class EarTrainingService
                 'lock_reason' => $access['lock_reason'],
                 'is_guest_accessible' => $access['is_guest_accessible'],
                 'status' => $mappedStatus,
+                'attempts' => $progress ? $progress->attempts : 0,
+                'last_practised' => $progress ? $progress->updated_at->toIso8601String() : null,
                 'best_score' => $progress ? $progress->correct_answers : 0,
                 'passed' => $progress ? $progress->score_percentage >= 80 : false,
                 
@@ -95,7 +97,7 @@ class EarTrainingService
                 'tempo_bpm' => $level->tempo_bpm,
                 'midi_program' => $level->midi_program,
                 'chord_voicing' => $level->chord_voicing,
-                'chord_size' => (string)$level->chord_size,
+                'chord_size' => (int)$level->chord_size,
                 'chord_purity' => $level->chord_purity,
                 'answer_display' => $level->answer_display,
                 'chord_regularity' => $level->chord_regularity,
@@ -167,7 +169,10 @@ class EarTrainingService
             $progress->user_id = $userId;
             $progress->guest_device_id = $guestDeviceId;
             $progress->ear_training_level_id = $level->id;
+            $progress->attempts = 0;
         }
+
+        $progress->attempts += 1;
 
         // Only update if it's better or new
         if (!$progress->exists || $scorePercentage >= $progress->score_percentage) {
@@ -176,8 +181,8 @@ class EarTrainingService
             $progress->correct_answers = $correctAnswers;
             $progress->score_percentage = $scorePercentage;
             $progress->status = 'completed';
-            $progress->save();
         }
+        $progress->save();
 
         // Save individual answers if provided
         if (isset($validated['answers']) && is_array($validated['answers'])) {

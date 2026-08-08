@@ -90,6 +90,37 @@ class EarTrainingApiController extends Controller
         }
     }
 
+    /**
+     * GET /api/ear-training/explanation-templates
+     */
+    public function explanationTemplates(): JsonResponse
+    {
+        try {
+            $templates = \App\Models\EarTrainingExplanationTemplate::all();
+            
+            $formatted = $templates->map(function ($template) {
+                return [
+                    'id' => $template->id,
+                    'type' => $template->type,
+                    'from_function' => $template->from_function,
+                    'to_function' => $template->to_function,
+                    'phrase' => $template->phrase,
+                    'pattern' => $template->pattern,
+                    'title' => $template->title,
+                    'body' => $template->body,
+                    'hint_text' => $template->hint_text,
+                    'display_value' => $template->display_value,
+                    'exercise_type' => $template->exercise_type,
+                    'prompt_text' => $template->prompt_text,
+                ];
+            });
+
+            return $this->success('Explanation templates fetched successfully.', $formatted);
+        } catch (\Throwable $e) {
+            return $this->error('Failed to fetch explanation templates. ' . $e->getMessage(), 500);
+        }
+    }
+
     /* ------------------------------------------------------------------
      * Private Helpers
      * ----------------------------------------------------------------*/

@@ -95,6 +95,8 @@ Returns all exercise sets (Levels) belonging to a specific stage along with thei
       "is_guest_accessible": true,
       "guest_access_override": "Use Level Rule",
       "status": "not_started",
+      "attempts": 0,
+      "last_practised": null,
       "best_score": 0,
       "passed": false,
 
@@ -102,13 +104,13 @@ Returns all exercise sets (Levels) belonging to a specific stage along with thei
       "exercise_type": "identify_function",
       "exercise_count": 10,
       "function_patterns": [
-        ["T", "S"],
-        ["T", "S", "T"]
+        ["T", null, "S", null],
+        ["T", null, "S", "T"]
       ],
       "tempo_bpm": 72,
       "midi_program": 0,
       "chord_voicing": "block",
-      "chord_size": "3",
+      "chord_size": 3,
       "chord_purity": "pure",
       "answer_display": "leadership_only",
       "chord_regularity": "regular",
@@ -189,6 +191,38 @@ Submits session attempt stats upon completing a level run.
     "passed": true,
     "status": "practised"
   }
+}
+```
+
+---
+
+### 2.4 Fetching Explanation Templates
+**Endpoint:** `GET /api/ear-training/explanation-templates`  
+**Authentication:** Optional
+
+Returns the full library of explanation and hint templates for the engine to render feedback.
+
+**Response Payload:**
+```json
+{
+  "success": true,
+  "message": "Explanation templates fetched successfully.",
+  "data": [
+    {
+      "id": 1,
+      "type": "transition",
+      "from_function": "T",
+      "to_function": "S",
+      "phrase": "from the tonic the phrase steps outward to the subdominant",
+      "pattern": null,
+      "title": null,
+      "body": null,
+      "hint_text": null,
+      "display_value": null,
+      "exercise_type": null,
+      "prompt_text": null
+    }
+  ]
 }
 ```
 

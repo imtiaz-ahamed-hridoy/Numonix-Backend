@@ -121,6 +121,7 @@ Route::middleware(['track.guest.activity', 'validate.guest.headers'])->group(fun
     Route::get('/ear-training/stages', [EarTrainingApiController::class, 'stages']);
     Route::get('/ear-training/stages/{stageId}/levels', [EarTrainingApiController::class, 'levels']);
     Route::post('/ear-training/submit/{levelId}', [EarTrainingApiController::class, 'submit']);
+    Route::get('/ear-training/explanation-templates', [EarTrainingApiController::class, 'explanationTemplates']);
 
     // Quiz — Guest-accessible listing, stateless answer check, full submit,
     // review, attempt details, and retry. All use optional auth: guests are

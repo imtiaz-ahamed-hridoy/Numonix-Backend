@@ -18,6 +18,7 @@ class EarTrainingUserProgress extends Model
         'completed_exercises',
         'correct_answers',
         'score_percentage',
+        'attempts',
         'status', // not_started, completed
     ];
 
@@ -26,6 +27,7 @@ class EarTrainingUserProgress extends Model
         'completed_exercises' => 'integer',
         'correct_answers' => 'integer',
         'score_percentage' => 'integer',
+        'attempts' => 'integer',
     ];
 
     public function user(): BelongsTo

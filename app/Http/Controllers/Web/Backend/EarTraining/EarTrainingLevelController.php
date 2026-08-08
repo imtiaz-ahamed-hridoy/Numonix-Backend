@@ -61,11 +61,25 @@ class EarTrainingLevelController extends Controller
             $fp = trim($request->input('function_patterns'));
             $parsed = [];
             if ($fp !== '') {
-                // If the user typed multiple bracketed arrays on one line like: [T, S, T], [T, D]
+                $parseTokens = function($str) {
+                    $tokens = explode(',', $str);
+                    $result = [];
+                    foreach ($tokens as $token) {
+                        $t = trim($token);
+                        if ($t === '' || strtolower($t) === 'null') {
+                            $result[] = null;
+                        } else {
+                            $result[] = $t;
+                        }
+                    }
+                    return $result;
+                };
+
+                // If the user typed multiple bracketed arrays on one line like: [T, null, T], [T, S]
                 if (preg_match_all('/\[(.*?)\]/', $fp, $matches)) {
                     foreach ($matches[1] as $inner) {
                         $cleanLine = str_replace(['"', "'"], '', $inner);
-                        $parsed[] = array_values(array_filter(array_map('trim', explode(',', $cleanLine))));
+                        $parsed[] = $parseTokens($cleanLine);
                     }
                 } else {
                     // Parse line by line (One pattern per line, comma separated)
@@ -78,13 +92,20 @@ class EarTrainingLevelController extends Controller
                         $lineDecoded = json_decode($line, true);
                         if (json_last_error() === JSON_ERROR_NONE && is_array($lineDecoded)) {
                             // It was valid JSON on this line
-                            $parsed[] = array_map('trim', $lineDecoded);
+                            $result = [];
+                            foreach ($lineDecoded as $token) {
+                                if ($token === null || (is_string($token) && trim($token) === '')) {
+                                    $result[] = null;
+                                } else {
+                                    $result[] = is_string($token) ? trim($token) : $token;
+                                }
+                            }
+                            $parsed[] = $result;
                         } else {
-                            // Fallback: they typed T, S, D
+                            // Fallback: they typed T, , S
                             // Strip out any accidental quotes or brackets they might have copy-pasted
                             $cleanLine = str_replace(['"', "'", '[', ']'], '', $line);
-                            
-                            $parsed[] = array_values(array_filter(array_map('trim', explode(',', $cleanLine))));
+                            $parsed[] = $parseTokens($cleanLine);
                         }
                     }
                 }

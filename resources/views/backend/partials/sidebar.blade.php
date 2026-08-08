@@ -156,6 +156,8 @@
                     </a>
                 </li>
 
+
+
                 <li class="slide">
                     <a class="side-menu__item has-link" data-bs-toggle="slide" href="{{ route('quiz.index') }}">
                         <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 32 32" fill="none">
@@ -223,34 +225,6 @@
                         <li><a href="{{ route('admin.ear-training.templates.index') }}" class="slide-item {{ request()->routeIs('admin.ear-training.templates.*') ? 'active' : '' }}">Explanation Templates</a></li>
                     </ul>
                 </li>
-
-
-                {{-- <li class="slide">
-                    <a class="side-menu__item has-link" data-bs-toggle="slide" href="{{ route('category.index') }}">
-                        <svg viewBox="0 0 24 24" class="side-menu__icon" fill="none" xmlns="http://www.w3.org/2000/svg"
-                            stroke="#495584">
-                            <g id="SVGRepo_bgCarrier" stroke-width="0"></g>
-                            <g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g>
-                            <g id="SVGRepo_iconCarrier">
-                                <path fill-rule="evenodd" clip-rule="evenodd"
-                                    d="M6 2C3.79086 2 2 3.79086 2 6V7C2 9.20914 3.79086 11 6 11H7C9.20914 11 11 9.20914 11 7V6C11 3.79086 9.20914 2 7 2H6ZM17 2C14.7909 2 13 3.79086 13 6V7C13 9.20914 14.7909 11 17 11H18C20.2091 11 22 9.20914 22 7V6C22 3.79086 20.2091 2 18 2H17ZM6 13C3.79086 13 2 14.7909 2 17V18C2 20.2091 3.79086 22 6 22H7C9.20914 22 11 20.2091 11 18V17C11 14.7909 9.20914 13 7 13H6ZM17 13C14.7909 13 13 14.7909 13 17V18C13 20.2091 14.7909 22 17 22H18C20.2091 22 22 20.2091 22 18V17C22 14.7909 20.2091 13 18 13H17Z"
-                                    fill="#495584"></path>
-                            </g>
-                        </svg>
-                        <span class="side-menu__label"> Category Page </span>
-                    </a>
-                </li> --}}
-
-                {{-- <li class="slide">
-                    <a class="side-menu__item has-link" data-bs-toggle="slide" href="{{ route('tempProduct.index') }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 640 640">
-                            <path
-                                d="M192 64C156.7 64 128 92.7 128 128L128 368L310.1 368L279.1 337C269.7 327.6 269.7 312.4 279.1 303.1C288.5 293.8 303.7 293.7 313 303.1L385 375.1C394.4 384.5 394.4 399.7 385 409L313 481C303.6 490.4 288.4 490.4 279.1 481C269.8 471.6 269.7 456.4 279.1 447.1L310.1 416.1L128 416.1L128 512.1C128 547.4 156.7 576.1 192 576.1L448 576.1C483.3 576.1 512 547.4 512 512.1L512 234.6C512 217.6 505.3 201.3 493.3 189.3L386.7 82.7C374.7 70.7 358.5 64 341.5 64L192 64zM453.5 240L360 240C346.7 240 336 229.3 336 216L336 122.5L453.5 240z" />
-                        </svg>
-                        <span class="side-menu__label"> Import Products </span>
-                    </a>
-                </li> --}}
-
 
 
                 <hr>

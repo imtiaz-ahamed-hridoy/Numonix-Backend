@@ -19,6 +19,7 @@ return new class extends Migration
             $table->integer('completed_exercises')->default(0);
             $table->integer('correct_answers')->default(0);
             $table->integer('score_percentage')->default(0);
+            $table->integer('attempts')->default(0);
             $table->enum('status', ['not_started', 'completed'])->default('not_started');
             $table->timestamps();
             
