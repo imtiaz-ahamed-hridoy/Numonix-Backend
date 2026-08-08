@@ -73,17 +73,14 @@
                 </div>
             </div>
             <div class="mb-4">
-                <label class="form-label">Function Patterns (One pattern per line, comma-separated)</label>
-                @php
-                    $fpDisplay = old('function_patterns');
-                    if (is_array($fpDisplay)) {
-                        $fpDisplay = implode("\n", array_map(function($pattern) {
-                            return is_array($pattern) ? implode(', ', $pattern) : $pattern;
-                        }, $fpDisplay));
-                    }
-                @endphp
-                <textarea name="function_patterns" class="form-control" rows="4" placeholder="T, S, D&#10;T, D, T">{{ $fpDisplay }}</textarea>
-                <small class="text-muted">Enter patterns as comma-separated tokens (e.g. <code>T, S, D</code>). Each line is a new pattern. Note: tokens are case-sensitive.</small>
+                <label class="form-label d-block">Function Patterns (Beat Grids)</label>
+                <div id="function-patterns-container">
+                    <!-- Rows will be injected here by JS -->
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm mt-2" id="add-pattern-btn" style="background-color: #6c757d; border-color: #6c757d;">
+                    + Add Pattern
+                </button>
+                <small class="text-muted d-block mt-2">Enter the function token for each beat. Leave empty to hold the previous chord (rendered as <code>null</code>).</small>
             </div>
 
             <h6 class="fw-bold mb-3">Musical Configuration</h6>
@@ -195,4 +192,73 @@
         <a href="{{ route('admin.ear-training.levels.index', $stage->id) }}" class="btn btn-danger" style="background-color: #e83e8c; border-color: #e83e8c;">Cancel</a>
     </div>
 </form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('function-patterns-container');
+    const addBtn = document.getElementById('add-pattern-btn');
+    const barLengthInput = document.querySelector('input[name="bar_length"]');
+    
+    // Initial data from old input if validation fails
+    const initialData = @json(old('function_patterns', []));
+    let patternIndex = 0;
+
+    function renderRow(tokens) {
+        let barLength = parseInt(barLengthInput.value) || 4;
+        
+        // If we have existing tokens, use that length or barLength (whichever is greater for safety)
+        if (tokens && tokens.length > 0) {
+            barLength = Math.max(barLength, tokens.length);
+        }
+
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'pattern-row d-flex align-items-center mb-2';
+        
+        for (let i = 0; i < barLength; i++) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.name = `function_patterns[${patternIndex}][]`;
+            input.className = 'form-control me-2';
+            input.placeholder = `Beat ${i+1}`;
+            input.style.width = '100px';
+            
+            if (tokens && i < tokens.length) {
+                // If it's null in DB, we leave the input blank
+                input.value = tokens[i] === null ? '' : tokens[i];
+            }
+            
+            rowDiv.appendChild(input);
+        }
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn btn-danger btn-sm';
+        removeBtn.innerHTML = 'Remove';
+        removeBtn.onclick = function() {
+            rowDiv.remove();
+        };
+
+        rowDiv.appendChild(removeBtn);
+        container.appendChild(rowDiv);
+        patternIndex++;
+    }
+
+    // Initialize with existing data
+    if (Array.isArray(initialData) && initialData.length > 0) {
+        initialData.forEach(pattern => {
+            if (Array.isArray(pattern)) {
+                renderRow(pattern);
+            }
+        });
+    } else {
+        // Add one empty row by default
+        renderRow(null);
+    }
+
+    // Add new pattern
+    addBtn.addEventListener('click', function() {
+        renderRow(null);
+    });
+});
+</script>
 @endsection

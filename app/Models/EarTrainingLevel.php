@@ -48,6 +48,7 @@ class EarTrainingLevel extends Model
         'function_patterns' => 'array',
         'tempo_bpm' => 'integer',
         'midi_program' => 'integer',
+        'chord_size' => 'integer',
         'bar_length' => 'integer',
         'closes_on_following_one' => 'boolean',
         'repetitions' => 'integer',

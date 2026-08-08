@@ -56,60 +56,86 @@ class EarTrainingLevelController extends Controller
 
     private function validateLevel(Request $request): array
     {
-        // Parse function_patterns if it's a string from the textarea
-        if ($request->has('function_patterns') && is_string($request->input('function_patterns'))) {
-            $fp = trim($request->input('function_patterns'));
+        // Parse function_patterns
+        if ($request->has('function_patterns')) {
+            $fp = $request->input('function_patterns');
             $parsed = [];
-            if ($fp !== '') {
-                $parseTokens = function($str) {
-                    $tokens = explode(',', $str);
-                    $result = [];
-                    foreach ($tokens as $token) {
-                        $t = trim($token);
-                        if ($t === '' || strtolower($t) === 'null') {
-                            $result[] = null;
-                        } else {
-                            $result[] = $t;
-                        }
-                    }
-                    return $result;
-                };
 
-                // If the user typed multiple bracketed arrays on one line like: [T, null, T], [T, S]
-                if (preg_match_all('/\[(.*?)\]/', $fp, $matches)) {
-                    foreach ($matches[1] as $inner) {
-                        $cleanLine = str_replace(['"', "'"], '', $inner);
-                        $parsed[] = $parseTokens($cleanLine);
-                    }
-                } else {
-                    // Parse line by line (One pattern per line, comma separated)
-                    $lines = explode("\n", $fp);
-                    foreach ($lines as $line) {
-                        $line = trim($line);
-                        if ($line === '') continue;
-                        
-                        // Attempt to decode if they pasted a raw JSON array string line by line
-                        $lineDecoded = json_decode($line, true);
-                        if (json_last_error() === JSON_ERROR_NONE && is_array($lineDecoded)) {
-                            // It was valid JSON on this line
+            if (is_string($fp)) {
+                $fp = trim($fp);
+                if ($fp !== '') {
+                    // First try to parse the entire input as a valid JSON array
+                    $fullDecoded = json_decode($fp, true);
+                    if (json_last_error() === JSON_ERROR_NONE && is_array($fullDecoded)) {
+                        $parsed = $fullDecoded;
+                    } else {
+                        $parseTokens = function($str) {
+                            $tokens = explode(',', $str);
                             $result = [];
-                            foreach ($lineDecoded as $token) {
-                                if ($token === null || (is_string($token) && trim($token) === '')) {
+                            foreach ($tokens as $token) {
+                                $t = trim($token);
+                                if ($t === '' || strtolower($t) === 'null') {
                                     $result[] = null;
                                 } else {
-                                    $result[] = is_string($token) ? trim($token) : $token;
+                                    $result[] = $t;
                                 }
                             }
-                            $parsed[] = $result;
+                            return $result;
+                        };
+
+                        if (preg_match_all('/\[(.*?)\]/', $fp, $matches)) {
+                            foreach ($matches[1] as $inner) {
+                                $cleanLine = str_replace(['"', "'"], '', $inner);
+                                $parsed[] = $parseTokens($cleanLine);
+                            }
                         } else {
-                            // Fallback: they typed T, , S
-                            // Strip out any accidental quotes or brackets they might have copy-pasted
-                            $cleanLine = str_replace(['"', "'", '[', ']'], '', $line);
-                            $parsed[] = $parseTokens($cleanLine);
+                            $lines = explode("\n", $fp);
+                            foreach ($lines as $line) {
+                                $line = trim($line);
+                                if ($line === '') continue;
+                                
+                                $lineDecoded = json_decode($line, true);
+                                if (json_last_error() === JSON_ERROR_NONE && is_array($lineDecoded)) {
+                                    $result = [];
+                                    foreach ($lineDecoded as $token) {
+                                        if ($token === null || (is_string($token) && trim($token) === '')) {
+                                            $result[] = null;
+                                        } else {
+                                            $result[] = is_string($token) ? trim($token) : $token;
+                                        }
+                                    }
+                                    $parsed[] = $result;
+                                } else {
+                                    $cleanLine = str_replace(['"', "'", '[', ']'], '', $line);
+                                    $parsed[] = $parseTokens($cleanLine);
+                                }
+                            }
+                        }
+                    }
+                }
+            } elseif (is_array($fp)) {
+                // Handle dynamic UI array of arrays
+                foreach ($fp as $row) {
+                    if (is_array($row)) {
+                        $cleanedRow = [];
+                        $isEmptyRow = true;
+                        foreach ($row as $token) {
+                            $t = is_string($token) ? trim($token) : $token;
+                            if ($t === '' || strtolower($t) === 'null') {
+                                $cleanedRow[] = null;
+                            } else {
+                                $cleanedRow[] = $t;
+                                $isEmptyRow = false;
+                            }
+                        }
+                        // Only keep the row if it contains at least one actual function token
+                        if (!$isEmptyRow) {
+                            $parsed[] = $cleanedRow;
                         }
                     }
                 }
             }
+
             $request->merge(['function_patterns' => empty($parsed) ? null : $parsed]);
         }
 
