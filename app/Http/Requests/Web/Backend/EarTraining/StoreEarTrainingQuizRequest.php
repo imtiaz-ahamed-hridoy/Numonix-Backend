@@ -31,7 +31,7 @@ class StoreEarTrainingQuizRequest extends FormRequest
 
             // Generation Engine Contract
             'exercise_type'           => 'nullable|in:identify_function,identify_progression',
-            'function_patterns'       => 'nullable|array',
+            'function_patterns'       => 'nullable|array|min:4',
             'function_patterns.*'     => 'string',
             'tempo_bpm'               => 'nullable|integer|min:40|max:300',
             'midi_program'            => 'nullable|integer|min:0|max:127',

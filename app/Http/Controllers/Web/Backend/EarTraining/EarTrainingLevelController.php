@@ -149,7 +149,7 @@ class EarTrainingLevelController extends Controller
             
             // Generation parameters
             'exercise_type' => 'required|in:identify_function,identify_progression',
-            'function_patterns' => 'nullable|array',
+            'function_patterns' => 'nullable|array|min:4',
             'tempo_bpm' => 'required|integer|min:30|max:300',
             'midi_program' => 'required|integer|min:0|max:127',
             'chord_voicing' => 'required|in:block,arpeggiated',
