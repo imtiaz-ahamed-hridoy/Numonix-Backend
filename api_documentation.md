@@ -136,7 +136,7 @@ Returns all exercise sets (Levels) belonging to a specific stage along with thei
   * Sharp Cores: `T#`, `S#`, `D#`
   * Coreless Sharp: `d#` (raised leading tone 7♯, lowercase by design)
   * Flat Dominant: `Db`
-  * Compound Tokens: `Td#`, `Sd#`, `Dd#` (Core + coreless colour)
+  * Compound Tokens: `d#T`, `d#S`, `d#D`, `d#T#`, `d#S#`, `d#D#` (colour first, leader last)
 * **`tempo_bpm`**: Playback tempo in BPM (1 beat = 60,000 / `tempo_bpm` ms).
 * **`midi_program`**: General MIDI patch number (0 = Acoustic Grand Piano).
 * **`chord_voicing`**: `block` (simultaneous) or `arpeggiated` (sequential).
