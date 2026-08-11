@@ -121,7 +121,7 @@ class EarTrainingLevelController extends Controller
                         $isEmptyRow = true;
                         foreach ($row as $token) {
                             $t = is_string($token) ? trim($token) : $token;
-                            if ($t === '' || strtolower($t) === 'null') {
+                            if ($t === null || $t === '' || (is_string($t) && strtolower($t) === 'null')) {
                                 $cleanedRow[] = null;
                             } else {
                                 $cleanedRow[] = $t;
@@ -150,6 +150,10 @@ class EarTrainingLevelController extends Controller
             // Generation parameters
             'exercise_type' => 'required|in:identify_function,identify_progression',
             'function_patterns' => 'nullable|array|min:4',
+            'function_patterns.*' => 'array',
+            'function_patterns.*.*' => ['nullable', 'string', \Illuminate\Validation\Rule::in([
+                'T', 'S', 'D', 'T#', 'S#', 'D#', 'd#', 'Db', 'd#T', 'd#S', 'd#D', 'd#T#', 'd#S#', 'd#D#'
+            ])],
             'tempo_bpm' => 'required|integer|min:30|max:300',
             'midi_program' => 'required|integer|min:0|max:127',
             'chord_voicing' => 'required|in:block,arpeggiated',
@@ -167,6 +171,8 @@ class EarTrainingLevelController extends Controller
             'completion_heading' => 'nullable|string|max:255',
             'completion_body' => 'nullable|string',
             'completion_footer' => 'nullable|string|max:255',
+        ], [
+            'function_patterns.*.*.in' => 'Invalid function token. Tokens are case-sensitive. Valid set: T, S, D, T#, S#, D#, d#, Db, d#T, d#S, d#D, d#T#, d#S#, d#D#, null.'
         ]);
 
         $validated['is_active'] = (bool) $request->input('is_active');

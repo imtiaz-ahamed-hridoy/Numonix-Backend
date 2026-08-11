@@ -52,13 +52,24 @@ class EarTrainingApiTest extends TestCase
         \App\Services\ContentAccessConfig::clearCache();
 
         // ── Seed ear training data ───────────────────────────────────────
+        $stage = \App\Models\EarTrainingStage::create([
+            'title' => 'Beginner',
+            'subtitle' => 'Core chord movements for beginners',
+            'description' => 'Recognise core movements: T-S-T, T-D-T, S-T-S.',
+            'accent_colour' => '#3B82F6',
+            'patterns_label' => 'T-S-T, T-D-T, S-D-T',
+            'is_premium' => false,
+            'is_locked_by_default' => false,
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
         $this->level = EarTrainingLevel::create([
-            'level'               => 'beginner',
-            'short_description'   => 'Core chord movements for beginners',
-            'description'         => 'Recognise core movements: T-S-T, T-D-T, S-T-S.',
-            'status'              => 'published',
-            'is_premium'          => null,
-            'is_guest_accessible' => null,
+            'ear_training_stage_id' => $stage->id,
+            'title'                 => 'Beginner Level 1',
+            'description'           => 'Recognise core movements: T-S-T, T-D-T, S-T-S.',
+            'is_premium'            => false,
+            'is_active'             => true,
         ]);
 
         $this->quiz = EarTrainingQuiz::create([
@@ -532,11 +543,11 @@ class EarTrainingApiTest extends TestCase
     {
         // Create a level that is explicitly locked for guests
         $lockedLevel = EarTrainingLevel::create([
-            'level'               => 'intermediate',
-            'short_description'   => 'Locked level',
-            'status'              => 'published',
-            'is_premium'          => true,  // Explicitly premium/locked
-            'is_guest_accessible' => false,
+            'ear_training_stage_id' => $this->level->ear_training_stage_id,
+            'title'                 => 'Locked level',
+            'description'           => 'Locked level',
+            'is_premium'            => true,
+            'guest_access_override' => 'Locked',
         ]);
 
         $response = $this->withHeaders($this->guestHeaders)
@@ -550,11 +561,11 @@ class EarTrainingApiTest extends TestCase
     {
         // Create a locked level with a quiz
         $lockedLevel = EarTrainingLevel::create([
-            'level'               => 'intermediate',
-            'short_description'   => 'Locked level',
-            'status'              => 'published',
-            'is_premium'          => true,
-            'is_guest_accessible' => false,
+            'ear_training_stage_id' => $this->level->ear_training_stage_id,
+            'title'                 => 'Locked level',
+            'description'           => 'Locked level',
+            'is_premium'            => true,
+            'guest_access_override' => 'Locked',
         ]);
 
         $lockedQuiz = EarTrainingQuiz::create([

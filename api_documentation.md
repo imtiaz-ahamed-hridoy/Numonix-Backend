@@ -32,8 +32,10 @@ When evaluating if an item (Learning or Ear Training Level) is accessible:
 
 ## 2. Ear Training Engine API Endpoints
 
+**Base URL:** `https://leemcwest.thewarriors.team`
+
 ### 2.1 Fetching Ear Training Stages
-**Endpoint:** `GET /api/ear-training/stages`  
+**Endpoint:** `GET https://leemcwest.thewarriors.team/api/ear-training/stages`  
 **Authentication:** Optional (Headers: `Authorization: Bearer <token>` or Guest session)
 
 Returns all top-level Ear Training Stages (Beginner, Intermediate, Advanced) and overall user progress tally.
@@ -72,7 +74,7 @@ Returns all top-level Ear Training Stages (Beginner, Intermediate, Advanced) and
 ---
 
 ### 2.2 Fetching Levels for a Stage
-**Endpoint:** `GET /api/ear-training/stages/{stageId}/levels`  
+**Endpoint:** `GET https://leemcwest.thewarriors.team/api/ear-training/stages/{stageId}/levels`  
 **Authentication:** Optional
 
 Returns all exercise sets (Levels) belonging to a specific stage along with their generation parameters and user progress.
@@ -137,6 +139,8 @@ Returns all exercise sets (Levels) belonging to a specific stage along with thei
   * Coreless Sharp: `d#` (raised leading tone 7♯, lowercase by design)
   * Flat Dominant: `Db`
   * Compound Tokens: `d#T`, `d#S`, `d#D`, `d#T#`, `d#S#`, `d#D#` (colour first, leader last)
+  * Empty cell: `null`
+  *(Note: Server-side validation strictly enforces this token set on save. Any value outside this exact case-sensitive vocabulary will be rejected.)*
 * **`tempo_bpm`**: Playback tempo in BPM (1 beat = 60,000 / `tempo_bpm` ms).
 * **`midi_program`**: General MIDI patch number (0 = Acoustic Grand Piano).
 * **`chord_voicing`**: `block` (simultaneous) or `arpeggiated` (sequential).
@@ -158,7 +162,7 @@ Returns all exercise sets (Levels) belonging to a specific stage along with thei
 ---
 
 ### 2.3 Submitting Level Progress
-**Endpoint:** `POST /api/ear-training/submit/{levelId}`  
+**Endpoint:** `POST https://leemcwest.thewarriors.team/api/ear-training/submit/{levelId}`  
 **Authentication:** Optional (Supports authenticated users and guest session tokens)
 
 Submits session attempt stats upon completing a level run. 
@@ -200,7 +204,7 @@ Submits session attempt stats upon completing a level run.
 ---
 
 ### 2.4 Fetching Explanation Templates
-**Endpoint:** `GET /api/ear-training/explanation-templates`  
+**Endpoint:** `GET https://leemcwest.thewarriors.team/api/ear-training/explanation-templates`  
 **Authentication:** Optional
 
 Returns the full library of explanation and hint templates for the engine to render feedback.
@@ -245,13 +249,14 @@ Returns the full library of explanation and hint templates for the engine to ren
 
 ## 4. App Update Alert Endpoints
 
-Public endpoints for mobile app update notifications. Managed via backend **Settings → Update Alerts**.
+Public endpoints for mobile app update notifications. Managed via backend **Settings → Update Alerts**. 
+These endpoints do not require authentication (no API key or bearer token needed).
 
 ### 4.1 Soft Update Alert
-**Endpoint:** `GET /api/app-update/soft`
+**Endpoint:** `GET https://leemcwest.thewarriors.team/api/app-update/soft`
 
 ### 4.2 Force Update Alert
-**Endpoint:** `GET /api/app-update/force`
+**Endpoint:** `GET https://leemcwest.thewarriors.team/api/app-update/force`
 
 ### Response Payload:
 ```json
@@ -259,11 +264,12 @@ Public endpoints for mobile app update notifications. Managed via backend **Sett
   "status": 200,
   "message": "Soft update alert status fetched successfully.",
   "data": true,
-  "latest_version": "2.1.0",
-  "app_store_url": "https://apps.apple.com/app/idXXXXXXXX",
-  "play_store_url": "https://play.google.com/store/apps/details?id=com.numonix.app"
+  "latest_version": "1.0.0",
+  "app_store_url": "https://apps.apple.com/app/...",
+  "play_store_url": "https://play.google.com/store/apps/details?..."
 }
 ```
 * **`data` = `true`**: Display the update dialog.
+* **`latest_version`**: The minimum required app version. This is provided as a single string for both platforms (not separated for iOS vs Android).
 * **Soft Update**: Dismissible prompt.
 * **Force Update**: Non-dismissible blocking overlay.

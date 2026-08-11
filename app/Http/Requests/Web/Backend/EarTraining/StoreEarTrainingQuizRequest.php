@@ -17,6 +17,26 @@ class StoreEarTrainingQuizRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation()
+    {
+        $rawPatterns = $this->input('function_patterns_text');
+        
+        if ($rawPatterns) {
+            $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $rawPatterns));
+            $patterns = [];
+            foreach ($lines as $line) {
+                $line = trim($line);
+                if ($line) {
+                    $decoded = json_decode($line, true);
+                    $patterns[] = is_array($decoded) ? $decoded : [$line];
+                }
+            }
+            $this->merge([
+                'function_patterns' => $patterns,
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -32,7 +52,10 @@ class StoreEarTrainingQuizRequest extends FormRequest
             // Generation Engine Contract
             'exercise_type'           => 'nullable|in:identify_function,identify_progression',
             'function_patterns'       => 'nullable|array|min:4',
-            'function_patterns.*'     => 'string',
+            'function_patterns.*'     => 'array',
+            'function_patterns.*.*'   => ['nullable', 'string', \Illuminate\Validation\Rule::in([
+                'T', 'S', 'D', 'T#', 'S#', 'D#', 'd#', 'Db', 'd#T', 'd#S', 'd#D', 'd#T#', 'd#S#', 'd#D#'
+            ])],
             'tempo_bpm'               => 'nullable|integer|min:40|max:300',
             'midi_program'            => 'nullable|integer|min:0|max:127',
             'chord_voicing'           => 'nullable|in:block,arpeggiated',
@@ -71,6 +94,7 @@ class StoreEarTrainingQuizRequest extends FormRequest
             'bar_length.max'         => 'Bar length must not exceed 16.',
             'repetitions.min'        => 'Repetitions must be at least 1.',
             'exercise_count.min'     => 'Exercise count must be at least 1.',
+            'function_patterns.*.*.in' => 'Invalid function token. Tokens are case-sensitive. Valid set: T, S, D, T#, S#, D#, d#, Db, d#T, d#S, d#D, d#T#, d#S#, d#D#, null.',
         ];
     }
 }
