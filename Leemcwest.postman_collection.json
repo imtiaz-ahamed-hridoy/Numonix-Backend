@@ -38,9 +38,9 @@
             "type": "string"
         },
         {
-            "0": "value",
             "key": "token",
-            "type": "string"
+            "type": "string",
+            "value": "1|ck1FjUmrScnvdceJ7ljv2Nma28HL90OzVe8GWiKjab355d41"
         },
         {
             "0": "value",

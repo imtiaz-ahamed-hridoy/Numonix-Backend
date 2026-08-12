@@ -42,15 +42,16 @@ class SentenceVisualMapper
         }
 
         $result = [
-            'label' => $data['label'] ?? null,
-            'title' => $data['title'] ?? null,
-            'description' => $data['description'] ?? null,
-            'mode' => $data['mode'] ?? null,
-            'beats' => array_values(array_map(fn (array $beat) => $this->beat($beat), $data['beats'])),
-            'tap_to_play' => (bool) ($data['tap_to_play'] ?? false),
-            'show_root_toggle' => (bool) ($data['show_root_toggle'] ?? false),
-            'show_reframe_labels' => (bool) ($data['show_reframe_labels'] ?? true),
-            'rows' => array_values(array_map(fn (array $row) => $this->row($row, $data['mode'] ?? null), $data['rows'])),
+            'type'               => 'sentence_visual',
+            'label'              => $data['label'] ?? null,
+            'title'              => $data['title'] ?? null,
+            'description'       => $data['description'] ?? null,
+            'mode'               => $data['mode'] ?? null,
+            'beats'              => array_values(array_map(fn (array $beat) => $this->beat($beat), $data['beats'])),
+            'tap_to_play'        => (bool) ($data['tap_to_play'] ?? false),
+            'show_root_toggle'   => (bool) ($data['show_root_toggle'] ?? false),
+            'show_reframe_labels'=> (bool) ($data['show_reframe_labels'] ?? true),
+            'rows'               => array_values(array_map(fn (array $row) => $this->row($row, $data['mode'] ?? null), $data['rows'])),
         ];
 
         if ($result['title'] === null) {

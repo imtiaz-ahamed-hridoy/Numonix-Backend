@@ -71,10 +71,16 @@
                 'title'         => $page->title,
                 'section_title' => $page->section_title,
                 'elements'      => $page->elements->map(function ($el) {
+                    $formattedData = \App\Services\LearningElementFormatter::format(
+                        $el->type, 
+                        $el->data ?? [], 
+                        [], 
+                        $el->id
+                    );
                     return [
                         'id'             => $el->id,
                         'type'           => $el->type,
-                        'data'           => $el->data ?? [],
+                        'data'           => $formattedData,
                         'file_url'       => $el->getRawOriginal('file_url'),
                         'public_file_url'=> $el->file_url,
                     ];
@@ -352,6 +358,7 @@ function canonicalFunctionToChord(fn, role) {
         notes: notesToString(fn.notes || []),
         annotation: role ? role.toUpperCase() : '',
     });
+    chord.type = 'normal';
     return chord;
 }
 
@@ -1402,14 +1409,27 @@ $(document).ready(function() {
         // Read mode from data root (new format), or from first row (legacy), default 'cells'
         var mode = data.mode || (data.rows && data.rows[0] && data.rows[0].mode) || 'cells';
         var rows = [];
-        if ((data.type === 'sentence_visual' || data.type === 'sentence_block') && data.rows && Array.isArray(data.rows)) {
+
+        // Detect canonical format by STRUCTURE, not by `type` field.
+        // The backend mapper (SentenceVisualMapper) strips the `type` key from
+        // its output, so we cannot rely on data.type === 'sentence_visual'.
+        // Canonical rows always have a `cells` array (cells-mode) or a `segments`
+        // array (held-mode). Legacy rows have a `beats` array instead.
+        var firstRow = data.rows && data.rows[0];
+        var isCanonical = data.rows && Array.isArray(data.rows) && (
+            (data.type === 'sentence_visual' || data.type === 'sentence_block') ||
+            (firstRow && (Array.isArray(firstRow.cells) || Array.isArray(firstRow.segments)))
+        );
+
+        if (isCanonical) {
             rows = canonicalRowsToEditorRows(data.rows, data.beats || [], mode);
             if ($('.bg-title[data-bg="' + gridId + '"]').length && data.label) {
                 $('.bg-title[data-bg="' + gridId + '"]').val(data.label);
             }
         } else if (data.rows && Array.isArray(data.rows)) {
+            // Legacy format: rows have `beats` array of raw beat objects
             rows = data.rows.map(function(r) {
-                var row = { title: r.title || '' };
+                var row = { title: r.title || r.label || '' };
                 if (mode === 'held') {
                     row.segments = (r.segments || []).map(function(s) {
                         return { world: s.world || 'T', beat_from: parseInt(s.beat_from) || 0, beat_to: parseInt(s.beat_to) || 0, weight: parseFloat(s.weight) || 1, notes: s.notes || '', root: s.root || '' };

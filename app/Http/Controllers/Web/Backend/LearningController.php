@@ -496,23 +496,34 @@ class LearningController extends Controller
     {
         if ($type === 'sentence_visual') {
             $sentenceJson = $data['sentence_json'] ?? null;
-            $decoded = is_string($sentenceJson) ? json_decode($sentenceJson, true) : null;
+            $decoded      = is_string($sentenceJson) ? json_decode($sentenceJson, true) : null;
 
-            if (! is_array($decoded) && $existingElement) {
-                return $this->removeSentenceVisualBeatStrong($existingElement->data ?? []);
+            // ── Case 1: No sentence_json submitted (block was NOT edited by admin) ──
+            // Return the existing database data EXACTLY as stored. Do not process,
+            // reformat, or modify it in any way — any transformation risks data loss.
+            if (! is_array($decoded)) {
+                if ($existingElement) {
+                    return $existingElement->data ?? [];
+                }
+                // Brand-new element with no data — return empty array; DB insert will
+                // handle defaults when the element is first rendered in the editor.
+                return [];
             }
-            
-            // Ensure the type is correctly set on the saved JSON payload so it doesn't default to the legacy format
+
+            // ── Case 2: sentence_json was submitted (block WAS edited by admin) ──
+            // Ensure the canonical type marker is present so formatters and the
+            // frontend initBeatGrid always receive a typed payload.
             $decoded['type'] = 'sentence_visual';
-            $data['sentence_json'] = json_encode($decoded);
+
+            // Strip any legacy 'strong' flag from beats (not used in canonical format)
+            return $this->removeSentenceVisualBeatStrong($decoded);
         }
 
         $normalized = $this->normalizeElementData($type, $data);
 
-        return $type === 'sentence_visual'
-            ? $this->removeSentenceVisualBeatStrong($normalized)
-            : $normalized;
+        return $normalized;
     }
+
 
     private function removeSentenceVisualBeatStrong(array $data): array
     {
