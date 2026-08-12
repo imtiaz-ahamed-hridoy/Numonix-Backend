@@ -18,18 +18,17 @@ class EarTrainingLevelRepository implements EarTrainingLevelRepositoryInterface
 
     public function getPublishedLevels(): Collection
     {
-        return EarTrainingLevel::where('status', 'published')
+        return EarTrainingLevel::where('is_active', true)
             ->orderBy('id', 'ASC')
-            ->with(['quizzes' => function ($q) {
-                $q->where('status', 'published')
-                    ->withCount('questions');
+            ->with(['stage' => function ($q) {
+                $q->where('is_active', true);
             }])
             ->get();
     }
 
     public function getNextLevel(int $currentId): ?EarTrainingLevel
     {
-        return EarTrainingLevel::where('status', 'published')
+        return EarTrainingLevel::where('is_active', true)
             ->where('id', '>', $currentId)
             ->orderBy('id', 'ASC')
             ->first();
@@ -37,8 +36,8 @@ class EarTrainingLevelRepository implements EarTrainingLevelRepositoryInterface
 
     public function getPositionInDifficulty(EarTrainingLevel $level): int
     {
-        return EarTrainingLevel::where('status', 'published')
-            ->where('level', $level->level)
+        return EarTrainingLevel::where('is_active', true)
+            ->where('ear_training_stage_id', $level->ear_training_stage_id)
             ->where('id', '<=', $level->id)
             ->count();
     }

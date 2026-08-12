@@ -110,36 +110,24 @@ class UserProgressService
         $completedExercisesOverall = 0;
         $earTrainingItems = [];
         $activeEarTrainingLevel = null;
-        $difficultyPositions = [];
 
         foreach ($levels as $level) {
-            $difficulty = strtolower($level->level ?? '');
-            $difficultyPositions[$difficulty] = ($difficultyPositions[$difficulty] ?? 0) + 1;
-            $positionInDifficulty = $difficultyPositions[$difficulty];
-
-            $levelQuizzes = $level->quizzes;
-            $levelQuizIds = $levelQuizzes->pluck('id')->toArray();
-
-            $totalExercises = $levelQuizzes->sum('questions_count');
+            $stage = $level->stage;
+            $difficulty = $stage ? strtolower($stage->title ?? '') : '';
+            if ($difficulty === 'advance') {
+                $difficulty = 'advanced';
+            }
+            
+            $totalExercises = (int) $level->exercise_count;
             $totalExercisesOverall += $totalExercises;
 
-            $levelAttempts = $userAttempts->whereIn('ear_training_quiz_id', $levelQuizIds);
-
-            $completedQuizExercises = 0;
-            foreach ($levelQuizIds as $qId) {
-                $completed = $levelAttempts
-                    ->where('ear_training_quiz_id', $qId)
-                    ->where('status', 'completed');
-                if ($completed->isNotEmpty()) {
-                    $bestAttempt = $completed->sortByDesc('score')->first();
-                    $completedQuizExercises += (int) ($bestAttempt->attempted_questions
-                        ?? count($bestAttempt->answered_question_ids ?? []));
-                }
-            }
-            $exercisesCompleted = $completedQuizExercises;
+            // Find the progress record for this level
+            $progressRecord = $userAttempts->where('ear_training_level_id', $level->id)->first();
+            
+            $exercisesCompleted = $progressRecord ? (int) $progressRecord->completed_exercises : 0;
             $completedExercisesOverall += $exercisesCompleted;
 
-            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user, $positionInDifficulty);
+            $access = ContentAccessConfig::isEarTrainingLevelAccessible($level, $user);
 
             if ($access['is_locked']) {
                 $state = 'locked';
@@ -154,7 +142,7 @@ class UserProgressService
                 $subtitle = $exercisesCompleted.' / '.$totalExercises.' exercises';
                 $progressPercent = $totalExercises > 0 ? round(($exercisesCompleted / $totalExercises) * 100) : 0;
                 if (! $activeEarTrainingLevel) {
-                    $activeEarTrainingLevel = ucfirst($level->level).' level in progress';
+                    $activeEarTrainingLevel = ($stage ? $stage->title : ucfirst($difficulty)) . ' in progress';
                 }
             } else {
                 $state = 'not_started';
@@ -164,7 +152,7 @@ class UserProgressService
 
             $earTrainingItems[] = [
                 'id' => $level->id,
-                'title' => ucfirst($level->level),
+                'title' => 'Level ' . $level->level_number . ($level->title ? ': ' . $level->title : ''),
                 'subtitle' => $subtitle,
                 'progress_percentage' => $progressPercent,
                 'state' => $state,

@@ -3,7 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\LearningUserProgress;
-use App\Models\EarTrainingQuizAttempt;
+use App\Models\EarTrainingUserProgress;
 use App\Repositories\Interfaces\UserProgressRepositoryInterface;
 use Illuminate\Support\Collection;
 
@@ -28,11 +28,11 @@ class UserProgressRepository implements UserProgressRepositoryInterface
 
     public function getEarTrainingAttemptsForUser(int $userId): Collection
     {
-        return EarTrainingQuizAttempt::where('user_id', $userId)->get();
+        return EarTrainingUserProgress::where('user_id', $userId)->get();
     }
 
     public function getEarTrainingAttemptsForGuest(int $guestDeviceId): Collection
     {
-        return EarTrainingQuizAttempt::where('guest_device_id', $guestDeviceId)->get();
+        return EarTrainingUserProgress::where('guest_device_id', $guestDeviceId)->get();
     }
 }

@@ -501,6 +501,10 @@ class LearningController extends Controller
             if (! is_array($decoded) && $existingElement) {
                 return $this->removeSentenceVisualBeatStrong($existingElement->data ?? []);
             }
+            
+            // Ensure the type is correctly set on the saved JSON payload so it doesn't default to the legacy format
+            $decoded['type'] = 'sentence_visual';
+            $data['sentence_json'] = json_encode($decoded);
         }
 
         $normalized = $this->normalizeElementData($type, $data);

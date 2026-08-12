@@ -38,28 +38,28 @@
             "type": "string"
         },
         {
+            "0": "value",
             "key": "token",
-            "0": "value",
             "type": "string"
         },
         {
+            "0": "value",
             "key": "guest_device_id",
-            "0": "value",
             "type": "string"
         },
         {
+            "0": "value",
             "key": "guest_token",
-            "0": "value",
             "type": "string"
         },
         {
+            "0": "value",
             "key": "guest_fingerprint",
-            "0": "value",
             "type": "string"
         },
         {
-            "key": "test_email",
             "0": "value",
+            "key": "test_email",
             "type": "string"
         }
     ],
@@ -213,6 +213,40 @@
                     ]
                 },
                 {
+                    "name": "Verify Email (OTP)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/email/verify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "email",
+                                "verify"
+                            ]
+                        },
+                        "description": "",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"otp\": \"123456\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "Login",
                     "request": {
                         "method": "POST",
@@ -258,40 +292,6 @@
                             }
                         }
                     ]
-                },
-                {
-                    "name": "Verify Email (OTP)",
-                    "request": {
-                        "method": "POST",
-                        "header": [
-                            {
-                                "key": "Accept",
-                                "value": "application/json",
-                                "type": "text"
-                            }
-                        ],
-                        "url": {
-                            "raw": "{{base_url}}/email/verify",
-                            "host": [
-                                "{{base_url}}"
-                            ],
-                            "path": [
-                                "email",
-                                "verify"
-                            ]
-                        },
-                        "description": "",
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n  \"email\": \"{{test_email}}\",\n  \"otp\": \"123456\"\n}",
-                            "options": {
-                                "raw": {
-                                    "language": "json"
-                                }
-                            }
-                        }
-                    },
-                    "response": []
                 },
                 {
                     "name": "Resend Email OTP",
