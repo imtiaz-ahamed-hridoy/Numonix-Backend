@@ -132,18 +132,14 @@ class ApiRegistrationTest extends TestCase
     public function it_syncs_guest_ear_training_attempts_on_registration(): void
     {
         $device = $this->makeGuestDevice();
+        $stage = \App\Models\EarTrainingStage::firstOrCreate(['title' => 'Test Stage'], ['sort_order' => 1]);
+        $level = \App\Models\EarTrainingLevel::create(['ear_training_stage_id' => $stage->id, 'name' => 'Beginner', 'level_number' => 1, 'is_premium' => false]);
 
-        // Create a guest ear training attempt
-        $level = EarTrainingLevel::create(['level' => 'Beginner', 'is_premium' => false]);
-        $quiz  = EarTrainingQuiz::create(['ear_training_level_id' => $level->id, 'title' => 'Test Quiz', 'status' => 'published']);
-
-        EarTrainingQuizAttempt::create([
-            'guest_device_id'      => $device->id,
-            'ear_training_quiz_id' => $quiz->id,
-            'total_questions'      => 10,
-            'correct_answers'      => 8,
-            'score'                => 80,
-            'status'               => 'completed',
+        \App\Models\EarTrainingUserProgress::create([
+            'guest_device_id'       => $device->id,
+            'ear_training_level_id' => $level->id,
+            'is_completed'          => true,
+            'best_accuracy_percentage' => 80.00,
         ]);
 
         $response = $this->postJson('/api/register', $this->validPayload([
@@ -159,8 +155,8 @@ class ApiRegistrationTest extends TestCase
         $this->assertNotNull($user);
 
         // Attempt must now belong to the user
-        $this->assertDatabaseHas('ear_training_quiz_attempts', [
-            'ear_training_quiz_id' => $quiz->id,
+        $this->assertDatabaseHas('ear_training_user_progress', [
+            'ear_training_level_id' => $level->id,
             'user_id'              => $user->id,
         ]);
 
@@ -281,17 +277,15 @@ class ApiRegistrationTest extends TestCase
     {
         $device = $this->makeGuestDevice();
 
-        $level = EarTrainingLevel::create(['level' => 'Intermediate', 'is_premium' => false]);
-        $quiz  = EarTrainingQuiz::create(['ear_training_level_id' => $level->id, 'title' => 'FP Quiz', 'status' => 'published']);
+        $stage = \App\Models\EarTrainingStage::firstOrCreate(['title' => 'Test Stage'], ['sort_order' => 1]);
+        $level = EarTrainingLevel::create(['ear_training_stage_id' => $stage->id, 'name' => 'Intermediate', 'level_number' => 2, 'is_premium' => false]);
 
         // Attempt linked by guest_device_id (the standard flow)
-        EarTrainingQuizAttempt::create([
-            'guest_device_id'      => $device->id,
-            'ear_training_quiz_id' => $quiz->id,
-            'total_questions'      => 5,
-            'correct_answers'      => 3,
-            'score'                => 60,
-            'status'               => 'completed',
+        \App\Models\EarTrainingUserProgress::create([
+            'guest_device_id'       => $device->id,
+            'ear_training_level_id' => $level->id,
+            'is_completed'          => true,
+            'best_accuracy_percentage' => 60.00,
         ]);
 
         $response = $this->postJson('/api/register', $this->validPayload([
@@ -304,9 +298,9 @@ class ApiRegistrationTest extends TestCase
             ->assertJsonPath('data.guest_synced', true);
 
         $user = User::where('email', 'testuser@example.com')->first();
-        $this->assertDatabaseHas('ear_training_quiz_attempts', [
+        $this->assertDatabaseHas('ear_training_user_progress', [
             'user_id'              => $user->id,
-            'ear_training_quiz_id' => $quiz->id,
+            'ear_training_level_id' => $level->id,
         ]);
     }
 }

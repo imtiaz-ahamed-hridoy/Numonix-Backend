@@ -244,4 +244,79 @@ class LearningAdminPageSectionTitleTest extends TestCase
         $this->assertSame('3', $function['superscript']);
         $this->assertSame('6#', $function['notes'][0]['number']);
     }
+
+    /** @test */
+    public function admin_update_preserves_sentence_visual_top_annotation(): void
+    {
+        $admin = User::factory()->create(['role' => 'Admin']);
+        $learning = Learning::create([
+            'category' => 'lesson',
+            'title' => 'Top Annotation Test',
+            'slug' => 'top-annotation-test',
+            'status' => 'active',
+            'is_published' => false,
+        ]);
+        $page = LearningPage::create([
+            'learning_id' => $learning->id,
+            'page_number' => 1,
+            'title' => 'Study View',
+        ]);
+        $element = LearningPageElement::create([
+            'learning_page_id' => $page->id,
+            'type' => 'sentence_visual',
+            'data' => [
+                'type' => 'sentence_visual',
+                'mode' => 'cells',
+                'beats' => [['label' => '1']],
+                'rows' => [[
+                    'label' => 'BASS',
+                    'cells' => [[
+                        'type' => 'normal',
+                        'beat' => 1,
+                        'annotation' => 'PIVOT CHORD',
+                        'functions' => [[
+                            'world' => 'T',
+                            'notes' => [['number' => '1']],
+                            'annotation' => 'PIVOT CHORD',
+                        ]],
+                    ]],
+                ]],
+            ],
+        ]);
+
+        $sentenceJson = json_encode($element->data, JSON_THROW_ON_ERROR);
+
+        $response = $this->actingAs($admin)->post(route('learning.update', $learning->id), [
+            'category' => 'lesson',
+            'title' => 'Top Annotation Test Updated',
+            'slug' => 'top-annotation-test',
+            'status' => 'active',
+            'is_published' => '0',
+            'is_premium' => '0',
+            'guest_access_override' => 'null',
+            'pages' => [
+                [
+                    'id' => $page->id,
+                    'title' => 'Study View',
+                    'elements' => [
+                        [
+                            'id' => $element->id,
+                            'type' => 'sentence_visual',
+                            'data' => [
+                                'sentence_json' => $sentenceJson,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        $response->assertRedirect(route('learning.index'));
+
+        $element->refresh();
+        $cell = $element->data['rows'][0]['cells'][0];
+
+        $this->assertSame('PIVOT CHORD', $cell['annotation']);
+        $this->assertSame('PIVOT CHORD', $cell['functions'][0]['annotation']);
+    }
 }

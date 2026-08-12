@@ -38,7 +38,16 @@ public function __invoke(Request $request): JsonResponse
 
             return $this->success('User progress fetched successfully.', $data);
         } catch (\Throwable $e) {
-            return $this->error('Failed to fetch progress.', 500);
+            \Illuminate\Support\Facades\Log::error('UserProgressController error', [
+                'message' => $e->getMessage(),
+                'trace'   => $e->getTraceAsString(),
+            ]);
+
+            $msg = app()->environment('local', 'testing') 
+                ? 'Failed to fetch progress: '.$e->getMessage() 
+                : 'Failed to fetch progress.';
+
+            return $this->error($msg, 500);
         }
     }
 }

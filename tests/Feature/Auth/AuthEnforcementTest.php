@@ -210,11 +210,7 @@ class AuthEnforcementTest extends TestCase
             'POST /learnings/completed'               => ['POST', '/api/learnings/completed'],
             'POST /learnings/checklist/update'        => ['POST', '/api/learnings/checklist/update'],
             // Ear training
-            // (questions-by-quiz / tonic-root-hint / level-complete routes were
-            //  removed when the app moved to the automated on-device engine)
-            'GET  /ear-training/levels'               => ['GET', '/api/ear-training/levels'],
-            'GET  /ear-training/levels/quizzes/{id}'  => ['GET', '/api/ear-training/levels/quizzes/{id}'],
-            'POST /ear-training/submit/{id}'          => ['POST', '/api/ear-training/submit/{id}'],
+            'GET  /ear-training/stages'                => ['GET', '/api/ear-training/stages'],
             // Quiz
             'GET  /quiz/by-learning/{id}'             => ['GET', '/api/quiz/by-learning/{id}'],
             'POST /quiz/check-answer'                 => ['POST', '/api/quiz/check-answer'],

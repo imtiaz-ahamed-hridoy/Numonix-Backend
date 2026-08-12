@@ -356,7 +356,7 @@ function canonicalFunctionToChord(fn, role) {
         function: fn.world || 'T',
         superscript: fn.superscript || '',
         notes: notesToString(fn.notes || []),
-        annotation: role ? role.toUpperCase() : '',
+        annotation: fn.annotation || (role ? role.toUpperCase() : ''),
     });
     chord.type = 'normal';
     return chord;
@@ -370,10 +370,18 @@ function canonicalCellToBeat(cell) {
             : (functions.length === 0 ? 'empty' : 'normal')
     );
 
-    if (cellType === 'empty' || functions.length === 0) return newEmptyBeat();
+    var cellAnn = cell.annotation || (functions[0] && functions[0].annotation) || '';
+
+    if (cellType === 'empty' || functions.length === 0) {
+        var emptyBeat = newEmptyBeat();
+        if (cellAnn) {
+            emptyBeat.annotation = cellAnn;
+        }
+        return emptyBeat;
+    }
 
     if (cellType === 'pair_v_a' || cellType === 'pair_v_b' || functions.length === 2) {
-        return {
+        var pairBeat = {
             type: cellType === 'pair_v_a' ? 'pair_v_a' : 'pair_v_b',
             variant: cellType === 'pair_v_a' ? 'A' : 'B',
             left: Object.assign({}, canonicalFunctionToChord(
@@ -387,17 +395,27 @@ function canonicalCellToBeat(cell) {
                 root_annotation: rootToText(((cell.reframe || {}).roots || {}).new)
             }),
         };
+        if (cellAnn) {
+            pairBeat.annotation = cellAnn;
+        }
+        return pairBeat;
     }
 
-    return canonicalFunctionToChord(functions[0]);
+    var chordBeat = canonicalFunctionToChord(functions[0]);
+    if (cellAnn) {
+        chordBeat.annotation = cellAnn;
+    }
+    return chordBeat;
 }
 
 function canonicalRowsToEditorRows(rows, rulerBeats, mode) {
     if (mode === undefined) mode = 'cells';
     return rows.map(function(r) {
-        if (mode === 'held') {
+        var rowMode = r.mode || mode;
+        if (rowMode === 'held') {
             return {
                 title: r.label || '',
+                mode: 'held',
                 segments: (r.segments || []).map(function(s) {
                     return {
                         world: s.world || 'T',
@@ -437,6 +455,7 @@ function chordFunction(beat, role) {
     var world = beat.function || beat.world || 'T';
     var payload = { world: world, notes: noteObjects(beat.notes || '', world) };
     if (beat.superscript) payload.superscript = beat.superscript;
+    if (beat.annotation) payload.annotation = beat.annotation;
     if (role) payload.reframe_role = role;
     return payload;
 }
@@ -451,6 +470,9 @@ function serializeCellBeat(beat, slotIdx) {
     }
 
     var cell = { type: cellType, beat: slot, functions: [] };
+    if (beat.annotation) {
+        cell.annotation = beat.annotation;
+    }
 
     if (beat.type === 'chord' || beat.type === 'normal') {
         cell.functions = [chordFunction(beat)];
@@ -475,7 +497,7 @@ function serializeCellRow(editorRow) {
     var cells = (editorRow.beats || []).map(function(beat, slotIdx) {
         return serializeCellBeat(beat, slotIdx);
     });
-    var rowPayload = { cells: cells };
+    var rowPayload = { mode: 'cells', cells: cells };
     if (editorRow.title && editorRow.title.trim()) {
         rowPayload.label = editorRow.title.trim();
     }
@@ -485,6 +507,7 @@ function serializeCellRow(editorRow) {
 // ─── Held mode serialization ──────────────────────────────────────────────
 function serializeHeldRow(editorRow) {
     var heldRow = {
+        mode: 'held',
         segments: (editorRow.segments || []).map(function(s) {
             return {
                 world: s.world || 'T',
@@ -1743,6 +1766,7 @@ $(document).ready(function() {
         var canonicalRows = grid.rows.map(function(row) {
             if (mode === 'held') {
                 var heldRow = {
+                    mode: 'held',
                     segments: (row.segments || []).map(function(s) {
                         return {
                             world: s.world || 'T',
@@ -1764,6 +1788,9 @@ $(document).ready(function() {
                 if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') cellType = beat.variant === 'A' ? 'pair_v_a' : 'pair_v_b';
                 else if (beat.type === 'empty') cellType = 'empty';
                 var cell = { type: cellType, beat: slot, functions: [] };
+                if (beat.annotation) {
+                    cell.annotation = beat.annotation;
+                }
                 if (beat.type === 'chord' || beat.type === 'normal') {
                     cell.functions = [chordFunction(beat)];
                 } else if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
@@ -1778,7 +1805,7 @@ $(document).ready(function() {
                 }
                 return cell;
             });
-            var rowPayload = { cells: cells };
+            var rowPayload = { mode: 'cells', cells: cells };
             if (row.title && row.title.trim()) rowPayload.label = row.title.trim();
             return rowPayload;
         });
@@ -1887,13 +1914,21 @@ $(document).ready(function() {
     $(document).on('input', '.bg-ann-in', function() {
         var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
-            beatGrids[g].rows[r].beats[i].annotation = $(this).val();
+            var val = $(this).val();
+            beatGrids[g].rows[r].beats[i].annotation = val;
             
-            var $ann = $(this).closest('.beat-card').find('.beat-ann');
-            if ($ann.length) {
-                $ann.text($(this).val());
-            } else if ($(this).val()) {
-                $(this).closest('.beat-card').find('.beat-preview').prepend('<div class="beat-ann">' + escapeHtml($(this).val()) + '</div>');
+            var $card = $(this).closest('.beat-card');
+            var $ann = $card.find('.beat-preview .beat-ann');
+            if (val && val.trim()) {
+                if ($ann.length) {
+                    $ann.text(val);
+                } else {
+                    $card.find('.beat-preview').prepend('<div class="beat-ann">' + escapeHtml(val) + '</div>');
+                }
+            } else {
+                if ($ann.length) {
+                    $ann.remove();
+                }
             }
             
             serializeBeatGrid(g);
@@ -1906,9 +1941,12 @@ $(document).ready(function() {
         if (!beatGrids[g]) return;
         var newMode = $(this).val();
         beatGrids[g].rows.forEach(function(row) {
+            row.mode = newMode;
             if (newMode === 'held') {
                 row._savedBeats = row.beats;
-                row.segments = row.segments || [];
+                if (!row.segments || row.segments.length === 0) {
+                    row.segments = [{ world: 'T', beat_from: 0, beat_to: 3, weight: 1, notes: '', root: '' }];
+                }
                 delete row.beats;
             } else {
                 row.beats = row._savedBeats || row.beats || [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()];
@@ -1925,9 +1963,9 @@ $(document).ready(function() {
         if (beatGrids[g]) {
             var currentMode = $('.bg-mode[data-bg="' + g + '"]').val() || 'cells';
             if (currentMode === 'held') {
-                beatGrids[g].rows.push({ title: '', segments: [] });
+                beatGrids[g].rows.push({ title: '', mode: 'held', segments: [{ world: 'T', beat_from: 0, beat_to: 3, weight: 1, notes: '', root: '' }] });
             } else {
-                beatGrids[g].rows.push({ title: '', beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()] });
+                beatGrids[g].rows.push({ title: '', mode: 'cells', beats: [newEmptyBeat(), newEmptyBeat(), newEmptyBeat(), newEmptyBeat()] });
             }
             renderBeatGrid(g);
         }

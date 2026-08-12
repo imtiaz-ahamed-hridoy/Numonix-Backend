@@ -137,6 +137,10 @@ class SentenceVisualMapper
             'functions' => $functions,
         ];
 
+        if (isset($cell['annotation']) && $cell['annotation'] !== '') {
+            $payload['annotation'] = (string) $cell['annotation'];
+        }
+
         if (count($functions) === 2) {
             $payload['reframe'] = [
                 'variant' => $cell['reframe']['variant'] ?? ($type === 'pair_v_a' ? 'A' : 'B'),
@@ -198,7 +202,9 @@ class SentenceVisualMapper
             $payload['superscript'] = (string) $function['superscript'];
         }
 
-        // Color fields intentionally omitted — Flutter handles visual styling
+        if (isset($function['annotation']) && $function['annotation'] !== '') {
+            $payload['annotation'] = (string) $function['annotation'];
+        }
 
         return $payload;
     }

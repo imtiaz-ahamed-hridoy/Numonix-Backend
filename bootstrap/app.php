@@ -60,7 +60,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // ── 422 Validation ───────────────────────────────────────────
             if ($e instanceof ValidationException) {
-                return Helper::jsonErrorResponse($e->getMessage(), 422, $e->errors());
+                $firstError = collect($e->errors())->flatten()->first() ?? $e->getMessage();
+                return Helper::jsonErrorResponse($firstError, 422, $e->errors());
             }
 
             // ── 404 Model Not Found ──────────────────────────────────────
