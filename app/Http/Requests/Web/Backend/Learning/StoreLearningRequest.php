@@ -8,6 +8,19 @@ use Illuminate\Validation\Rule;
 
 /**
  * Validate and persist a new learning.
+ *
+ * @property array|null $pages
+ * @property string $category
+ * @property string $title
+ * @property string|null $subtitle
+ * @property string|null $slug
+ * @property string|null $read_time
+ * @property string|null $summary
+ * @property string $status
+ * @property bool|null $is_published
+ * @property bool|null $is_premium
+ * @property string|null $guest_access_override
+ * @property int|null $group_id
  */
 class StoreLearningRequest extends FormRequest
 {

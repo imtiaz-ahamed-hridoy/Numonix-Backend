@@ -86,11 +86,17 @@ class LearningController extends Controller
     {
         $learning = null;
         $elementTypes = LearningPageElement::TYPES;
-        $groups = LearningGroup::orderBy('category')->orderBy('id')->get();
+        $groups = LearningGroup::query()->orderBy('category', 'asc')->orderBy('id', 'asc')->get();
 
         return view('backend.layouts.learning.create', compact('learning', 'elementTypes', 'groups'));
     }
 
+    /**
+     * Store a new learning in the database.
+     *
+     * @param  StoreLearningRequest  $request
+     * @return \Illuminate\Http\RedirectResponse
+     */
     public function store(StoreLearningRequest $request)
     {
         $validated = $request->validated();
@@ -118,7 +124,7 @@ class LearningController extends Controller
 
             $originalSlug = $slug;
             $counter = 1;
-            while (Learning::where('slug', $slug)->exists()) {
+            while (Learning::where('slug', '=', $slug)->exists()) {
                 $slug = $originalSlug.'-'.$counter;
                 $counter++;
             }
@@ -130,14 +136,15 @@ class LearningController extends Controller
 
             $learning = Learning::create($data);
 
-            if ($request->has('pages') && is_array($request->pages)) {
-                $this->savePagesAndElements($learning, $request->pages, $request);
+            $pagesInput = $request->input('pages');
+            if (! empty($pagesInput) && is_array($pagesInput)) {
+                $this->savePagesAndElements($learning, $pagesInput, $request);
             }
 
             DB::commit();
 
             if ($learning->is_published) {
-                $users = User::where('status', 'active')->get();
+                $users = User::where('status', '=', 'active')->get(['*']);
                 Notification::send($users, new AppNotification(
                     'New Lesson Available!',
                     "A new lesson '{$learning->title}' has been added.",
@@ -164,21 +171,40 @@ class LearningController extends Controller
         }
     }
 
-    public function edit($id)
+    /**
+     * Show edit form for a learning item.
+     *
+     * @param  int|string  $id
+     * @return \Illuminate\View\View
+     */
+    public function edit(int|string $id)
     {
         $learning = Learning::with(['pages.elements'])->findOrFail($id);
         $elementTypes = LearningPageElement::TYPES;
-        $groups = LearningGroup::orderBy('category')->orderBy('id')->get();
+        $groups = LearningGroup::query()->orderBy('category', 'asc')->orderBy('id', 'asc')->get();
 
         return view('backend.layouts.learning.edit', compact('learning', 'elementTypes', 'groups'));
     }
 
-    public function show($id)
+    /**
+     * Redirect show view to edit view.
+     *
+     * @param  int|string  $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function show(int|string $id)
     {
         return redirect()->route('learning.edit', $id);
     }
 
-    public function update(StoreLearningRequest $request, $id)
+    /**
+     * Update an existing learning in the database.
+     *
+     * @param  StoreLearningRequest  $request
+     * @param  int|string  $id
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function update(StoreLearningRequest $request, int|string $id)
     {
         $learning = Learning::findOrFail($id);
         $wasPublished = $learning->is_published;
@@ -208,7 +234,7 @@ class LearningController extends Controller
 
             $originalSlug = $slug;
             $counter = 1;
-            while (Learning::where('slug', $slug)->where('id', '!=', $learning->id)->exists()) {
+            while (Learning::where('slug', '=', $slug)->where('id', '!=', $learning->id)->exists()) {
                 $slug = $originalSlug.'-'.$counter;
                 $counter++;
             }
@@ -221,8 +247,9 @@ class LearningController extends Controller
 
             $learning->update($data);
 
-            if ($request->has('pages') && is_array($request->pages)) {
-                $this->syncPagesAndElements($learning, $request->pages, $request);
+            $pagesInput = $request->input('pages');
+            if (! empty($pagesInput) && is_array($pagesInput)) {
+                $this->syncPagesAndElements($learning, $pagesInput, $request);
             } else {
                 // Remove all if empty
                 foreach ($learning->pages as $page) {
@@ -236,7 +263,7 @@ class LearningController extends Controller
             DB::commit();
 
             if (! $wasPublished && $learning->is_published) {
-                $users = User::where('status', 'active')->get();
+                $users = User::where('status', '=', 'active')->get(['*']);
                 Notification::send($users, new AppNotification(
                     'New Lesson Available!',
                     "A new lesson '{$learning->title}' has been published.",
@@ -246,11 +273,6 @@ class LearningController extends Controller
             }
 
             // ─── Post-save validation: check sentence_visual elements ─────
-            // After successfully saving, validate each sentence_visual element
-            // directly against SentenceVisualService (not through the formatter,
-            // which now masks all exceptions with a hardcoded fallback).
-            // If any have canonical schema issues (beat:0, overlapping segments,
-            // etc.), surface a warning to the admin.
             $warnings = $this->validateSentenceVisualElements($learning);
 
             $redirect = redirect()->route('learning.index')
@@ -268,7 +290,13 @@ class LearningController extends Controller
         }
     }
 
-    public function destroy($id)
+    /**
+     * Delete a learning and its associated pages and elements.
+     *
+     * @param  int|string  $id
+     * @return \Illuminate\Http\JsonResponse|\Illuminate\Http\RedirectResponse
+     */
+    public function destroy(int|string $id)
     {
         $learning = Learning::with('pages.elements')->findOrFail($id);
 
@@ -494,34 +522,43 @@ class LearningController extends Controller
 
     private function normalizeElementDataForSave(string $type, array $data, ?LearningPageElement $existingElement = null): array
     {
-        if ($type === 'sentence_visual') {
-            $sentenceJson = $data['sentence_json'] ?? null;
-            $decoded      = is_string($sentenceJson) ? json_decode($sentenceJson, true) : null;
+        $jsonKeyMap = [
+            'sentence_visual'        => 'sentence_json',
+            'table'                  => 'table_json',
+            'template_form_table'    => 'template_form_table_json',
+            'movement_quality_table' => 'movement_quality_table_json',
+            'centre_character_table' => 'centre_character_table_json',
+            'functional_flow'        => 'functional_flow_json',
+            'exploring_section'      => 'exploring_section_json',
+            'centre_identity_card'   => 'centre_identity_card_json',
+            'form_identity_card'     => 'form_identity_card_json',
+        ];
 
-            // ── Case 1: No sentence_json submitted (block was NOT edited by admin) ──
-            // Return the existing database data EXACTLY as stored. Do not process,
+        if (isset($jsonKeyMap[$type])) {
+            $jsonKey = $jsonKeyMap[$type];
+            $jsonVal = $data[$jsonKey] ?? null;
+            $decoded = is_string($jsonVal) && trim($jsonVal) !== '' ? json_decode($jsonVal, true) : null;
+
+            // ── Case 1: No valid JSON submitted (block was NOT edited in form) ──
+            // Return existing database data EXACTLY as stored. Do not process,
             // reformat, or modify it in any way — any transformation risks data loss.
             if (! is_array($decoded)) {
                 if ($existingElement) {
                     return $existingElement->data ?? [];
                 }
-                // Brand-new element with no data — return empty array; DB insert will
-                // handle defaults when the element is first rendered in the editor.
                 return [];
             }
 
-            // ── Case 2: sentence_json was submitted (block WAS edited by admin) ──
-            // Ensure the canonical type marker is present so formatters and the
-            // frontend initBeatGrid always receive a typed payload.
-            $decoded['type'] = 'sentence_visual';
+            // ── Case 2: JSON submitted (block WAS edited in form) ──
+            if ($type === 'sentence_visual') {
+                $decoded['type'] = 'sentence_visual';
+                return $this->removeSentenceVisualBeatStrong($decoded);
+            }
 
-            // Strip any legacy 'strong' flag from beats (not used in canonical format)
-            return $this->removeSentenceVisualBeatStrong($decoded);
+            return $decoded;
         }
 
-        $normalized = $this->normalizeElementData($type, $data);
-
-        return $normalized;
+        return $this->normalizeElementData($type, $data);
     }
 
 

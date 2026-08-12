@@ -641,13 +641,41 @@ $(document).ready(function() {
     }
 
     function parseTableRows(data) {
+        if (!data || typeof data !== 'object') return [['', '', '']];
+
         var rows = [];
+
+        // ── Format 1: Columns + Object Rows (Key Map format) ──
+        if (Array.isArray(data.columns) && data.columns.length > 0) {
+            var colKeys = data.columns.map(function(c) { return c.key || c.id || c; });
+            var colHeaders = data.columns.map(function(c) { return (typeof c === 'object' && c !== null) ? (c.label || c.name || c.key || '') : String(c); });
+            rows.push(colHeaders);
+
+            if (Array.isArray(data.rows)) {
+                data.rows.forEach(function(r) {
+                    if (Array.isArray(r)) {
+                        rows.push(r);
+                    } else if (typeof r === 'object' && r !== null) {
+                        var rowCells = colKeys.map(function(k) {
+                            return r[k] !== undefined ? r[k] : '';
+                        });
+                        rows.push(rowCells);
+                    }
+                });
+            }
+            return rows.length > 0 ? rows : [['', '', '']];
+        }
+
+        // ── Format 2: Headers + 2D Rows Array ──
         if (Array.isArray(data.headers) && data.headers.length > 0) {
             rows.push(data.headers);
         }
         if (Array.isArray(data.rows)) {
-            rows = rows.concat(data.rows);
+            data.rows.forEach(function(r) {
+                rows.push(r);
+            });
         }
+
         if (rows.length === 0) rows = [['', '', '']];
         return rows;
     }
@@ -2509,6 +2537,35 @@ $(document).ready(function() {
     } else {
         $('#groupField').hide();
     }
+
+    // ── Form submit handler: guarantee all active grids serialize prior to POST ──
+    $('#learningForm').on('submit', function() {
+        if (window.tableGrids) {
+            Object.keys(window.tableGrids).forEach(function(tableId) {
+                if (typeof serializeTableGrid === 'function') {
+                    serializeTableGrid(tableId);
+                }
+            });
+        }
+        if (window.beatGrids) {
+            Object.keys(window.beatGrids).forEach(function(gridId) {
+                if (typeof serializeBeatGrid === 'function') {
+                    serializeBeatGrid(gridId);
+                }
+            });
+        }
+        if (window.fnhData) {
+            Object.keys(window.fnhData).forEach(function(gridId) {
+                if (typeof serializeTft === 'function') serializeTft(gridId);
+                if (typeof serializeMqt === 'function') serializeMqt(gridId);
+                if (typeof serializeCct === 'function') serializeCct(gridId);
+                if (typeof serializeFf === 'function') serializeFf(gridId);
+                if (typeof serializeEs === 'function') serializeEs(gridId);
+                if (typeof serializeCic === 'function') serializeCic(gridId);
+                if (typeof serializeFic === 'function') serializeFic(gridId);
+            });
+        }
+    });
 
     console.log('✅ Learning form initialized and fully ready!');
 

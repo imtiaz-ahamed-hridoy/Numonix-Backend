@@ -85,6 +85,8 @@ class LearningElementFormatter
 
     private static function formatTable(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'table_json');
+
         if (isset($data['rows'])) {
             $normalizedRows = collect($data['rows'])->map(function ($row) {
                 if (! is_array($row)) {
@@ -570,6 +572,8 @@ class LearningElementFormatter
 
     private static function formatTemplateFormTable(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'template_form_table_json');
+
         $data['t_form_color'] = $data['t_form_color'] ?? '#2457E6';
         $data['t_sharp_form_color'] = $data['t_sharp_form_color'] ?? '#E97B00';
         $rows = $data['rows'] ?? [];
@@ -605,6 +609,8 @@ class LearningElementFormatter
 
     private static function formatMovementQualityTable(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'movement_quality_table_json');
+
         $rows = $data['rows'] ?? [];
         $data['rows'] = collect($rows)->map(function ($row, $index) {
             return [
@@ -623,6 +629,8 @@ class LearningElementFormatter
 
     private static function formatCentreCharacterTable(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'centre_character_table_json');
+
         $rows = $data['rows'] ?? [];
         $data['rows'] = collect($rows)->map(function ($row, $index) {
             return [
@@ -640,6 +648,8 @@ class LearningElementFormatter
 
     private static function formatFunctionalFlow(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'functional_flow_json');
+
         $data['title'] = $data['title'] ?? '';
         $steps = $data['steps'] ?? [];
         $data['steps'] = collect($steps)->map(function ($step, $index) {
@@ -703,6 +713,8 @@ class LearningElementFormatter
 
     private static function formatFormIdentityCard(array $data): array
     {
+        $data = self::decodeEmbeddedJsonPayload($data, 'form_identity_card_json');
+
         $cards = $data['cards'] ?? [];
         $data['layout'] = count($cards) > 1 ? 'pair' : 'single';
         $data['cards'] = collect($cards)->map(function ($card, $index) {
