@@ -550,13 +550,20 @@ $(document).ready(function() {
         fnhCategories: fnhCategories
     });
 
-    // ─── Global state ─────────────────────────────────────────────────────
+    // ─── Global state (exposed on window for submit-time re-serialization) ────
     var pageIndex = 0;
-    var tableGrids = {};
-    var tableRowColors = {};
-    var tableColColors = {};
-    var beatGrids = {};
-    var fnhData = {};
+    window.tableGrids    = window.tableGrids    || {};
+    window.tableRowColors = window.tableRowColors || {};
+    window.tableColColors = window.tableColColors || {};
+    window.beatGrids     = window.beatGrids     || {};
+    window.fnhData       = window.fnhData       || {};
+
+    // Local aliases pointing at the same objects so all existing code works
+    var tableGrids    = window.tableGrids;
+    var tableRowColors = window.tableRowColors;
+    var tableColColors = window.tableColColors;
+    var beatGrids     = window.beatGrids;
+    var fnhData       = window.fnhData;
 
     // ─── Category-based Element Type Filtering ──────────────────────────────
     function getCurrentCategory() {
