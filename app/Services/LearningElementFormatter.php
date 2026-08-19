@@ -22,9 +22,34 @@ class LearningElementFormatter
      * @param  int  $elementId  The ID of the element (needed for checklist progress)
      * @return array The formatted data array
      */
-    public static function format(string $type, $data, $checklistProgressMap = [], int $elementId = 0): array
+    public static function format(string $type, $data, $checklistProgressMap = [], int $elementId = 0, bool $forAdmin = false): array
     {
         $data = is_array($data) ? $data : (array) ($data ?? []);
+
+        // For admin edits, we want to return the raw JSON structures exactly as saved,
+        // to avoid stripping fields like colors, playback labels, etc.
+        if ($forAdmin) {
+            $jsonKeyMap = [
+                'table' => 'table_json',
+                'template_form_table' => 'template_form_table_json',
+                'movement_quality_table' => 'movement_quality_table_json',
+                'centre_character_table' => 'centre_character_table_json',
+                'functional_flow' => 'functional_flow_json',
+                'exploring_section' => 'exploring_section_json',
+                'centre_identity_card' => 'centre_identity_card_json',
+                'form_identity_card' => 'form_identity_card_json',
+            ];
+
+            if (isset($jsonKeyMap[$type])) {
+                $data = self::decodeEmbeddedJsonPayload($data, $jsonKeyMap[$type]);
+            }
+
+            if ($type === 'sentence_visual') {
+                return self::formatSentenceVisual($data, true);
+            }
+
+            return $data;
+        }
 
         return match ($type) {
             'checklist' => self::formatChecklist($data, $elementId, $checklistProgressMap),
@@ -139,7 +164,7 @@ class LearningElementFormatter
         return $data;
     }
 
-    private static function formatSentenceVisual(array $data): array
+    private static function formatSentenceVisual(array $data, bool $forAdmin = false): array
     {
         // ──────────────────────────────────────────────────────────────────
         // ULTIMATE SAFETY NET: wrap the entire method body so that NO
@@ -201,6 +226,9 @@ class LearningElementFormatter
                     // beat 0, invalid types, overlapping segments), fall through to legacy handling
                     // instead of crashing the entire learning show endpoint.
                     try {
+                        if ($forAdmin) {
+                            return $data;
+                        }
                         return app(SentenceVisualService::class)->format($data);
                     } catch (\Throwable $e) {
                         logger()->warning('SentenceVisualService rejected canonical data, falling back to legacy format', [
@@ -218,7 +246,8 @@ class LearningElementFormatter
             //     ...
             // ]]]
             if (isset($data['sentence']['rows']) && is_array($data['sentence']['rows'])) {
-                return self::convertLegacySentenceRows($data);
+                $converted = self::convertLegacySentenceRows($data);
+                return $forAdmin ? $converted : app(SentenceVisualService::class)->format($converted);
             }
 
             // ── Legacy format: old rows/beats with chord objects ──────────────
@@ -226,16 +255,19 @@ class LearningElementFormatter
             if (isset($data['rows']) && is_array($data['rows'])) {
                 $firstRow = $data['rows'][0] ?? [];
                 if (isset($firstRow['beats']) && is_array($firstRow['beats'])) {
-                    return self::convertLegacyBeatRows($data);
+                    $converted = self::convertLegacyBeatRows($data);
+                    return $forAdmin ? $converted : app(SentenceVisualService::class)->format($converted);
                 }
             }
 
             if (isset($data['beats']) && is_array($data['beats'])) {
-                return self::convertLegacyFlatBeats($data);
+                $converted = self::convertLegacyFlatBeats($data);
+                return $forAdmin ? $converted : app(SentenceVisualService::class)->format($converted);
             }
 
             // Last resort — wrap into a minimal canonical block so it doesn't crash
-            return self::wrapMinimalBlock($data);
+            $converted = self::wrapMinimalBlock($data);
+            return $forAdmin ? $converted : app(SentenceVisualService::class)->format($converted);
         } catch (\Throwable $e) {
             // ── NUCLEAR FALLBACK ─────────────────────────────────────────────
             // If absolutely everything failed (including wrapMinimalBlock's own

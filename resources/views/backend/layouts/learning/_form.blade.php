@@ -75,7 +75,8 @@
                         $el->type, 
                         $el->data ?? [], 
                         [], 
-                        $el->id
+                        $el->id,
+                        true
                     );
                     return [
                         'id'             => $el->id,
