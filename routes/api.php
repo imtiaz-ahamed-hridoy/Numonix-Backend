@@ -28,6 +28,7 @@ use App\Http\Controllers\API\Subscription\SubscriptionController;
 use App\Http\Controllers\API\Preferences\PreferencesController;
 use App\Http\Controllers\API\Guest\GuestDeviceController;
 use App\Http\Controllers\API\HomeController;
+use App\Http\Controllers\API\DashboardView\DashboardOverviewController;
 
 /* ==========================================================================
  * GUEST DEVICE ROUTES — For guest device identification (no auth required)
@@ -173,6 +174,9 @@ Route::group(['middleware' => 'guest:sanctum'], function () {
  * ========================================================================== */
 Route::group(['middleware' => 'auth:sanctum'], function () {
 
+    // ─── Dashboard ─────────────────────────────────────────────────────
+    Route::get('/dashboard', [DashboardOverviewController::class, 'index']);
+
     // ─── Profile ───────────────────────────────────────────────────────
     Route::get('/profile', [ProfileUpdateController::class, 'profile']);
     Route::post('/profile/download-my-data', [ProfileUpdateController::class, 'downloadMyData']);
@@ -182,9 +186,13 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::get('/profile/manage-account', [ProfileUpdateController::class, 'manageAccount']);
     Route::post('/profile/details', [ProfileUpdateController::class, 'updateDetails']);
     Route::post('/profile/change-password', [ProfileUpdateController::class, 'changePassword']);
+    Route::post('/auth/change-password', [LoginController::class, 'changePassword']);
     Route::post('/profile/delete-account', [ProfileUpdateController::class, 'accountDelete']);
 
-    // ─── Send custom notification ──────────────────────────────────────
+    // ─── Notifications ─────────────────────────────────────────────────
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/{id}/mark-as-read', [NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/mark-all-as-read', [NotificationController::class, 'markAllAsRead']);
     Route::post('/notifications/send', [NotificationController::class, 'sendCustom']);
     Route::get('/notification-settings-show', [NotificationSettingsController::class, 'show']);
     Route::post('/notification-settings-update', [NotificationSettingsController::class, 'update']);
@@ -198,6 +206,11 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
 
     // ─── Quiz (auth-only: questions listing is protected, retry is now in optional-auth) ─
     Route::get('/quiz/questions', [QuizApiController::class, 'questions']);
+
+    // ─── Reviews (CRUD) ────────────────────────────────────────────────
+    Route::post('/reviews-store', [ReviewController::class, 'store']);
+    Route::post('/reviews-update/{id}', [ReviewController::class, 'update']);
+    Route::delete('/reviews-delete/{id}', [ReviewController::class, 'destroy']);
 
     // ─── Subscription ──────────────────────────────────────────────────
     Route::get('/subscription/status', [SubscriptionController::class, 'status']);
