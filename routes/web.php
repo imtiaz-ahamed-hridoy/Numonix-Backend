@@ -105,14 +105,4 @@ Route::get('/api-route-list', function () {
 });
 
 
-Route::get('/fix-db-position', function () {
-    if (!\Illuminate\Support\Facades\Schema::hasColumn('learning_page_elements', 'position')) {
-        \Illuminate\Support\Facades\Schema::table('learning_page_elements', function ($table) {
-            $table->unsignedInteger('position')->default(1);
-        });
-        return 'Column position added to learning_page_elements!';
-    }
-    return 'Column position already exists!';
-});
-
 require __DIR__ . '/auth.php';

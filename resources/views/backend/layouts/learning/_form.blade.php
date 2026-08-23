@@ -1088,6 +1088,7 @@ $(document).ready(function() {
     }
 
     // ─── Event Handlers ───────────────────────────────────────────────────────
+    $('#learningForm').on('submit', function() { reindexAll(); });
     $('#addPageBtn').on('click', function() { addPage(); reindexAll(); refreshEmptyState(); });
 
     $(document).on('click', '.move-page-up', function() {
