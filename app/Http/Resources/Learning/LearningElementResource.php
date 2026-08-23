@@ -28,8 +28,9 @@ class LearningElementResource extends JsonResource
         );
 
         $payload = [
-            'id'   => $element->id,
-            'type' => $element->type,
+            'id'       => $element->id,
+            'type'     => $element->type,
+            'position' => (int) ($element->position ?? 1),
         ];
 
         // sentence_visual: promote mode/title/description to top level

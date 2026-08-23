@@ -105,6 +105,7 @@ class LearningPageElement extends Model
 
     protected $fillable = [
         'learning_page_id',
+        'position',
         'type',
         'data',
         'file_url',
@@ -118,7 +119,8 @@ class LearningPageElement extends Model
     }
 
     protected $casts = [
-        'data' => 'array',
+        'position' => 'integer',
+        'data'     => 'array',
     ];
 
     public function page(): BelongsTo

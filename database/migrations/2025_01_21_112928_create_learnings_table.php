@@ -45,10 +45,13 @@ return new class extends Migration
         Schema::create('learning_page_elements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('learning_page_id')->constrained('learning_pages')->cascadeOnDelete();
+            $table->unsignedInteger('position')->default(1);
             $table->string('type', 50);
             $table->json('data')->nullable();
             $table->string('file_url')->nullable();
             $table->timestamps();
+
+            $table->index(['learning_page_id', 'position']);
         });
     }
 

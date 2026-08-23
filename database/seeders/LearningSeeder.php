@@ -150,7 +150,9 @@ class LearningSeeder extends Seeder
                     ? $this->generateFnhPageElements($page->id, $p, $assetIndex)
                     : $this->generateStandardPageElements($page->id, $p, $assetIndex);
 
+                $pos = 1;
                 foreach ($elements as $el) {
+                    $el['position'] = $pos++;
                     LearningPageElement::create($el);
                 }
             }

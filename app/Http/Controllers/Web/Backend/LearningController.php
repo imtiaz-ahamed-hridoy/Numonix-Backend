@@ -361,17 +361,24 @@ class LearningController extends Controller
             ]);
 
             if (isset($pageData['elements']) && is_array($pageData['elements'])) {
+                $elementOrder = 1;
                 foreach ($pageData['elements'] as $eIndex => $elementData) {
                     if (! $this->isAllowedElementForLearning($learning, $elementData)) {
                         continue;
                     }
+
+                    $position = isset($elementData['position']) && is_numeric($elementData['position'])
+                        ? (int) $elementData['position']
+                        : $elementOrder++;
 
                     LearningPageElement::create($this->buildElementAttributes(
                         $page,
                         $elementData,
                         $request,
                         $pIndex,
-                        $eIndex
+                        $eIndex,
+                        null,
+                        $position
                     ));
                 }
             }
@@ -383,7 +390,9 @@ class LearningController extends Controller
         $learning->load('pages.elements');
 
         $existingPages = $learning->pages->keyBy('id');
+        $allExistingElements = $learning->pages->flatMap->elements->keyBy('id');
         $seenPageIds = [];
+        $allSeenElementIds = [];
         $pageOrder = 1;
 
         foreach ($pages as $pIndex => $pageData) {
@@ -410,9 +419,7 @@ class LearningController extends Controller
             }
 
             $seenPageIds[] = $page->id;
-            $page->loadMissing('elements');
-            $existingElements = $page->elements->keyBy('id');
-            $seenElementIds = [];
+            $elementOrder = 1;
 
             foreach (($pageData['elements'] ?? []) as $eIndex => $elementData) {
                 if (! $this->isAllowedElementForLearning($learning, $elementData)) {
@@ -421,33 +428,49 @@ class LearningController extends Controller
 
                 $element = null;
                 $elementId = isset($elementData['id']) ? (int) $elementData['id'] : null;
-                if ($elementId && $existingElements->has($elementId)) {
-                    $element = $existingElements->get($elementId);
+                if ($elementId && $allExistingElements->has($elementId)) {
+                    $element = $allExistingElements->get($elementId);
                 }
 
-                $attributes = $this->buildElementAttributes($page, $elementData, $request, $pIndex, $eIndex, $element);
+                $position = isset($elementData['position']) && is_numeric($elementData['position'])
+                    ? (int) $elementData['position']
+                    : $elementOrder++;
+
+                $attributes = $this->buildElementAttributes(
+                    $page,
+                    $elementData,
+                    $request,
+                    $pIndex,
+                    $eIndex,
+                    $element,
+                    $position
+                );
 
                 if ($element) {
                     $element->update($attributes);
-                    $seenElementIds[] = $element->id;
+                    $allSeenElementIds[] = $element->id;
                 } else {
                     $createdElement = LearningPageElement::create($attributes);
-                    $seenElementIds[] = $createdElement->id;
-                }
-            }
-
-            foreach ($existingElements as $existingElement) {
-                if (! in_array($existingElement->id, $seenElementIds, true)) {
-                    $this->deletePublicFile($existingElement->getRawOriginal('file_url'));
-                    $existingElement->delete();
+                    $allSeenElementIds[] = $createdElement->id;
                 }
             }
         }
 
+        // Clean up elements that are no longer present on any page
+        foreach ($allExistingElements as $existingElement) {
+            if (! in_array($existingElement->id, $allSeenElementIds, true)) {
+                $this->deletePublicFile($existingElement->getRawOriginal('file_url'));
+                $existingElement->delete();
+            }
+        }
+
+        // Clean up pages that were removed
         foreach ($existingPages as $existingPage) {
             if (! in_array($existingPage->id, $seenPageIds, true)) {
                 foreach ($existingPage->elements as $element) {
-                    $this->deletePublicFile($element->getRawOriginal('file_url'));
+                    if (! in_array($element->id, $allSeenElementIds, true)) {
+                        $this->deletePublicFile($element->getRawOriginal('file_url'));
+                    }
                 }
                 $existingPage->delete();
             }
@@ -481,7 +504,8 @@ class LearningController extends Controller
         Request $request,
         int|string $pIndex,
         int|string $eIndex,
-        ?LearningPageElement $existingElement = null
+        ?LearningPageElement $existingElement = null,
+        int $position = 1
     ): array {
         $type = $elementData['type'];
         $isFileType = in_array($type, LearningPageElement::FILE_TYPES, true);
@@ -514,6 +538,7 @@ class LearningController extends Controller
 
         return [
             'learning_page_id' => $page->id,
+            'position'         => $position,
             'type'             => $type,
             'data'             => $this->normalizeElementDataForSave($type, $elementData['data'] ?? [], $existingElement),
             'file_url'         => $fileUrl,

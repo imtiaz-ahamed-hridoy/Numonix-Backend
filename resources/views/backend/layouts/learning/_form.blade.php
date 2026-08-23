@@ -80,6 +80,7 @@
                     );
                     return [
                         'id'             => $el->id,
+                        'position'       => $el->position,
                         'type'           => $el->type,
                         'data'           => $formattedData,
                         'file_url'       => $el->getRawOriginal('file_url'),
@@ -977,6 +978,7 @@ $(document).ready(function() {
         var eId = Date.now() + Math.floor(Math.random() * 1000);
         var data = element.data || {};
         var badgeColor = typeColors[type] || 'secondary';
+        var elementPos = element.position || ($('#elements-container-' + pId + ' .element-block').length + 1);
 
         var elementHtml = '<div class="border p-3 mb-3 bg-white element-block shadow-sm">' +
             '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">' +
@@ -987,6 +989,7 @@ $(document).ready(function() {
             '<button type="button" class="btn btn-sm btn-outline-secondary move-element-down" title="Move Down">↓</button>' +
             '<button type="button" class="btn btn-sm btn-outline-danger remove-element">✕ Remove</button></div></div>' +
             (element.id ? '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][id]" value="' + escapeHtml(element.id) + '">' : '') +
+            '<input type="hidden" class="element-position-input" name="pages[' + pId + '][elements][' + eId + '][position]" value="' + elementPos + '">' +
             '<input type="hidden" name="pages[' + pId + '][elements][' + eId + '][type]" value="' + type + '">' +
             elementFields(pId, eId, type, data, element) + '</div>';
 
@@ -1011,7 +1014,10 @@ $(document).ready(function() {
             (page.id ? '<input type="hidden" name="pages[' + pId + '][id]" value="' + escapeHtml(page.id) + '">' : '') +
             '<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">' +
             '<h5 class="mb-0">📄 Page <span class="page-number">' + (pId + 1) + '</span></h5>' +
-            '<button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button></div>' +
+            '<div class="d-flex gap-1">' +
+            '<button type="button" class="btn btn-sm btn-outline-secondary move-page-up" title="Move Page Up">↑</button>' +
+            '<button type="button" class="btn btn-sm btn-outline-secondary move-page-down" title="Move Page Down">↓</button>' +
+            '<button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button></div></div>' +
             '<div class="row g-3 mb-3"><div class="col-md-6"><label class="form-label fw-semibold">Page Title <small class="text-muted fw-normal">(optional)</small></label>' +
             '<input type="text" name="pages[' + pId + '][title]" class="form-control" value="' + escapeHtml(page.title) + '" placeholder="e.g. The Three Families"></div>' +
             '<div class="col-md-6"><label class="form-label fw-semibold">Section Title <small class="text-muted fw-normal">(optional)</small></label>' +
@@ -1026,6 +1032,33 @@ $(document).ready(function() {
             page.elements.forEach(function(el) { addElement(pId, el.type, el); });
         }
         refreshEmptyState();
+    }
+
+    // ─── Helpers: Full Dynamic Re-indexing ────────────────────────────────────
+    function reindexAll() {
+        $('.page-block').each(function(pageIdx, pageEl) {
+            var $page = $(pageEl);
+            $page.find('.page-number').first().text(pageIdx + 1);
+            
+            // Update page level inputs
+            $page.find('> input[name$="[id]"]').attr('name', 'pages[' + pageIdx + '][id]');
+            $page.find('input[name$="[title]"]').attr('name', 'pages[' + pageIdx + '][title]');
+            $page.find('input[name$="[section_title]"]').attr('name', 'pages[' + pageIdx + '][section_title]');
+            
+            // Update each element inside this page block
+            $page.find('.elements-container .element-block').each(function(elIdx, el) {
+                var $el = $(el);
+                $el.find('.element-position-input').val(elIdx + 1);
+                
+                // Rewrite input names for all fields inside this element to reflect the current page index
+                $el.find('input, select, textarea').each(function() {
+                    var name = $(this).attr('name');
+                    if (name && /^pages\[\d+\]/.test(name)) {
+                        $(this).attr('name', name.replace(/^pages\[\d+\]/, 'pages[' + pageIdx + ']'));
+                    }
+                });
+            });
+        });
     }
 
     // ─── Pending Grids Initializer ──────────────────────────────────────────
@@ -1055,32 +1088,75 @@ $(document).ready(function() {
     }
 
     // ─── Event Handlers ───────────────────────────────────────────────────────
-    $('#addPageBtn').on('click', function() { addPage(); refreshEmptyState(); });
+    $('#addPageBtn').on('click', function() { addPage(); reindexAll(); refreshEmptyState(); });
+
+    $(document).on('click', '.move-page-up', function() {
+        var $page = $(this).closest('.page-block');
+        var $prev = $page.prev('.page-block');
+        if ($prev.length) {
+            $page.insertBefore($prev);
+            reindexAll();
+        }
+    });
+
+    $(document).on('click', '.move-page-down', function() {
+        var $page = $(this).closest('.page-block');
+        var $next = $page.next('.page-block');
+        if ($next.length) {
+            $page.insertAfter($next);
+            reindexAll();
+        }
+    });
 
     $(document).on('click', '.remove-page', function() {
         $(this).closest('.page-block').remove();
-        $('.page-block .page-number').each(function(i, el) { $(el).text(i + 1); });
+        reindexAll();
         refreshEmptyState();
     });
 
     $(document).on('click', '.add-element-btn', function() {
-        addElement($(this).data('page-id'));
+        var pId = $(this).data('page-id');
+        addElement(pId);
+        reindexAll();
     });
 
     $(document).on('click', '.remove-element', function() {
         $(this).closest('.element-block').remove();
+        reindexAll();
     });
 
     $(document).on('click', '.move-element-up', function() {
         var $el = $(this).closest('.element-block');
         var $prev = $el.prev('.element-block');
-        if ($prev.length) $el.insertBefore($prev);
+        if ($prev.length) {
+            $el.insertBefore($prev);
+            reindexAll();
+        } else {
+            var $currentPageBlock = $el.closest('.page-block');
+            var $prevPageBlock = $currentPageBlock.prev('.page-block');
+            if ($prevPageBlock.length) {
+                var $targetContainer = $prevPageBlock.find('.elements-container').first();
+                $el.appendTo($targetContainer);
+                reindexAll();
+            }
+        }
     });
 
     $(document).on('click', '.move-element-down', function() {
         var $el = $(this).closest('.element-block');
         var $next = $el.next('.element-block');
-        if ($next.length) $el.insertAfter($next);
+        if ($next.length) {
+            $el.insertAfter($next);
+            reindexAll();
+        } else {
+            var $currentPageBlock = $el.closest('.page-block');
+            var $nextPageBlock = $currentPageBlock.next('.page-block');
+            if ($nextPageBlock.length) {
+                var $targetContainer = $nextPageBlock.find('.elements-container').first();
+                $el.prependTo($targetContainer);
+                reindexAll();
+            }
+        }
     });
 
     // ─── Category change events ──────────────────────────────────────────────
@@ -2548,6 +2624,7 @@ $(document).ready(function() {
 
     // ── Form submit handler: guarantee all active grids serialize prior to POST ──
     $('#learningForm').on('submit', function() {
+        reindexAll();
         if (window.tableGrids) {
             Object.keys(window.tableGrids).forEach(function(tableId) {
                 if (typeof serializeTableGrid === 'function') {

@@ -57,6 +57,7 @@ class StoreLearningRequest extends FormRequest
             'pages.*.section_title' => 'nullable|string|max:255',
             'pages.*.elements' => 'nullable|array',
             'pages.*.elements.*.id' => 'nullable|integer|exists:learning_page_elements,id',
+            'pages.*.elements.*.position' => 'nullable|integer',
         ];
     }
 

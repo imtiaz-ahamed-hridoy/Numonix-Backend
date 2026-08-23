@@ -36,6 +36,6 @@ class LearningPage extends Model
 
     public function elements(): HasMany
     {
-        return $this->hasMany(LearningPageElement::class)->orderBy('id');
+        return $this->hasMany(LearningPageElement::class)->orderBy('position')->orderBy('id');
     }
 }
