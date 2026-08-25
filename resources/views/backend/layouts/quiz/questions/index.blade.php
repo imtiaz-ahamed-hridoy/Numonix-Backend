@@ -46,7 +46,15 @@
                                                 <span class="badge bg-secondary">Tap Order</span>
                                             @endif
                                         </td>
-                                        <td style="white-space: normal;">{{ $question->question_text }}</td>
+                                        <td style="white-space: normal;">
+                                            @if ($question->image_url)
+                                                <div class="d-flex align-items-center mb-1">
+                                                    <img src="{{ $question->image_url }}" alt="Question Image" style="height: 36px; width: 36px; object-fit: cover; border-radius: 4px; margin-right: 8px; border: 1px solid #e2e8f0;">
+                                                    <span class="badge bg-info-transparent text-info">{{ ucfirst($question->image_size ?? 'medium') }}</span>
+                                                </div>
+                                            @endif
+                                            {{ $question->question_text }}
+                                        </td>
                                         <td>
                                             <div class="btn-group btn-group-sm">
                                                 <a href="{{ route('quiz.questions.edit', [$quiz->id, $question->id]) }}"

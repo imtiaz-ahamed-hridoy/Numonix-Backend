@@ -20,11 +20,13 @@ class QuizQuestionResource extends JsonResource
         return [
             'id' => $this->id,
             'quiz_id' => $this->quiz_id,
-            'question' => $this->question,
+            'type' => $this->type,
+            'question_text' => $this->question_text,
+            'image_url' => $this->image_url,
+            'image_size' => $this->image_size ?? ($this->image_url ? 'medium' : null),
             'options' => $this->options,
             'correct_answer' => $this->when($request->routeIs('*.review*') || $request->boolean('show_answer'), $this->correct_answer),
-            'answer_description' => $this->answer_description,
-            'order' => $this->order,
+            'explanation' => $this->explanation,
         ];
     }
 }
