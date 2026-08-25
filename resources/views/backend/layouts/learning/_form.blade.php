@@ -307,6 +307,10 @@ function newPairBeat(variant) {
     return {
         type: variant === 'A' ? 'pair_v_a' : 'pair_v_b',
         variant: variant,
+        editable: false,
+        allowable_notes: '',
+        centre_voicing: '',
+        octave_range: '',
         left: { function: 'T', superscript: '', notes: '1 3 5', annotation: 'OLD', span: 1, root_annotation: '' },
         right: { function: 'D', superscript: '', notes: '5 7 2', annotation: 'NEW', span: 1, root_annotation: '' },
     };
@@ -333,6 +337,10 @@ function normBeat(b) {
         return {
             type: resolvedType,
             variant: b.variant || (b.type === 'pair_v_a' ? 'A' : 'B'),
+            editable: !!b.editable,
+            allowable_notes: Array.isArray(b.allowable_notes) ? b.allowable_notes.join(' ') : (b.allowable_notes || ''),
+            centre_voicing: b.centre_voicing || '',
+            octave_range: b.octave_range !== undefined && b.octave_range !== null ? b.octave_range : '',
             left: normChordSub(b.left),
             right: normChordSub(b.right),
         };
@@ -386,6 +394,10 @@ function canonicalCellToBeat(cell) {
         var pairBeat = {
             type: cellType === 'pair_v_a' ? 'pair_v_a' : 'pair_v_b',
             variant: cellType === 'pair_v_a' ? 'A' : 'B',
+            editable: !!cell.editable,
+            allowable_notes: Array.isArray(cell.allowable_notes) ? cell.allowable_notes.join(' ') : (cell.allowable_notes || ''),
+            centre_voicing: cell.centre_voicing || '',
+            octave_range: cell.octave_range !== undefined && cell.octave_range !== null ? cell.octave_range : '',
             left: Object.assign({}, canonicalFunctionToChord(
                 functions.find(function(f) { return f.reframe_role === 'old'; }) || functions[0], 'old'
             ), {
@@ -414,10 +426,12 @@ function canonicalRowsToEditorRows(rows, rulerBeats, mode) {
     if (mode === undefined) mode = 'cells';
     return rows.map(function(r) {
         var rowMode = r.mode || mode;
+        var startFromCell = (r.start_from_cell !== undefined && r.start_from_cell !== null) ? r.start_from_cell : '';
         if (rowMode === 'held') {
             return {
                 title: r.label || '',
                 mode: 'held',
+                start_from_cell: startFromCell,
                 segments: (r.segments || []).map(function(s) {
                     return {
                         world: s.world || 'T',
@@ -447,7 +461,7 @@ function canonicalRowsToEditorRows(rows, rulerBeats, mode) {
                 : newEmptyBeat();
             beats.push(editorBeat);
         }
-        return { title: r.label || '', beats: beats };
+        return { title: r.label || '', start_from_cell: startFromCell, beats: beats };
     });
 }
 
@@ -798,17 +812,20 @@ $(document).ready(function() {
             var gridId = 'bg_' + pId + '_' + eId;
             window._pendingBeatGrids = window._pendingBeatGrids || {};
             window._pendingBeatGrids[gridId] = data;
+            var numMode = data.beat_numbering_mode || (data.continuous_numbering ? 'continuous' : 'restart_at_8');
             return '<div class="row mb-3">' +
                 '<div class="col-md-4"><label class="form-label fw-semibold">Example Title <small class="text-muted fw-normal">(optional)</small></label>' +
-                '<input type="text" class="form-control bg-example-title" data-bg="' + gridId + '" value="' + escapeHtml(data.example_title || '') + '" placeholder="Example 2 -- T# reframed as T"></div>' +
+                '<input type="text" class="form-control bg-example-title" data-bg="' + gridId + '" value="' + escapeHtml(data.title || data.example_title || '') + '" placeholder="Example 2 -- T# reframed as T"></div>' +
                 '<div class="col-md-8"><label class="form-label fw-semibold">Example Description <small class="text-muted fw-normal">(optional)</small></label>' +
-                '<textarea class="form-control bg-example-desc" data-bg="' + gridId + '" rows="1" placeholder="The same T# chord is reframed as natural...">' + escapeHtml(data.example_description || '') + '</textarea></div></div>' +
-                '<div class="row mb-3"><div class="col-md-4"><label class="form-label fw-semibold">Visual Title</label>' +
-                '<input type="text" class="form-control bg-title" data-bg="' + gridId + '" value="' + escapeHtml(data.title || '') + '" placeholder="EXTENDED CYCLE · 16 BEATS"></div>' +
+                '<textarea class="form-control bg-example-desc" data-bg="' + gridId + '" rows="1" placeholder="The same T# chord is reframed as natural...">' + escapeHtml(data.description || data.example_description || '') + '</textarea></div></div>' +
+                '<div class="row mb-3"><div class="col-md-3"><label class="form-label fw-semibold">Visual Title</label>' +
+                '<input type="text" class="form-control bg-title" data-bg="' + gridId + '" value="' + escapeHtml(data.label || '') + '" placeholder="EXTENDED CYCLE · 16 BEATS"></div>' +
+                '<div class="col-md-2"><label class="form-label fw-semibold">Beat Numbering</label>' +
+                '<select class="form-select bg-numbering-mode" data-bg="' + gridId + '"><option value="restart_at_8"' + (numMode === 'restart_at_8' ? ' selected' : '') + '>Restart at 8 (1-8)</option><option value="continuous"' + (numMode === 'continuous' ? ' selected' : '') + '>Continuous (1-16…)</option></select></div>' +
                 '<div class="col-md-2"><label class="form-label fw-semibold">Play</label>' +
                 '<div class="form-check form-switch mt-1"><input class="form-check-input bg-tap-play" type="checkbox" id="tp_' + gridId + '" data-bg="' + gridId + '"' +
                 ((data.tap_to_play || data.playback_label) ? ' checked' : '') + '><label class="form-check-label" for="tp_' + gridId + '">Enable</label></div></div>' +
-                '<div class="col-md-2"><label class="form-label fw-semibold">Mode</label>' +
+                '<div class="col-md-1"><label class="form-label fw-semibold">Mode</label>' +
                 '<select class="form-select bg-mode" data-bg="' + gridId + '"><option value="cells"' + ((data.mode || (data.rows && data.rows[0] && data.rows[0].mode) || 'cells') === 'cells' ? ' selected' : '') + '>Normal</option><option value="held"' + ((data.mode || (data.rows && data.rows[0] && data.rows[0].mode) || 'cells') === 'held' ? ' selected' : '') + '>Held</option></select></div>' +
                 '<div class="col-md-2"><label class="form-label fw-semibold">Show Root</label>' +
                 '<div class="form-check form-switch mt-1"><input class="form-check-input bg-show-root" type="checkbox" id="sr_' + gridId + '" data-bg="' + gridId + '"' +
@@ -816,7 +833,7 @@ $(document).ready(function() {
                 '<div class="col-md-2"><label class="form-label fw-semibold">Reframe Labels</label>' +
                 '<div class="form-check form-switch mt-1"><input class="form-check-input bg-reframe-labels" type="checkbox" id="rl_' + gridId + '" data-bg="' + gridId + '"' +
                 (data.show_reframe_labels !== false ? ' checked' : '') + '><label class="form-check-label" for="rl_' + gridId + '">Enable</label></div></div>' +
-                '<div class="col-md-2"><label class="form-label fw-semibold">Playback Label</label>' +
+                '<div class="col-md-2 mt-2"><label class="form-label fw-semibold">Playback Label</label>' +
                 '<input type="text" class="form-control bg-playback" data-bg="' + gridId + '" value="' + escapeHtml(data.playback_label || '') + '" placeholder="Play"></div></div>' +
                 '<label class="form-label fw-semibold mb-1">Beat Grid Rows</label>' +
                 '<div id="grid_' + gridId + '"></div>' +
@@ -1019,9 +1036,9 @@ $(document).ready(function() {
             '<button type="button" class="btn btn-sm btn-outline-secondary move-page-down" title="Move Page Down">↓</button>' +
             '<button type="button" class="btn btn-sm btn-danger remove-page">✕ Remove Page</button></div></div>' +
             '<div class="row g-3 mb-3"><div class="col-md-6"><label class="form-label fw-semibold">Page Title <small class="text-muted fw-normal">(optional)</small></label>' +
-            '<input type="text" name="pages[' + pId + '][title]" class="form-control" value="' + escapeHtml(page.title) + '" placeholder="e.g. The Three Families"></div>' +
+            '<input type="text" name="pages[' + pId + '][title]" class="form-control page-title-input" value="' + escapeHtml(page.title) + '" placeholder="e.g. The Three Families"></div>' +
             '<div class="col-md-6"><label class="form-label fw-semibold">Section Title <small class="text-muted fw-normal">(optional)</small></label>' +
-            '<input type="text" name="pages[' + pId + '][section_title]" class="form-control" value="' + escapeHtml(page.section_title) + '" placeholder="e.g. Core Pattern"></div></div>' +
+            '<input type="text" name="pages[' + pId + '][section_title]" class="form-control page-section-title-input" value="' + escapeHtml(page.section_title) + '" placeholder="e.g. Core Pattern"></div></div>' +
             '<div class="elements-container mb-3" id="elements-container-' + pId + '"></div>' +
             '<div class="d-flex flex-wrap gap-2 align-items-center border-top pt-3">' +
             '<select class="form-select w-auto" id="element-type-' + pId + '">' + optionsHtml + '</select>' +
@@ -1042,8 +1059,8 @@ $(document).ready(function() {
             
             // Update page level inputs
             $page.find('> input[name$="[id]"]').attr('name', 'pages[' + pageIdx + '][id]');
-            $page.find('input[name$="[title]"]').attr('name', 'pages[' + pageIdx + '][title]');
-            $page.find('input[name$="[section_title]"]').attr('name', 'pages[' + pageIdx + '][section_title]');
+            $page.find('> .row input.page-title-input').attr('name', 'pages[' + pageIdx + '][title]');
+            $page.find('> .row input.page-section-title-input').attr('name', 'pages[' + pageIdx + '][section_title]');
             
             // Update each element inside this page block
             $page.find('.elements-container .element-block').each(function(elIdx, el) {
@@ -1645,9 +1662,10 @@ $(document).ready(function() {
      * appended/replaced without full re-render.
      */
     function buildSingleBeatCardHtml(gridId, rowIdx, beat, i) {
-        // Beat numbers cycle 1-8: beat index 8 (9th beat) displays as "1"
-        var beatNum = (i % 8) + 1;
-        var isOctaveStart = i > 0 && i % 8 === 0; // marks the start of a new cycle
+        // Beat numbers cycle 1-8 (restart_at_8) or increment continuously
+        var numMode = ($('.bg-numbering-mode[data-bg="' + gridId + '"]').val() || 'restart_at_8');
+        var beatNum = numMode === 'continuous' ? (i + 1) : ((i % 8) + 1);
+        var isOctaveStart = numMode !== 'continuous' && i > 0 && i % 8 === 0;
         var html = '';
 
         if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
@@ -1660,12 +1678,21 @@ $(document).ready(function() {
             html += '<div class="pair-arrow">&#x276F;</div>';
             html += buildChordSubHtml(gridId, rowIdx, i, 'right', beat.right, rightColor);
             html += '</div>';
-            html += '<div class="beat-fields mt-1"><div class="d-flex gap-1 align-items-end">';
+            html += '<div class="beat-fields mt-1"><div class="d-flex gap-1 align-items-end flex-wrap">';
             html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div>' +
                 '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:auto">' +
                 '<option value="normal">Normal</option><option value="empty">Empty</option>' +
                 '<option value="pair_v_a"' + ((beat.variant || 'B') === 'A' ? ' selected' : '') + '>Pair V-A</option>' +
-                '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div></div></div>';
+                '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div>' +
+                '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Editable</div>' +
+                '<input type="checkbox" class="form-check-input bg-editable-toggle" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '"' + (beat.editable ? ' checked' : '') + '></div>' +
+                '<div style="min-width:80px"><div style="font-size:9px;color:#aaa;margin-bottom:1px">Allow Notes</div>' +
+                '<input type="text" class="form-control form-control-sm bg-allowable-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml((beat.allowable_notes || []).join(' ')) + '" placeholder="1 3 5"></div>' +
+                '<div style="min-width:70px"><div style="font-size:9px;color:#aaa;margin-bottom:1px">Centre Voicing</div>' +
+                '<input type="text" class="form-control form-control-sm bg-centre-voicing-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.centre_voicing || '') + '" placeholder="C4"></div>' +
+                '<div style="min-width:50px"><div style="font-size:9px;color:#aaa;margin-bottom:1px">Oct Range</div>' +
+                '<input type="number" class="form-control form-control-sm bg-octave-range-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + (beat.octave_range !== undefined ? beat.octave_range : '') + '" placeholder="±2" style="width:55px"></div>' +
+                '</div></div>';
             html += '</div>'; // close .beat-card
             return html;
         }
@@ -1743,9 +1770,13 @@ $(document).ready(function() {
 
         grid.rows.forEach(function(row, rowIdx) {
             html += '<div class="beat-grid-row-container mb-3 border-bottom pb-2">';
-            html += '<div class="beat-row-header d-flex justify-content-between align-items-center mb-2">';
-            html += '<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + escapeHtml(row.title) + '" placeholder="Row label" style="width: 220px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:' + (row.title ? '1' : '0.45') + ';">';
-            html += '<div>';
+            html += '<div class="beat-row-header d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">';
+            html += '<div class="d-flex align-items-center gap-2">';
+            html += '<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + escapeHtml(row.title) + '" placeholder="Row label" style="width: 180px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:' + (row.title ? '1' : '0.45') + ';">';
+            html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Start Cell (0-based)</div>' +
+                '<input type="number" min="0" class="form-control form-control-sm bg-start-from-cell" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + (row.start_from_cell !== undefined ? row.start_from_cell : '') + '" placeholder="0" style="width:60px"></div>';
+            html += '</div>';
+            html += '<div class="d-flex gap-1">';
             if (mode === 'held') {
                 html += '<button type="button" class="btn btn-sm btn-outline-success bg-held-add-segment me-2" data-bg="' + gridId + '" data-row="' + rowIdx + '">+ Segment</button>';
             } else {
@@ -1781,28 +1812,13 @@ $(document).ready(function() {
                 return;
             }
 
+            var numMode = ($('.bg-numbering-mode[data-bg="' + gridId + '"]').val() || 'restart_at_8');
             row.beats.forEach(function(beat, i) {
-                // Beat numbers cycle 1-8: index 8 (9th beat) resets to "1"
-                var beatNum = (i % 8) + 1;
-                var isOctaveStart = i > 0 && i % 8 === 0;
+                var beatNum = numMode === 'continuous' ? (i + 1) : ((i % 8) + 1);
+                var isOctaveStart = numMode !== 'continuous' && i > 0 && i % 8 === 0;
 
                 if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
-                    html += '<div class="beat-card beat-pair" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '">';
-                    html += '<div class="beat-num' + (isOctaveStart ? ' beat-num-cycle-start' : '') + '">' + beatNum + '</div>';
-                    var leftColor = getFunctionColor(beat.left && beat.left.function);
-                    var rightColor = getFunctionColor(beat.right && beat.right.function);
-                    html += '<div class="d-flex align-items-stretch gap-0" style="flex:1;min-height:0;">';
-                    html += buildChordSubHtml(gridId, rowIdx, i, 'left', beat.left, leftColor);
-                    html += '<div class="pair-arrow">&#x276F;</div>';
-                    html += buildChordSubHtml(gridId, rowIdx, i, 'right', beat.right, rightColor);
-                    html += '</div>';
-                    html += '<div class="beat-fields mt-1"><div class="d-flex gap-1 align-items-end">';
-                    html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Type</div>' +
-                        '<select class="form-select form-select-sm bg-type-sel" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" style="width:auto">' +
-                        '<option value="normal">Normal</option><option value="empty">Empty</option>' +
-                        '<option value="pair_v_a"' + ((beat.variant || 'B') === 'A' ? ' selected' : '') + '>Pair V-A</option>' +
-                        '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div></div></div>';
-                    html += '</div>'; // close .beat-card
+                    html += buildSingleBeatCardHtml(gridId, rowIdx, beat, i);
                     return;
                 }
 
@@ -1875,8 +1891,9 @@ $(document).ready(function() {
         var showReframeLabels = $('.bg-reframe-labels[data-bg="' + gridId + '"]').is(':checked');
         var playbackLabel = $('.bg-playback[data-bg="' + gridId + '"]').val() || '';
         var mode = $('.bg-mode[data-bg="' + gridId + '"]').val() || 'cells';
+        var beatNumberingMode = $('.bg-numbering-mode[data-bg="' + gridId + '"]').val() || 'restart_at_8';
 
-        var canonicalRows = grid.rows.map(function(row) {
+        var canonicalRows = grid.rows.map(function(row, rowIdx) {
             if (mode === 'held') {
                 var heldRow = {
                     mode: 'held',
@@ -1894,6 +1911,11 @@ $(document).ready(function() {
                 if (row.title && row.title.trim()) heldRow.label = row.title.trim();
                 return heldRow;
             }
+
+            // Read start_from_cell from DOM
+            var $startInput = $('.bg-start-from-cell[data-bg="' + gridId + '"][data-row="' + rowIdx + '"]');
+            var startFromCell = $startInput.length ? parseInt($startInput.val()) : (row.start_from_cell || 0);
+            if (isNaN(startFromCell) || startFromCell < 0) startFromCell = 0;
 
             var cells = (row.beats || []).map(function(beat, slotIdx) {
                 var slot = slotIdx + 1;
@@ -1915,11 +1937,19 @@ $(document).ready(function() {
                             new: rootObject((beat.right || {}).root_annotation || ''),
                         }
                     };
+                    // Pair-specific editable fields
+                    if (beat.editable) cell.editable = true;
+                    if (beat.allowable_notes && beat.allowable_notes.length) cell.allowable_notes = beat.allowable_notes;
+                    if (beat.centre_voicing) cell.centre_voicing = beat.centre_voicing;
+                    if (beat.octave_range !== undefined && beat.octave_range !== null && beat.octave_range !== '') {
+                        cell.octave_range = parseInt(beat.octave_range);
+                    }
                 }
                 return cell;
             });
             var rowPayload = { mode: 'cells', cells: cells };
             if (row.title && row.title.trim()) rowPayload.label = row.title.trim();
+            if (startFromCell > 0) rowPayload.start_from_cell = startFromCell;
             return rowPayload;
         });
 
@@ -1938,8 +1968,12 @@ $(document).ready(function() {
             type: 'sentence_visual',
             id: '',
             mode: mode,
+            beat_numbering_mode: beatNumberingMode,
+            // persist under both keys for backward compat with existing API consumers
             title: exampleTitle,
+            example_title: exampleTitle,
             description: exampleDesc,
+            example_description: exampleDesc,
             label: visualTitle,
             tap_to_play: tapToPlay,
             show_root_toggle: showRoot,
@@ -1949,8 +1983,8 @@ $(document).ready(function() {
             rows: canonicalRows
         };
         // Omit optional fields if blank
-        if (!exampleTitle) delete payload.title;
-        if (!exampleDesc) delete payload.description;
+        if (!exampleTitle) { delete payload.title; delete payload.example_title; }
+        if (!exampleDesc) { delete payload.description; delete payload.example_description; }
         if (!visualTitle) delete payload.label;
 
         $('#json_' + gridId).val(JSON.stringify(payload));
@@ -2223,6 +2257,60 @@ $(document).ready(function() {
             serializeBeatGrid(g);
         }
     });
+
+    // ─── New: start_from_cell per-row ────────────────────────────────────────
+    $(document).on('input change', '.bg-start-from-cell', function() {
+        var g = $(this).data('bg'), r = $(this).data('row');
+        if (beatGrids[g] && beatGrids[g].rows[r]) {
+            var val = parseInt($(this).val());
+            beatGrids[g].rows[r].start_from_cell = isNaN(val) || val < 0 ? 0 : val;
+            serializeBeatGrid(g);
+        }
+    });
+
+    // ─── New: beat numbering mode (global per grid) ───────────────────────────
+    $(document).on('change', '.bg-numbering-mode', function() {
+        var g = $(this).data('bg');
+        if (beatGrids[g]) {
+            renderBeatGrid(g);
+        }
+    });
+
+    // ─── New: pair beat editable controls ────────────────────────────────────
+    $(document).on('change', '.bg-editable-toggle', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            beatGrids[g].rows[r].beats[i].editable = $(this).is(':checked');
+            serializeBeatGrid(g);
+        }
+    });
+
+    $(document).on('input', '.bg-allowable-notes-in', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            var notes = $(this).val().trim().split(/\s+/).filter(function(n) { return n; });
+            beatGrids[g].rows[r].beats[i].allowable_notes = notes;
+            serializeBeatGrid(g);
+        }
+    });
+
+    $(document).on('input', '.bg-centre-voicing-in', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            beatGrids[g].rows[r].beats[i].centre_voicing = $(this).val();
+            serializeBeatGrid(g);
+        }
+    });
+
+    $(document).on('input', '.bg-octave-range-in', function() {
+        var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
+        if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
+            var val = $(this).val() !== '' ? parseInt($(this).val()) : undefined;
+            beatGrids[g].rows[r].beats[i].octave_range = val;
+            serializeBeatGrid(g);
+        }
+    });
+
 
     $(document).on('change', '.bg-row-mode', function() {
         var g = $(this).data('bg'), r = $(this).data('row');

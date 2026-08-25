@@ -23,6 +23,7 @@ class StoreQuestionRequest extends FormRequest
             'type' => 'required|in:mcq,tap_order',
             'question_text' => 'required|string',
             'image' => 'nullable|image|max:2048',
+            'image_size' => 'nullable|in:small,medium',
         ];
     }
 

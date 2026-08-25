@@ -47,6 +47,7 @@ class SentenceVisualMapper
             'title'              => $data['title'] ?? null,
             'description'       => $data['description'] ?? null,
             'mode'               => $data['mode'] ?? null,
+            'beat_numbering_mode'=> $data['beat_numbering_mode'] ?? (! empty($data['continuous_numbering']) ? 'continuous' : 'restart_at_8'),
             'beats'              => array_values(array_map(fn (array $beat) => $this->beat($beat), $data['beats'])),
             'tap_to_play'        => (bool) ($data['tap_to_play'] ?? false),
             'show_root_toggle'   => (bool) ($data['show_root_toggle'] ?? false),
@@ -94,15 +95,21 @@ class SentenceVisualMapper
         // Effective mode: per-row mode takes precedence (legacy), otherwise root-level mode, else 'cells'
         $effectiveMode = $row['mode'] ?? $mode ?? 'cells';
 
+        $startFromCell = isset($row['start_from_cell']) && $row['start_from_cell'] !== null && $row['start_from_cell'] !== ''
+            ? (int) $row['start_from_cell']
+            : null;
+
         if ($effectiveMode === 'held') {
             return [
                 ...(! empty($row['label']) ? ['label' => (string) $row['label']] : []),
+                ...($startFromCell !== null && $startFromCell > 0 ? ['start_from_cell' => $startFromCell] : []),
                 'segments' => array_values(array_map(fn (array $segment) => $this->segment($segment), $row['segments'] ?? [])),
             ];
         }
 
         return [
             ...(! empty($row['label']) ? ['label' => (string) $row['label']] : []),
+            ...($startFromCell !== null && $startFromCell > 0 ? ['start_from_cell' => $startFromCell] : []),
             'cells' => array_values(array_map(fn (array $cell) => $this->cell($cell), $row['cells'] ?? [])),
         ];
     }
@@ -149,6 +156,22 @@ class SentenceVisualMapper
                     'new' => $cell['reframe']['roots']['new'] ?? ['degree' => null, 'pitch' => null],
                 ],
             ];
+
+            $payload['editable'] = (bool) ($cell['editable'] ?? false);
+
+            if (isset($cell['allowable_notes']) && is_array($cell['allowable_notes'])) {
+                $payload['allowable_notes'] = array_values(array_filter(array_map('strval', $cell['allowable_notes'])));
+            } elseif (isset($cell['allowable_notes']) && is_string($cell['allowable_notes']) && trim($cell['allowable_notes']) !== '') {
+                $payload['allowable_notes'] = array_values(preg_split('/[\s,]+/', trim($cell['allowable_notes'])));
+            }
+
+            if (isset($cell['centre_voicing']) && $cell['centre_voicing'] !== '') {
+                $payload['centre_voicing'] = (string) $cell['centre_voicing'];
+            }
+
+            if (isset($cell['octave_range']) && is_numeric($cell['octave_range'])) {
+                $payload['octave_range'] = (int) $cell['octave_range'];
+            }
         }
 
         // bg_color and bottom_bar_color intentionally omitted — Flutter handles visual styling

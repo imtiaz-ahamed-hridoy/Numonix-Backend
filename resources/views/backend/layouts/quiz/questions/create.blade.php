@@ -48,6 +48,27 @@
                         </div>
 
 
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="image">Question Image <small class="text-muted">(Optional)</small></label>
+                                    <input type="file" name="image" id="image" class="form-control @error('image') is-invalid @enderror" accept="image/*">
+                                    @error('image')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="image_size">Image Display Size</label>
+                                    <select name="image_size" id="image_size" class="form-control">
+                                        <option value="medium" {{ old('image_size') === 'medium' ? 'selected' : '' }}>Medium (~200px)</option>
+                                        <option value="small" {{ old('image_size') === 'small' ? 'selected' : '' }}>Small (~120px)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
                         <hr>
 
                         {{-- MCQ Section --}}

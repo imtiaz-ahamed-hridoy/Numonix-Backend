@@ -15,6 +15,8 @@ class QuizQuestion extends Model
         'quiz_id',
         'type', // mcq, tap_order
         'question_text',
+        'image_url',
+        'image_size',
         'options',
         'correct_answer',
         'explanation',

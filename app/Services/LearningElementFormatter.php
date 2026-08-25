@@ -453,7 +453,7 @@ class LearningElementFormatter
             $leftWorld = self::parseFunctionWorld($raw['left']['function'] ?? 'T');
             $rightWorld = self::parseFunctionWorld($raw['right']['function'] ?? 'D');
 
-            return [
+            $pairCell = [
                 'beat' => $beatNum,
                 'functions' => [
                     ['world' => $leftWorld, 'notes' => [], 'reframe_role' => 'old'],
@@ -467,6 +467,21 @@ class LearningElementFormatter
                     ],
                 ],
             ];
+
+            if (isset($raw['editable'])) {
+                $pairCell['editable'] = (bool) $raw['editable'];
+            }
+            if (isset($raw['allowable_notes'])) {
+                $pairCell['allowable_notes'] = $raw['allowable_notes'];
+            }
+            if (isset($raw['centre_voicing'])) {
+                $pairCell['centre_voicing'] = $raw['centre_voicing'];
+            }
+            if (isset($raw['octave_range'])) {
+                $pairCell['octave_range'] = $raw['octave_range'];
+            }
+
+            return $pairCell;
         }
 
         // Default: chord

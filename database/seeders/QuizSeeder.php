@@ -248,6 +248,8 @@ class QuizSeeder extends Seeder
                 'quiz_id'        => $quiz->id,
                 'type'           => $q['type'],
                 'question_text'  => $q['question_text'],
+                'image_url'      => $q['image_url'] ?? null,
+                'image_size'     => $q['image_size'] ?? null,
                 'options'        => $q['options'],
                 'correct_answer' => $q['correct_answer'],
                 'explanation'    => $q['explanation'],

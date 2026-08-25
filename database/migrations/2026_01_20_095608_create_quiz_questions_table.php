@@ -16,6 +16,8 @@ return new class extends Migration
             $table->foreignId('quiz_id')->constrained()->cascadeOnDelete();
             $table->enum('type', ['mcq', 'tap_order']);
             $table->text('question_text');
+            $table->string('image_url')->nullable();
+            $table->enum('image_size', ['small', 'medium'])->nullable();
             $table->json('options')->nullable(); // For MCQ options, Tap items
             $table->json('correct_answer');      // Correct option index, Mapping, or Sequence
             $table->text('explanation')->nullable();

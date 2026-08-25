@@ -178,7 +178,7 @@ class HomeService
             $itemLabel = $itemLabels[$category] ?? 'Lesson';
 
             return [
-                'label' => 'START LEARNING',
+                'label' => $progressPercent > 0 ? 'CONTINUE LEARNING' : 'START LEARNING',
                 'learning_id' => $nextLearning->id,
                 'title' => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
                 'subtitle' => $itemLabel.' '.$completedInCategory.' of '.$totalInCategory,

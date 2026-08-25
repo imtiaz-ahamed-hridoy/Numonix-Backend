@@ -26,7 +26,7 @@ class QuestionController extends Controller
 
     public function store(StoreQuestionRequest $request, $quizId)
     {
-        $data = $request->only(['type', 'question_text']);
+        $data = $request->only(['type', 'question_text', 'image_size']);
         $data['quiz_id'] = $quizId;
 
         // Handle Image
@@ -63,12 +63,12 @@ class QuestionController extends Controller
     public function update(StoreQuestionRequest $request, $quizId, $id)
     {
         $question = QuizQuestion::findOrFail($id);
-        $data = $request->only(['type', 'question_text']);
+        $data = $request->only(['type', 'question_text', 'image_size']);
 
         if ($request->hasFile('image')) {
-            if ($question->image_url) {
-                $oldPath = str_replace(url('/storage').'/', '', $question->image_url);
-                Storage::disk('public')->delete($oldPath);
+            if ($question->getRawOriginal('image_url')) {
+                $oldPath = str_replace(Storage::url(''), '', $question->getRawOriginal('image_url'));
+                Storage::disk('public')->delete(ltrim($oldPath, '/'));
             }
             $path = $request->file('image')->store('quizzes/questions', 'public');
             $data['image_url'] = Storage::url($path);

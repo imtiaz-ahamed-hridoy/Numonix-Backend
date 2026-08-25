@@ -232,6 +232,8 @@ class QuizService
                 'question_id' => $question->id,
                 'type' => $question->type,
                 'question_text' => $question->question_text,
+                'image_url' => $question->image_url,
+                'image_size' => $question->image_size ?? ($question->image_url ? 'medium' : null),
                 'is_correct' => $isCorrect,
                 'user_answer' => $userAnswer,
                 'correct_answer' => $question->correct_answer,
@@ -390,6 +392,7 @@ class QuizService
                 'type' => $question->type,
                 'question_text' => $question->question_text,
                 'image_url' => $question->image_url,
+                'image_size' => $question->image_size ?? ($question->image_url ? 'medium' : null),
                 'options' => $question->options,
             ];
         });
