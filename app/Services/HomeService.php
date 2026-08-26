@@ -144,9 +144,6 @@ class HomeService
             'advanced_insight' => '#C40E46',
         ];
 
-        // Continue Learning hero only suggests the next unstarted lesson based on completed ones.
-
-        // Priority 2: Start the next unstarted learning after completed lessons
         $categories = [
             'lesson',
         ];
@@ -158,7 +155,19 @@ class HomeService
                 continue;
             }
 
-            $nextLearning = $allInCategory->first(
+            // Resume a lesson that has a persisted, unfinished progress record
+            // before falling back to the next lesson after completed content.
+            // The progress table currently tracks completion (page-level
+            // tracking was intentionally removed), so the category progress
+            // percentage remains completion-based.
+            $inProgressLearning = $allInCategory->first(function ($learning) use ($allProgress) {
+                $progress = $allProgress->get($learning->id);
+
+                return $progress && ! $progress->is_completed;
+            });
+
+            $isResuming = $inProgressLearning !== null;
+            $nextLearning = $inProgressLearning ?? $allInCategory->first(
                 fn ($learning) => ! in_array($learning->id, $completedLearningIds)
             );
 
@@ -178,7 +187,7 @@ class HomeService
             $itemLabel = $itemLabels[$category] ?? 'Lesson';
 
             return [
-                'label' => $progressPercent > 0 ? 'CONTINUE LEARNING' : 'START LEARNING',
+                'label' => $isResuming || $progressPercent > 0 ? 'CONTINUE LEARNING' : 'START LEARNING',
                 'learning_id' => $nextLearning->id,
                 'title' => $categoryLabels[$category] ?? ucwords(str_replace('_', ' ', $category)),
                 'subtitle' => $itemLabel.' '.$completedInCategory.' of '.$totalInCategory,

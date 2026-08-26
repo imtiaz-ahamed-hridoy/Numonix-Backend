@@ -94,7 +94,7 @@
 
 <div class="row">
   <div class="col-12">
-    <form action="{{ $action }}" method="POST" enctype="multipart/form-data" id="learningForm">
+    <form action="{{ $action }}" method="POST" enctype="multipart/form-data" id="learningForm" class="learning-editor-form">
       @csrf
 
       {{-- ── Learning Meta Card ─────────────────────────────────────── --}}
@@ -1281,8 +1281,11 @@ $(document).ready(function() {
 
     // ─── CSS injection ──────────────────────────────────────────────────────
     var gridCss = '' +
-        '.page-block { overflow:hidden; }' +
-        '.element-block { min-width:0; }' +
+        '#learningForm, #learningForm .card, #learningForm .card-body, #learningForm .row, #learningForm [class*="col-"] { min-width:0; }' +
+        '#learningForm .card-header { gap: .75rem; flex-wrap:wrap; }' +
+        '#learningForm .card-header .card-title { min-width:0; overflow-wrap:anywhere; }' +
+        '.page-block { overflow:visible; }' +
+        '.element-block { min-width:0; overflow:visible; }' +
         '.table-grid-container { overflow-x:auto; max-width:100%; padding:4px 0; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:#adb5bd transparent; }' +
         '.table-grid-container::-webkit-scrollbar { height:6px; }' +
         '.table-grid-container::-webkit-scrollbar-thumb { background:#adb5bd; border-radius:3px; }' +
@@ -1309,13 +1312,18 @@ $(document).ready(function() {
         '.beat-grid-scroll::-webkit-scrollbar-thumb:hover { background:#8a94a1; }' +
         '.beat-grid-row-container { width:100%; min-width:0; position:relative; overflow:visible; }' +
         '.beat-grid-row { display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important; align-items:flex-start !important; gap:12px; width:max-content; min-width:100%; padding:4px 8px; box-sizing:border-box; }' +
-        '.beat-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; width:170px; min-width:170px; max-width:170px; min-height:240px; flex: 0 0 170px; flex-shrink:0; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s; position: relative; overflow:hidden; }' +
+        '.beat-card { border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; width:170px; min-width:170px; max-width:170px; min-height:240px; height:auto; flex: 0 0 170px; flex-shrink:0; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: box-shadow .2s, border-color .2s; position: relative; overflow:visible; box-sizing:border-box; }' +
         '.beat-card.beat-pair { border-color: #c7d2fe; background: #f8f8ff; width:340px; min-width:340px; max-width:340px; flex: 0 0 340px; }' +
         '.beat-card.held-segment-card { width:170px; min-width:170px; max-width:170px; flex: 0 0 170px; flex-shrink:0; }' +
         '.beat-card:hover { box-shadow: 0 4px 16px rgba(99,102,241,.13); border-color: #a5b4fc; }' +
         '.pair-side { display: flex; flex-direction: column; gap: 4px; width:100%; padding: 0; }' +
         '.pair-arrow { display: flex; align-items: center; padding: 0 4px; font-weight: bold; font-size: 18px; color: #94a3b8; flex-shrink:0; }' +
-        '.beat-card select, .beat-card input, .beat-card .form-control, .beat-card .form-select { width:100% !important; box-sizing:border-box !important; min-width:0 !important; max-width:100% !important; }' +
+        '.beat-card select, .beat-card input:not([type="checkbox"]), .beat-card .form-control, .beat-card .form-select { width:100% !important; box-sizing:border-box !important; min-width:0 !important; max-width:100% !important; }' +
+        '.beat-card .bg-editable-toggle { position:static !important; width:1rem !important; min-width:1rem !important; max-width:1rem !important; height:1rem !important; margin:0 !important; flex:0 0 auto !important; }' +
+        '.beat-card .beat-checkbox-control { display:flex; align-items:center; gap:4px; min-height:26.5px; margin:0; color:#475569; font-size:11px; line-height:1.2; white-space:nowrap; cursor:pointer; }' +
+        '.beat-card .beat-checkbox-control span { overflow:hidden; text-overflow:ellipsis; }' +
+        '.beat-card.beat-pair > .d-flex { flex:0 0 auto !important; min-height:auto !important; }' +
+        '.beat-card.beat-pair > .beat-fields:last-child { flex:0 0 auto; }' +
         '.beat-card .beat-fields .d-flex.gap-1 { flex-wrap:wrap; }' +
         '.beat-card .beat-fields .d-flex.gap-1 > div { flex:1; min-width:0; }' +
         '.beat-num { text-align:center; font-size:10px; color:#94a3b8; font-weight:700; letter-spacing:.5px; }' +
@@ -1330,7 +1338,19 @@ $(document).ready(function() {
         '.beat-dash { font-size:20px; color:#cbd5e1; font-weight:300; }' +
         '.beat-ann { font-size:8px; color:#64748b; text-transform:uppercase; letter-spacing:.5px; font-weight:700; position:absolute; top:3px; left:50%; transform:translateX(-50%); white-space:nowrap; }' +
         '.beat-fields { display:flex; flex-direction:column; gap:4px; }' +
-        '.beat-fields select, .beat-fields input[type=text], .beat-fields input[type=number] { font-size: 11px !important; padding: 3px 5px !important; border-radius: 5px !important; }';
+        '.beat-fields select, .beat-fields input[type=text], .beat-fields input[type=number] { font-size: 11px !important; padding: 3px 5px !important; border-radius: 5px !important; }' +
+        '@media (max-width: 767.98px) {' +
+            '#learningForm .card-body, #learningForm .card-header, #learningForm .page-block, #learningForm .element-block { padding-left: .75rem !important; padding-right: .75rem !important; }' +
+            '#learningForm .form-label { line-height:1.35; }' +
+            '.beat-grid-row { gap:8px; padding-left:4px; padding-right:4px; }' +
+            '.beat-card { width:160px; min-width:160px; max-width:160px; flex-basis:160px; }' +
+            '.beat-card.beat-pair { width:320px; min-width:320px; max-width:320px; flex-basis:320px; }' +
+            '.beat-card.beat-pair .pair-side { width:calc(50% - 9px); }' +
+            '.beat-card.beat-pair > .beat-fields:last-child > .d-flex { gap:4px !important; }' +
+        '}' +
+        '@media (min-width: 768px) {' +
+            '.beat-card.beat-pair > .beat-fields:last-child > .d-flex { gap:6px !important; }' +
+        '}';
     $('<style>').html(gridCss).appendTo('head');
 
     // ─── Table Grid Functions ───────────────────────────────────────────────
@@ -1685,7 +1705,7 @@ $(document).ready(function() {
                 '<option value="pair_v_a"' + ((beat.variant || 'B') === 'A' ? ' selected' : '') + '>Pair V-A</option>' +
                 '<option value="pair_v_b"' + ((beat.variant || 'B') === 'B' ? ' selected' : '') + '>Pair V-B</option></select></div>' +
                 '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Editable</div>' +
-                '<input type="checkbox" class="form-check-input bg-editable-toggle" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '"' + (beat.editable ? ' checked' : '') + '></div>' +
+                '<label class="beat-checkbox-control" title="Allow the learner to edit this beat"><input type="checkbox" class="form-check-input bg-editable-toggle" aria-label="Editable" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '"' + (beat.editable ? ' checked' : '') + '><span>Allow</span></label></div>' +
                 '<div style="min-width:80px"><div style="font-size:9px;color:#aaa;margin-bottom:1px">Allow Notes</div>' +
                 '<input type="text" class="form-control form-control-sm bg-allowable-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml((beat.allowable_notes || []).join(' ')) + '" placeholder="1 3 5"></div>' +
                 '<div style="min-width:70px"><div style="font-size:9px;color:#aaa;margin-bottom:1px">Centre Voicing</div>' +
@@ -1773,8 +1793,10 @@ $(document).ready(function() {
             html += '<div class="beat-row-header d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">';
             html += '<div class="d-flex align-items-center gap-2">';
             html += '<input type="text" class="form-control form-control-sm bg-row-title fw-bold text-muted border-0 bg-transparent px-0" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + escapeHtml(row.title) + '" placeholder="Row label" style="width: 180px; font-size:12px; letter-spacing:0.5px; text-transform:uppercase; opacity:' + (row.title ? '1' : '0.45') + ';">';
+            var startCellMax = mode === 'held' ? (row.segments || []).length - 1 : (row.beats || []).length - 1;
+            if (startCellMax < 0) startCellMax = 0;
             html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px">Start Cell (0-based)</div>' +
-                '<input type="number" min="0" class="form-control form-control-sm bg-start-from-cell" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + (row.start_from_cell !== undefined ? row.start_from_cell : '') + '" placeholder="0" style="width:60px"></div>';
+                '<input type="number" min="0" max="' + startCellMax + '" class="form-control form-control-sm bg-start-from-cell" data-bg="' + gridId + '" data-row="' + rowIdx + '" value="' + (row.start_from_cell !== undefined ? row.start_from_cell : '') + '" placeholder="0" style="width:60px"></div>';
             html += '</div>';
             html += '<div class="d-flex gap-1">';
             if (mode === 'held') {
@@ -1916,6 +1938,8 @@ $(document).ready(function() {
             var $startInput = $('.bg-start-from-cell[data-bg="' + gridId + '"][data-row="' + rowIdx + '"]');
             var startFromCell = $startInput.length ? parseInt($startInput.val()) : (row.start_from_cell || 0);
             if (isNaN(startFromCell) || startFromCell < 0) startFromCell = 0;
+            var maxStartFromCell = Math.max(0, (row.beats || []).length - 1);
+            if (startFromCell > maxStartFromCell) startFromCell = maxStartFromCell;
 
             var cells = (row.beats || []).map(function(beat, slotIdx) {
                 var slot = slotIdx + 1;

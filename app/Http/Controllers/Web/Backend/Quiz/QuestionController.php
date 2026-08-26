@@ -55,14 +55,15 @@ class QuestionController extends Controller
     public function edit($quizId, $id)
     {
         $quiz = Quiz::with('learning')->findOrFail($quizId);
-        $question = QuizQuestion::findOrFail($id);
+        $question = $quiz->questions()->findOrFail($id);
 
         return view('backend.layouts.quiz.questions.edit', compact('quiz', 'question'));
     }
 
     public function update(StoreQuestionRequest $request, $quizId, $id)
     {
-        $question = QuizQuestion::findOrFail($id);
+        $quiz = Quiz::findOrFail($quizId);
+        $question = $quiz->questions()->findOrFail($id);
         $data = $request->only(['type', 'question_text', 'image_size']);
 
         if ($request->hasFile('image')) {
@@ -92,7 +93,8 @@ class QuestionController extends Controller
 
     public function destroy($quizId, $id)
     {
-        $question = QuizQuestion::findOrFail($id);
+        $quiz = Quiz::findOrFail($quizId);
+        $question = $quiz->questions()->findOrFail($id);
         if ($question->image_url) {
             $oldPath = str_replace(url('/storage').'/', '', $question->image_url);
             Storage::disk('public')->delete($oldPath);

@@ -37,10 +37,8 @@ class UserGuideController extends Controller
                 foreach ($tabData['sections'] ?? [] as $sIndex => $sectionData) {
                     if (! empty($sectionData['id'])) {
                         // Update existing section
-                        $section = UserGuideSection::findOrFail($sectionData['id']);
-                        $sectionUpdate = [
-                            'id' => $sIndex + 1,
-                        ];
+                        $section = $guide->sections()->findOrFail($sectionData['id']);
+                        $sectionUpdate = [];
                         if (isset($sectionData['heading'])) {
                             $sectionUpdate['heading'] = $sectionData['heading'];
                         }
@@ -60,20 +58,20 @@ class UserGuideController extends Controller
 
                     foreach ($items as $iIndex => $itemData) {
                         $itemDataImages = [];
-                        
-                        // Process newly uploaded images first
+
+                        // Preserve images that remain in the UI and append new
+                        // uploads. Adding one image must not discard the rest.
+                        if (isset($itemData['existing_images']) && is_array($itemData['existing_images'])) {
+                            foreach ($itemData['existing_images'] as $src) {
+                                $itemDataImages[] = ['src' => $src];
+                            }
+                        }
+
                         if (isset($itemData['new_images']) && is_array($itemData['new_images'])) {
                             foreach ($itemData['new_images'] as $file) {
                                 if ($file->isValid()) {
                                     $path = $file->store('cms/user-guide', 'public');
                                     $itemDataImages[] = ['src' => $path];
-                                }
-                            }
-                        } else {
-                            // Only process existing if NO new images were uploaded
-                            if (isset($itemData['existing_images']) && is_array($itemData['existing_images'])) {
-                                foreach ($itemData['existing_images'] as $src) {
-                                    $itemDataImages[] = ['src' => $src];
                                 }
                             }
                         }
@@ -92,12 +90,11 @@ class UserGuideController extends Controller
                             'body' => $itemData['body'] ?? '',
                             'images' => empty($itemDataImages) ? null : $itemDataImages,
                             'keys' => empty($keys) ? null : $keys,
-                            'id' => $iIndex + 1,
                         ];
 
                         if (! empty($itemData['id'])) {
                             // Update existing item
-                            $item = UserGuideItem::findOrFail($itemData['id']);
+                            $item = $section->items()->findOrFail($itemData['id']);
                             $item->update($itemUpdate);
                             $submittedItemIds[] = $item->id;
                         } else {

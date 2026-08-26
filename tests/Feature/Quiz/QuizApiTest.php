@@ -190,6 +190,24 @@ class QuizApiTest extends TestCase
         $this->assertCount(1, $idKeys, 'Should only have one "id" key (was duplicated before fix)');
     }
 
+    /** @test */
+    public function guest_by_learning_returns_question_image_fields(): void
+    {
+        $this->questions[0]->update([
+            'image_url' => 'https://cdn.example.test/quizzes/question-1.webp',
+            'image_size' => 'small',
+        ]);
+
+        $response = $this->withHeaders($this->guestHeaders)
+            ->getJson("/api/quiz/by-learning/{$this->learning->id}");
+
+        $response->assertStatus(200);
+        $question = $response->json('data.questions.0');
+
+        $this->assertSame('https://cdn.example.test/quizzes/question-1.webp', $question['image_url']);
+        $this->assertSame('small', $question['image_size']);
+    }
+
     /* ==================================================================
      * GROUP 2: GUEST FLOW — submit accuracy & score
      * ================================================================*/

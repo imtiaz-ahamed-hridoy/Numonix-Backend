@@ -55,6 +55,13 @@ class SentenceVisualMapper
             'rows'               => array_values(array_map(fn (array $row) => $this->row($row, $data['mode'] ?? null), $data['rows'])),
         ];
 
+        // Keep the admin-configured playback label in the public canonical
+        // payload. Dropping it here makes a saved sentence visual lose its
+        // playback control text after API formatting.
+        if (isset($data['playback_label']) && trim((string) $data['playback_label']) !== '') {
+            $result['playback_label'] = (string) $data['playback_label'];
+        }
+
         if ($result['title'] === null) {
             $result['title'] = '';
         }
@@ -98,6 +105,10 @@ class SentenceVisualMapper
         $startFromCell = isset($row['start_from_cell']) && $row['start_from_cell'] !== null && $row['start_from_cell'] !== ''
             ? (int) $row['start_from_cell']
             : null;
+
+        if ($startFromCell !== null && $startFromCell < 0) {
+            throw new InvalidArgumentException('start_from_cell must be zero or a positive cell index.');
+        }
 
         if ($effectiveMode === 'held') {
             return [

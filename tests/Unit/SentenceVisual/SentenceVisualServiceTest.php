@@ -417,6 +417,73 @@ class SentenceVisualServiceTest extends TestCase
         $this->assertArrayNotHasKey('mode', $block);
     }
 
+    public function test_playback_label_is_preserved_in_canonical_output(): void
+    {
+        $block = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
+            'playback_label' => 'Play example',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [
+                    ['type' => 'normal', 'beat' => 1, 'functions' => []],
+                    ['type' => 'empty', 'beat' => 2, 'functions' => []],
+                ],
+            ]],
+        ]);
+
+        $this->assertSame('Play example', $block['playback_label']);
+    }
+
+    public function test_start_from_cell_accepts_zero_and_valid_non_zero_index(): void
+    {
+        $zero = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'rows' => [[
+                'start_from_cell' => 0,
+                'cells' => [
+                    ['type' => 'normal', 'beat' => 1, 'functions' => []],
+                    ['type' => 'empty', 'beat' => 2, 'functions' => []],
+                ],
+            ]],
+        ]);
+
+        $valid = app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1'], ['label' => '2'], ['label' => '3']],
+            'rows' => [[
+                'start_from_cell' => 1,
+                'cells' => [
+                    ['type' => 'normal', 'beat' => 1, 'functions' => []],
+                    ['type' => 'empty', 'beat' => 2, 'functions' => []],
+                    ['type' => 'normal', 'beat' => 3, 'functions' => []],
+                ],
+            ]],
+        ]);
+
+        $this->assertArrayNotHasKey('start_from_cell', $zero['rows'][0]);
+        $this->assertSame(1, $valid['rows'][0]['start_from_cell']);
+    }
+
+    public function test_start_from_cell_rejects_an_index_at_or_after_the_row_end(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('start_from_cell');
+
+        app(SentenceVisualService::class)->format([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'rows' => [[
+                'start_from_cell' => 2,
+                'cells' => [
+                    ['type' => 'normal', 'beat' => 1, 'functions' => []],
+                    ['type' => 'empty', 'beat' => 2, 'functions' => []],
+                ],
+            ]],
+        ]);
+    }
+
     public function test_held_segment_notes_string_is_normalized(): void
     {
         $block = app(SentenceVisualService::class)->format([

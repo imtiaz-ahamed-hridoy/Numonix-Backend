@@ -66,6 +66,8 @@ class SentenceVisualValidator
         $occupiedBeats = [];
         $validTypes = ['normal', 'empty', 'pair_v_a', 'pair_v_b'];
 
+        $this->validateStartFromCell($row, $rowIndex, count($row['cells'] ?? []));
+
         foreach ($row['cells'] ?? [] as $cellIndex => $cell) {
             // Validate mandatory type
             $type = $cell['type'] ?? null;
@@ -119,6 +121,8 @@ class SentenceVisualValidator
      */
     private function validateHeldRow(array $row, int $rowIndex, int $beatCount): void
     {
+        $this->validateStartFromCell($row, $rowIndex, count($row['segments'] ?? []));
+
         $lastTo = -1;
         foreach ($row['segments'] ?? [] as $segmentIndex => $segment) {
             $from = (int) ($segment['beat_from'] ?? -1);
@@ -130,6 +134,25 @@ class SentenceVisualValidator
                 throw new InvalidArgumentException("Held row {$rowIndex} has overlapping segments.");
             }
             $lastTo = $to;
+        }
+    }
+
+    /**
+     * Validate the optional temporal reframe start index.
+     * Zero is a no-op; non-zero values must point after the first
+     * cell/segment and before the end of the row.
+     */
+    private function validateStartFromCell(array $row, int $rowIndex, int $cellCount): void
+    {
+        if (! array_key_exists('start_from_cell', $row) || $row['start_from_cell'] === null) {
+            return;
+        }
+
+        $startFromCell = (int) $row['start_from_cell'];
+        if ($startFromCell < 0 || ($startFromCell > 0 && $startFromCell >= $cellCount)) {
+            throw new InvalidArgumentException(
+                "Row {$rowIndex} start_from_cell must be 0 or an index from 1 to ".max(0, $cellCount - 1).'.'
+            );
         }
     }
 }
