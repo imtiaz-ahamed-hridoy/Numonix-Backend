@@ -180,7 +180,7 @@ class LearningController extends Controller
     public function nextLearning(LearningNavigationRequest $request): JsonResponse
     {
         try {
-            $user = auth()->user();
+            $user = auth('sanctum')->user();
 
             $data = $this->learningService->getNextLearning(
                 $request->validated()['learning_id'],
@@ -201,7 +201,7 @@ class LearningController extends Controller
     public function previousLearning(LearningNavigationRequest $request): JsonResponse
     {
         try {
-            $user = auth()->user();
+            $user = auth('sanctum')->user();
 
             $data = $this->learningService->getPreviousLearning(
                 $request->validated()['learning_id'],
@@ -223,7 +223,7 @@ class LearningController extends Controller
     {
         try {
             $validated = $request->validated();
-            $user = auth()->user();
+            $user = auth('sanctum')->user();
 
             $data = $this->learningService->updateChecklist(
                 (int) $validated['learning_id'],
