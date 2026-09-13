@@ -49,6 +49,17 @@
                     </a>
                 </li>
 
+                <li class="slide">
+                    <a class="side-menu__item has-link {{ request()->routeIs('founders.*') ? 'active' : '' }}" data-bs-toggle="slide" href="{{ route('founders.index') }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                        </svg>
+
+                        <span class="side-menu__label"> Founders</span>
+                    </a>
+                </li>
+
                 <li class="slide {{ request()->routeIs('guest-access.*') || request()->routeIs('guest-analytics.*') ? 'active is-expanded' : '' }}">
                     <a class="side-menu__item {{ request()->routeIs('guest-access.*') || request()->routeIs('guest-analytics.*') ? 'active is-expanded' : '' }}" data-bs-toggle="slide" href="#">
                         <svg xmlns="http://www.w3.org/2000/svg" class="side-menu__icon" viewBox="0 0 24 24" fill="none"
@@ -244,7 +255,7 @@
                         @if (Auth::user()->role === 'Admin')
                             <li><a href="{{ route('system.index') }}" class="slide-item">System Settings</a></li>
                             <li><a href="{{ route('mail.setting') }}" class="slide-item">Mail Settings</a></li>
-                            <li><a href="{{ route('stripe.edit') }}" class="slide-item">Stripe Settings</a></li>
+                            {{-- Stripe removed — Paddle is the active payment provider --}}
                             <li><a href="{{ route('firebase.setting') }}" class="slide-item">Firebase Settings</a></li>
                             <li><a href="{{ route('update-alerts.index') }}" class="slide-item">Update Alerts</a></li>
                         @endif

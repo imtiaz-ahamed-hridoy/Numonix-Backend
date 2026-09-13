@@ -43,6 +43,10 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->validateCsrfTokens(except: [
+            'paddle/webhook',
+        ]);
+
         $middleware->alias([
             'Admin'                => AdminMiddleware::class,
             'track.guest.activity'  => TrackGuestActivity::class,

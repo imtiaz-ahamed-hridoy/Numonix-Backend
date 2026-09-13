@@ -26,7 +26,7 @@ class LoginController extends Controller
     /**
      * Authenticate a user and return an API token.
      */
-public function login(LoginRequest $request)
+    public function login(LoginRequest $request)
     {
         return $this->authFacade->login($request->email, $request->password);
     }
@@ -34,7 +34,7 @@ public function login(LoginRequest $request)
     /**
      * Logout the current user and revoke the current access token.
      */
-public function logout(Request $request)
+    public function logout(Request $request)
     {
         return $this->authFacade->logout($request);
     }
@@ -42,13 +42,17 @@ public function logout(Request $request)
     /**
      * Logout the user from all devices by revoking all tokens.
      */
-public function logoutAll(Request $request)
+    public function logoutAll(Request $request)
     {
         return $this->authFacade->logoutAll($request);
     }
 
+    /**
+     * Change the authenticated user's password.
+     */
     public function changePassword(ChangePasswordRequest $request)
     {
         return $this->authFacade->changePassword($request);
     }
 }
+

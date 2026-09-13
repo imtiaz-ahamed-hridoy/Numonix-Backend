@@ -16,6 +16,7 @@ return new class extends Migration
             $table->foreignId('template_id')->nullable()->constrained('email_templates')->onDelete('set null');
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->string('list_id')->nullable();
+            $table->string('type')->nullable()->comment('Email type: welcome, founder_onboarding, founder_day25, founder_day30, subscription_confirmation, password_reset, custom');
             $table->string('status')->default('Pending'); // pending, sent, failed
             $table->timestamp('sent_at')->nullable();
             $table->text('subject');

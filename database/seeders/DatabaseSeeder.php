@@ -23,7 +23,8 @@ class DatabaseSeeder extends Seeder
             EarTrainingSeeder::class,
             CmsSeeder::class,
             HomeModuleSeeder::class,
-            GuestAccessSettingSeeder::class
+            GuestAccessSettingSeeder::class,
+            FounderSeeder::class,
         ]);
     }
 }

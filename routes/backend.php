@@ -5,7 +5,7 @@ use App\Http\Controllers\Web\Backend\{DashboardController, UserController};
 use App\Http\Controllers\Web\Backend\Faq\FaqController;
 use App\Http\Controllers\Web\Backend\Mail\MailController;
 use App\Http\Controllers\Web\Backend\Review\ReviewController;
-use App\Http\Controllers\Web\Backend\Stripe\StripeKeyController;
+// Stripe removed — Paddle is the active payment provider
 use App\Http\Controllers\Web\Backend\EmailLog\EmailLogController;
 use App\Http\Controllers\Web\Backend\Notification\CustomNotificationController;
 use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
@@ -71,9 +71,7 @@ Route::get('/review/edit/{id}', [ReviewController::class, 'edit'])->name('review
 Route::post('/review/update/{id}', [ReviewController::class, 'update'])->name('review.update');
 Route::delete('/review/delete/{id}', [ReviewController::class, 'destroy'])->name('review.destroy');
 
-//stripe
-Route::get('/stripe/edit', [StripeKeyController::class, 'edit'])->name('stripe.edit');
-Route::post('/stripe/update', [StripeKeyController::class, 'update'])->name('stripe.update');
+// Stripe routes removed — payment processing is now handled via Paddle
 
 
 
@@ -177,4 +175,9 @@ Route::get('/guest-access/preview', [GuestAccessController::class, 'contentPrevi
 // Guest & User Analytics
 Route::get('/guest-analytics', [GuestAnalyticsController::class, 'index'])->name('guest-analytics.index');
 Route::get('/guest-analytics/chart-data', [GuestAnalyticsController::class, 'chartData'])->name('guest-analytics.chart-data');
+
+// ─── Founder Programme Dashboard (Spec 3.16) ──────────────────────────────
+// Admin view: founder count, trial status, review form completion rate, conversion rate.
+Route::get('/founders', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'index'])->name('founders.index');
+Route::get('/founders/export', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'export'])->name('founders.export');
 

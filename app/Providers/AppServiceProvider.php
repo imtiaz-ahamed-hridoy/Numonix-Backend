@@ -9,7 +9,9 @@ use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransportFactory;
 use Symfony\Component\Mailer\Transport\Smtp\Stream\SocketStream;
 use Illuminate\Support\Facades\Mail;
-
+use Illuminate\Support\Facades\Event;
+use Laravel\Paddle\Events\WebhookReceived;
+use App\Listeners\PaddleWebhookListener;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -26,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+
+        Event::listen(WebhookReceived::class, PaddleWebhookListener::class);
 
         // Fix SSL certificate mismatch on shared hosting SMTP servers
         // The mail host certificate CN may not match the hostname (common on cPanel shared hosting)

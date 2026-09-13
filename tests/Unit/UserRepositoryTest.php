@@ -27,61 +27,6 @@ class UserRepositoryTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
-    public function it_finds_a_user_by_rc_customer_id(): void
-    {
-        // Arrange
-        $user = User::factory()->create([
-            'rc_customer_id' => 'rc_test_customer_123',
-        ]);
-
-        // Act
-        $found = $this->repository->findByRcCustomerId('rc_test_customer_123');
-
-        // Assert
-        $this->assertNotNull($found);
-        $this->assertEquals($user->id, $found->id);
-        $this->assertEquals('rc_test_customer_123', $found->rc_customer_id);
-    }
-
-    /** @test */
-    public function it_returns_null_when_rc_customer_id_does_not_exist(): void
-    {
-        // Act
-        $found = $this->repository->findByRcCustomerId('nonexistent_customer');
-
-        // Assert
-        $this->assertNull($found);
-    }
-
-    /** @test */
-    public function it_returns_null_when_searching_with_empty_rc_customer_id(): void
-    {
-        // Arrange
-        User::factory()->create(['rc_customer_id' => 'some_customer']);
-
-        // Act
-        $found = $this->repository->findByRcCustomerId('');
-
-        // Assert
-        $this->assertNull($found);
-    }
-
-    /** @test */
-    public function it_returns_the_correct_user_when_multiple_users_have_different_rc_ids(): void
-    {
-        // Arrange
-        User::factory()->create(['rc_customer_id' => 'customer_a']);
-        User::factory()->create(['rc_customer_id' => 'customer_b']);
-        User::factory()->create(['rc_customer_id' => 'customer_c']);
-
-        // Act
-        $found = $this->repository->findByRcCustomerId('customer_b');
-
-        // Assert
-        $this->assertNotNull($found);
-        $this->assertEquals('customer_b', $found->rc_customer_id);
-    }
 
     /** @test */
     public function it_returns_registration_trend_for_single_day(): void

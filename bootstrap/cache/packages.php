@@ -28,6 +28,13 @@
       0 => 'Laravel\\Breeze\\BreezeServiceProvider',
     ),
   ),
+  'laravel/cashier-paddle' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'Laravel\\Paddle\\CashierServiceProvider',
+    ),
+  ),
   'laravel/pail' => 
   array (
     'providers' => 

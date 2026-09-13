@@ -286,4 +286,74 @@
 
     </div>
 
+    {{-- FOUNDER PROGRAMME STATS --}}
+    <h3 class="mt-5 mb-4">Founder Programme</h3>
+    <div class="row">
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold">{{ $founderStats['total_founders'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Total Founders</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold text-success">{{ $founderStats['active_trials'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Active Trials</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold text-danger">{{ $founderStats['expired_trials'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Expired Trials</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold text-primary">{{ $founderStats['converted_founders'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Converted (Paid £24.99)</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold">{{ $founderStats['conversion_rate'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Conversion Rate</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold">{{ $founderStats['review_completion_rate'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Review Completion Rate</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold">{{ $founderStats['day25_emails_sent'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Day-25 Emails Sent</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-sm-6">
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="mb-2 fw-semibold">{{ $founderStats['day30_emails_sent'] }}</h3>
+                    <p class="text-muted fs-13 mb-0">Day-30 Emails Sent</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
 @endsection

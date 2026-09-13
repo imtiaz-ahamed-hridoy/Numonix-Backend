@@ -20,7 +20,7 @@ use Tests\TestCase;
  *   Group 4: Cookie        (2)  — Guest headers only
  *   Group 5: Webhook       (1)  — Server-to-server auth (no user auth)
  *   Group 6: Guest Auth    (7)  — Only unauthenticated users (guest:sanctum)
- *   Group 7: Authenticated (14) — auth:sanctum required
+ *   Group 7: Authenticated (22) — auth:sanctum required
  *
  * Each test sends a minimal request (empty JSON body for POST, dummy IDs for URL params)
  * and asserts the AUTH RESPONSE, not the controller logic. A 422 validation error means
@@ -287,16 +287,15 @@ class AuthEnforcementTest extends TestCase
     /* ==================================================================
      * GROUP 5: Webhook Route
      *
-     * POST /webhooks/revenuecat — Server-to-server (no user auth)
+     * POST /paddle/webhook — Server-to-server (no user auth)
      * ================================================================*/
 
     /** @test */
     public function webhook_route_works_without_auth(): void
     {
-        // RevenueCat webhook expects a secret — if not configured, it accepts all
-        $response = $this->postJson('/api/webhooks/revenuecat', []);
+        $response = $this->postJson('/paddle/webhook', []);
         $this->assertNotEquals(401, $response->getStatusCode(),
-            'POST /webhooks/revenuecat should not require user auth');
+            'POST /paddle/webhook should not require user auth');
     }
 
     /* ==================================================================
@@ -372,7 +371,9 @@ class AuthEnforcementTest extends TestCase
             'POST /learnings/previous'               => ['POST', '/api/learnings/previous'],
             'GET  /quiz/questions'                   => ['GET', '/api/quiz/questions'],
             'GET  /subscription/status'              => ['GET', '/api/subscription/status'],
-            'POST /subscription/verify'              => ['POST', '/api/subscription/verify'],
+            'GET  /founder/status'                   => ['GET', '/api/founder/status'],
+            'POST /founder/review'                   => ['POST', '/api/founder/review'],
+            'GET  /dashboard'                        => ['GET', '/api/dashboard'],
             'GET  /preferences'                      => ['GET', '/api/preferences'],
             'POST /preferences'                      => ['POST', '/api/preferences'],
             'POST /firebase-token/add'               => ['POST', '/api/firebase-token/add'],
@@ -459,7 +460,7 @@ class AuthEnforcementTest extends TestCase
         $routes = [
             '/api/home',
             '/api/learnings',
-            '/api/ear-training/levels',
+            '/api/ear-training/stages',
             '/api/user/progress',
             '/api/cookie-settings-show',
         ];

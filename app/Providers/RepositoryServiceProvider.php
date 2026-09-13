@@ -46,7 +46,7 @@ use App\Repositories\Interfaces\PreferencesRepositoryInterface;
 use App\Repositories\Interfaces\QuizAttemptRepositoryInterface;
 use App\Repositories\Interfaces\QuizQuestionRepositoryInterface;
 use App\Repositories\Interfaces\QuizRepositoryInterface;
-use App\Repositories\Interfaces\RevenueCatProductRepositoryInterface;
+
 use App\Repositories\Interfaces\ReviewRepositoryInterface;
 use App\Repositories\Interfaces\SystemSettingRepositoryInterface;
 use App\Repositories\Interfaces\ContactSupportRepositoryInterface;
@@ -63,7 +63,7 @@ use App\Repositories\PreferencesRepository;
 use App\Repositories\QuizAttemptRepository;
 use App\Repositories\QuizQuestionRepository;
 use App\Repositories\QuizRepository;
-use App\Repositories\RevenueCatProductRepository;
+
 use App\Repositories\ReviewRepository;
 use App\Repositories\SystemSettingRepository;
 use App\Repositories\ContactSupportRepository;
@@ -131,13 +131,14 @@ class RepositoryServiceProvider extends ServiceProvider
         ActivityLogRepositoryInterface::class     => ActivityLogRepository::class,
         GuestActivityLogRepositoryInterface::class => GuestActivityLogRepository::class,
 
+        // Founder
+        \App\Repositories\Interfaces\FounderRepositoryInterface::class => \App\Repositories\FounderRepository::class,
+
         // User Progress / Preferences
         UserProgressRepositoryInterface::class       => UserProgressRepository::class,
         PreferencesRepositoryInterface::class        => PreferencesRepository::class,
         HomeModuleRepositoryInterface::class         => HomeModuleRepository::class,
 
-        // RevenueCat
-        RevenueCatProductRepositoryInterface::class => RevenueCatProductRepository::class,
 
         // Support
         ContactSupportRepositoryInterface::class    => ContactSupportRepository::class,

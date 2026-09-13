@@ -333,13 +333,15 @@ Read data.tabs. The harmonic_builder tab can contain tiles with images and keys.
 
 ## 8. Verification and remaining Flutter work
 
-The backend currently passes 323 tests and 884 assertions. The admin editor was checked at desktop and mobile widths with no page-level horizontal overflow or console errors.
+The backend currently passes 354 tests and 975 assertions. The admin editor was checked at desktop and mobile widths with no page-level horizontal overflow or console errors.
 
 The Flutter developer still needs to verify:
 
 - Flutter API model and widget integration.
+- Subscription tier checking via `/api/subscription/status` or `/api/profile` on login and app open.
+- In-app upgrade button linking out to `https://numonix.app` or checkout in external browser (per Roadmap Task 3.6).
 - Frontend merge of the user-guide/manual screen.
 - iOS build and screenshot-protection phase.
 - Production URL, certificates, and release configuration.
 
-Paddle checkout, founder programme, automated email flows, and app launch are separate future scope and are not required for this backend handoff.
+Paddle checkout webhooks, the Founder Programme (30-day trial, automated Day 25/Day 30 emails, review capture, £24.99 checkout links), and admin dashboards are now fully implemented and tested on the backend.

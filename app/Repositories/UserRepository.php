@@ -7,6 +7,7 @@ use App\Repositories\Interfaces\UserRepositoryInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class UserRepository implements UserRepositoryInterface
@@ -58,16 +59,6 @@ class UserRepository implements UserRepositoryInterface
         return $this->model->where('email', $email)->first();
     }
 
-    /**
-     * Find a user by their RevenueCat customer ID.
-     *
-     * @param  string  $rcCustomerId  The RevenueCat customer ID.
-     * @return User|null The User model if found, otherwise null.
-     */
-    public function findByRcCustomerId(string $rcCustomerId): ?User
-    {
-        return $this->model->where('rc_customer_id', $rcCustomerId)->first();
-    }
 
     /**
      * Get user registration counts grouped by date for the last N days.
@@ -165,11 +156,11 @@ class UserRepository implements UserRepositoryInterface
         $token = Str::random(60);
         DB::table('password_reset_tokens')->insert([
             'email' => $email,
-            'token' => $token,
+            'token' => Hash::make($token), // Store as hash — never plain-text
             'created_at' => now(),
         ]);
 
-        return $token;
+        return $token; // Return the plain token to the caller (sent via email)
     }
 
     /**
@@ -181,10 +172,17 @@ class UserRepository implements UserRepositoryInterface
      */
     public function findResetPasswordToken(string $email, string $token): ?object
     {
-        return DB::table('password_reset_tokens')
+        // Retrieve the latest token record for this email
+        $record = DB::table('password_reset_tokens')
             ->where('email', $email)
-            ->where('token', $token)
             ->first();
+
+        // Hash::check prevents timing attacks during comparison
+        if ($record && Hash::check($token, $record->token)) {
+            return $record;
+        }
+
+        return null;
     }
 
     /**

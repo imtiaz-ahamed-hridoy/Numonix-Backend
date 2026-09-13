@@ -23,7 +23,7 @@ use App\Http\Controllers\API\Cms\PrivacyPolicyApiController;
 use App\Http\Controllers\API\Cms\GlossaryApiController;
 use App\Http\Controllers\API\Cms\CompleteGlossaryApiController;
 use App\Http\Controllers\API\Cms\AboutNumoniXApiController;
-use App\Http\Controllers\API\Subscription\RevenueCatWebhookController;
+
 use App\Http\Controllers\API\Subscription\SubscriptionController;
 use App\Http\Controllers\API\Preferences\PreferencesController;
 use App\Http\Controllers\API\Guest\GuestDeviceController;
@@ -151,10 +151,6 @@ Route::middleware('validate.guest.headers')->group(function () {
     Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
 });
 
-/* --------------------------------------------------------------------------
- * REVENUECAT WEBHOOK — Server-to-server (no user auth)
- * -------------------------------------------------------------------------- */
-Route::post('/webhooks/revenuecat', [RevenueCatWebhookController::class, 'handle']);
 
 /* ==========================================================================
  * GUEST AUTH ROUTES — Only for unauthenticated users
@@ -214,7 +210,11 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
 
     // ─── Subscription ──────────────────────────────────────────────────
     Route::get('/subscription/status', [SubscriptionController::class, 'status']);
-    Route::post('/subscription/verify', [SubscriptionController::class, 'verify']);
+
+    // ─── Founder Programme ─────────────────────────────────────────────
+    Route::get('/founder/status', [\App\Http\Controllers\API\Founder\FounderController::class, 'status']);
+    Route::post('/founder/review', [\App\Http\Controllers\API\Founder\FounderController::class, 'submitReview']);
+
 
     // ─── Preferences ───────────────────────────────────────────────────
     Route::get('/preferences', [PreferencesController::class, 'index']);

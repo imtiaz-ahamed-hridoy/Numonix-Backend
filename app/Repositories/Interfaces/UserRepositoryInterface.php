@@ -22,10 +22,7 @@ interface UserRepositoryInterface
      */
     public function findByEmail(string $email): ?User;
 
-    /**
-     * Find user by RevenueCat customer ID
-     */
-    public function findByRcCustomerId(string $rcCustomerId): ?User;
+
 
     /**
      * Get user registration counts grouped by date for the last N days.

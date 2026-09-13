@@ -8,6 +8,7 @@ use App\Models\Faq;
 use App\Models\Learning;
 use App\Models\Review;
 use App\Repositories\Interfaces\GuestActivityLogRepositoryInterface;
+use App\Repositories\Interfaces\FounderRepositoryInterface;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
@@ -15,10 +16,14 @@ use Spatie\Activitylog\Models\Activity;
 class DashboardController extends Controller
 {
     protected GuestActivityLogRepositoryInterface $activityLogRepository;
+    protected FounderRepositoryInterface $founderRepository;
 
-    public function __construct(GuestActivityLogRepositoryInterface $activityLogRepository)
-    {
+    public function __construct(
+        GuestActivityLogRepositoryInterface $activityLogRepository,
+        FounderRepositoryInterface $founderRepository
+    ) {
         $this->activityLogRepository = $activityLogRepository;
+        $this->founderRepository = $founderRepository;
     }
 
     /**
@@ -51,9 +56,11 @@ class DashboardController extends Controller
             // Guest sessions today
             $guestSessionsToday = $this->activityLogRepository->countDistinctGuestSessionsToday();
 
+            $founderStats = $this->founderRepository->getFounderStats();
+
             return view('backend.layouts.dashboard.index',
                 compact('admins', 'users', 'email', 'faq', 'learning', 'publishedLearning',
-                    'review', 'activityLog', 'tier1Users', 'subscribedUsers', 'guestSessionsToday'));
+                    'review', 'activityLog', 'tier1Users', 'subscribedUsers', 'guestSessionsToday', 'founderStats'));
         } else {
             return view('auth.layouts.login');
         }

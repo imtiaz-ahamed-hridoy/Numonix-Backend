@@ -49,19 +49,7 @@ return [
         'redirect' => env('APPLE_REDIRECT_URI'),
     ],
 
-    'stripe'   => [
-        'secret'         => env('STRIPE_SECRET'),
-        'key'            => env('STRIPE_KEY'),
-        'webhook'        => env('STRIPE_WEBHOOK_SECRET'),
-    ],
-
-
     'firebase' => [
         'credentials_file' => storage_path('app/public/firebase/numonix-bcf6e-firebase-adminsdk-fbsvc-a0149c77e8.json'),
-    ],
-
-    'revenuecat' => [
-        'api_key'        => env('REVENUECAT_API_KEY'),
-        'webhook_secret' => env('REVENUECAT_WEBHOOK_SECRET'),
     ],
 ];

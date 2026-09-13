@@ -48,21 +48,38 @@ class UserSeeder extends Seeder
                 'subscription_tier'  => 'tier_2',
                 'role'               => 'User',
             ],
+            [
+                'name'               => 'Founder User',
+                'email'              => 'founder@gmail.com',
+                'email_verified_at'  => now(),
+                'password'           => '12345678',
+                'is_age_verified'    => true,
+                'is_subscribed'      => true,
+                'plan_name'          => 'Founder Trial',
+                'subscription_tier'  => 'tier_2',
+                'role'               => 'User',
+                'is_founder'         => true,
+                'founder_trial_ends_at' => now()->addDays(20),
+            ],
         ];
 
         foreach ($users as $user) {
-            User::create([
-                'name'               => $user['name'],
-                'email'              => $user['email'],
-                'email_verified_at'  => $user['email_verified_at'],
-                'password'           => Hash::make($user['password']),
-                'is_age_verified'    => $user['is_age_verified'],
-                'is_subscribed'      => $user['is_subscribed'],
-                'plan_name'          => $user['plan_name'],
-                'subscription_tier'  => $user['subscription_tier'],
-                'role'               => $user['role'],
-            ]);
+            User::updateOrCreate(
+                ['email' => $user['email']],
+                [
+                    'name'                  => $user['name'],
+                    'email'                 => $user['email'],
+                    'email_verified_at'     => $user['email_verified_at'],
+                    'password'              => Hash::make($user['password']),
+                    'is_age_verified'       => $user['is_age_verified'],
+                    'is_subscribed'         => $user['is_subscribed'],
+                    'plan_name'             => $user['plan_name'],
+                    'subscription_tier'     => $user['subscription_tier'],
+                    'role'                  => $user['role'],
+                    'is_founder'            => $user['is_founder'] ?? false,
+                    'founder_trial_ends_at' => $user['founder_trial_ends_at'] ?? null,
+                ]
+            );
         }
-
     }
 }

@@ -23,6 +23,7 @@ class EmailLog extends Model
         'template_id',
         'user_id',
         'list_id',
+        'type',
         'status',
         'sent_at',
         'subject',

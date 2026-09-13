@@ -6,12 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Paddle\Billable;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens, LogsActivity;
+    use HasFactory, Notifiable, HasApiTokens, LogsActivity, Billable;
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -37,8 +38,16 @@ class User extends Authenticatable
         'status',
         'is_subscribed',
         'subscription_tier',
-        'rc_customer_id',
-        'rc_entitlement',
+        'paddle_id',
+        'paddle_customer',
+        'trial_ends_at',
+        'is_founder',
+        'founder_trial_ends_at',
+        'founder_review_completed',
+        'founder_checkout_link',
+        'founder_day25_sent_at',
+        'founder_day30_sent_at',
+        'founder_converted_at',
         'plan_name',
         'next_billing_date',
         'is_online',
@@ -65,6 +74,13 @@ class User extends Authenticatable
         'email_verified_at'     => 'datetime',
         'reset_code_expires_at' => 'datetime',
         'password'              => 'hashed',
+        'trial_ends_at'           => 'datetime',
+        'is_founder'              => 'boolean',
+        'founder_trial_ends_at'   => 'datetime',
+        'founder_review_completed'=> 'boolean',
+        'founder_day25_sent_at'   => 'datetime',
+        'founder_day30_sent_at'   => 'datetime',
+        'founder_converted_at'    => 'datetime',
     ];
 
     // If you want a computed avatar URL, keep this:
@@ -95,6 +111,18 @@ class User extends Authenticatable
      */
     public function hasActiveSubscription(): bool
     {
+        if ($this->isFounderTrialActive()) {
+            return true;
+        }
+
+        if ($this->is_founder && $this->founder_converted_at !== null) {
+            return true;
+        }
+
+        if (method_exists($this, 'subscribed') && $this->subscribed()) {
+            return true;
+        }
+
         return $this->hasTier('tier_2');
     }
 
@@ -106,11 +134,38 @@ class User extends Authenticatable
      */
     public function getSubscriptionTier(): string
     {
+        if ($this->isFounderTrialActive()) {
+            return 'tier_2';
+        }
+
+        if ($this->is_founder && $this->founder_converted_at !== null) {
+            return 'tier_2';
+        }
+
+        if (method_exists($this, 'subscribed') && $this->subscribed()) {
+            return $this->subscription_tier ?: 'tier_2';
+        }
+
+        // Expired unconverted founder drops to tier_1 (spec 3.15)
+        if ($this->is_founder && ($this->founder_trial_ends_at === null || $this->founder_trial_ends_at->isPast())) {
+            return 'tier_1';
+        }
+
         if (!empty($this->subscription_tier)) {
             return $this->subscription_tier;
         }
 
         return 'tier_1';
+    }
+
+    /**
+     * Helper to check if founder is currently in active 30-day trial.
+     */
+    public function isFounderTrialActive(): bool
+    {
+        return $this->is_founder
+            && $this->founder_trial_ends_at !== null
+            && $this->founder_trial_ends_at->isFuture();
     }
 
     /**
@@ -159,5 +214,10 @@ class User extends Authenticatable
     public function learningProgress()
     {
         return $this->hasMany(LearningUserProgress::class);
+    }
+
+    public function founderReview()
+    {
+        return $this->hasOne(FounderReviewSubmission::class);
     }
 }
