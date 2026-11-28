@@ -12,10 +12,10 @@ use Illuminate\Database\Seeder;
  * that after migrate:fresh --seed the admin dashboard shows sensible
  * starting values for all tier limits.
  *
- * Three-tier system:
- *   Tier 1 - most restricted
- *   Tier 2 (partial premium) - middle ground
- *   Tier 3 (full premium) - bypass all limits
+ * Three-tier wire-code system (internal DB keys only, not user-facing labels):
+ *   tier_1 - most restricted (Foundation/Free)
+ *   tier_2 - partial premium (Tier 1 display)
+ *   tier_3 - full premium, bypass all limits (Tier 2 display)
  */
 class GuestAccessSettingSeeder extends Seeder
 {
@@ -37,7 +37,7 @@ class GuestAccessSettingSeeder extends Seeder
         'tier2_limit_fnh_architecture'   => '99',
         'tier2_limit_advanced_insight'   => '0',
 
-        // -- Tier 3 (full premium) learning limits --------------------
+        // -- Tier 3 (wire: tier_3 = Tier 2 full premium display) learning limits --
         'tier3_limit_lesson'             => '99',
         'tier3_limit_core_theory'        => '99',
         'tier3_limit_case_study'         => '99',
@@ -55,7 +55,7 @@ class GuestAccessSettingSeeder extends Seeder
         'tier2_ear_training_intermediate_levels' => '1',
         'tier2_ear_training_advanced_levels'     => '1',
 
-        // -- Tier 3 ear training toggles ------------------------------
+        // -- Tier 3 (wire: tier_3) ear training toggles ----------------
         'tier3_ear_training_beginner_levels'     => '1',
         'tier3_ear_training_intermediate_levels' => '1',
         'tier3_ear_training_advanced_levels'     => '1',
@@ -117,9 +117,9 @@ class GuestAccessSettingSeeder extends Seeder
             'tier2_ear_training_intermediate_levels' => 'Number of Tier 2 intermediate ear training levels accessible (99=all)',
             'tier2_ear_training_advanced_levels'     => 'Number of Tier 2 advanced ear training levels accessible (99=all)',
 
-            'tier3_ear_training_beginner_levels'     => 'Number of Tier 3 beginner ear training levels accessible (99=all)',
-            'tier3_ear_training_intermediate_levels' => 'Number of Tier 3 intermediate ear training levels accessible (99=all)',
-            'tier3_ear_training_advanced_levels'     => 'Number of Tier 3 advanced ear training levels accessible (99=all)',
+            'tier3_ear_training_beginner_levels'     => 'Number of tier-3 (full premium) beginner ear training levels accessible (99=all)',
+            'tier3_ear_training_intermediate_levels' => 'Number of tier-3 (full premium) intermediate ear training levels accessible (99=all)',
+            'tier3_ear_training_advanced_levels'     => 'Number of tier-3 (full premium) advanced ear training levels accessible (99=all)',
 
             'hidden_categories'              => 'JSON array of categories hidden from tier-1 users',
             'tier2_hidden_categories'        => 'JSON array of categories hidden from tier-2 users',

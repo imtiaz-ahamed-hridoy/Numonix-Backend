@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Cache;
  * Central source-of-truth for content access / gating rules.
  *
  * Three-tier system controlled entirely from the admin dashboard:
- *   - Tier 1 (guest + registered tier_1 users)  - most restricted
- *   - Tier 2 (partial premium)                - middle ground
- *   - Tier 3 (full premium)                   - unlimited / bypass all gates
+ *   - Tier 1 (wire: tier_1)  - most restricted (Foundation/Free users)
+ *   - Tier 2 (wire: tier_2)  - partial premium
+ *   - Tier 3 (wire: tier_3)  - full premium / bypass all gates (maps to 'Tier 2' display label)
  *
  * ALL limits are loaded from the guest_access_settings table so admins
  * can change them via the dashboard without code deployment.
