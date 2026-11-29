@@ -50,10 +50,10 @@ class UserProfileResource extends JsonResource
                 'phone'      => $user->phone,
                 'dob'        => $user->dob?->format('Y-m-d'),
                 'avatar_url' => $user->avatar_url,
-                'tier'       => $user->plan_name ?? 'Tier 1',
+                'tier'       => $user->getTierDisplayName(),
             ],
             'membership' => [
-                'current_plan'     => $user->plan_name ?? 'Tier 1',
+                'current_plan'     => $user->getTierDisplayName(),
                 'next_billing_date' => $user->next_billing_date,
                 'is_subscribed'    => $isSubscribed,
             ],

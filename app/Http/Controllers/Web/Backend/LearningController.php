@@ -52,7 +52,7 @@ class LearningController extends Controller
                 ->editColumn('is_premium', function (Learning $learning) {
                     return $learning->is_premium
                         ? "<span class='badge bg-danger'><i class='fa fa-lock'></i> Premium</span>"
-                        : "<span class='badge bg-success'><i class='fa fa-unlock'></i> Tier 1</span>";
+                        : "<span class='badge bg-success'><i class='fa fa-unlock'></i> " . e(\App\Enums\SubscriptionTier::Foundation->label()) . "</span>";
                 })
                 ->editColumn('status', function (Learning $learning) {
                     return match ($learning->status) {
