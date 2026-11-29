@@ -90,9 +90,9 @@ class ImportFoundersCommand extends Command
                 $user->activated_at = null;
                 $user->founder_trial_ends_at = null; // Set upon activation link click
                 $user->activation_token = Str::random(64);
-                $user->subscription_tier = 'tier_1'; // Foundation (Free) until activated
+                $user->subscription_tier = \App\Enums\SubscriptionTier::Foundation->value; // Foundation (Free) until activated
                 $user->is_subscribed = false;
-                $user->plan_name = 'Foundation (Free)';
+                $user->plan_name = \App\Enums\SubscriptionTier::Foundation->label();
                 $user->save();
 
                 // Send founder welcome/activation email with single-use link

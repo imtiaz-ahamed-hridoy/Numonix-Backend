@@ -24,6 +24,7 @@ Route::get('/', function () {
 
 // ── Founder Programme ────────────────────────────────────────────────────────
 Route::get('/founder/activate/{token}', [\App\Http\Controllers\API\Founder\FounderController::class, 'activate'])
+    ->middleware('throttle:10,1')
     ->name('web.founder.activate');
 
 Route::middleware('auth')->prefix('founder')->group(function () {

@@ -143,10 +143,18 @@ class User extends Authenticatable
         }
 
         if (!empty($this->subscription_tier)) {
-            return $this->subscription_tier;
+            $parsed = \App\Enums\SubscriptionTier::tryFrom($this->subscription_tier);
+            if ($parsed !== null) {
+                return $parsed->value;
+            }
+
+            \Illuminate\Support\Facades\Log::warning('Corrupted subscription_tier on user model; normalizing to tier_1', [
+                'user_id' => $this->id,
+                'raw_tier' => $this->subscription_tier,
+            ]);
         }
 
-        return 'tier_1';
+        return \App\Enums\SubscriptionTier::Foundation->value;
     }
 
     /**

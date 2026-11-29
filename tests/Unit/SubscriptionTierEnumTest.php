@@ -195,4 +195,17 @@ class SubscriptionTierEnumTest extends TestCase
             "Legacy tier strings found in app/ PHP files:\n" . implode("\n", $violations)
         );
     }
+
+    // ── 8. Unexpected value logging ──────────────────────────────────────────
+
+    public function test_unexpected_subscription_tier_logs_warning_and_falls_back_safely(): void
+    {
+        \Illuminate\Support\Facades\Log::shouldReceive('warning')
+            ->once()
+            ->withArgs(fn ($message, $context) => str_contains($message, 'Unexpected subscription_tier')
+                && ($context['slug'] ?? null) === 'corrupted_tier');
+
+        $label = SubscriptionTier::resolveLabel('corrupted_tier', true, true);
+        $this->assertSame('Foundation (Free)', $label);
+    }
 }

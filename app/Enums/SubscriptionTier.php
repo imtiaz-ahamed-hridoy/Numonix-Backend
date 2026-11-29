@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use Illuminate\Support\Facades\Log;
+
 /**
  * SubscriptionTier — Single source of truth for all tier display labels.
  *
@@ -55,7 +57,13 @@ enum SubscriptionTier: string
         $tier = self::tryFrom($slug ?? '');
 
         if ($tier === null) {
-            return 'Foundation (Free)'; // safe fallback for dirty / null data
+            if ($slug !== null && $slug !== '') {
+                Log::warning('Unexpected subscription_tier encountered; falling back to Foundation (Free)', [
+                    'slug' => $slug,
+                ]);
+            }
+
+            return self::Foundation->label(); // safe fallback for dirty / null data
         }
 
         if ($tier === self::Tier2 && $isFounder && $isActive) {

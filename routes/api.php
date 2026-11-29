@@ -60,10 +60,12 @@ Route::get('/reviews', [ReviewController::class, 'index']);
 
 // Social Login completely removed — Flutter client removed Google/Apple sign-in.
 // SocialLoginController, SocialLoginService, SocialLoginRequest, AppleProvider,
-// and socialite_* DB columns have all been removed (migration 2026_11_28_000001).
+// and socialite_* DB columns have all been removed.
 
-// Founder single-use activation
-Route::get('/founder/activate/{token}', [\App\Http\Controllers\API\Founder\FounderController::class, 'activate'])->name('founder.activate');
+// Founder single-use activation (rate-limited against token guessing)
+Route::get('/founder/activate/{token}', [\App\Http\Controllers\API\Founder\FounderController::class, 'activate'])
+    ->middleware('throttle:10,1')
+    ->name('founder.activate');
 
 // Support routes
 Route::post('/support/contact', [SupportController::class, 'contact']);

@@ -148,9 +148,9 @@ class ProcessFounderTrialsCommand extends Command
             ->get();
 
         foreach ($users as $user) {
-            $user->subscription_tier = 'tier_1';
+            $user->subscription_tier = \App\Enums\SubscriptionTier::Foundation->value;
             $user->is_subscribed = false;
-            $user->plan_name = 'Foundation (Free)';
+            $user->plan_name = \App\Enums\SubscriptionTier::Foundation->label();
             $user->save();
             $this->info("Revoked access for expired founder {$user->email}");
         }

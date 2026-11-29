@@ -19,11 +19,6 @@ return new class extends Migration
             $table->date('dob')->nullable();
             $table->text('avatar')->nullable();
             $table->string('password');
-            $table->string('socialite_id')->nullable();
-            $table->string('socialite_provider')->nullable();
-            $table->string('socialite_token')->nullable();
-            $table->string('socialite_refresh_token')->nullable();
-            $table->string('socialite_expires_at')->nullable();
             $table->boolean('is_age_verified')->default(false);
             $table->boolean('is_agree')->default(true);
             $table->enum('role', ['Admin', 'User'])->default('User');
@@ -33,11 +28,14 @@ return new class extends Migration
             $table->string('paddle_id')->nullable()->unique()->comment('Paddle customer ID');
             $table->text('paddle_customer')->nullable()->comment('Cashier internal customer data');
             $table->timestamp('trial_ends_at')->nullable()->comment('Cashier general trial end');
-            $table->string('plan_name')->nullable()->default('Tier 1');
+            $table->string('plan_name')->nullable()->default('Foundation (Free)');
             $table->date('next_billing_date')->nullable();
             
-            // Founder programme fields
+            // Founder programme fields (consolidated schema — socialite_* removed)
             $table->boolean('is_founder')->default(false)->index()->comment('True if user is a Founder programme member');
+            $table->timestamp('imported_at')->nullable()->comment('When founder was imported via CSV');
+            $table->timestamp('activated_at')->nullable()->comment('When founder activated their rolling 30-day pass');
+            $table->string('activation_token', 80)->nullable()->unique()->comment('Single-use activation token');
             $table->timestamp('founder_trial_ends_at')->nullable()->comment('30-day trial expiry for founders');
             $table->boolean('founder_review_completed')->default(false)->comment('Has founder submitted the review form (non-gating)');
             $table->text('founder_checkout_link')->nullable()->comment('Unique Paddle checkout link for £24.99 offer');

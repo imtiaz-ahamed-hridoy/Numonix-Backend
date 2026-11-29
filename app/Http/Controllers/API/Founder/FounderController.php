@@ -3,17 +3,13 @@
 namespace App\Http\Controllers\API\Founder;
 
 use App\Http\Controllers\Controller;
-use App\Models\FounderReviewSubmission;
-use App\Models\EmailLog;
-use App\Mail\FounderReviewCompletionEmail;
+use App\Services\FounderService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Log;
 
 /**
- * API Controller for Founder Programme.
+ * API & Activation Controller for the Founder Programme.
  *
  * The review form is OPTIONAL and NOT a condition of receiving the checkout link.
  * The £24.99 checkout link is sent automatically at day 30 via the scheduled command.
@@ -22,37 +18,50 @@ class FounderController extends Controller
 {
     use ApiResponse;
 
+    public function __construct(
+        private FounderService $founderService
+    ) {}
+
     /**
-     * Get the founder status for the authenticated user.
+     * Determine whether the caller expects a JSON API payload rather than HTML.
      */
+    private function expectsJsonResponse(Request $request): bool
+    {
+        if ($request->wantsJson()) {
+            return true;
+        }
+
+        // API route clients (e.g. curl with Accept: */*) get JSON unless a browser asks for text/html.
+        if ($request->is('api/*')) {
+            $accept = strtolower((string) $request->header('Accept', ''));
+            return ! str_contains($accept, 'text/html');
+        }
+
+        return false;
+    }
+
     /**
      * Activate founder trial via single-use token (spec 7.4).
      * Starts the rolling 30-day trial from the moment of activation.
      */
     public function activate(Request $request, string $token)
     {
-        $user = \App\Models\User::where('activation_token', $token)->first();
+        $expectsJson = $this->expectsJsonResponse($request);
+        $user = $this->founderService->activateByToken($token);
 
-        if (!$user) {
-            if ($request->wantsJson() || !$request->acceptsHtml()) {
+        if (! $user) {
+            if ($expectsJson) {
                 return $this->error('Invalid or expired activation link. Your account may already be activated.', 404);
             }
+
             return response()->view('frontend.founder.activation_expired', [], 404);
         }
 
-        $user->activated_at = \Carbon\Carbon::now();
-        $user->founder_trial_ends_at = \Carbon\Carbon::now()->addDays(30);
-        $user->subscription_tier = 'tier_3';
-        $user->is_subscribed = true;
-        $user->plan_name = 'Tier 2 (Founder)';
-        $user->activation_token = null; // Invalidate single-use token
-        $user->save();
+        if ($expectsJson) {
+            $authToken = $user->createToken('founder_activation')->plainTextToken;
 
-        $authToken = $user->createToken('founder_activation')->plainTextToken;
-
-        if ($request->wantsJson() || !$request->acceptsHtml()) {
             return $this->success('Founder 30-day trial activated successfully! Welcome to NumoniX Tier 2 (Founder).', [
-                'user' => $user->fresh(),
+                'user' => $user,
                 'token' => $authToken,
                 'trial_ends_at' => $user->founder_trial_ends_at->toIso8601String(),
             ]);
@@ -93,7 +102,7 @@ class FounderController extends Controller
     {
         $user = Auth::user();
 
-        if (!$user->is_founder) {
+        if (! $user->is_founder) {
             return $this->error('Only founders can submit this review.', 403);
         }
 
@@ -106,34 +115,11 @@ class FounderController extends Controller
             'feedback' => 'nullable|string|max:2000',
         ]);
 
-        // Save the optional review (for product feedback purposes only)
-        FounderReviewSubmission::create([
-            'user_id' => $user->id,
-            'rating' => $validated['rating'],
-            'feedback' => $validated['feedback'] ?? null,
-            'submitted_at' => now(),
-        ]);
-
-        // Mark review as completed (for tracking purposes)
-        $user->founder_review_completed = true;
-        $user->save();
-
-        // Send thank-you email for review completion
-        try {
-            $mailable = new FounderReviewCompletionEmail($user);
-            Mail::to($user->email)->send($mailable);
-
-            EmailLog::create([
-                'user_id' => $user->id,
-                'type' => 'founder_review_completion',
-                'status' => 'sent',
-                'sent_at' => now(),
-                'subject' => 'Thank You for Your Feedback',
-                'body' => $mailable->render(),
-            ]);
-        } catch (\Exception $e) {
-            Log::error("Failed sending FounderReviewCompletionEmail to {$user->email}: " . $e->getMessage());
-        }
+        $this->founderService->submitReview(
+            $user,
+            (int) $validated['rating'],
+            $validated['feedback'] ?? null
+        );
 
         return $this->success('Thank you for your feedback! Your £24.99 checkout link will be sent at the end of your trial.', [
             'review_completed' => true,
