@@ -1,0 +1,11 @@
+# ==============================================================================
+# NumoniX Production Cron Tasks (SiteGround Shared Hosting)
+# Server Path: /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html
+# Setup: SiteGround Site Tools > Dev > Cron Jobs
+# ==============================================================================
+
+# 1. Laravel Scheduled Tasks (Runs every minute: Founder trial checks, pruning, cleanups)
+* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1
+
+# 2. Queue Worker (Runs every minute to process emails, notifications, webhooks)
+* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1
