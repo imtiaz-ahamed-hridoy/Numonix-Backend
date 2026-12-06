@@ -1,15 +1,13 @@
-@component('mail::message')
-# Hello {{ explode(' ', trim($user->name ?? 'there'))[0] }},
+@extends('emails.layouts.master')
 
-Your requested data export is attached to this email as a JSON file.
+@section('content')
+    <p>Hello {{ $firstName ?? $user->firstName() }},</p>
 
-Please keep this file safe &mdash; it contains your personal data from NumoniX.
+    <p>Your requested data export is attached to this email as a JSON file.</p>
 
-NumoniX<br>
-*Harmony in Motion*
+    <p>Please keep this file safe &mdash; it contains your personal data from NumoniX.</p>
 
----
-<small>NumoniX is a product of Novavec Ltd, registered in England and Wales, company number 17131092.
-Registered office: c/o JP Accountancy &amp; Taxation Solutions Ltd, Phoenix Business Centre, Rosslyn Crescent, Harrow, HA1 2SP, United Kingdom.
-&copy; {{ date('Y') }} Novavec Ltd. All rights reserved.</small>
-@endcomponent
+    <div class="signoff">
+        <p style="margin-bottom:0;"><strong>NumoniX</strong><br><em>Harmony in Motion</em></p>
+    </div>
+@endsection

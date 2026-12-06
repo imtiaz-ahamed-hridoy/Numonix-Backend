@@ -5,10 +5,14 @@ namespace App\Mail;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
+/**
+ * Founder Invitation / Early-Access Welcome Email (Email 02 — founder_invitation).
+ */
 class FounderWelcomeEmail extends Mailable
 {
     use Queueable, SerializesModels;
@@ -20,8 +24,8 @@ class FounderWelcomeEmail extends Mailable
     public function __construct(User $user, ?string $setupUrl = null)
     {
         $this->user = $user;
-        if (!empty($user->activation_token)) {
-            $this->activationUrl = url('/api/founder/activate/' . $user->activation_token);
+        if (! empty($user->activation_token)) {
+            $this->activationUrl = route('web.founder.activate', ['token' => $user->activation_token]);
         }
 
         if ($setupUrl) {
@@ -30,7 +34,7 @@ class FounderWelcomeEmail extends Mailable
             try {
                 $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
                 $this->setupUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
-            } catch (\Throwable $e) {
+            } catch (\Throwable) {
                 $this->setupUrl = route('password.request');
             }
         }
@@ -39,7 +43,8 @@ class FounderWelcomeEmail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Welcome to the NumoniX Founder\'s Programme!',
+            subject: "You've Been Selected \u{2013} NumoniX Founder's Programme",
+            replyTo: [new Address('support@numonix.app', 'NumoniX Support')],
         );
     }
 
@@ -47,6 +52,9 @@ class FounderWelcomeEmail extends Mailable
     {
         return new Content(
             view: 'emails.founder.welcome',
+            with: [
+                'firstName' => $this->user->firstName(),
+            ],
         );
     }
 }

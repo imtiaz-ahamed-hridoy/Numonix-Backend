@@ -1,38 +1,43 @@
 @extends('emails.layouts.master')
 
 @section('content')
-    <p>Hi {{ $user->name }},</p>
+    <p>Hello {{ $firstName ?? $user->firstName() }},</p>
 
-    <p>🎉 <strong>Welcome to the NumoniX Founder's Programme.</strong> You're in - and we're glad you're here.</p>
+    <p>We are delighted to invite you to join the NumoniX Founder's Programme.</p>
 
-    <p>Your <strong>30-day all-access Founder's Trial</strong> is ready to activate. Click the button below to begin your full Tier 2 (Founder) access to everything NumoniX has to offer:</p>
+    <p>Following your application for Founding Access, you have been selected to experience NumoniX ahead of our official public launch, with 30 days of complimentary access to our highest membership tier.</p>
+
+    <p>As one of our first members, you will have exclusive early access to:</p>
 
     <ul>
-        <li>✓ All premium lessons - Chapters 1-23 plus decimals and Core Theory</li>
-        <li>✓ Full Functional Ear Training - all stages and levels</li>
-        <li>✓ Case studies, quizzes, and progress tracking</li>
+        <li>All premium lessons and Core Theory</li>
+        <li>Full Functional Ear Training</li>
+        <li>All case studies and quizzes</li>
+        <li>Harmonic Builder</li>
+        <li>Advanced Insights</li>
+        <li>FNH Composition tools</li>
+        <li>Learning progress tracking</li>
     </ul>
 
-    <p>As a Founder, you also have an exclusive opportunity to lock in our <strong>lifetime rate of £24.99/year</strong> - a rate that will never be available to the general public. Towards day 30 of your trial, your personal checkout link will be delivered directly to your inbox automatically.</p>
+    <p>This is your opportunity to discover Functional Numeric Harmony, explore the full capabilities of NumoniX and be part of its journey from the very beginning.</p>
 
-    <p>To get started, set your password and access your account:</p>
+    <p>As a selected Founder, you will also have the exclusive opportunity to continue your membership at our Founder rate of &pound;25 per month following your complimentary trial. This rate will not be available to the general public.</p>
 
-    @if(!empty($activationUrl))
-    <a href="{{ $activationUrl }}" class="button" style="display:inline-block;padding:12px 24px;background-color:#1e3a8a;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Activate Your 30-Day Tier 2 (Founder) Access &rarr;</a>
-    @else
-    <a href="{{ $setupUrl ?? route('password.request') }}" class="button">Access Your Founder Account &rarr;</a>
-    @endif
+    <p>There is no obligation to subscribe.</p>
 
-    <hr class="divider">
+    <div class="cta-wrap">
+        @if(!empty($activationUrl))
+            <a href="{{ $activationUrl }}" class="button">Activate Your 30-Day Founder Access</a>
+        @else
+            <a href="{{ $setupUrl ?? route('password.request') }}" class="button">Activate Your 30-Day Founder Access</a>
+        @endif
+    </div>
 
-    <p><strong>Your trial timeline:</strong></p>
-    <ul>
-        <li><strong>Upon activation:</strong> full Tier 2 (Founder) access begins immediately for 30 days</li>
-        <li><strong>Day 25:</strong> You'll receive a reminder that your trial is ending soon</li>
-        <li><strong>Day 30:</strong> Your exclusive £24.99/year checkout link arrives automatically</li>
-    </ul>
+    <p>Your 30-day trial begins upon activation. Towards the end of your trial, we will send you a reminder, followed by your personal link to secure your Founder membership.</p>
 
-    <p>If you have questions at any point, just reply to this email. We read every message.</p>
+    <p>Thank you for your early interest in NumoniX. We look forward to welcoming you as one of our Founders.</p>
 
-    <p>Thanks for being a Founder,<br>The NumoniX Team</p>
+    <div class="signoff">
+        <p style="margin-bottom:0;"><strong>NumoniX</strong><br><em>Harmony in Motion</em></p>
+    </div>
 @endsection

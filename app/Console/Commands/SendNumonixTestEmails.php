@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Mail\FounderCheckoutEmail;
 use App\Mail\FounderConversionWelcomeEmail;
 use App\Mail\FounderDay25ReminderEmail;
-use App\Mail\FounderReviewCompletionEmail;
 use App\Mail\FounderWelcomeEmail;
 use App\Mail\OTP;
 use App\Mail\VerificationSuccessMail;
@@ -72,27 +71,22 @@ class SendNumonixTestEmails extends Command
             'founder_welcome' => [
                 'label'    => 'Founder Welcome (Activation Link)',
                 'mailable' => new FounderWelcomeEmail($sampleUser, 'https://api.numonix.app/founder/activate/SAMPLE_TOKEN'),
-                'subject'  => "Welcome to the NumoniX Founder's Programme!",
+                'subject'  => "You've Been Selected \u{2013} NumoniX Founder's Programme",
             ],
             'founder_day25' => [
                 'label'    => 'Founder Day 25 Reminder',
                 'mailable' => new FounderDay25ReminderEmail($sampleUser),
-                'subject'  => "Your NumoniX Founder's Trial ends in 5 days",
+                'subject'  => "Your NumoniX Founder Trial \u{2013} 5 Days Remaining",
             ],
             'founder_checkout' => [
-                'label'    => 'Founder £24.99 Checkout Link',
+                'label'    => 'Founder £25/month Checkout Link',
                 'mailable' => new FounderCheckoutEmail($sampleUser, $sampleUser->founder_checkout_link),
-                'subject'  => "Your exclusive NumoniX Founder's rate — act now",
+                'subject'  => 'Continue Your NumoniX Journey at Your Exclusive Founder Rate',
             ],
             'founder_conversion' => [
                 'label'    => 'Founder Conversion Welcome (Post-Payment)',
                 'mailable' => new FounderConversionWelcomeEmail($sampleUser),
-                'subject'  => "Welcome to the NumoniX Founder's Club!",
-            ],
-            'founder_review' => [
-                'label'    => 'Founder Review Completion Thank-You',
-                'mailable' => new FounderReviewCompletionEmail($sampleUser),
-                'subject'  => 'Thank You for Your Feedback',
+                'subject'  => 'Welcome to Your NumoniX Founder Membership',
             ],
         ];
     }
@@ -113,7 +107,9 @@ class SendNumonixTestEmails extends Command
         $user->founder_trial_ends_at   = Carbon::now()->addDays(5);
         $user->founder_converted_at    = null;
         $user->founder_review_completed = false;
-        $user->founder_checkout_link   = 'https://buy.paddle.com/checkout/SAMPLE_LINK';
+        $user->founder_checkout_link   = 'https://api.numonix.app/founder/checkout/SAMPLE_CHECKOUT_TOKEN';
+        $user->founder_checkout_token  = 'SAMPLE_CHECKOUT_TOKEN_DO_NOT_USE';
+        $user->founder_feedback_token  = 'SAMPLE_FEEDBACK_TOKEN_DO_NOT_USE';
         $user->activation_token        = 'SAMPLE_ACTIVATION_TOKEN_DO_NOT_USE';
         $user->email_verified_at       = now();
         return $user;

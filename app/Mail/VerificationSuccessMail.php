@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -26,6 +27,7 @@ class VerificationSuccessMail extends Mailable
     {
         return new Envelope(
             subject: 'Welcome to NumoniX',
+            replyTo: [new Address('support@numonix.app', 'NumoniX Support')],
         );
     }
 

@@ -14,7 +14,7 @@
     <ul>
         <li>You are still in your active 30-day <strong>Tier 2 (Founder)</strong> trial &mdash; nothing changes.</li>
         <li>On <strong>day 25</strong>, you'll receive a reminder that your trial is ending soon.</li>
-        <li>On <strong>day 30</strong>, your exclusive <strong>&pound;24.99/year checkout link</strong> will land directly in your inbox &mdash; no action needed on your part.</li>
+        <li>Your exclusive <strong>&pound;25/month checkout offer</strong> will be emailed to you at the end of your 30-day trial.</li>
     </ul>
 
     <p>If you have anything to add or want to share more, just reply to this email. We read every message.</p>

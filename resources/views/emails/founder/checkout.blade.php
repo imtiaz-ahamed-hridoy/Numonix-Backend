@@ -1,32 +1,37 @@
 @extends('emails.layouts.master')
 
 @section('content')
-    <p>Hi {{ explode(' ', trim($user->name ?? 'there'))[0] }},</p>
+    <p>Hello {{ $firstName ?? $user->firstName() }},</p>
 
-    <p>🎉 <strong>Today is the final day of your NumoniX Founder's Trial.</strong></p>
+    <p>Today marks the end of your complimentary 30-day Founder trial.</p>
 
-    <p>As part of the Founder's Programme, your exclusive checkout link is now ready. Click below to lock in your <strong>&pound;24.99/year lifetime Founder's rate</strong> (<strong>Tier 2 (Founder)</strong>) before your trial access expires:</p>
+    <p>We hope your experience with NumoniX has given you a new perspective on harmony and its possibilities through Functional Numeric Harmony.</p>
 
-    <a href="{{ $checkoutLink }}" class="button">Claim Your Founder's Rate &mdash; &pound;24.99/yr &rarr;</a>
+    <p>As one of our Founders, you now have the exclusive opportunity to continue enjoying full Tier 2 access at your protected Founder membership rate of <strong>&pound;25 per month</strong>, rather than the standard Tier 2 membership rate of &pound;49 per month.</p>
 
-    <p>This is the Founder's exclusive rate &mdash; it's permanently locked in at <strong>&pound;24.99/year</strong> for as long as you stay subscribed. It will never be offered to the general public.</p>
+    <p>Your exclusive Founder rate will remain unchanged for as long as you maintain an uninterrupted Founder subscription. This rate will not be available to the general public.</p>
 
-    <hr class="divider">
+    <div class="cta-wrap">
+        <a href="{{ $checkoutLink }}" class="button">Secure Your Founder Membership &ndash; &pound;25/month</a>
+    </div>
 
-    <p><strong>After clicking:</strong></p>
-    <ul>
-        <li>Complete the secure Paddle checkout (takes under 2 minutes)</li>
-        <li>Your account upgrades immediately &mdash; no disruption to your Tier 2 (Founder) access</li>
-        <li>Your Founder's rate of &pound;24.99/year is locked in forever</li>
-    </ul>
+    <p>Simply complete your subscription through our secure checkout to continue enjoying full access to NumoniX. This exclusive Founder offer remains open for {{ $offerValidityDays ?? config('cashier.founder_offer_validity_days', 14) }} days following your trial.</p>
 
-    @if (!$user->founder_review_completed)
-    <p>If you haven't already, we'd love to hear your thoughts before you go: <a href="{{ route('founder.review.show') }}">Share feedback (optional, 2 minutes)</a></p>
-    @else
-    <p>&#10003; Thank you for sharing your feedback &mdash; it means a lot to us.</p>
+    <p>If you choose not to subscribe, you can still explore our free Foundation content.</p>
+
+    @if($showFeedbackInvitation ?? ! $user->founder_review_completed)
+        <hr class="divider">
+
+        <p>If you haven't already shared your experience with us, we would welcome your feedback.</p>
+
+        <div class="cta-wrap">
+            <a href="{{ $feedbackUrl }}" class="button-secondary">Share Your Feedback &ndash; Optional</a>
+        </div>
     @endif
 
-    <p>Questions about your subscription? Reply to this email and we'll help straight away.</p>
+    <p>Thank you for being among the first to experience NumoniX and for being part of its journey.</p>
 
-    <p>Welcome to the family,<br>NumoniX<br><em>Harmony in Motion</em></p>
+    <div class="signoff">
+        <p style="margin-bottom:0;"><strong>NumoniX</strong><br><em>Harmony in Motion</em></p>
+    </div>
 @endsection

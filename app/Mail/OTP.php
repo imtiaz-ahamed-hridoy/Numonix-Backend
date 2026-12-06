@@ -4,7 +4,7 @@ namespace App\Mail;
 
 
 use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\{Attachment, Content, Envelope};
+use Illuminate\Mail\Mailables\{Address, Attachment, Content, Envelope};
 use Illuminate\Queue\SerializesModels;
 use App\Models\{SystemSetting, User};
 
@@ -40,6 +40,7 @@ class OTP extends Mailable
     {
         return new Envelope(
             subject: $this->header_message,
+            replyTo: [new Address('support@numonix.app', 'NumoniX Support')],
         );
     }
 

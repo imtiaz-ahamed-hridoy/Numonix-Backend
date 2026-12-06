@@ -1,32 +1,33 @@
 @extends('emails.layouts.master')
 
 @section('content')
-    <p>Hi {{ $user->name }},</p>
+    <p>Hello {{ $firstName ?? $user->firstName() }},</p>
 
-    <p>A quick heads up - your NumoniX Founder's Trial ends in <strong>5 days</strong>.</p>
+    <p>We hope you have been enjoying your exclusive Founder access and discovering a new way to understand harmony through NumoniX.</p>
 
-    <p>As a Founder, you have an exclusive opportunity to lock in your <strong>lifetime rate of £24.99/year</strong> - a rate we will never offer to the general public. At the end of your 30-day trial, your personal checkout link will be emailed to you automatically.</p>
+    <p>Your complimentary 30-day Founder trial is coming to an end on <strong>{{ $trialExpiryDate ?? ($user->founder_trial_ends_at ? $user->founder_trial_ends_at->format('j F Y') : '') }}</strong>.</p>
 
-    <p><strong>What happens next:</strong></p>
-    <ul>
-        <li><strong>Day 30 (in 5 days):</strong> Your personal £24.99/year checkout link arrives directly in your inbox.</li>
-        <li><strong>After your trial:</strong> If you don't subscribe, your access reverts to your free Foundation access.</li>
-    </ul>
+    <p>As one of our Founders, you have the exclusive opportunity to continue enjoying full access to NumoniX at your Founder membership rate of <strong>&pound;25 per month</strong>, which you can retain for as long as your subscription remains active.</p>
 
-    @if ($user->founder_checkout_link)
-    <p>Your exclusive checkout link is already ready. Lock in your Founder's rate right now:</p>
-    <a href="{{ $user->founder_checkout_link }}" class="button">Claim My Founder's Rate &mdash; &pound;24.99/yr &rarr;</a>
+    <p>Your personal checkout link will be sent to you when your trial ends.</p>
+
+    @if($showFeedbackInvitation ?? ! $user->founder_review_completed)
+        <hr class="divider">
+
+        <p><strong>We would love to hear from you.</strong></p>
+
+        <p>As one of the first people to experience NumoniX, your feedback is particularly valuable in helping us shape its future. If you would like to share your experience, we invite you to complete our short feedback form.</p>
+
+        <div class="cta-wrap">
+            <a href="{{ $feedbackUrl }}" class="button-secondary">Share Your Feedback</a>
+        </div>
+
+        <p>Participation is entirely optional and does not affect your eligibility for Founder membership.</p>
     @endif
 
-    <hr class="divider">
+    <p>Thank you for being part of the NumoniX Founder's Programme.</p>
 
-    <p>We'd also love to hear what you think of NumoniX before your trial ends. Your feedback directly shapes how we build the product - and it takes less than 2 minutes.</p>
-
-    @if (!$user->founder_review_completed)
-    <p><a href="{{ route('founder.review.show') }}">Share your feedback (optional - 2 minutes)</a></p>
-    @else
-    <p>✓ Thank you - we've already received your feedback. We appreciate it.</p>
-    @endif
-
-    <p>Questions? Just reply to this email.<br>The NumoniX Team</p>
+    <div class="signoff">
+        <p style="margin-bottom:0;"><strong>NumoniX</strong><br><em>Harmony in Motion</em></p>
+    </div>
 @endsection
