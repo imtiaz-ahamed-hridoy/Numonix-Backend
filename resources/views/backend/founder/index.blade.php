@@ -23,6 +23,74 @@
     </div>
     {{-- PAGE-HEADER --}}
 
+    @if(session('t-success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ session('t-success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+    @if(session('t-error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {{ session('t-error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {{ $errors->first() }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    {{-- Visual CSV Import & Single Founder Invitation (No SSH/CLI Required) --}}
+    <div class="row row-sm mb-3">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header border-bottom">
+                    <h3 class="card-title mb-0">Import Approved Founders (Tally CSV)</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted fs-13 mb-3">
+                        Upload your exported Tally CSV (requires an <code>email</code> column; optional <code>name</code> column). New or existing app users receive their activation email automatically, and existing Founders are safely skipped.
+                    </p>
+                    <form action="{{ route('founders.import') }}" method="POST" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                        @csrf
+                        <input type="file" name="csv_file" accept=".csv,.txt" class="form-control" style="max-width: 340px;" required>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fe fe-upload me-1"></i> Upload &amp; Send Invitations
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header border-bottom">
+                    <h3 class="card-title mb-0">Quick Invite Single Founder</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted fs-13 mb-3">
+                        Invite an individual applicant directly without preparing a CSV. Their 30-day Tier 2 (Founder) clock starts when they click their emailed activation link.
+                    </p>
+                    <form action="{{ route('founders.invite') }}" method="POST" class="row g-2 align-items-center">
+                        @csrf
+                        <div class="col-sm-5">
+                            <input type="email" name="email" class="form-control" placeholder="founder@example.com" required>
+                        </div>
+                        <div class="col-sm-4">
+                            <input type="text" name="name" class="form-control" placeholder="Full name (optional)">
+                        </div>
+                        <div class="col-sm-3 d-grid">
+                            <button type="submit" class="btn btn-outline-primary">
+                                <i class="fe fe-send me-1"></i> Send Invite
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {{-- Stats Row --}}
     <div class="row">
         <div class="col-lg-6 col-sm-12 col-md-6 col-xl-2">
@@ -134,6 +202,7 @@
                                     <th class="border-bottom-0">Day 25 Sent</th>
                                     <th class="border-bottom-0">Day 30 Sent</th>
                                     <th class="border-bottom-0">Tier</th>
+                                    <th class="border-bottom-0">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -168,10 +237,20 @@
                                     <td>{{ $founder->founder_day25_sent_at?->format('d M Y') ?? '-' }}</td>
                                     <td>{{ $founder->founder_day30_sent_at?->format('d M Y') ?? '-' }}</td>
                                     <td><span class="badge bg-secondary-transparent text-secondary">{{ $founder->getTierDisplayName() }}</span></td>
+                                    <td>
+                                        @if($founder->activated_at === null)
+                                            <form action="{{ route('founders.resend-invite', $founder->id) }}" method="POST" class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="btn btn-xs btn-outline-primary">Resend Invite</button>
+                                            </form>
+                                        @else
+                                            <span class="text-muted fs-12">Activated {{ $founder->activated_at->format('d M') }}</span>
+                                        @endif
+                                    </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="9" class="text-center text-muted py-4">No founders found.</td>
+                                    <td colspan="10" class="text-center text-muted py-4">No founders found.</td>
                                 </tr>
                                 @endforelse
                             </tbody>

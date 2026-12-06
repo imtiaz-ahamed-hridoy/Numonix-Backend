@@ -179,6 +179,9 @@ Route::get('/guest-analytics/chart-data', [GuestAnalyticsController::class, 'cha
 // --- Founder Programme Dashboard (Spec 3.16) ------------------------------
 // Admin view: founder count, trial status, review form completion rate, conversion rate.
 Route::get('/founders', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'index'])->name('founders.index');
+Route::post('/founders/import', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'importCsv'])->name('founders.import');
+Route::post('/founders/invite', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'invite'])->name('founders.invite');
+Route::post('/founders/{user}/resend-invite', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'resendInvite'])->name('founders.resend-invite');
 Route::get('/founders/export', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'export'])->name('founders.export');
 Route::get('/founders/feedback-export', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'exportFeedback'])->name('founders.feedback.export');
 

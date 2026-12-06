@@ -105,13 +105,11 @@ flowchart TD
    - **Expected:** Displays private **Paddle Sandbox** test cards for **Tier 1 (£34/month)**, **Tier 2 (£49/month)**, and **Tier 2 (Founder Rate £25/month)** (button enabled only for eligible Founders or Admin Sandbox testing).
 3. Click a checkout button to launch the **Paddle.js v2 Sandbox overlay** checkout, complete a Sandbox card test, and verify redirect to `/subscription/success`.
 
-### Test Suite 3: Founder CSV Import & Rolling 30-Day Activation (New & Existing Users)
-1. Import a test CSV (`email,name`) including both a brand-new email and an already-registered app user:
-   ```bash
-   php artisan founders:import storage/app/founders.csv
-   ```
-   - **Expected:** No duplicate user account is created; existing app user stays `tier_1` (`Foundation (Free)`) until activation; invitation email `"You've Been Selected – NumoniX Founder's Programme"` is sent with unique `/founder/activate/{token}`.
-2. Open the activation link in a browser:
+### Test Suite 3: Visual Admin Founder CSV Import & Rolling 30-Day Activation (No CLI Required)
+1. Open **`https://api.numonix.app/admin/founders`** (logged in as Admin).
+2. Under **Import Approved Founders (Tally CSV)**, upload your exported `.csv` file (requires `email` or `Email Address`; optional `name` or `Full Name`) and click **Upload & Send Invitations** — OR use **Quick Invite Single Founder** right beside it to invite an individual test email.
+   - **Expected:** Flash summary shows `Invited / Skipped / Errors`. Existing app users keep their account (no duplicates) and stay `tier_1` (`Foundation (Free)`) until activation; invitation email `"You've Been Selected – NumoniX Founder's Programme"` is sent with unique `/founder/activate/{token}`. Pending rows also display a **Resend Invite** button.
+3. Open the activation link in a browser:
    - **Expected:** Displays confirmation page, verifies email, generates persistent `founder_feedback_token`, starts individual **30-day** `Tier 2 (Founder)` (`tier_3`) countdown from activation timestamp, and invalidates single-use `activation_token`.
 
 ### Test Suite 4: Automated Day 25, Day 30, Immediate Downgrade & Day 44 Expiry

@@ -1613,7 +1613,109 @@
                                 "founders"
                             ]
                         },
-                        "description": "Displays founder lifecycle counts plus NPS/overall/clarity/consent analytics and individual responses."
+                        "description": "Displays visual Tally CSV uploader, single invite, resend invite, founder stats, plus NPS/consent feedback breakdown."
+                    }
+                },
+                {
+                    "name": "Admin Import Founders CSV Visually (Web Admin Session)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/admin/founders/import",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "founders",
+                                "import"
+                            ]
+                        },
+                        "description": "Upload exported Tally CSV (requires email column; optional name column). Sends FounderWelcomeEmail to new & existing app users without duplicating accounts.",
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "csv_file",
+                                    "type": "file",
+                                    "src": ""
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Admin Invite Single Founder (Web Admin Session)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/admin/founders/invite",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "founders",
+                                "invite"
+                            ]
+                        },
+                        "description": "Invites a single Founder directly from the Admin Dashboard.",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"founder@example.com\",\n    \"name\": \"Test Founder\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Admin Resend Pending Founder Invite (Web Admin Session)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/admin/founders/:user/resend-invite",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "founders",
+                                ":user",
+                                "resend-invite"
+                            ],
+                            "variable": [
+                                {
+                                    "key": "user",
+                                    "value": "1"
+                                }
+                            ]
+                        },
+                        "description": "Resends activation email if Founder has not activated yet."
                     }
                 },
                 {

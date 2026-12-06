@@ -143,4 +143,90 @@ class FounderDashboardControllerTest extends TestCase
         $this->assertStringContainsString("'+HYPERLINK(", $csv);
         $this->assertStringContainsString('feedback.csv@founder.test', $csv);
     }
+
+    public function test_admin_can_import_founders_visually_via_csv_upload_and_skips_duplicates(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $existingUser = User::factory()->create([
+            'email'      => 'existing.learner@example.com',
+            'name'       => 'Existing Learner',
+            'is_founder' => false,
+        ]);
+
+        $alreadyFounder = User::factory()->create([
+            'email'      => 'already.founder@example.com',
+            'is_founder' => true,
+        ]);
+
+        // Includes UTF-8 BOM and Tally-style "Email Address" header + bad row
+        $csvContent = "\xEF\xBB\xBFEmail Address,Full Name\n"
+            . "new.applicant@example.com,New Applicant\n"
+            . "existing.learner@example.com,Existing Learner\n"
+            . "already.founder@example.com,Already Founder\n"
+            . "not-an-email,Bad Row\n";
+
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('tally-founders.csv', $csvContent);
+
+        $response = $this->actingAs($this->admin)->post(route('founders.import'), [
+            'csv_file' => $file,
+        ]);
+
+        $response->assertRedirect(route('founders.index'));
+        $response->assertSessionHas('t-success');
+        $this->assertStringContainsString('Invited: 2, Skipped (already Founder): 1, Invalid/Errors: 1', session('t-success'));
+
+        $newUser = User::where('email', 'new.applicant@example.com')->firstOrFail();
+        $this->assertTrue($newUser->is_founder);
+        $this->assertEquals('tier_1', $newUser->subscription_tier);
+        $this->assertNull($newUser->founder_trial_ends_at);
+        $this->assertNotNull($newUser->activation_token);
+        $this->assertNotNull($newUser->founder_feedback_token);
+
+        $existingUser->refresh();
+        $this->assertTrue($existingUser->is_founder);
+        $this->assertNotNull($existingUser->activation_token);
+        $this->assertEquals(1, User::where('email', 'existing.learner@example.com')->count());
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\FounderWelcomeEmail::class, 2);
+    }
+
+    public function test_admin_can_invite_single_founder_and_resend_pending_invitation(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $resp = $this->actingAs($this->admin)->post(route('founders.invite'), [
+            'email' => 'single.founder@example.com',
+            'name'  => 'Single Invite',
+        ]);
+        $resp->assertRedirect(route('founders.index'))->assertSessionHas('t-success');
+
+        $founder = User::where('email', 'single.founder@example.com')->firstOrFail();
+        $this->assertTrue($founder->is_founder);
+        $this->assertNull($founder->activated_at);
+
+        $resend = $this->actingAs($this->admin)->post(route('founders.resend-invite', $founder->id));
+        $resend->assertRedirect(route('founders.index'))->assertSessionHas('t-success');
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\FounderWelcomeEmail::class, 2);
+
+        // Once activated, resend is blocked
+        $founder->activated_at = now();
+        $founder->save();
+
+        $blockedResend = $this->actingAs($this->admin)->post(route('founders.resend-invite', $founder->id));
+        $blockedResend->assertRedirect(route('founders.index'))->assertSessionHas('t-error');
+    }
+
+    public function test_non_admin_cannot_import_or_invite_founders(): void
+    {
+        $regularUser = User::factory()->create(['role' => 'User']);
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('f.csv', "email\na@b.com\n");
+
+        $r1 = $this->actingAs($regularUser)->post(route('founders.import'), ['csv_file' => $file]);
+        $this->assertTrue(in_array($r1->getStatusCode(), [302, 403], true));
+
+        $r2 = $this->actingAs($regularUser)->post(route('founders.invite'), ['email' => 'a@b.com']);
+        $this->assertTrue(in_array($r2->getStatusCode(), [302, 403], true));
+    }
 }

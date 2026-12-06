@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web\Backend\Founder;
 use App\Http\Controllers\Controller;
 use App\Models\FounderReviewSubmission;
 use App\Models\User;
+use App\Services\FounderService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -12,12 +13,17 @@ use Illuminate\Http\Request;
  * Admin Founder Programme Dashboard Controller.
  *
  * Displays:
+ * - Visual Tally CSV Founder importer & single-invite actions (no CLI required)
  * - Total founder count, active/expired trial counts, conversion rate (£25/mo)
  * - Individual Founding Member feedback responses & aggregated analytics
  * - CSV exports for both Founders and Founding Member Feedback responses
  */
 class FounderDashboardController extends Controller
 {
+    public function __construct(
+        private FounderService $founderService,
+    ) {}
+
     public function index(Request $request)
     {
         $stats = $this->getFounderStats();
@@ -34,6 +40,77 @@ class FounderDashboardController extends Controller
             'feedbackSummary',
             'feedbackSubmissions'
         ));
+    }
+
+    /**
+     * Visual Tally CSV Founder import from the Admin Dashboard (no SSH required).
+     */
+    public function importCsv(Request $request)
+    {
+        $request->validate([
+            'csv_file' => 'required|file|mimes:csv,txt|max:5120',
+        ]);
+
+        $path = $request->file('csv_file')->getRealPath();
+        $result = $this->founderService->importFromCsvPath($path);
+
+        if (! empty($result['error_message'])) {
+            return redirect()->route('founders.index')
+                ->with('t-error', $result['error_message']);
+        }
+
+        $msg = "Import complete — Invited: {$result['imported']}, Skipped (already Founder): {$result['skipped']}, Invalid/Errors: {$result['errors']}.";
+        if (! empty($result['email_failed'])) {
+            $msg .= " ({$result['email_failed']} invitation email(s) failed to deliver; check mail logs.)";
+        }
+
+        return redirect()->route('founders.index')->with('t-success', $msg);
+    }
+
+    /**
+     * Invite a single Founder manually from the Admin Dashboard.
+     */
+    public function invite(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => 'required|email|max:120',
+            'name'  => 'nullable|string|max:100',
+        ]);
+
+        $result = $this->founderService->inviteFounder($validated['email'], $validated['name'] ?? null);
+
+        if ($result['status'] === 'skipped') {
+            return redirect()->route('founders.index')
+                ->with('t-error', "{$validated['email']} is already registered as a Founder.");
+        }
+
+        if ($result['status'] === 'error') {
+            return redirect()->route('founders.index')
+                ->with('t-error', "Could not invite {$validated['email']}. Please verify details and try again.");
+        }
+
+        return redirect()->route('founders.index')
+            ->with('t-success', "Founder invitation sent to {$validated['email']} (30-day trial starts when they click their link).");
+    }
+
+    /**
+     * Resend welcome activation email for an unactivated Founder.
+     */
+    public function resendInvite(User $user)
+    {
+        if (! $user->is_founder || $user->activated_at !== null) {
+            return redirect()->route('founders.index')
+                ->with('t-error', 'Cannot resend activation: user is either not a Founder or has already activated their trial.');
+        }
+
+        $sent = $this->founderService->resendInvitation($user);
+
+        return redirect()->route('founders.index')->with(
+            $sent ? 't-success' : 't-error',
+            $sent
+                ? "Founder activation email resent to {$user->email}."
+                : "Failed sending activation email to {$user->email}; check mail configuration."
+        );
     }
 
     /**
