@@ -1,290 +1,169 @@
 # NumoniX — Client Operations Guide & Manual Testing Playbook
 
-**Written for:** Lee (Project Owner & Client)  
-**Platform:** NumoniX Music Theory & Ear Training (Mobile App + Web API + Admin Portal)  
-**Status:** 100% Implemented, Tested, Hardened & Deployed to Live Production  
+**Prepared for:** Lee West (Novavec Ltd / Project Owner)  
+**Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 12 Backend + WordPress Staging)  
+**Current Environment Mode:** Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`) — Live domain approval and real payments remain disabled until launch authorization.
 
 ---
 
-# PART 1: The Entire System in Plain English
+## PART 1: The System in Plain English
 
-NumoniX consists of two main applications working together in real time:
+NumoniX connects the mobile learning app, cloud API/Admin panel, transactional email system, and Paddle Billing v2:
 
 ```
 ┌─────────────────────────────────┐           ┌──────────────────────────────────┐
 │        NumoniX Mobile App       │           │      NumoniX Cloud Backend       │
 │     (Flutter on iOS & Android)  │ ◄───────► │    (Laravel 12 on SiteGround)    │
 │  - 30 Music Theory Lessons      │   HTTPS   │  - Central Database & API        │
-│  - Functional Ear Training Quiz │    API    │  - Admin Control Panel           │
-│  - Harmonic Builder & Tools     │           │  - Automated Email & Trial Clock │
+│  - Functional Ear Training Quiz │    API    │  - Admin Portal & Feedback Stats │
+│  - Harmonic Builder & Tools     │           │  - Automated Trial & Email Clock │
 └─────────────────────────────────┘           └─────────────────┬────────────────┘
                                                                 │
-                   ┌────────────────────────────────────────────┴────────────────────────────────────────────┐
-                   ▼                                             ▼                                           ▼
-      ┌─────────────────────────┐                   ┌─────────────────────────┐                 ┌─────────────────────────┐
-      │     Paddle Billing      │                   │    Firebase Cloud Msg   │                 │   Transactional Email   │
-      │   - £59 Tier 1 Standard │                   │   - Push notifications  │                 │   - Welcome emails      │
-      │   - £24.99 Founder Deal │                   │   - In-app alert system │                 │   - Day-25 expiry alert │
-      │   - Secure Checkout     │                   │   - Targeted messaging  │                 │   - Password resets     │
-      └─────────────────────────┘                   └─────────────────────────┘                 └─────────────────────────┘
+      ┌─────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────────┐
+      ▼                                                         ▼                                                         ▼
+┌─────────────────────────────────┐           ┌──────────────────────────────────┐           ┌──────────────────────────────────┐
+│    Paddle Billing v2 (Sandbox)  │           │   Official NumoniX Transactional │           │    Founding Member Feedback      │
+│  - Tier 1:   £34/month          │           │   Emails (Light & Dark Branding) │           │  - 6-Section Optional Form       │
+│  - Tier 2:   £49/month          │           │  - OTP & Welcome Registration    │           │  - Personalised Token Links      │
+│  - Founders: £25/month          │           │  - Day 0, Day 25, Day 30 & Paid  │           │  - Admin Breakdown & CSV Export  │
+│  - Enforced via API + Webhooks  │           │  - reply-to: support@numonix.app │           │  - Separate Testimonial Consent  │
+└─────────────────────────────────┘           └──────────────────────────────────┘           └──────────────────────────────────┘
 ```
 
-### 1. The Mobile App (Flutter)
-The app installed on phones and tablets. It provides music students with lessons, interactive exercises, ear-training drills, and audio playback. It automatically communicates with the cloud backend to check what content the user is entitled to see.
+### The Canonical 3-Tier Structure & Updated Monthly Pricing
 
-### 2. The Cloud Backend & Admin Portal (Laravel 12 on SiteGround)
-Located at `https://api.numonix.app`. It manages users, stores progress, securely calculates which lessons are unlocked, handles file uploads (avatars and audio), and provides you with an easy-to-use **Admin Control Panel** at `https://api.numonix.app/admin`.
-
-### 3. The 3-Tier Membership Structure
-We reconciled all roadmap specifications into one unified tier system:
-
-| Tier Name in Marketing | Technical ID | What the Student Gets | Price |
+| Marketing Name | Internal Wire ID | App Content Access | Monthly Price (GBP) |
 | :--- | :--- | :--- | :--- |
-| **Foundation (Free)** | `tier_1` | Lessons 1 to 6, Level 1 Ear Training, Free preview tools | Free forever |
-| **Tier 1** | `tier_2` | Lessons 1 to 12, Harmonic Builder, **All** Ear Training levels & stages | £59 / year standard |
-| **Tier 2 / Founder** | `tier_3` | **Full Unrestricted Access:** All 30 Lessons, Case Studies, Advanced Insights, All Ear Training | £24.99 lifetime (Founders) or full price |
+| **Foundation (Free)** | `tier_1` | Lessons 1–6, Beginner Ear Training (Level 1), preview tools | Free forever |
+| **Tier 1** | `tier_2` | Lessons 1–12, Harmonic Builder, all Ear Training levels & stages | **£34 / month** |
+| **Tier 2** | `tier_3` | Full unrestricted access: all 30 lessons, Case Studies, Advanced Insights, FNH Composition tools, full Ear Training | **£49 / month** |
+| **Tier 2 (Founder)** | `tier_3` (`is_founder = true`) | Identical full Tier 2 access at protected Founder rate while trial is active or paid subscription stays uninterrupted | **£25 / month** (eligible Founders only) |
+
+> **Important Rate Rules:**
+> - **Flutter mobile app intentionally displays no prices** and resolves tier labels from `subscription_tier` (`tier_1`, `tier_2`, `tier_3`).
+> - **Founder Rate Protection & Retention:** After the 30-day complimentary Founder trial, Founders receive a configurable checkout offer window (default **`14 days`** via `FOUNDER_OFFER_VALIDITY_DAYS=14`). Paying within those 14 days restores `Tier 2 (Founder)` at **£25/month** permanently *as long as the subscription remains uninterrupted*. Cancelling, requesting a refund, or letting the 14-day window expire permanently revokes Founder-rate eligibility.
 
 ---
 
-# PART 2: Visual Workflow Diagrams
+## PART 2: Complete Lifecycles
 
-### Diagram 1: Complete Student Journey & Tier Progression
+### 1. Standard Member Checkout & App Sync
 
 ```mermaid
 flowchart TD
-    A([New Student Downloads App]) --> B[Create Free Account]
-    B --> C[Assigned Foundation Tier: tier_1]
-    C --> D[Access Lessons 1-6 & Ear Training Level 1]
-    
-    D --> E{Wants to Learn More?}
-    E -- No --> D
-    E -- Yes: Clicks Locked Lesson 7+ --> F[Sees In-App Upgrade Screen]
-    
-    F --> G{Chooses Membership}
-    G -- Tier 1 (£59) --> H[Paddle Checkout: Tier 1]
-    H --> I[Instantly Promoted to tier_2: Lessons 1-12 & Harmonic Builder Unlocked]
-    
-    G -- Tier 2 Full Access --> J[Paddle Checkout: Tier 2]
-    J --> K[Instantly Promoted to tier_3: Complete Access to all 30 Lessons & Case Studies]
+    A([Student Uses NumoniX App]) --> B[Assigns Foundation tier_1]
+    B --> C{Upgrades Membership}
+    C -- Tier 1 £34/month --> D[POST /api/subscription/checkout]
+    C -- Tier 2 £49/month --> D
+    D --> E[Backend Calls Paddle POST /transactions Server-Side]
+    E --> F[Opens /paddle/checkout?_ptxn=txn_... via Paddle.js v2]
+    F --> G[Paddle Sends Webhook to POST /paddle/webhook]
+    G --> H[Verify Signature & Update user.subscription_tier]
 ```
 
----
-
-### Diagram 2: The Founder Programme Lifecycle
+### 2. Founder Programme 30-Day Trial + 14-Day Offer Lifecycle
 
 ```mermaid
 flowchart TD
-    A([Applicant Accepted via Tally Form]) --> B[Export CSV of Applicants]
-    B --> C[Import CSV in Admin Panel]
-    C --> D[System Generates Unique Secure Activation Link]
-    D --> E[Applicant Receives Activation Email]
-    
-    E --> F[Founder Clicks Link on Phone or PC]
-    F --> G[Sets Password & Activates Account]
-    G --> H[Individual 30-Day Clock Starts Automatically]
-    H --> I[Granted Full Tier 2/tier_3 Access for 30 Days]
-    
-    I --> J{Day 25 Reached?}
-    J -- No --> I
-    J -- Yes --> K[System Automatically Sends Day-25 Email]
-    K --> L[Includes Optional Review Link + Special £24.99 Offer]
-    
-    L --> M{Decides to Convert?}
-    M -- Yes: Purchases £24.99 Offer --> N[Permanent Founder Status & Tier 3 Lifetime Access]
-    M -- No / Cancels --> O[At Day 30: Automatically Reverts to Free Foundation Tier]
+    A([Import Approved Tally CSV]) --> B[Create/Update User as Pending Founder]
+    B --> C[Send Email 02: Activate Your 30-Day Founder Access]
+    C --> D[Click Activation Link: Trial Clock Starts Day 0 -> Day 30]
+    D --> E[Active Tier 2 Founder Access for 30 Days]
+    E --> F[Day 25 Cron: Send 5 Days Remaining Email + Personalised Feedback Link]
+    F --> G[Day 30 Cron: Trial Ends -> Revert User to Foundation Free tier_1]
+    G --> H[Generate Laravel Checkout Token Valid for 14 Days Config]
+    H --> I[Send Email 04: Secure Your Founder Membership £25/mo + Feedback Link if Unsubmitted]
+    I --> J{Action Taken Within 14 Days?}
+    J -- Paid via /founder/checkout/token -> Paddle --> K[Webhook Restores tier_3 + Tier 2 Founder £25/mo + Sends Email 05 Confirmation Once]
+    J -- Expires Past Day 44 / Cancels / Refunds --> L[Permanently Revokes founder_rate_revoked_at; Standard Tier 1 £34 or Tier 2 £49 Only]
 ```
 
+### 3. How Laravel & Paddle Enforce the 14-Day Offer & Founder Rate
+1. **Unique Applicant-Specific Offer Link (`GET /founder/checkout/{token}`):** The Day 30 email sends a unique Laravel link tied to `users.founder_checkout_token` and `users.founder_offer_expires_at` (`trial_end + FOUNDER_OFFER_VALIDITY_DAYS`, default `14`).
+2. **Just-in-Time Paddle Transaction Verification:** Clicking the link checks `User::isFounderOfferWindowActive()` in Laravel **before** calling Paddle. If valid, Laravel creates a live Paddle Billing transaction for the £25/month Founder price (`PADDLE_FOUNDER_PRICE_ID`) with `customer_id` + `custom_data` (`user_id`, `is_founder_offer: true`) and redirects to `/paddle/checkout?_ptxn=...`.
+3. **Expired Link Enforcement (`410 Gone`):** Once the 14-day window passes (either on click or automatically via the daily `founders:process-trials` cron), Laravel sets `founder_rate_revoked_at`, clears the checkout token/link, and displays the expired-offer screen — expired links cannot open a £25 checkout.
+4. **Webhook Defense-in-Depth (`POST /paddle/webhook`):** `PaddleWebhookListener` verifies eligibility on `transaction.completed`, blocks expired/revoked Founder transactions, and automatically sets `founder_rate_revoked_at` upon `subscription.canceled`, `subscription.updated` (paused/canceled), or `adjustment.created`/`adjustment.updated` (`refund`).
+
 ---
 
-### Diagram 3: In-App Lesson Access & Unlock Flow
+## PART 3: Step-by-Step Manual Testing Playbook (SQA Checklist)
 
-```mermaid
-flowchart TD
-    User([Student Taps a Lesson]) --> CheckTier{Which Tier does Student have?}
-    
-    CheckTier -- Foundation / tier_1 --> LessonNum1{Is Lesson <= 6?}
-    LessonNum1 -- Yes --> OpenLesson[🟢 Unlocked: Content Displays Immediately]
-    LessonNum1 -- No --> LockPrompt[🔴 Locked: Shows Upgrade Prompt]
-    
-    CheckTier -- Tier 1 / tier_2 --> LessonNum2{Is Lesson <= 12?}
-    LessonNum2 -- Yes --> OpenLesson
-    LessonNum2 -- No --> LockPrompt2[🔴 Locked: Shows Tier 2 Upgrade Prompt]
-    
-    CheckTier -- Tier 2 / Founder / tier_3 --> FullAccess[🟢 All 30 Lessons, Case Studies & Insights Unlocked]
+### Test Suite 1: Authentication & Official Transactional Emails
+1. Register a new account via the mobile app (`POST /api/register`) and verify OTP (`POST /api/email/verify`).
+2. Inspect inbox / mail log:
+   - Email displays official **NumoniX light/dark logo** (`alt="NumoniX"`), clean layout, Novavec Ltd footer, and `reply-to: support@numonix.app`.
+   - Welcome email (`Welcome to NumoniX`) arrives once after email verification.
+3. From CLI / Staging verification, test all 7 active email templates cleanly without sending real mail:
+   ```bash
+   php artisan numonix:test-emails your@email.com --dry-run
+   ```
+
+### Test Suite 2: Pre-Launch Membership Page & Private Staging Checkout
+1. Visit public `https://numonix.app/membership/` in a logged-out browser:
+   - **Expected:** Pre-launch state preserved — pricing and public checkout buttons remain hidden.
+2. Log into the Admin / authenticated portal on `https://api.numonix.app` and open **`https://api.numonix.app/staging/membership`** (local tests: `http://localhost/staging/membership`):
+   - **Expected:** Displays private **Paddle Sandbox** test cards for **Tier 1 (£34/month)**, **Tier 2 (£49/month)**, and **Tier 2 (Founder Rate £25/month)** (button enabled only for eligible Founders or Admin Sandbox testing).
+3. Click a checkout button to launch the **Paddle.js v2 Sandbox overlay** checkout, complete a Sandbox card test, and verify redirect to `/subscription/success`.
+
+### Test Suite 3: Founder CSV Import & Rolling 30-Day Activation (New & Existing Users)
+1. Import a test CSV (`email,name`) including both a brand-new email and an already-registered app user:
+   ```bash
+   php artisan founders:import storage/app/founders.csv
+   ```
+   - **Expected:** No duplicate user account is created; existing app user stays `tier_1` (`Foundation (Free)`) until activation; invitation email `"You've Been Selected – NumoniX Founder's Programme"` is sent with unique `/founder/activate/{token}`.
+2. Open the activation link in a browser:
+   - **Expected:** Displays confirmation page, verifies email, generates persistent `founder_feedback_token`, starts individual **30-day** `Tier 2 (Founder)` (`tier_3`) countdown from activation timestamp, and invalidates single-use `activation_token`.
+
+### Test Suite 4: Automated Day 25, Day 30, Immediate Downgrade & Day 44 Expiry
+Run the daily scheduler command after adjusting test timestamps (or waiting for scheduled windows):
+```bash
+php artisan founders:process-trials
 ```
+1. **Day 25 (`founder_trial_ends_at` <= +5 days):** Sends `"Your NumoniX Founder Trial – 5 Days Remaining"` with `{{trial_expiry_date}}`, `£25 per month`, and personalised `/founder/feedback/{token}` link. Sent whether or not feedback was submitted; if already submitted, feedback CTA is hidden.
+2. **Day 30 (`founder_trial_ends_at` <= now):**
+   - Immediately reverts unconverted Founder to `Foundation (Free)` (`tier_1`, `is_subscribed = false`) — **no auto-charge**.
+   - Sets `founder_offer_expires_at` (`trial_end + 14 days`) and emails `"Continue Your NumoniX Journey at Your Exclusive Founder Rate"` with unique `/founder/checkout/{token}`.
+3. **Within 14-Day Offer Window (Days 30–44):** Clicking `/founder/checkout/{token}` redirects (`302`) to `/paddle/checkout?_ptxn=txn_...` for **£25.00/month** Sandbox checkout; payment triggers webhook -> restores `tier_3` (`Tier 2 (Founder)`), sends `"Welcome to Your NumoniX Founder Membership"` **once** (never on renewals).
+4. **Past 14-Day Offer Window (Day 45+):** Clicking `/founder/checkout/{token}` returns `410 Gone` expired offer screen; running `founders:process-trials` automatically revokes `founder_rate_revoked_at`. Only standard **£34/month** (Tier 1) or **£49/month** (Tier 2) are available.
+
+### Test Suite 5: 6-Section Founding Member Feedback Form & Admin CSV Export
+1. Open personalised link `/founder/feedback/{token}` (test both during active trial AND after trial expiry).
+   - **Expected:** Identifies Founder automatically (no re-entry of email); displays official NumoniX branding; links Privacy Policy to `https://numonix.app/privacy-policy/`.
+2. Verify **all questions are optional** (submitting completely empty prompts inline validation; answering any subset across Sections 01–06 including conditional questions `click_detail`, `quiz_use`, `case_use`, `bug_details` succeeds).
+3. Submit form -> **Expected:**
+   - Displays in-page thank-you confirmation only after HTTP `200` DB save.
+   - **No separate confirmation email** is sent.
+   - Re-opening `/founder/feedback/{token}` shows already-submitted state; second POST returns `409 Conflict`.
+   - Trial end date & £25/month Founder eligibility remain unchanged.
+   - Subsequent Day 25 / Day 30 emails automatically hide the feedback invitation section.
+4. Open **`https://api.numonix.app/admin/founders`**:
+   - Confirm aggregated **NPS, Avg Overall, Avg Clarity, Marketing Consent breakdown (`Named`, `Anonymous`, `Private`), £25/mo intent**, and individual quotes display accurately.
+   - Click **Export Feedback CSV** (`/admin/founders/feedback-export`) and verify all 6 sections and testimonial consent export cleanly in UTF-8 CSV.
+
+### Test Suite 6: Paddle Webhooks (Renewals, Cancellations, Refunds, Failed Payments, Plan Switches)
+Verify `POST https://api.numonix.app/paddle/webhook` handles:
+- `transaction.completed` (initial Founder conversion sends welcome email once; recurring monthly renewals update `next_billing_date` without resending welcome email; expired/revoked Founder blocked)
+- `subscription.updated` (switches between `Tier 1` `tier_2` and `Tier 2` `tier_3`; paused/canceled drops to `tier_1` and revokes Founder rate)
+- `subscription.canceled` (drops to `Foundation (Free)` `tier_1`, sets `founder_rate_revoked_at`, clears checkout tokens so £25 link cannot be reused)
+- `adjustment.created` / `adjustment.updated` (`action: refund`, `status: approved` -> drops to `tier_1`, clears billing, sets `founder_rate_revoked_at`)
+- `subscription.past_due` & `transaction.payment_failed` -> logged safely without activating paid tier access
 
 ---
 
-# PART 3: Step-by-Step Manual Testing Matrix (Click-by-Click Guide)
+## PART 4: Credentials & Configuration Checklist (Local / Server `.env` Only — Never in Git)
 
-You can test everything by hand on your smartphone and laptop without running any terminal commands. Follow these simple steps:
+| Setting | Sandbox Value / Format | Purpose |
+| :--- | :--- | :--- |
+| `PADDLE_SANDBOX` | `true` (Sandbox) / `false` (Live) | Switches Paddle Billing API & Paddle.js environment |
+| `PADDLE_API_KEY` | `pdl_sdbx_apikey_...` | Server-side Paddle Billing v2 API key |
+| `PADDLE_CLIENT_SIDE_TOKEN` | `test_...` | Client-side Paddle.js v2 token |
+| `PADDLE_WEBHOOK_SECRET` | `pdl_ntfset_...` | Ed25519 / HMAC signature verification on `/paddle/webhook` |
+| `PADDLE_TIER_2_PRICE_ID` | *(configured in `.env`)* | Tier 1 — £34/month |
+| `PADDLE_TIER_3_PRICE_ID` | *(configured in `.env`)* | Tier 2 — £49/month |
+| `PADDLE_FOUNDER_PRICE_ID` | *(configured in `.env`)* | Founders — £25/month (Tier 2 entitlement) |
+| `FOUNDER_OFFER_VALIDITY_DAYS` | `14` | Configurable validity period after 30-day trial expires |
 
----
-
-### Test Suite 1: Account Creation & First-Time Login
-*Goal: Confirm that new students can register and immediately start learning.*
-
-1. Open the **NumoniX App** on your device.
-2. Tap **Sign Up** / **Create Account**.
-3. Enter your Name, an Email address (e.g. `teststudent1@example.com`), and a Password.
-4. Tap **Register**.
-5. **Expected Result:**
-   - The app logs in successfully and opens the main dashboard.
-   - The user profile shows **Foundation Member**.
-   - No payment or credit card is requested.
-
----
-
-### Test Suite 2: Testing Free Content (Foundation Tier)
-*Goal: Confirm Lessons 1 to 6 and Level 1 Ear Training are free for everyone.*
-
-1. In the app, navigate to **Lessons**.
-2. Tap **Lesson 1**, **Lesson 2**, through **Lesson 6**.
-   - **Expected Result:** Each lesson opens smoothly. Audio, musical notation, and text display properly.
-3. Now tap **Lesson 7** (or any lesson between 7 and 30).
-   - **Expected Result:** The lesson does **NOT** open. A clean pop-up/upgrade screen appears explaining that Lesson 7 requires **Tier 1 Membership**.
-4. Go to **Ear Training**:
-   - Tap **Stage 1 &rarr; Level 1**: Opens and lets you play the quiz with sound.
-   - Tap **Level 2** or higher: Locked with an upgrade badge.
-
----
-
-### Test Suite 3: Admin Manual Tier Customization (Zero-Payment Testing)
-*Goal: Confirm that you (as Admin) can instantly upgrade any student from your web browser.*
-
-1. On your laptop, open `https://api.numonix.app/admin` and log in with your Admin account.
-2. In the left navigation menu, click **Users** &rarr; **All Users**.
-3. Find your test user (`teststudent1@example.com`) in the list and click the **Edit (Pencil)** icon.
-4. Scroll down to the **Subscription Tier** dropdown:
-   - Select **Tier 1 - tier_2**.
-   - Click **Submit**.
-5. Now pick up your phone, open the NumoniX app, and pull-to-refresh:
-   - Tap **Lesson 7**, **Lesson 8**, up to **Lesson 12**: They are now **completely unlocked**!
-   - Tap **Lesson 13**: Still locked (requires Tier 2).
-   - Tap **Harmonic Builder**: Now fully unlocked and interactive.
-   - Go to **Ear Training**: All levels and stages are now unlocked!
-6. Back on your laptop, edit the user again and change their tier to **Tier 2 - tier_3**:
-   - Refresh the app on your phone.
-   - Lessons 13 through 30, Case Studies, and Advanced Insights are now **100% unlocked**!
-
----
-
-### Test Suite 4: Founder Programme Activation Flow
-*Goal: Test the exact experience a founder receives from activation to their 30-day clock.*
-
-1. In the Admin Panel (`https://api.numonix.app/admin`), go to the Founder/Guest section or test via web:
-2. Open `https://api.numonix.app/founder/activate/{token}` (or create a founder record).
-3. The browser displays a branded NumoniX activation page.
-4. Set a password and click **Activate Account**.
-5. **Expected Result:**
-   - The account is created and automatically designated as an active **Founder**.
-   - An individual **30-day countdown timer** begins from the exact moment of activation.
-   - The user is immediately granted **Tier 2 / tier_3 Full Access** for 30 days.
-
----
-
-### Test Suite 5: Push Notifications from Admin to App
-*Goal: Verify that you can send announcements and alerts directly to students’ phone screens.*
-
-1. On your phone, ensure you granted **Notification Permission** when the NumoniX app first prompted you.
-2. In the Admin Panel, navigate to **Custom Notifications** (`https://api.numonix.app/admin/custom-notifications`).
-3. Fill in:
-   - **Notification Title:** `Welcome to NumoniX!`
-   - **Notification Message:** `Lesson 4 has just been updated with new audio examples.`
-   - **Target:** Choose *All Users* or select your specific test email.
-4. Click **Send Notification**.
-5. **Expected Result:**
-   - A green success message appears in the Admin panel.
-   - Your phone immediately displays the notification banner with the NumoniX icon and sound.
-
----
-
-### Test Suite 6: Profile Avatar & Media Upload
-*Goal: Confirm that uploaded pictures save correctly and never show broken 404 links.*
-
-1. In the mobile app, tap the **Profile** tab.
-2. Tap the avatar circle / camera icon.
-3. Choose a photo from your phone's photo library.
-4. Tap **Save Changes**.
-5. **Expected Result:**
-   - The photo uploads smoothly.
-   - Your profile picture appears instantly in the app header.
-   - Log into the Admin panel, view **All Users**, and observe your photo appears in the user list table as well.
-   - Refreshing or reopening the app preserves the image with zero broken image icons.
-
----
-
-# PART 4: Production Credentials Checklist for Launch
-
-To switch from the staging environment to live customer billing and live emails, please provide or configure the following third-party credentials:
-
-### 1. Transactional Email Service (Choose Option A or B)
-*Used for: Registration welcome emails, password reset codes, Day-25 founder trial expiry alerts.*
-
-#### Option A: Postmark (Recommended — Best Inbox Deliverability)
-- **What is needed:** `POSTMARK_TOKEN` (API Server Token)
-- **Where to get it:** [Postmarkapp.com](https://postmarkapp.com) &rarr; Servers &rarr; API Tokens.
-- **Sender Address:** e.g. `support@numonix.app` or `hello@numonix.app`
-
-#### Option B: Standard SMTP (e.g. SiteGround Mail or Google Workspace)
-- **Mail Host:** e.g. `mail.numonix.app`
-- **Mail Port:** `465` (SSL) or `587` (TLS)
-- **Mail Username:** e.g. `support@numonix.app`
-- **Mail Password:** Your email mailbox password
-- **From Name:** `NumoniX Support`
-
----
-
-### 2. Paddle Billing (Live Production Account)
-*Used for: Processing credit cards, Apple Pay, PayPal, and automatic recurring renewals.*
-
-- **Paddle Seller ID / Vendor ID:** Found in Paddle Dashboard &rarr; Developer Tools &rarr; Authentication.
-- **Paddle API Secret Key:** Found under Developer Tools &rarr; API Keys.
-- **Paddle Webhook Secret:** Found under Developer Tools &rarr; Notifications (Webhooks).
-- **Live Webhook URL to register in Paddle:**
-  ```text
-  https://api.numonix.app/api/paddle/webhook
-  ```
-- **Events to check in Paddle:**
-  - `subscription.created`
-  - `subscription.updated`
-  - `subscription.canceled`
-  - `subscription.past_due`
-  - `transaction.completed`
-
----
-
-### 3. Firebase Cloud Messaging (FCM Push Notifications)
-*Used for: Sending push alerts to iOS and Android devices from your Admin dashboard.*
-
-- **What is needed:** `firebase-service-account.json` file.
-- **How to provide it:**
-  1. Open Firebase Console &rarr; Project Settings &rarr; **Service Accounts**.
-  2. Click **Generate New Private Key** (downloads a `.json` file).
-  3. Log into your NumoniX Admin Panel (`https://api.numonix.app/admin/settings/firebase`).
-  4. Select the downloaded file and click **Upload & Apply Credentials**.
-  5. The system automatically secures and activates it without any code changes!
-
----
-
-### 4. Apple Developer Account (For iOS App Store Release)
-*Used for: Publishing the app to TestFlight and the Apple App Store, and Apple Sign-In.*
-
-- **Apple Developer Team ID:** 10-character string from developer.apple.com.
-- **Bundle Identifier:** `app.numonix`
-- **Apple Services ID & Private Key (`.p8`):** Required only if enabling native "Sign in with Apple".
-
----
-
-# PART 5: Summary & Where Everything Is Stored
-
-| Deliverable | Location |
-| :--- | :--- |
-| **Android Release App (APK)** | `D:\Projects\Herd\numonix-release.apk` (187 MB) |
-| **Production Server Archive** | `D:\Projects\Herd\numonix-backend-production.zip` (50.3 MB) |
-| **Live API Endpoint** | `https://api.numonix.app/api` |
-| **Admin Control Panel** | `https://api.numonix.app/admin` |
-| **Server Codebase** | `~/www/api.numonix.app/public_html/` on SiteGround |
-| **One-Command Server Deployer** | `bash deploy.sh` (executable directly on server) |
-
-This completes the entire technical handover. The platform is ready for your manual testing and final store submission!
+- **Paddle Notification Webhook URL:** `https://api.numonix.app/paddle/webhook`
+- **SiteGround Cron Tasks:**
+  - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1`
+  - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1`

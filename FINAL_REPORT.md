@@ -10,6 +10,10 @@
 
 ---
 
+> **Nov 30 Specification Update:** Following client Lee West's Nov 30 instructions, pricing has been updated to **Tier 1: £34/month**, **Tier 2: £49/month**, and **Founders: £25/month**, with official light/dark email branding, a configurable **14-day** post-trial Founder checkout offer window, continuous rate retention enforcement, the 6-section Founding Member feedback form + admin analytics/CSV export, real Paddle Billing v2 Sandbox transaction creation (`/paddle/checkout?_ptxn=...`), and a private pre-launch staging checkout page (`/staging/membership`). Latest full PHPUnit suite: **471 passed (1444 assertions), 0 failed**.
+
+---
+
 ## 1. Executive Summary & Verdict
 
 Following a deep audit of both repositories against the authoritative client roadmaps (`NumoniX_Dev_Roadmap.pdf`, `NumoniX_Launch_Roadmap.pdf`) and subsequent end-to-end implementation:
@@ -51,8 +55,8 @@ APPROVED FOR PRODUCTION
 ### Issue 3: Canonical Tier System & Founder Entitlement Mismatch (P1)
 - **Before Behavior:** Active founders and converted £24.99 founders received `tier_2` in the database, which in Flutter mapped to "Tier 1 Member" (`isTier3 == false`), locking founders out of Case Studies, Advanced Insights, and Lessons 13–30.
 - **Root Cause:** Canonical tier hierarchy was mismatched:
-  - Canonical mapping: `Foundation (Free) = tier_1`, `Tier 1 = tier_2`, `Tier 2 = tier_3`.
-  - Founders were promised one month of free Tier 2 access, and a £24.99/year Founder Tier 2 conversion offer. Both correspond to canonical `tier_3`.
+  - Canonical mapping: `Foundation (Free) = tier_1`, `Tier 1 = tier_2` (£34/month), `Tier 2 = tier_3` (£49/month), and `Tier 2 (Founder) = tier_3` (£25/month under continuous active eligibility).
+  - Founders receive one complimentary 30-day trial of Tier 2 access followed by a configurable 14-day conversion window at £25/month (`tier_3`).
   - In `ContentAccessConfig.php` and `GuestAccessSettingSeeder.php`, `tier2_limit_lesson` was defaulted to `99` instead of `12`.
 - **Changed Files:**
   - `app/Models/User.php`: `getSubscriptionTier()` updated to return `'tier_3'` when `isFounderTrialActive()` or `is_founder && founder_converted_at !== null`.

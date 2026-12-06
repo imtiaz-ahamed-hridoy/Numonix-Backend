@@ -55,11 +55,12 @@ If deploying manually via SiteGround File Manager or FTP:
 
 ## 4. Key Platform Integrations
 
-- **Paddle Billing v2:** Integrated via Laravel Cashier Paddle with Ed25519 webhook signature validation at `https://api.numonix.app/api/paddle/webhook`.
-- **Founder Programme:** Automated 30-day trial clock, day-25 expiry reminders, and £24.99 founder deal activation.
+- **Paddle Billing v2:** Integrated via Laravel Cashier Paddle v2 + live `/transactions` API checkout (`/paddle/checkout?_ptxn=...`) with webhook signature verification at `https://api.numonix.app/paddle/webhook`, private pre-launch staging page at `https://api.numonix.app/staging/membership`, and server-enforced tier pricing (Tier 1: `£34/month`, Tier 2: `£49/month`, Founders: `£25/month`).
+- **Founder Programme:** Automated CSV import, individual 30-day rolling `Tier 2 (Founder)` trial, official NumoniX light/dark branded emails, Day-25 reminder, configurable 14-day post-trial offer validity (`FOUNDER_OFFER_VALIDITY_DAYS=14`), continuous Founder rate retention enforcement, and 6-section Founding Member feedback questionnaire with admin analytics and CSV export.
 - **Firebase Push Notifications (FCM):** Configurable dynamically through the Admin Portal (`/admin/settings/firebase`) without exposing credentials.
 - **Media Asset Storage:** Triple-disk mirroring via `UploadStorageHelper` across `storage/app/public/uploads`, `public/uploads`, and `public/storage/uploads` to eliminate 404 URL defects.
-- **API Contracts:** Fully verified against the Flutter client with 94 endpoints documented in `Leemcwest.postman_collection.json`.
+- **Required Paddle `.env` keys (server/local `.env` only, never committed):** `PADDLE_SANDBOX`, `PADDLE_API_KEY`, `PADDLE_CLIENT_SIDE_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `PADDLE_TIER_2_PRICE_ID`, `PADDLE_TIER_3_PRICE_ID`, `PADDLE_FOUNDER_PRICE_ID`, `FOUNDER_OFFER_VALIDITY_DAYS=14`.
+- **APIs & Mobile Contract:** Verified against Flutter wire contract (`tier_1`, `tier_2`, `tier_3`).
 
 ---
 
