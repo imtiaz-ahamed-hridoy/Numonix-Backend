@@ -77,8 +77,9 @@
                             <label for="mail_password" class="col-md-3 form-label">MAIL PASSWORD</label>
                             <div class="col-md-9">
                                 <input class="form-control @error('mail_password') is-invalid @enderror" id="mail_password"
-                                    name="mail_password" placeholder="Enter your mail password" type="text"
-                                    value="{{ env('MAIL_PASSWORD') }}">
+                                    name="mail_password"
+                                    placeholder="{{ !empty($settings['has_mail_password']) ? 'Configured (leave blank to keep current password)' : 'Enter your mail password' }}"
+                                    type="password" autocomplete="new-password" value="">
                                 @error('mail_password')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror

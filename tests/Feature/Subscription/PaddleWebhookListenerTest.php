@@ -423,4 +423,23 @@ class PaddleWebhookListenerTest extends TestCase
         $this->assertFalse($user->is_subscribed);
         Mail::assertNotSent(FounderConversionWelcomeEmail::class);
     }
+
+    public function test_webhook_middleware_fails_closed_in_production_without_secret(): void
+    {
+        config()->set('cashier.webhook_secret', '');
+
+        $middleware = new \App\Http\Middleware\ValidatePaddleWebhookPayload();
+        $request = \Illuminate\Http\Request::create('/paddle/webhook', 'POST', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+        ], json_encode(['event_type' => 'transaction.completed']));
+
+        $origEnv = $this->app['env'];
+        $this->app['env'] = 'production';
+        try {
+            $resp = $middleware->handle($request, fn () => response('ok', 200));
+            $this->assertSame(503, $resp->getStatusCode());
+        } finally {
+            $this->app['env'] = $origEnv;
+        }
+    }
 }

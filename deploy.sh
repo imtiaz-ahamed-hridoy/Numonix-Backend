@@ -106,9 +106,10 @@ php artisan route:cache
 php artisan view:cache
 php artisan event:cache
 
-# 8. Run database migrations (safe: only runs pending migrations)
-echo "--> [8/11] Running pending database migrations..."
+# 8. Run database migrations & idempotent schema sync
+echo "--> [8/11] Running pending database migrations and syncing schema..."
 php artisan migrate --force
+php artisan founders:sync-schema
 
 # 9. Storage setup & asset synchronization
 echo "--> [9/11] Ensuring storage symlinks & syncing media assets..."
@@ -147,7 +148,7 @@ php artisan about || true
 echo ""
 echo "NEXT STEPS (verify if not done already):"
 echo "  1. Firebase Service Account JSON: upload via https://api.numonix.app/admin/settings/firebase"
-echo "  2. Paddle Webhook Endpoint: verify https://api.numonix.app/api/paddle/webhook in Paddle Dashboard"
+echo "  2. Paddle Webhook Endpoint: verify https://api.numonix.app/paddle/webhook in Paddle Dashboard"
 echo "  3. SiteGround Cron Job: * * * * * cd $APP_DIR && php artisan schedule:run >> /dev/null 2>&1"
 echo "  4. Queue Worker Cron: * * * * * cd $APP_DIR && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1"
 echo ""

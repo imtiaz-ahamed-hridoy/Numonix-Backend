@@ -4,24 +4,31 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Validates that an incoming Paddle webhook request has the minimum required
- * structure before passing it to Cashier's WebhookController.
+ * Validates incoming Paddle Billing v2 webhook requests before dispatching to Cashier.
  *
- * This prevents a 500 from Cashier when the payload is malformed (e.g. missing
- * the event_type key). Malformed requests are rejected with 400 Bad Request.
- *
- * When PADDLE_WEBHOOK_SECRET is configured, signature verification is already
- * handled by Cashier's VerifyWebhookSignature middleware. This middleware runs
- * first to guard against malformed JSON causing uncaught ErrorExceptions.
+ * Security guarantee:
+ * - In production/staging environments, refuses all webhook requests if
+ *   PADDLE_WEBHOOK_SECRET is not configured (fail-closed) so Cashier's
+ *   VerifyWebhookSignature middleware cannot be bypassed accidentally.
+ * - Rejects malformed or empty payloads with HTTP 400.
  */
 class ValidatePaddleWebhookPayload
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // Decode the raw JSON body (Paddle webhooks are always JSON)
+        if (app()->environment(['production', 'staging']) && empty(config('cashier.webhook_secret'))) {
+            Log::critical('Rejected Paddle webhook: PADDLE_WEBHOOK_SECRET is not configured in ' . app()->environment());
+
+            return response()->json([
+                'status'  => false,
+                'message' => 'Paddle webhook verification is not configured on this environment.',
+            ], 503);
+        }
+
         $rawBody = $request->getContent();
 
         if (empty($rawBody)) {
@@ -40,7 +47,6 @@ class ValidatePaddleWebhookPayload
             ], 400);
         }
 
-        // Paddle v2 webhooks always include event_type at the top level
         if (! array_key_exists('event_type', $payload)) {
             return response()->json([
                 'status'  => false,

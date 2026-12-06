@@ -12,17 +12,17 @@ use Illuminate\Support\Facades\File;
 class MailSettingController extends Controller
 {
     /**
-     * Display mail settings page.
+     * Display mail settings page without exposing the stored SMTP password in HTML.
      */
     public function index(): View
     {
         $settings = [
-            'mail_mailer' => config('mail.default', ''),
-            'mail_host' => config('mail.mailers.smtp.host', ''),
-            'mail_port' => config('mail.mailers.smtp.port', ''),
-            'mail_username' => config('mail.mailers.smtp.username', ''),
-            'mail_password' => config('mail.mailers.smtp.password', ''),
-            'mail_encryption' => config('mail.mailers.smtp.encryption', ''),
+            'mail_mailer'       => config('mail.default', ''),
+            'mail_host'         => config('mail.mailers.smtp.host', ''),
+            'mail_port'         => config('mail.mailers.smtp.port', ''),
+            'mail_username'     => config('mail.mailers.smtp.username', ''),
+            'has_mail_password' => ! empty(config('mail.mailers.smtp.password')),
+            'mail_encryption'   => config('mail.mailers.smtp.encryption', ''),
             'mail_from_address' => config('mail.from.address', ''),
         ];
 
@@ -30,32 +30,35 @@ class MailSettingController extends Controller
     }
 
     /**
-     * Update mail settings.
-     *
-     * @param  UpdateMailSettingRequest  $request
+     * Update mail settings safely, preventing .env newline injection and
+     * preserving the existing password when left blank.
      */
     public function update(UpdateMailSettingRequest $request): RedirectResponse
     {
         try {
             $envContent = File::get(base_path('.env'));
-            $lineBreak = "\n";
-            $envContent = preg_replace([
-                '/MAIL_MAILER=(.*)\s*/',
-                '/MAIL_HOST=(.*)\s*/',
-                '/MAIL_PORT=(.*)\s*/',
-                '/MAIL_USERNAME=(.*)\s*/',
-                '/MAIL_PASSWORD=(.*)\s*/',
-                '/MAIL_ENCRYPTION=(.*)\s*/',
-                '/MAIL_FROM_ADDRESS=(.*)\s*/',
-            ], [
-                'MAIL_MAILER='.$request->mail_mailer.$lineBreak,
-                'MAIL_HOST='.$request->mail_host.$lineBreak,
-                'MAIL_PORT='.$request->mail_port.$lineBreak,
-                'MAIL_USERNAME='.$request->mail_username.$lineBreak,
-                'MAIL_PASSWORD='.'"'.$request->mail_password.'"'.$lineBreak,
-                'MAIL_ENCRYPTION='.$request->mail_encryption.$lineBreak,
-                'MAIL_FROM_ADDRESS='.'"'.$request->mail_from_address.'"'.$lineBreak,
-            ], $envContent);
+            $sanitize = fn (?string $val): string => str_replace(["\r", "\n", '"'], '', trim((string) $val));
+
+            $replacements = [
+                'MAIL_MAILER'       => $sanitize($request->mail_mailer),
+                'MAIL_HOST'         => $sanitize($request->mail_host),
+                'MAIL_PORT'         => $sanitize((string) $request->mail_port),
+                'MAIL_USERNAME'     => $sanitize($request->mail_username),
+                'MAIL_ENCRYPTION'   => $sanitize($request->mail_encryption),
+                'MAIL_FROM_ADDRESS' => '"' . $sanitize($request->mail_from_address) . '"',
+            ];
+
+            if ($request->filled('mail_password')) {
+                $replacements['MAIL_PASSWORD'] = '"' . $sanitize($request->mail_password) . '"';
+            }
+
+            foreach ($replacements as $key => $value) {
+                $envContent = (string) preg_replace(
+                    '/^' . preg_quote($key, '/') . '=.*$/m',
+                    $key . '=' . $value,
+                    $envContent
+                );
+            }
 
             File::put(base_path('.env'), $envContent);
 
