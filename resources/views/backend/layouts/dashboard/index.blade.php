@@ -317,7 +317,7 @@
             <div class="card">
                 <div class="card-body">
                     <h3 class="mb-2 fw-semibold text-primary">{{ $founderStats['converted_founders'] }}</h3>
-                    <p class="text-muted fs-13 mb-0">Converted (Paid £24.99)</p>
+                    <p class="text-muted fs-13 mb-0">Converted (Paid &pound;25/mo)</p>
                 </div>
             </div>
         </div>

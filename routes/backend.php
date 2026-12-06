@@ -180,4 +180,5 @@ Route::get('/guest-analytics/chart-data', [GuestAnalyticsController::class, 'cha
 // Admin view: founder count, trial status, review form completion rate, conversion rate.
 Route::get('/founders', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'index'])->name('founders.index');
 Route::get('/founders/export', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'export'])->name('founders.export');
+Route::get('/founders/feedback-export', [\App\Http\Controllers\Web\Backend\Founder\FounderDashboardController::class, 'exportFeedback'])->name('founders.feedback.export');
 

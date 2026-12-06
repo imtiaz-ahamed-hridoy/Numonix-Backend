@@ -3,19 +3,18 @@
 namespace App\Http\Controllers\Web\Backend\Founder;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\FounderReviewSubmission;
-use Illuminate\Http\Request;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 /**
- * Admin Founder Programme Dashboard Controller (Spec 3.16).
+ * Admin Founder Programme Dashboard Controller.
  *
  * Displays:
- * - Total founder count
- * - Active trial count / expired trial count
- * - Review form completion rate
- * - Conversion rate (founders who paid 24.99)
+ * - Total founder count, active/expired trial counts, conversion rate (£25/mo)
+ * - Individual Founding Member feedback responses & aggregated analytics
+ * - CSV exports for both Founders and Founding Member Feedback responses
  */
 class FounderDashboardController extends Controller
 {
@@ -23,45 +22,158 @@ class FounderDashboardController extends Controller
     {
         $stats = $this->getFounderStats();
         $founders = $this->getPaginatedFounders($request);
+        $feedbackSummary = $this->getFeedbackSummary();
+        $feedbackSubmissions = FounderReviewSubmission::with('user:id,name,email')
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'feedback_page');
 
-        return view('backend.founder.index', compact('stats', 'founders'));
+        return view('backend.founder.index', compact(
+            'stats',
+            'founders',
+            'feedbackSummary',
+            'feedbackSubmissions'
+        ));
     }
 
+    /**
+     * Export Founders overview list as CSV.
+     */
     public function export()
     {
         $founders = User::where('is_founder', true)
             ->orderBy('created_at', 'desc')
-            ->get(['id', 'name', 'email', 'founder_trial_ends_at',
-                   'founder_review_completed', 'founder_converted_at', 'subscription_tier',
-                   'founder_day25_sent_at', 'founder_day30_sent_at', 'created_at']);
+            ->get([
+                'id', 'name', 'email', 'founder_trial_ends_at',
+                'founder_offer_expires_at', 'founder_review_completed',
+                'founder_converted_at', 'founder_rate_revoked_at',
+                'subscription_tier', 'founder_day25_sent_at',
+                'founder_day30_sent_at', 'created_at',
+            ]);
 
         $headers = [
-            'Content-Type'        => 'text/csv',
+            'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="founders-export-' . now()->format('Y-m-d') . '.csv"',
         ];
 
         $callback = function () use ($founders) {
             $file = fopen('php://output', 'w');
-            fputcsv($file, ['ID', 'Name', 'Email', 'Trial Ends At', 'Review Completed',
-                             'Converted At', 'Tier', 'Day25 Sent', 'Day30 Sent', 'Registered At']);
+            fwrite($file, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
+            fputcsv($file, [
+                'ID', 'Name', 'Email', 'Trial Ends At', 'Offer Expires At',
+                'Review Completed', 'Converted At', 'Rate Revoked At',
+                'Tier', 'Day 25 Sent', 'Day 30 Sent', 'Registered At',
+            ]);
+
             foreach ($founders as $founder) {
                 fputcsv($file, [
                     $founder->id,
-                    $founder->name,
-                    $founder->email,
+                    $this->csvSafe($founder->name),
+                    $this->csvSafe($founder->email),
                     $founder->founder_trial_ends_at?->toDateTimeString(),
+                    $founder->founder_offer_expires_at?->toDateTimeString(),
                     $founder->founder_review_completed ? 'Yes' : 'No',
                     $founder->founder_converted_at?->toDateTimeString(),
+                    $founder->founder_rate_revoked_at?->toDateTimeString(),
                     $founder->subscription_tier,
                     $founder->founder_day25_sent_at?->toDateTimeString(),
                     $founder->founder_day30_sent_at?->toDateTimeString(),
                     $founder->created_at?->toDateTimeString(),
                 ]);
             }
+
             fclose($file);
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Export all 6-section Founding Member feedback responses as CSV.
+     */
+    public function exportFeedback()
+    {
+        $submissions = FounderReviewSubmission::with('user:id,name,email')
+            ->orderByDesc('submitted_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="founder-feedback-export-' . now()->format('Y-m-d') . '.csv"',
+        ];
+
+        $callback = function () use ($submissions) {
+            $file = fopen('php://output', 'w');
+            fwrite($file, "\xEF\xBB\xBF");
+            fputcsv($file, [
+                'Submission ID', 'User ID', 'Name', 'Email', 'Submitted At',
+                'Testimonial Consent', 'Role', 'Experience', 'Prior Theory',
+                'Overall (1-5)', 'Clarity (1-5)', 'Click Moment', 'Click Detail',
+                'Comparison vs Traditional', 'What FNH Taught',
+                'Usage Frequency', 'Modules Used', 'Applied FNH', 'Listening Change (1-5)',
+                'Quiz Usefulness (1-5)', 'Case Study Usefulness (1-5)',
+                'Most Valuable Part', 'Difficult/Unclear Areas',
+                'Navigation Ease (1-5)', 'Technical Issues', 'Bug Details',
+                'Value Rating (1-5)', 'Recommend NPS (0-10)', 'Disappointment If Gone',
+                'Continue at £25/mo', 'Main Decision Factor', 'Suggested Improvement',
+            ]);
+
+            foreach ($submissions as $sub) {
+                fputcsv($file, [
+                    $sub->id,
+                    $sub->user_id,
+                    $this->csvSafe($sub->user?->name),
+                    $this->csvSafe($sub->user?->email),
+                    $sub->submitted_at?->toDateTimeString() ?? $sub->created_at?->toDateTimeString(),
+                    $sub->consent ?? 'no',
+                    $sub->role,
+                    $sub->experience,
+                    $sub->theory,
+                    $sub->overall ?? $sub->rating,
+                    $sub->clarity,
+                    $sub->click,
+                    $this->csvSafe($sub->click_detail),
+                    $sub->comparison,
+                    $this->csvSafe($sub->learning),
+                    $sub->usage,
+                    implode('; ', $sub->modules ?? []),
+                    $sub->application,
+                    $sub->listening,
+                    $sub->quiz_use,
+                    $sub->case_use,
+                    $this->csvSafe($sub->most_valuable),
+                    $this->csvSafe($sub->difficulty),
+                    $sub->navigation,
+                    $sub->bugs,
+                    $this->csvSafe($sub->bug_details),
+                    $sub->value,
+                    $sub->recommend,
+                    $sub->disappointment,
+                    $sub->subscription_intent,
+                    $sub->decision,
+                    $this->csvSafe($sub->improvement ?? $sub->feedback),
+                ]);
+            }
+
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Neutralize leading spreadsheet formula triggers (=, +, -, @, tab, CR)
+     * so exported text fields cannot execute formulas in Excel/Sheets.
+     */
+    private function csvSafe(?string $value): string
+    {
+        $str = (string) ($value ?? '');
+        if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'" . $str;
+        }
+
+        return $str;
     }
 
     private function getFounderStats(): array
@@ -89,8 +201,54 @@ class FounderDashboardController extends Controller
         $reviewCompletionRate = $totalFounders > 0
             ? round(($reviewsCompleted / $totalFounders) * 100, 1) : 0;
 
-        return compact('totalFounders', 'activeTrials', 'expiredTrials',
-                       'converted', 'reviewsCompleted', 'conversionRate', 'reviewCompletionRate');
+        return compact(
+            'totalFounders',
+            'activeTrials',
+            'expiredTrials',
+            'converted',
+            'reviewsCompleted',
+            'conversionRate',
+            'reviewCompletionRate'
+        );
+    }
+
+    /**
+     * Aggregate summary statistics across all submitted feedback records.
+     */
+    private function getFeedbackSummary(): array
+    {
+        $all = FounderReviewSubmission::all();
+        $total = $all->count();
+
+        $overallScores = $all
+            ->map(fn ($s) => is_numeric($s->overall) ? (int) $s->overall : $s->rating)
+            ->filter(fn ($v) => $v !== null);
+
+        $clarityScores = $all
+            ->pluck('clarity')
+            ->filter(fn ($v) => is_numeric($v))
+            ->map(fn ($v) => (int) $v);
+
+        $npsScores = $all->pluck('recommend')->filter(fn ($v) => $v !== null)->map(fn ($v) => (int) $v);
+        $npsTotal = $npsScores->count();
+        $promoters = $npsScores->filter(fn ($v) => $v >= 9)->count();
+        $passives = $npsScores->filter(fn ($v) => $v >= 7 && $v <= 8)->count();
+        $detractors = $npsScores->filter(fn ($v) => $v <= 6)->count();
+        $npsScore = $npsTotal > 0 ? round((($promoters - $detractors) / $npsTotal) * 100, 1) : null;
+
+        return [
+            'total'              => $total,
+            'avg_overall'        => $overallScores->count() > 0 ? round($overallScores->avg(), 2) : null,
+            'avg_clarity'        => $clarityScores->count() > 0 ? round($clarityScores->avg(), 2) : null,
+            'nps_score'          => $npsScore,
+            'promoters'          => $promoters,
+            'passives'           => $passives,
+            'detractors'         => $detractors,
+            'consent_named'      => $all->where('consent', 'named')->count(),
+            'consent_anonymous'  => $all->where('consent', 'anonymous')->count(),
+            'consent_no'         => $all->where('consent', 'no')->count(),
+            'intent_likely'      => $all->whereIn('subscription_intent', ['already', 'very_likely', 'somewhat_likely'])->count(),
+        ];
     }
 
     private function getPaginatedFounders(Request $request)

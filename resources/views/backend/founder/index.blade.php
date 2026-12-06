@@ -10,7 +10,10 @@
         </div>
         <div class="ms-auto pageheader-btn">
             <a href="{{ route('founders.export') }}" class="btn btn-primary btn-icon text-white me-2">
-                <span><i class="fe fe-download"></i></span> Export CSV
+                <span><i class="fe fe-download"></i></span> Export Founders CSV
+            </a>
+            <a href="{{ route('founders.feedback.export') }}" class="btn btn-outline-primary btn-icon me-2">
+                <span><i class="fe fe-file-text"></i></span> Export Feedback CSV
             </a>
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
@@ -64,7 +67,7 @@
                     <div class="row">
                         <div class="col">
                             <h3 class="mb-2 fw-semibold text-info">{{ $stats['converted'] }}</h3>
-                            <p class="text-muted fs-13 mb-0">Converted (&pound;24.99)</p>
+                            <p class="text-muted fs-13 mb-0">Converted (&pound;25/mo)</p>
                         </div>
                     </div>
                 </div>
@@ -178,6 +181,130 @@
                     @if($founders->hasPages())
                     <div class="d-flex justify-content-end mt-4">
                         {{ $founders->withQueryString()->links() }}
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- Founding Member Feedback Analytics & Responses --}}
+    <div class="row row-sm mt-3">
+        <div class="col-lg-12">
+            <div class="card">
+                <div class="card-header border-bottom d-flex justify-content-between align-items-center">
+                    <h3 class="card-title mb-0">Founding Member Feedback Breakdown</h3>
+                    <a href="{{ route('founders.feedback.export') }}" class="btn btn-sm btn-primary">
+                        <i class="fe fe-download me-1"></i> Export Feedback CSV ({{ $feedbackSummary['total'] ?? 0 }})
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-2 col-6 mb-2">
+                            <div class="p-3 border rounded bg-light">
+                                <div class="text-muted fs-12">Submissions</div>
+                                <div class="fs-20 fw-bold text-primary">{{ $feedbackSummary['total'] ?? 0 }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <div class="p-3 border rounded bg-light">
+                                <div class="text-muted fs-12">Avg Overall (1-5)</div>
+                                <div class="fs-20 fw-bold">{{ $feedbackSummary['avg_overall'] ?? '-' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <div class="p-3 border rounded bg-light">
+                                <div class="text-muted fs-12">Avg Clarity (1-5)</div>
+                                <div class="fs-20 fw-bold">{{ $feedbackSummary['avg_clarity'] ?? '-' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <div class="p-3 border rounded bg-light">
+                                <div class="text-muted fs-12">NPS Score</div>
+                                <div class="fs-20 fw-bold text-success">{{ $feedbackSummary['nps_score'] !== null ? $feedbackSummary['nps_score'] : '-' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <div class="p-3 border rounded bg-light">
+                                <div class="text-muted fs-12">Marketing Opt-In</div>
+                                <div class="fs-14 fw-semibold mt-1">
+                                    Named: {{ $feedbackSummary['consent_named'] ?? 0 }} &middot; Anon: {{ $feedbackSummary['consent_anonymous'] ?? 0 }} &middot; Private: {{ $feedbackSummary['consent_no'] ?? 0 }}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <div class="p-3 border rounded bg-light">
+                                <div class="text-muted fs-12">Likely to Subscribe (£25/mo)</div>
+                                <div class="fs-20 fw-bold text-info">{{ $feedbackSummary['intent_likely'] ?? 0 }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered border-bottom w-100">
+                            <thead>
+                                <tr>
+                                    <th>Founder</th>
+                                    <th>Background</th>
+                                    <th>Overall / Clarity</th>
+                                    <th>NPS</th>
+                                    <th>£25/mo Intent</th>
+                                    <th>Consent</th>
+                                    <th>Key Quotes &amp; Improvement</th>
+                                    <th>Submitted</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($feedbackSubmissions ?? [] as $sub)
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ $sub->user?->name ?? 'Unknown' }}</div>
+                                        <div class="text-muted fs-12">{{ $sub->user?->email ?? '' }}</div>
+                                    </td>
+                                    <td>
+                                        <div>{{ $sub->role ?? '-' }}</div>
+                                        <div class="text-muted fs-12">{{ $sub->experience ? 'Exp: ' . $sub->experience : '' }}</div>
+                                    </td>
+                                    <td>{{ $sub->overall ?? $sub->rating ?? '-' }} / {{ $sub->clarity ?? '-' }}</td>
+                                    <td>{{ $sub->recommend ?? '-' }}</td>
+                                    <td>{{ $sub->subscription_intent ?? '-' }}</td>
+                                    <td>
+                                        @if($sub->consent === 'named')
+                                            <span class="badge bg-success-transparent text-success">Named</span>
+                                        @elseif($sub->consent === 'anonymous')
+                                            <span class="badge bg-info-transparent text-info">Anonymous</span>
+                                        @else
+                                            <span class="badge bg-light text-muted">Private</span>
+                                        @endif
+                                    </td>
+                                    <td style="max-width: 340px; white-space: normal;">
+                                        @if($sub->learning)
+                                            <div class="mb-1"><strong>Harmony:</strong> {{ \Illuminate\Support\Str::limit($sub->learning, 120) }}</div>
+                                        @endif
+                                        @if($sub->most_valuable)
+                                            <div class="mb-1"><strong>Valuable:</strong> {{ \Illuminate\Support\Str::limit($sub->most_valuable, 120) }}</div>
+                                        @endif
+                                        @if($sub->improvement ?? $sub->feedback)
+                                            <div><strong>Improvement:</strong> {{ \Illuminate\Support\Str::limit($sub->improvement ?? $sub->feedback, 140) }}</div>
+                                        @endif
+                                        @if(!$sub->learning && !$sub->most_valuable && !($sub->improvement ?? $sub->feedback))
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ ($sub->submitted_at ?? $sub->created_at)?->format('d M Y H:i') ?? '-' }}</td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-4">No Founding Member feedback submitted yet.</td>
+                                </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if(isset($feedbackSubmissions) && $feedbackSubmissions->hasPages())
+                    <div class="d-flex justify-content-end mt-3">
+                        {{ $feedbackSubmissions->withQueryString()->links() }}
                     </div>
                     @endif
                 </div>
