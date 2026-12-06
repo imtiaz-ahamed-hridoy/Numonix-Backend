@@ -5,7 +5,7 @@
 
     <p>🎉 <strong>Welcome to the NumoniX Founder's Programme.</strong> You're in - and we're glad you're here.</p>
 
-    <p>Your <strong>30-day all-access Founder's Trial</strong> is now active from today. That means full Tier 2 (Founder) access to everything NumoniX has to offer:</p>
+    <p>Your <strong>30-day all-access Founder's Trial</strong> is ready to activate. Click the button below to begin your full Tier 2 (Founder) access to everything NumoniX has to offer:</p>
 
     <ul>
         <li>✓ All premium lessons - Chapters 1-23 plus decimals and Core Theory</li>
@@ -27,7 +27,7 @@
 
     <p><strong>Your trial timeline:</strong></p>
     <ul>
-        <li><strong>Now:</strong> full Tier 2 (Founder) access begins immediately</li>
+        <li><strong>Upon activation:</strong> full Tier 2 (Founder) access begins immediately for 30 days</li>
         <li><strong>Day 25:</strong> You'll receive a reminder that your trial is ending soon</li>
         <li><strong>Day 30:</strong> Your exclusive £24.99/year checkout link arrives automatically</li>
     </ul>
