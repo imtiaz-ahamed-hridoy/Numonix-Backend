@@ -8,8 +8,8 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use App\Helpers\UploadStorageHelper;
 
 /**
  * Service layer for user profile management.
@@ -54,10 +54,10 @@ class ProfileService
                 'phone' => $user->phone,
                 'dob' => $user->dob,
                 'avatar_url' => $user->avatar_url,
-                'tier' => $user->plan_name ?? 'Tier 1',
+                'tier' => $user->getTierDisplayName(),
             ],
             'membership' => [
-                'current_plan' => $user->plan_name ?? 'Tier 1',
+                'current_plan' => $user->getTierDisplayName(),
                 'next_billing_date' => $user->next_billing_date ?? null,
                 'is_subscribed' => (bool) ($user->is_subscribed ?? false),
             ],
@@ -111,14 +111,14 @@ class ProfileService
                 'phone' => $user->phone,
                 'dob' => $user->dob,
                 'avatar_url' => $user->avatar_url,
-                'tier' => $user->plan_name ?? 'Tier 1',
+                'tier' => $user->getTierDisplayName(),
                 'actions' => [
                     ['key' => 'edit_profile',    'label' => 'Edit Profile',    'api_endpoint' => '/profile/details',        'method' => 'POST'],
                     ['key' => 'change_password', 'label' => 'Change Password', 'api_endpoint' => '/profile/change-password', 'method' => 'POST'],
                 ],
             ],
             'membership' => [
-                'current_plan' => $user->plan_name ?? 'Tier 1',
+                'current_plan' => $user->getTierDisplayName(),
                 'next_billing_date' => $user->next_billing_date ?? null,
                 'is_subscribed' => (bool) ($user->is_subscribed ?? false),
             ],
@@ -154,14 +154,11 @@ class ProfileService
                 // 1) delete old avatar file
                 $this->deleteOldAvatar($user->avatar);
 
-                // 2) store new avatar to public disk
-                $ext = strtolower($avatar->getClientOriginalExtension() ?: 'png');
-                $filename = time().'_'.Str::random(16).'.'.$ext;
+                // 2) store new avatar in both storage/app/public and public/ (dual storage)
+                $relativePath = UploadStorageHelper::store($avatar, 'uploads/avatar');
 
-                // storeAs returns relative path like: uploads/avatar/xxx.png
-                $relativePath = $avatar->storeAs('uploads/avatar', $filename, ['disk' => 'public', 'visibility' => 'public']);
-
-                // 3) save RELATIVE PATH in DB (full URL built dynamically by accessor)
+                // 3) Save RELATIVE path in DB (e.g. uploads/avatar/xxx.png)
+                //    getAvatarUrlAttribute() on User turns this into a full URL.
                 $user->avatar = $relativePath;
                 $user->save();
             }
@@ -262,36 +259,38 @@ class ProfileService
     }
 
     /**
-     * Delete an old avatar file from the public disk.
+     * Delete an old avatar file.
      *
-     * Handles both relative paths (new format) and full URLs (legacy).
+     * Handles:
+     *  - relative paths  (uploads/avatar/xxx.png)  -> deletes from public/
+     *  - legacy full URL (https://.../.../xxx.png) -> extracts path from URL
      *
      * @param  string|null  $avatar  The avatar path or URL to delete
      */
     private function deleteOldAvatar(?string $avatar): void
     {
-        if (! $avatar) {
+        if (empty($avatar)) {
             return;
         }
 
-        // If it's a relative path (new format), delete directly
-        if (! str_starts_with($avatar, 'http')) {
-            if (Storage::disk('public')->exists($avatar)) {
-                Storage::disk('public')->delete($avatar);
+        // Social-login avatar (external CDN) - do not delete
+        if (str_starts_with($avatar, 'http')) {
+            $parsed = parse_url($avatar, PHP_URL_PATH) ?? '';
+            $parsed = ltrim($parsed, '/');
+
+            // Only attempt deletion if it looks like one of our own uploads
+            if (!str_starts_with($parsed, 'uploads/') && !str_starts_with($parsed, 'storage/')) {
+                return;
             }
 
-            return;
-        }
-
-        // Legacy: full URL — extract disk path from /storage/ prefix
-        $path = parse_url($avatar, PHP_URL_PATH) ?: '';
-        $path = ltrim($path, '/');
-
-        if (str_starts_with($path, 'storage/')) {
-            $diskPath = substr($path, strlen('storage/'));
-            if ($diskPath && Storage::disk('public')->exists($diskPath)) {
-                Storage::disk('public')->delete($diskPath);
+            // Strip /storage/ prefix if it was an old Storage::disk URL
+            if (str_starts_with($parsed, 'storage/')) {
+                $parsed = substr($parsed, strlen('storage/'));
             }
+
+            $avatar = $parsed; // fall through to public_path deletion below
         }
+
+        UploadStorageHelper::delete($avatar);
     }
 }

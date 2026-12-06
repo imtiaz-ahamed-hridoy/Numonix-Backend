@@ -12,8 +12,12 @@ use Illuminate\Support\Facades\Schema;
 
 class EarTrainingSeeder extends Seeder
 {
+    use \Database\Seeders\Concerns\BlocksProductionSeeding;
+
     public function run(): void
     {
+        $this->guardProduction();
+
         Schema::disableForeignKeyConstraints();
         DB::table('ear_training_explanation_templates')->truncate();
         EarTrainingUserAnswer::truncate();
@@ -32,7 +36,7 @@ class EarTrainingSeeder extends Seeder
 
     private function seedLevels(): void
     {
-        // ── BEGINNER ──────────────────────────────────────────────────────
+        // -- BEGINNER ------------------------------------------------------
         $beginner = EarTrainingStage::create([
             'title'              => 'Beginner',
             'subtitle'           => 'Core chord movements for beginners',
@@ -121,7 +125,7 @@ class EarTrainingSeeder extends Seeder
             ],
         ]);
 
-        // ── INTERMEDIATE ──────────────────────────────────────────────────
+        // -- INTERMEDIATE --------------------------------------------------
         $intermediate = EarTrainingStage::create([
             'title'              => 'Intermediate',
             'subtitle'           => 'Secondary dominants and borrowed chords',
@@ -210,14 +214,14 @@ class EarTrainingSeeder extends Seeder
             ],
         ]);
 
-        // ── ADVANCED ──────────────────────────────────────────────────────
+        // -- ADVANCED ------------------------------------------------------
         $advanced = EarTrainingStage::create([
             'title'              => 'Advanced',
             'subtitle'           => 'Modulations and jazz harmony',
             'description'        => 'Complex modulations, tritone substitutions, and advanced jazz harmony ear training.',
             'accent_colour'      => '#F59E0B',
             'patterns_label'     => 'S-D#-T, Db',
-            'next_stage_teaser'  => 'Advanced — the final frontier of tonal ear training.',
+            'next_stage_teaser'  => 'Advanced - the final frontier of tonal ear training.',
             'is_premium'         => true,
             'is_locked_by_default'=> true,
             'is_active'          => true,
@@ -270,7 +274,7 @@ class EarTrainingSeeder extends Seeder
                 'repetitions'      => 2,
                 'exercise_count'   => 10,
                 'completion_heading' => 'Level 8 Complete',
-                'completion_body'  => 'Tritone substitution — same guide tones, chromatic bass descent. You can now hear the smoothest dominant substitute in jazz.',
+                'completion_body'  => 'Tritone substitution - same guide tones, chromatic bass descent. You can now hear the smoothest dominant substitute in jazz.',
                 'completion_footer' => 'Next: full jazz harmony.',
             ],
             [
@@ -301,22 +305,22 @@ class EarTrainingSeeder extends Seeder
     }
 
     /* ------------------------------------------------------------------
-     * Explanation Templates (new automated model — engine reads these)
+     * Explanation Templates (new automated model - engine reads these)
      * ------------------------------------------------------------------ */
 
     private function seedExplanationTemplates(): void
     {
-        // ── Transition templates ───────────────────────────────────────────
+        // -- Transition templates -------------------------------------------
         $transitions = [
-            ['T', 'S', 'From rest into gentle departure — the tonic releases and the subdominant opens outward.'],
-            ['T', 'D', 'From rest straight into tension — the tonic jumps directly to the dominant pull.'],
-            ['S', 'T', 'Departure resolves softly back home — the subdominant eases back to the tonic.'],
-            ['S', 'D', 'Departure builds into tension — subdominant energy accumulates toward the dominant.'],
-            ['D', 'T', 'Maximum tension resolves to rest — this is the most powerful cadence in tonal music.'],
-            ['D', 'S', 'Tension deflects away from home — a deceptive resolution that avoids the tonic.'],
-            ['T', 'T', 'The tonic rests on itself — stability prolonged with no departure.'],
-            ['S', 'S', 'Departure extends — the subdominant floats before committing to a direction.'],
-            ['D', 'D', 'Tension sustains — the dominant holds its pull before resolving.'],
+            ['T', 'S', 'From rest into gentle departure - the tonic releases and the subdominant opens outward.'],
+            ['T', 'D', 'From rest straight into tension - the tonic jumps directly to the dominant pull.'],
+            ['S', 'T', 'Departure resolves softly back home - the subdominant eases back to the tonic.'],
+            ['S', 'D', 'Departure builds into tension - subdominant energy accumulates toward the dominant.'],
+            ['D', 'T', 'Maximum tension resolves to rest - this is the most powerful cadence in tonal music.'],
+            ['D', 'S', 'Tension deflects away from home - a deceptive resolution that avoids the tonic.'],
+            ['T', 'T', 'The tonic rests on itself - stability prolonged with no departure.'],
+            ['S', 'S', 'Departure extends - the subdominant floats before committing to a direction.'],
+            ['D', 'D', 'Tension sustains - the dominant holds its pull before resolving.'],
         ];
 
         $rows = [];
@@ -332,17 +336,17 @@ class EarTrainingSeeder extends Seeder
         }
         DB::table('ear_training_explanation_templates')->insert($rows);
 
-        // ── Pattern templates ──────────────────────────────────────────────
+        // -- Pattern templates ----------------------------------------------
         $patterns = [
             ['T-S-T',       'Departure and Return',          'A short journey from home, a moment of floating, and a gentle return. The most common short phrase shape in tonal music.'],
             ['T-D-T',       'Tension and Immediate Relief',  'Direct leap into the dominant\'s pull, then immediate resolution. Urgent and decisive.'],
-            ['T-S-D-T',     'The Primary Cycle',             'The complete functional arc — rest, departure, tension, resolution. The backbone of Western harmony.'],
+            ['T-S-D-T',     'The Primary Cycle',             'The complete functional arc - rest, departure, tension, resolution. The backbone of Western harmony.'],
             ['S-D-T',       'The Resolution Arc',            'Departure builds into tension and then resolves home. The most satisfying three-chord progression.'],
-            ['T-S-D',       'Unresolved Journey',            'The progression departs and builds tension but does not resolve — it ends on an open question.'],
+            ['T-S-D',       'Unresolved Journey',            'The progression departs and builds tension but does not resolve - it ends on an open question.'],
             ['D#-D-T',     'Double Tension Approach',       'A secondary dominant intensifies the primary dominant. Extra urgency before the final resolution.'],
             ['T-Db-S',   'Epic Rock Cadence',             'A borrowed flat-seven creates a modal, anthemic sound before the plagal subdominant.'],
             ['S-D-T','Jazz ii-V-I',                   'The fundamental jazz cadence. Smooth voice-leading from minor seventh through dominant to major seventh tonic.'],
-            ['S-Db-T',  'Tritone Substitution Cadence',  'The dominant is replaced by its tritone substitute — chromatic half-step bass descent creates silky resolution.'],
+            ['S-Db-T',  'Tritone Substitution Cadence',  'The dominant is replaced by its tritone substitute - chromatic half-step bass descent creates silky resolution.'],
         ];
 
         $rows = [];
@@ -358,11 +362,11 @@ class EarTrainingSeeder extends Seeder
         }
         DB::table('ear_training_explanation_templates')->insert($rows);
 
-        // ── Contrast templates ─────────────────────────────────────────────
+        // -- Contrast templates ---------------------------------------------
         $contrasts = [
-            ['T-S-T', 'T-D-T', 'Gentle Return vs. Decisive Tension',       'T-S-T floats away and drifts home. T-D-T leaps into urgency and snaps back. Both resolve — but with very different energy.'],
+            ['T-S-T', 'T-D-T', 'Gentle Return vs. Decisive Tension',       'T-S-T floats away and drifts home. T-D-T leaps into urgency and snaps back. Both resolve - but with very different energy.'],
             ['S-D-T', 'T-S-T', 'The Complete Arc vs. The Short Return',    'S-D-T is a directed journey with a powerful resolution. T-S-T is a simpler oscillation without the tension of D.'],
-            ['D-T',   'S-T',   'Powerful vs. Gentle Resolution',           'D resolves to T with maximum force — the authentic cadence. S to T is softer and more contemplative — the plagal cadence.'],
+            ['D-T',   'S-T',   'Powerful vs. Gentle Resolution',           'D resolves to T with maximum force - the authentic cadence. S to T is softer and more contemplative - the plagal cadence.'],
         ];
 
         $rows = [];
@@ -378,14 +382,14 @@ class EarTrainingSeeder extends Seeder
         }
         DB::table('ear_training_explanation_templates')->insert($rows);
 
-        // ── Hint templates ─────────────────────────────────────────────────
+        // -- Hint templates -------------------------------------------------
         $hints = [
             ['T', 'Hear the gravity', 'The tonic feels like home. It is stable, settled, and complete. Nothing pulls away from it.'],
-            ['S', 'Hear the departure', 'The subdominant floats slightly — not tense, but it has left the comfort of home. It has motion but no urgency.'],
-            ['D', 'Hear the pull', 'The dominant creates strong tension. It has an almost physical pull back toward the tonic. It cannot rest here — it must resolve.'],
+            ['S', 'Hear the departure', 'The subdominant floats slightly - not tense, but it has left the comfort of home. It has motion but no urgency.'],
+            ['D', 'Hear the pull', 'The dominant creates strong tension. It has an almost physical pull back toward the tonic. It cannot rest here - it must resolve.'],
             ['D#', 'Hear the build-up to tension', 'The secondary dominant adds extra intensity before the primary dominant arrives. A double-layered approach.'],
             ['S#', 'Hear the dark colour', 'The flat-six is borrowed from the parallel minor. It adds cinematic darkness inside a major-key context.'],
-            ['Db', 'Hear the modal flavour', 'The flat-seven is common in rock and folk. It sounds like a half-step drop from the tonic — broad and anthemic.'],
+            ['Db', 'Hear the modal flavour', 'The flat-seven is common in rock and folk. It sounds like a half-step drop from the tonic - broad and anthemic.'],
         ];
 
         $rows = [];
@@ -401,7 +405,7 @@ class EarTrainingSeeder extends Seeder
         }
         DB::table('ear_training_explanation_templates')->insert($rows);
 
-        // ── Prompt templates (default question text per exercise type) ─────
+        // -- Prompt templates (default question text per exercise type) -----
         $prompts = [
             ['identify_function',    'Which function do you hear?'],
             ['identify_progression', 'Which progression do you hear?'],

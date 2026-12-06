@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Thank You — NumoniX Founder</title>
+    <title>Thank You - NumoniX Founder</title>
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         body {
@@ -47,7 +47,7 @@
         <div class="brand">NumoniX</div>
         <h1>Thank you!</h1>
 
-        <p>Your feedback has been successfully submitted. We genuinely appreciate you taking the time — every response is read by the team, and yours directly shapes how NumoniX grows.</p>
+        <p>Your feedback has been successfully submitted. We genuinely appreciate you taking the time - every response is read by the team, and yours directly shapes how NumoniX grows.</p>
 
         <p>Since the review is optional and unincentivised, we're especially grateful that you made the time.</p>
 
@@ -56,9 +56,9 @@
         <div class="timeline">
             <h3>What happens next</h3>
             <ul>
-                <li>Your <strong>Founder's Trial</strong> continues as normal — no change to your access.</li>
+                <li>Your <strong>Founder's Trial</strong> continues as normal - no change to your access.</li>
                 <li>At <strong>day 25</strong>, you'll receive a reminder that your trial is ending soon.</li>
-                <li>At <strong>day 30</strong>, your exclusive <strong>£24.99/year checkout link</strong> will arrive in your inbox automatically — no action needed.</li>
+                <li>At <strong>day 30</strong>, your exclusive <strong>£24.99/year checkout link</strong> will arrive in your inbox automatically - no action needed.</li>
             </ul>
         </div>
     </div>

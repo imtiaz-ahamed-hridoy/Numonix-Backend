@@ -255,7 +255,7 @@
                         @if (Auth::user()->role === 'Admin')
                             <li><a href="{{ route('system.index') }}" class="slide-item">System Settings</a></li>
                             <li><a href="{{ route('mail.setting') }}" class="slide-item">Mail Settings</a></li>
-                            {{-- Stripe removed — Paddle is the active payment provider --}}
+                            {{-- Stripe removed - Paddle is the active payment provider --}}
                             <li><a href="{{ route('firebase.setting') }}" class="slide-item">Firebase Settings</a></li>
                             <li><a href="{{ route('update-alerts.index') }}" class="slide-item">Update Alerts</a></li>
                         @endif

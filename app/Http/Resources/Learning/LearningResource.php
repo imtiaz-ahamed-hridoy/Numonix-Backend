@@ -41,7 +41,7 @@ class LearningResource extends JsonResource
             'pages'                => $this->formattedPages,
         ];
 
-        // Conditionally add pagination metadata — must match exact key position
+        // Conditionally add pagination metadata - must match exact key position
         if ($this->pagination !== null) {
             $result['pagination'] = $this->pagination;
         }

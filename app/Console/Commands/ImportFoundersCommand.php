@@ -66,12 +66,12 @@ class ImportFoundersCommand extends Command
             }
 
             try {
-                // Per spec 3.11: CREATE user records (firstOrCreate — idempotent for re-runs)
+                // Per spec 3.11: CREATE user records (firstOrCreate - idempotent for re-runs)
                 $user = User::firstOrCreate(
                     ['email' => $email],
                     [
                         'name' => $name,
-                        'password' => Hash::make(Str::random(16)), // Temp password — user will reset
+                        'password' => Hash::make(Str::random(16)), // Temp password - user will reset
                         'role' => 'User',
                         'status' => 'active',
                     ]
@@ -83,17 +83,22 @@ class ImportFoundersCommand extends Command
                     continue;
                 }
 
-                // Activate founder: Tier 2 + 30-day trial from NOW (spec 3.11)
+                // Set founder rolling state (Launch Roadmap 7.4):
+                // 30-day trial starts when user clicks activation link, not at CSV import.
                 $user->is_founder = true;
-                $user->founder_trial_ends_at = Carbon::now()->addDays(30);
-                $user->subscription_tier = 'tier_2';
-                $user->is_subscribed = true;
-                $user->plan_name = 'Founder Trial';
+                $user->imported_at = Carbon::now();
+                $user->activated_at = null;
+                $user->founder_trial_ends_at = null; // Set upon activation link click
+                $user->activation_token = Str::random(64);
+                $user->subscription_tier = 'tier_1'; // Foundation (Free) until activated
+                $user->is_subscribed = false;
+                $user->plan_name = 'Foundation (Free)';
                 $user->save();
 
-                // Send founder welcome/onboarding email (spec 3.8)
+                // Send founder welcome/activation email with single-use link
                 try {
-                    $mailable = new FounderWelcomeEmail($user);
+                    $activationUrl = url('/api/founder/activate/' . $user->activation_token);
+                    $mailable = new FounderWelcomeEmail($user, $activationUrl);
                     Mail::to($user->email)->send($mailable);
 
                     EmailLog::create([

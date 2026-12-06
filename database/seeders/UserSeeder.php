@@ -9,11 +9,15 @@ use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
+    use \Database\Seeders\Concerns\BlocksProductionSeeding;
+
     /**
      * Run the database seeds.
      */
     public function run(): void
     {
+        $this->guardProduction();
+
         $users = [
             [
                 'name'               => 'Admin',
@@ -22,7 +26,7 @@ class UserSeeder extends Seeder
                 'password'           => '12345678',
                 'is_age_verified'    => true,
                 'is_subscribed'      => true,
-                'plan_name'          => 'Tier 3',
+                'plan_name'          => 'Tier 2',
                 'subscription_tier'  => 'tier_3',
                 'role'               => 'Admin',
             ],
@@ -33,7 +37,7 @@ class UserSeeder extends Seeder
                 'password'           => '12345678',
                 'is_age_verified'    => true,
                 'is_subscribed'      => false,
-                'plan_name'          => 'Tier 1',
+                'plan_name'          => 'Foundation (Free)',
                 'subscription_tier'  => 'tier_1',
                 'role'               => 'User',
             ],
@@ -44,7 +48,7 @@ class UserSeeder extends Seeder
                 'password'           => '12345678',
                 'is_age_verified'    => true,
                 'is_subscribed'      => true,
-                'plan_name'          => 'Tier 2',
+                'plan_name'          => 'Tier 1',
                 'subscription_tier'  => 'tier_2',
                 'role'               => 'User',
             ],
@@ -55,8 +59,8 @@ class UserSeeder extends Seeder
                 'password'           => '12345678',
                 'is_age_verified'    => true,
                 'is_subscribed'      => true,
-                'plan_name'          => 'Founder Trial',
-                'subscription_tier'  => 'tier_2',
+                'plan_name'          => 'Tier 2 (Founder)',
+                'subscription_tier'  => 'tier_3',
                 'role'               => 'User',
                 'is_founder'         => true,
                 'founder_trial_ends_at' => now()->addDays(20),

@@ -66,7 +66,7 @@ class EarTrainingQuiz extends Model
             ->logOnlyDirty();
     }
 
-    // ── Relationships ──────────────────────────────────────────────────────
+    // -- Relationships ------------------------------------------------------
 
     public function level(): BelongsTo
     {

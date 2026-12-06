@@ -15,10 +15,14 @@ class FounderWelcomeEmail extends Mailable
 
     public User $user;
     public string $setupUrl;
+    public ?string $activationUrl = null;
 
     public function __construct(User $user, ?string $setupUrl = null)
     {
         $this->user = $user;
+        if (!empty($user->activation_token)) {
+            $this->activationUrl = url('/api/founder/activate/' . $user->activation_token);
+        }
 
         if ($setupUrl) {
             $this->setupUrl = $setupUrl;

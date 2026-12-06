@@ -38,7 +38,7 @@ class GuestDeviceService
     {
         $guestFingerprint = $this->fingerprintService->compute($deviceId, $token);
 
-        // ── 1. Check by deterministic fingerprint (fast path) ────────────
+        // -- 1. Check by deterministic fingerprint (fast path) ------------
         $existingByFingerprint = $this->deviceRepository->findByFingerprint($guestFingerprint);
 
         if ($existingByFingerprint) {
@@ -75,7 +75,7 @@ class GuestDeviceService
             ];
         }
 
-        // ── 2. Check identity conflicts ─────────────────────────────────
+        // -- 2. Check identity conflicts ---------------------------------
         $existingById = $this->deviceRepository->findByDeviceId($deviceId);
         if ($existingById) {
             return [
@@ -94,7 +94,7 @@ class GuestDeviceService
             ];
         }
 
-        // ── 3. Create new device in a transaction ────────────────────────
+        // -- 3. Create new device in a transaction ------------------------
         try {
             $device = DB::transaction(function () use ($deviceId, $token, $guestFingerprint): GuestDevice {
                 $existing = $this->deviceRepository->findByFingerprintLockForUpdate($guestFingerprint);

@@ -33,7 +33,7 @@ class UserProgressService
     {
         $userId = $user ? $user->id : null;
 
-        // ─── Lessons Progress ──────────────────────────────────────────────
+        // --- Lessons Progress ----------------------------------------------
         $learnings = $this->learningRepository->getAllPublished();
 
         if ($user) {
@@ -95,7 +95,7 @@ class UserProgressService
 
         $lessonsPercent = $totalLessons > 0 ? round(($completedLessons / $totalLessons) * 100) : 0;
 
-        // ─── Ear Training Progress ─────────────────────────────────────────
+        // --- Ear Training Progress -----------------------------------------
         $levels = $this->earTrainingLevelRepository->getPublishedLevels();
 
         if ($user) {
@@ -168,7 +168,7 @@ class UserProgressService
             ? round(($completedExercisesOverall / $totalExercisesOverall) * 100)
             : 0;
 
-        // ─── Build Categories ──────────────────────────────────────────────
+        // --- Build Categories ----------------------------------------------
         $categories = [];
 
         foreach ($categoryConfig as $key => $config) {

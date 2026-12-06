@@ -55,7 +55,7 @@ class EarTrainingQuizController extends Controller
         ]);
     }
 
-    // ── Private helpers ────────────────────────────────────────────────────
+    // -- Private helpers ----------------------------------------------------
 
     /**
      * Build the attributes array for store/update from the validated request.

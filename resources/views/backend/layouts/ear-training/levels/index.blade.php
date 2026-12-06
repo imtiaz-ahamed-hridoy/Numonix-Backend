@@ -40,7 +40,7 @@
                                 @foreach($levels as $level)
                                     <tr>
                                         <td>{{ $level->level_number }}</td>
-                                        <td>{{ $level->title ?? '—' }}</td>
+                                        <td>{{ $level->title ?? '-' }}</td>
                                         <td>{{ $level->exercise_type === 'identify_function' ? 'Identify Function' : 'Identify Progression' }}</td>
                                         <td>
                                             @if($level->is_premium)

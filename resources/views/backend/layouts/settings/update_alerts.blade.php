@@ -39,7 +39,7 @@
                         @csrf
                         @method('PATCH')
 
-                        {{-- ── Update Details (optional metadata) ─────────────── --}}
+                        {{-- -- Update Details (optional metadata) --------------- --}}
                         <div class="card border mb-4">
                             <div class="card-header">
                                 <h5 class="card-title mb-0">
@@ -91,7 +91,7 @@
                             </div>
                         </div>
 
-                        {{-- ── Soft Update Alert ──────────────────────────────── --}}
+                        {{-- -- Soft Update Alert -------------------------------- --}}
                         <div class="card border mb-4">
                             <div class="card-body d-flex align-items-start gap-4">
                                 <div class="flex-grow-1">
@@ -100,7 +100,7 @@
                                         Soft Update Alert
                                     </h5>
                                     <p class="text-muted mb-0">
-                                        Shows a <strong>dismissible</strong> dialog on the mobile app — the user
+                                        Shows a <strong>dismissible</strong> dialog on the mobile app - the user
                                         can skip and continue using the app. Use this when a new version is
                                         available but not critical.
                                     </p>
@@ -128,7 +128,7 @@
                             </div>
                         </div>
 
-                        {{-- ── Force Update Alert ─────────────────────────────── --}}
+                        {{-- -- Force Update Alert ------------------------------- --}}
                         <div class="card border mb-4" id="force-alert-card">
                             <div class="card-body d-flex align-items-start gap-4">
                                 <div class="flex-grow-1">
@@ -137,7 +137,7 @@
                                         Force Update Alert
                                     </h5>
                                     <p class="text-muted mb-0">
-                                        Shows a <strong>blocking</strong> dialog — the user <strong>cannot</strong>
+                                        Shows a <strong>blocking</strong> dialog - the user <strong>cannot</strong>
                                         dismiss it and must update before continuing. Use this only for critical
                                         breaking changes.
                                     </p>

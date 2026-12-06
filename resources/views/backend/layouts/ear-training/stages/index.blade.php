@@ -42,7 +42,7 @@
                                     <tr>
                                         <td>{{ $stage->sort_order }}</td>
                                         <td>{{ $stage->title }}</td>
-                                        <td>{{ $stage->subtitle ?? '—' }}</td>
+                                        <td>{{ $stage->subtitle ?? '-' }}</td>
                                         <td>
                                             @if($stage->is_premium)
                                                 <span class="badge bg-danger"><i class="fa fa-lock"></i> Premium</span>

@@ -144,13 +144,13 @@ class ProcessFounderTrialsCommand extends Command
         $users = User::where('is_founder', true)
             ->whereNull('founder_converted_at')
             ->where('founder_trial_ends_at', '<', Carbon::now()->subDay())
-            ->where('subscription_tier', 'tier_2')
+            ->whereIn('subscription_tier', ['tier_2', 'tier_3'])
             ->get();
 
         foreach ($users as $user) {
             $user->subscription_tier = 'tier_1';
             $user->is_subscribed = false;
-            $user->plan_name = null;
+            $user->plan_name = 'Foundation (Free)';
             $user->save();
             $this->info("Revoked access for expired founder {$user->email}");
         }

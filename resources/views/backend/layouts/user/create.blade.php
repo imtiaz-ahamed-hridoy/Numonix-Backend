@@ -93,14 +93,14 @@
                         <div class="form-group">
                             <label>Subscription Tier</label>
                             <select name="subscription_tier" class="form-control">
-                                <option value="tier_1" {{ old('subscription_tier') == 'tier_1' ? 'selected' : '' }}>Tier 1</option>
-                                <option value="tier_2" {{ old('subscription_tier') == 'tier_2' ? 'selected' : '' }}>Tier 2</option>
-                                <option value="tier_3" {{ old('subscription_tier') == 'tier_3' ? 'selected' : '' }}>Tier 3</option>
+                                <option value="tier_1" {{ old('subscription_tier') == 'tier_1' ? 'selected' : '' }}>Foundation (Free)</option>
+                                <option value="tier_2" {{ old('subscription_tier') == 'tier_2' ? 'selected' : '' }}>Tier 1</option>
+                                <option value="tier_3" {{ old('subscription_tier') == 'tier_3' ? 'selected' : '' }}>Tier 2</option>
                             </select>
                             @error('subscription_tier')
                                 <span class="text-danger">{{ $message }}</span>
                             @enderror
-                            <small class="text-muted">Tier 1 is the default for registered users and guests. Admin can customize limits per tier in Access Control.</small>
+                            <small class="text-muted">Foundation (Free) is the default tier. Tier 1 grants access to lessons 1-12 & Harmonic Builder. Tier 2 grants full access including Case Studies & Advanced Insights.</small>
                         </div>
 
                         <div class="form-group">

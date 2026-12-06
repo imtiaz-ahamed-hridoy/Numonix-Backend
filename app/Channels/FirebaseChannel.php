@@ -7,7 +7,7 @@ use Illuminate\Notifications\Notification;
 
 class FirebaseChannel
 {
-    protected $fcmService;
+    protected FCMService $fcmService;
 
     public function __construct(FCMService $fcmService)
     {
@@ -16,10 +16,11 @@ class FirebaseChannel
 
     public function send($notifiable, Notification $notification)
     {
-        // 1. Check Global Push Setting
-        $settings = $notifiable->notificationSettings;
+        $pushEnabled = $notifiable->notificationSettings 
+            ? $notifiable->notificationSettings->push_notifications 
+            : true;
 
-        if (!$settings || !$settings->push_notifications) {
+        if (!$pushEnabled) {
             return;
         }
 
@@ -27,31 +28,24 @@ class FirebaseChannel
             return;
         }
 
-        /** @var \App\Notifications\AppNotification $notification */
+        /** @var \AppNotificationsAppNotification $notification */
         $message = $notification->toFirebase($notifiable);
 
         if (!$message || !isset($message['title'], $message['body'])) {
             return;
         }
 
-        // 2. Multi-device Support: Loop through all registered tokens
-        $tokens = $notifiable->firebaseTokens()->pluck('token');
+        $tokens = $notifiable->firebaseTokens()->pluck('token')->filter()->toArray();
 
-        if ($tokens->isEmpty()) {
+        if (empty($tokens)) {
             return;
         }
 
-        foreach ($tokens as $token) {
-            try {
-                $this->fcmService->sendMessage(
-                    $token,
-                    $message['title'],
-                    $message['body'],
-                    $message['data'] ?? []
-                );
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::error("FCM Send Error for User {$notifiable->id}: " . $e->getMessage());
-            }
-        }
+        $this->fcmService->sendMulticast(
+            $tokens,
+            $message['title'],
+            $message['body'],
+            $message['data'] ?? []
+        );
     }
 }

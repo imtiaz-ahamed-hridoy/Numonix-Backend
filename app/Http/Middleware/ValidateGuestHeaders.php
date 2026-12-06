@@ -22,9 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   3. Recomputes the fingerprint server-side via GuestFingerprintService.
  *   4. Compares the client-provided fingerprint against the server-computed
  *      authoritative fingerprint using GuestFingerprintService::matches()
- *      (which internally uses hash_equals() — timing-attack resistant).
+ *      (which internally uses hash_equals() - timing-attack resistant).
  *   5. Separately verifies the STORED fingerprint also matches the server
- *      computation (data integrity check — distinct from the client check).
+ *      computation (data integrity check - distinct from the client check).
  *   6. Confirms the device has NOT been migrated to a user.
  *   7. Attaches the resolved GuestDevice to $request->_guest_device.
  *
@@ -33,11 +33,11 @@ use Symfony\Component\HttpFoundation\Response;
  *   - Always recompute using GuestFingerprintService (HMAC-SHA256 with APP_KEY).
  *   - Use hash_equals() for secure comparison (timing-attack resistant).
  *   - Step 4 and Step 5 are SEPARATE checks with SEPARATE error codes:
- *       422 → client fingerprint does not match server computation
- *       409 → stored fingerprint is missing or does not match server computation
+ *       422 -> client fingerprint does not match server computation
+ *       409 -> stored fingerprint is missing or does not match server computation
  *             (indicates data corruption or records from before the fingerprint
- *              system was introduced — device must re-identify)
- *   - Reject the request if ANY validation fails — no controller executes.
+ *              system was introduced - device must re-identify)
+ *   - Reject the request if ANY validation fails - no controller executes.
  *
  * ROOT CAUSE PREVENTION:
  *   The previous implementation used:
@@ -84,7 +84,7 @@ class ValidateGuestHeaders
         $token             = $this->normalizeHeaderValue($request->header('X-Guest-Token'));
         $clientFingerprint = $this->normalizeHeaderValue($request->header('X-Guest-Fingerprint'));
 
-        // ── 1. All three headers must be present and non-empty ────────────
+        // -- 1. All three headers must be present and non-empty ------------
         $missing = [];
         if (empty($deviceId))          $missing[] = 'X-Guest-Device-Id';
         if (empty($token))             $missing[] = 'X-Guest-Token';
@@ -102,7 +102,7 @@ class ValidateGuestHeaders
             ], 422);
         }
 
-        // ── 2. Device must exist ─────────────────────────────────────────
+        // -- 2. Device must exist -----------------------------------------
         $device = GuestDevice::where('device_id', $deviceId)
             ->where('token', $token)
             ->first();
@@ -118,7 +118,7 @@ class ValidateGuestHeaders
             ], 401);
         }
 
-        // ── 3. Validate client fingerprint against server computation ─────
+        // -- 3. Validate client fingerprint against server computation -----
         //
         // GuestFingerprintService::matches() recomputes the HMAC-SHA256
         // fingerprint from device_id + token and compares it to the provided
@@ -126,7 +126,7 @@ class ValidateGuestHeaders
         // normalised (trim + strtolower) before comparison.
         //
         // A failure here means the client sent a fingerprint that does NOT
-        // correspond to this device_id + token combination — invalid request.
+        // correspond to this device_id + token combination - invalid request.
         if (!$this->fingerprintService->matches($deviceId, $token, $clientFingerprint)) {
             return response()->json([
                 'message' => 'Guest fingerprint mismatch. The provided fingerprint does not match the server-computed fingerprint for this device.',
@@ -137,7 +137,7 @@ class ValidateGuestHeaders
             ], 422);
         }
 
-        // ── 4. Data integrity check: stored fingerprint must also match ───
+        // -- 4. Data integrity check: stored fingerprint must also match ---
         //
         // At this point the client fingerprint is confirmed valid (step 3).
         // Now verify the value persisted in the DB also matches the server
@@ -165,7 +165,7 @@ class ValidateGuestHeaders
             ], 409);
         }
 
-        // ── 5. Device must not have been migrated to a registered user ───
+        // -- 5. Device must not have been migrated to a registered user ---
         if ($device->isMigrated()) {
             return response()->json([
                 'message' => 'This guest device has already been registered to a user.',
@@ -176,7 +176,7 @@ class ValidateGuestHeaders
             ], 409);
         }
 
-        // ── All valid — attach device to request for downstream use ──────
+        // -- All valid - attach device to request for downstream use ------
         $device->markActivity();
         $request->merge(['_guest_device' => $device]);
 

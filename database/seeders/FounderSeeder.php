@@ -9,18 +9,22 @@ use Illuminate\Database\Seeder;
 /**
  * Seeds realistic Founder Programme test records.
  *
- * Creates 3 founders to cover all possible states:
- *   1. Active trial (in-progress, day 10 of 30)
- *   2. Expired trial (unconverted — trial ended, no payment)
- *   3. Converted founder (paid the £24.99 lifetime rate)
+ * Creates 3 founders covering all lifecycle states:
+ *   1. Active trial   — in-progress (day 10 of 30), subscription_tier = tier_3, Tier 2 (Founder)
+ *   2. Expired trial  — unconverted (trial ended, no payment), tier_1, Foundation (Free)
+ *   3. Converted      — paid £24.99 lifetime, tier_3, Tier 2 (Founder)
  *
- * These records let developers and testers exercise the full
- * Founder journey without running the import command manually.
+ * Wire slugs (tier_1 / tier_2 / tier_3) are fixed by the Flutter wire contract.
+ * Display labels are resolved at runtime by App\Enums\SubscriptionTier::resolveLabel().
  */
 class FounderSeeder extends Seeder
 {
+    use \Database\Seeders\Concerns\BlocksProductionSeeding;
+
     public function run(): void
     {
+        $this->guardProduction();
+
         $founders = [
             // Founder 1 — Active trial (day 10 of 30)
             [
@@ -31,8 +35,8 @@ class FounderSeeder extends Seeder
                 'role'                      => 'User',
                 'is_age_verified'           => true,
                 'is_subscribed'             => true,
-                'subscription_tier'         => 'tier_2',
-                'plan_name'                 => 'Founder Trial',
+                'subscription_tier'         => 'tier_3',       // wire slug — matches Flutter contract
+                'plan_name'                 => 'Tier 2 (Founder)',
                 'is_founder'                => true,
                 'founder_trial_ends_at'     => Carbon::now()->addDays(20),
                 'founder_review_completed'  => false,
@@ -41,7 +45,7 @@ class FounderSeeder extends Seeder
                 'founder_day25_sent_at'     => null,
                 'founder_day30_sent_at'     => null,
             ],
-            // Founder 2 — Expired trial (unconverted)
+            // Founder 2 — Expired trial (unconverted — reverted to Foundation (Free))
             [
                 'name'                      => 'Bob Expired',
                 'email'                     => 'founder.expired@numonix.test',
@@ -50,8 +54,8 @@ class FounderSeeder extends Seeder
                 'role'                      => 'User',
                 'is_age_verified'           => true,
                 'is_subscribed'             => false,
-                'subscription_tier'         => 'tier_1',
-                'plan_name'                 => 'Tier 1',
+                'subscription_tier'         => 'tier_1',       // wire slug — downgraded per spec 3.15
+                'plan_name'                 => 'Foundation (Free)',
                 'is_founder'                => true,
                 'founder_trial_ends_at'     => Carbon::now()->subDays(2),
                 'founder_review_completed'  => true,
@@ -60,7 +64,7 @@ class FounderSeeder extends Seeder
                 'founder_day25_sent_at'     => Carbon::now()->subDays(7),
                 'founder_day30_sent_at'     => Carbon::now()->subDays(2),
             ],
-            // Founder 3 — Converted (paid £24.99)
+            // Founder 3 — Converted (paid £24.99 lifetime rate)
             [
                 'name'                      => 'Carol Converted',
                 'email'                     => 'founder.converted@numonix.test',
@@ -69,8 +73,8 @@ class FounderSeeder extends Seeder
                 'role'                      => 'User',
                 'is_age_verified'           => true,
                 'is_subscribed'             => true,
-                'subscription_tier'         => 'tier_2',
-                'plan_name'                 => 'Founder',
+                'subscription_tier'         => 'tier_3',       // wire slug — permanent founder access
+                'plan_name'                 => 'Tier 2 (Founder)',
                 'is_founder'                => true,
                 'founder_trial_ends_at'     => Carbon::now()->subDays(1),
                 'founder_review_completed'  => true,
@@ -82,13 +86,13 @@ class FounderSeeder extends Seeder
         ];
 
         foreach ($founders as $data) {
-            // updateOrCreate so seeder is safely re-runnable
+            // updateOrCreate so seeder is safely re-runnable (idempotent)
             User::updateOrCreate(
                 ['email' => $data['email']],
                 $data
             );
         }
 
-        $this->command->info('Seeded 3 Founder Programme test records.');
+        $this->command->info('Seeded 3 Founder Programme test records (active trial, expired, converted).');
     }
 }

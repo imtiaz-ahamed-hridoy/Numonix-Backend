@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Log;
     public function handle(EmailVerified $event): void
     {
         // Send notification to the user after email verification.
-        // Failure is non-fatal — the verification itself already succeeded.
+        // Failure is non-fatal - the verification itself already succeeded.
         try {
             $event->user->notify(new EmailVerificationSuccessNotification);
         } catch (\Throwable $e) {

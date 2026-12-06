@@ -68,7 +68,7 @@ class RegistrationService
         $fingerprint = $userData['guest_fingerprint'] ?? null;
         unset($userData['device_id'], $userData['token'], $userData['guest_fingerprint']);
 
-        // ── Phase 1: Create user + send OTP (atomic) ────────────────────
+        // -- Phase 1: Create user + send OTP (atomic) --------------------
         DB::beginTransaction();
         try {
             $user = $this->userRepository->create($userData);
@@ -83,7 +83,7 @@ class RegistrationService
             throw $e;
         }
 
-        // ── Phase 2: Sync guest data (non-fatal) ────────────────────────
+        // -- Phase 2: Sync guest data (non-fatal) ------------------------
         $guestSynced = false;
 
         if ($deviceId && $token && $fingerprint) {
@@ -108,14 +108,14 @@ class RegistrationService
                         $guestSynced = true;
                     } catch (GuestDeviceSyncException $e) {
                         // Sync failure is non-fatal; user was already committed.
-                        Log::error('Guest device sync failed during registration — user created successfully', [
+                        Log::error('Guest device sync failed during registration - user created successfully', [
                             'user_id' => $user->id,
                             'guest_device_id' => $device->id,
                             'error' => $e->getMessage(),
                         ]);
                     } catch (Throwable $e) {
                         // Catch any unexpected exception so registration is never aborted.
-                        Log::error('Unexpected error during guest sync — user created successfully', [
+                        Log::error('Unexpected error during guest sync - user created successfully', [
                             'user_id' => $user->id,
                             'error' => $e->getMessage(),
                             'trace' => $e->getTraceAsString(),

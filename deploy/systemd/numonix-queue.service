@@ -1,0 +1,16 @@
+[Unit]
+Description=NumoniX Queue Worker
+After=network.target
+
+[Service]
+User=u2874-0fcoalsr7dny
+Group=u2874-0fcoalsr7dny
+Restart=always
+RestartSec=5
+WorkingDirectory=/home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html
+ExecStart=/usr/bin/php /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html/artisan queue:work --sleep=3 --tries=3 --max-time=3600
+StandardOutput=append:/home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html/storage/logs/queue.log
+StandardError=append:/home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html/storage/logs/queue-error.log
+
+[Install]
+WantedBy=multi-user.target

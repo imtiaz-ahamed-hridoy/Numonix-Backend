@@ -91,8 +91,8 @@
                 <div class="col-md-4">
                     <label class="form-label text-muted small">Is Premium?</label>
                     <select name="is_premium" class="form-select">
-                        <option value="0" selected>No (Tier 1)</option>
-                        <option value="1">Yes (Tier 2)</option>
+                        <option value="0" selected>No (Foundation / Free)</option>
+                        <option value="1">Yes (Subscription Required)</option>
                     </select>
                 </div>
                 <div class="col-md-4">

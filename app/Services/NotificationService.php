@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\User;
 use App\Notifications\AppNotification;
 use App\Repositories\Interfaces\UserRepositoryInterface;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Service for managing user notification retrieval and state.
@@ -18,6 +17,7 @@ class NotificationService
     {
         $this->userRepository = $userRepository;
     }
+
     /**
      * Get all notifications for a user, grouped by date.
      *
@@ -38,7 +38,7 @@ class NotificationService
                     $payload = $item->data ?? [];
 
                     return [
-                        'id' => $item->id,
+                        'id' => (string) $item->id,
                         'title' => $payload['title'] ?? '',
                         'body' => $payload['message'] ?? $payload['body'] ?? '',
                         'type' => $payload['type'] ?? 'general',
@@ -63,7 +63,7 @@ class NotificationService
     /**
      * Mark a single notification as read.
      */
-    public function markAsRead($user, int $id): void
+    public function markAsRead($user, int|string $id): void
     {
         $notification = $user->notifications()->findOrFail($id);
         $notification->markAsRead();
@@ -78,20 +78,37 @@ class NotificationService
     }
 
     /**
-     * Send a custom notification from an admin to a specific user.
+     * Send a custom notification from an admin to a specific user or all users.
      */
-    public function sendCustom($sender, array $validated): Model
+    public function sendCustom($sender, array $validated): array
     {
-        $user = $this->userRepository->findOrFail((int) $validated['user_id']);
+        $recipientType = $validated['recipient_type'] ?? (isset($validated['user_ids']) || isset($validated['user_id']) ? 'specific' : 'all');
 
-        $user->notify(new AppNotification(
-            $validated['title'],
-            $validated['body'],
-            $validated['data'] ?? [],
-            'custom_notification'
-        ));
+        if ($recipientType === 'all') {
+            $users = User::query()->where('status', 'active')->where('role', 'User')->get();
+            if ($users->isEmpty()) {
+                $users = User::query()->where('status', 'active')->get();
+            }
+        } else {
+            $userIds = $validated['user_ids'] ?? (isset($validated['user_id']) ? [(int) $validated['user_id']] : []);
+            $users = User::query()->whereIn('id', $userIds)->get();
+        }
 
-        return $user->notifications()->latest()->first();
+        $sentCount = 0;
+        foreach ($users as $user) {
+            $user->notify(new AppNotification(
+                $validated['title'],
+                $validated['body'],
+                $validated['data'] ?? [],
+                'custom_notification'
+            ));
+            $sentCount++;
+        }
+
+        return [
+            'sent_count' => $sentCount,
+            'recipient_type' => $recipientType,
+        ];
     }
 
     private function getDateLabel(string $date): string

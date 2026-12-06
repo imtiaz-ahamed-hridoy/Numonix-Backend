@@ -166,18 +166,18 @@ class LearningElementFormatter
 
     private static function formatSentenceVisual(array $data, bool $forAdmin = false): array
     {
-        // ──────────────────────────────────────────────────────────────────
+        // ------------------------------------------------------------------
         // ULTIMATE SAFETY NET: wrap the entire method body so that NO
         // exception can ever escape. If ANYTHING fails (canonical format
         // rejected, legacy conversion throws, etc.), we return a hardcoded
-        // minimal block directly — not via SentenceVisualService — so there
+        // minimal block directly - not via SentenceVisualService - so there
         // is absolutely NO path for an exception to leak to the controller
         // and produce the dreaded "Learning not found" (404).
-        // ──────────────────────────────────────────────────────────────────
+        // ------------------------------------------------------------------
         try {
-            // Already in canonical sentence_visual format — pass directly
+            // Already in canonical sentence_visual format - pass directly
             if (($data['type'] ?? null) === 'sentence_visual') {
-                // ── Backward compatibility: infer root fields from legacy structure ──
+                // -- Backward compatibility: infer root fields from legacy structure --
                 if (! isset($data['mode']) && isset($data['rows'][0]['mode'])) {
                     $data['mode'] = $data['rows'][0]['mode'];
                 }
@@ -222,7 +222,7 @@ class LearningElementFormatter
                         }
                     }
 
-                    // Wrap in try/catch — if SentenceVisualService rejects the data (e.g. cells with
+                    // Wrap in try/catch - if SentenceVisualService rejects the data (e.g. cells with
                     // beat 0, invalid types, overlapping segments), fall through to legacy handling
                     // instead of crashing the entire learning show endpoint.
                     try {
@@ -236,10 +236,10 @@ class LearningElementFormatter
                         ]);
                     }
                 }
-                // rows missing, invalid, or SentenceVisualService rejected — fall through to legacy
+                // rows missing, invalid, or SentenceVisualService rejected - fall through to legacy
             }
 
-            // ── Legacy format: sentence.rows (seeder / pre-canonical) ─────────
+            // -- Legacy format: sentence.rows (seeder / pre-canonical) ---------
             // Structure: ['title', 'playback_label', 'sentence' => ['rows' => [
             //     ['Beat', '1', '2', '3', ...],
             //     ['Function', 'T', 'S', 'D', ...],
@@ -250,7 +250,7 @@ class LearningElementFormatter
                 return $forAdmin ? $converted : app(SentenceVisualService::class)->format($converted);
             }
 
-            // ── Legacy format: old rows/beats with chord objects ──────────────
+            // -- Legacy format: old rows/beats with chord objects --------------
             // This format had rows with type (chord/pair/empty), function, notes, etc.
             if (isset($data['rows']) && is_array($data['rows'])) {
                 $firstRow = $data['rows'][0] ?? [];
@@ -265,11 +265,11 @@ class LearningElementFormatter
                 return $forAdmin ? $converted : app(SentenceVisualService::class)->format($converted);
             }
 
-            // Last resort — wrap into a minimal canonical block so it doesn't crash
+            // Last resort - wrap into a minimal canonical block so it doesn't crash
             $converted = self::wrapMinimalBlock($data);
             return $forAdmin ? $converted : app(SentenceVisualService::class)->format($converted);
         } catch (\Throwable $e) {
-            // ── NUCLEAR FALLBACK ─────────────────────────────────────────────
+            // -- NUCLEAR FALLBACK ---------------------------------------------
             // If absolutely everything failed (including wrapMinimalBlock's own
             // call to SentenceVisualService), return a hardcoded block directly
             // WITHOUT going through SentenceVisualService. This ensures no path
@@ -293,8 +293,8 @@ class LearningElementFormatter
      *   ]]]
      *
      * Row 0 = beat labels (header)
-     * Row 1 = function names (T/S/D) — the only row that produces canonical cells
-     * Row 2+ = additional metadata rows — skipped (no canonical representation)
+     * Row 1 = function names (T/S/D) - the only row that produces canonical cells
+     * Row 2+ = additional metadata rows - skipped (no canonical representation)
      */
     private static function convertLegacySentenceRows(array $data): array
     {
@@ -303,7 +303,7 @@ class LearningElementFormatter
             return self::wrapMinimalBlock($data);
         }
 
-        // First row is the beat header — extract beat labels
+        // First row is the beat header - extract beat labels
         $headerRow = $rawRows[0];
         $beatLabels = array_slice(array_values($headerRow), 1); // skip first cell (label)
 
@@ -315,7 +315,7 @@ class LearningElementFormatter
             ];
         }
 
-        // Row 1 = Function row — create canonical cells with parsed functions
+        // Row 1 = Function row - create canonical cells with parsed functions
         $functionRow = array_values($rawRows[1]);
         $functionValues = array_slice($functionRow, 1);
 
@@ -365,7 +365,7 @@ class LearningElementFormatter
             $beatNum++;
         }
 
-        // Build rows — each data row becomes a canonical row
+        // Build rows - each data row becomes a canonical row
         $rows = [];
         foreach ($data['rows'] as $row) {
             $rawBeats = array_values($row['beats'] ?? []);
@@ -555,7 +555,7 @@ class LearningElementFormatter
     /**
      * Hardcoded fallback block returned when even wrapMinimalBlock fails.
      *
-     * This does NOT go through SentenceVisualService::format() — it returns
+     * This does NOT go through SentenceVisualService::format() - it returns
      * a pre-built array directly. This is the absolute last line of defence
      * to guarantee that NO exception can propagate from formatSentenceVisual()
      * to the controller and cause a 404 "Learning not found".

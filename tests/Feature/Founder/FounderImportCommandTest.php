@@ -42,7 +42,14 @@ class FounderImportCommandTest extends TestCase
         $this->assertNotNull($alice);
         $this->assertEquals('Alice Smith', $alice->name);
         $this->assertTrue($alice->is_founder);
-        $this->assertEquals('tier_2', $alice->subscription_tier);
+        $this->assertNotNull($alice->activation_token);
+
+        // Activate via single-use token (Launch Roadmap 7.4 rolling activation)
+        $response = $this->getJson('/api/founder/activate/' . $alice->activation_token);
+        $response->assertStatus(200);
+
+        $alice->refresh();
+        $this->assertEquals('tier_3', $alice->subscription_tier);
         $this->assertTrue($alice->is_subscribed);
         $this->assertNotNull($alice->founder_trial_ends_at);
         $this->assertTrue($alice->founder_trial_ends_at->isFuture());

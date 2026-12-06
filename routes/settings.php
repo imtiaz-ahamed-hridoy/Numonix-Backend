@@ -33,6 +33,7 @@ Route::middleware(['auth'])->group(function () {
     Route::controller(FirebaseSettingController::class)->group(function () {
         Route::get('/firebase-setting', 'index')->name('firebase.setting');
         Route::post('/firebase-setting', 'update')->name('firebase.setting.update');
+        Route::delete('/firebase-setting', 'destroy')->name('firebase.setting.destroy');
     });
 
     //! Route for Update Alert Settings

@@ -71,7 +71,7 @@
                         <hr>
 
                         <div id="mcq_section">
-                            <h4>MCQ Options (e.g. T → S → T)</h4>
+                            <h4>MCQ Options (e.g. T -> S -> T)</h4>
                             <div id="mcq_options_container">
                                 <div class="input-group mb-2">
                                     <div class="input-group-text">

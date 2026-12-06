@@ -6,7 +6,7 @@
 @endphp
 
 <div class="col col-login mx-auto text-center">
-    <a href="{{ route('welcome') }}">
+    <a href="{{ url('/') }}">
         <img src="{{ $logo ?? asset('frontend/eVento_logo.png') }}"
             class="header-brand-img" alt="">
     </a>

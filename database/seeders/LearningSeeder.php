@@ -12,6 +12,8 @@ use Illuminate\Support\Str;
 
 class LearningSeeder extends Seeder
 {
+    use \Database\Seeders\Concerns\BlocksProductionSeeding;
+
     private const CATEGORY_META = [
         'lesson' => [
             'group_label'  => 'Module 1: Core Lessons',
@@ -46,7 +48,7 @@ class LearningSeeder extends Seeder
     ];
 
     /**
-     * Real asset pools — files already uploaded via the admin CMS.
+     * Real asset pools - files already uploaded via the admin CMS.
      * Stored as storage-relative paths so the model accessors
      * (Learning::thumbnail_image_url, LearningPageElement::file_url)
      * resolve them to absolute URLs at response time.
@@ -54,7 +56,7 @@ class LearningSeeder extends Seeder
      * NOTE: These files live in storage/app/public (gitignored) and must
      * exist on the target environment (they are the same CMS-uploaded
      * files present on the production server). If a fresh environment is
-     * missing them, the seeded URLs will 404 — upload the matching
+     * missing them, the seeded URLs will 404 - upload the matching
      * learnings/ and lessons/ files (or re-save a learning via the admin
      * CMS) before going live.
      */
@@ -94,6 +96,8 @@ class LearningSeeder extends Seeder
 
     public function run(): void
     {
+        $this->guardProduction();
+
         Schema::disableForeignKeyConstraints();
         LearningPageElement::truncate();
         LearningPage::truncate();
@@ -223,7 +227,7 @@ class LearningSeeder extends Seeder
                 ],
             ]),
             $this->makeElement($pageId, 'info_box', ['text' => 'Remember: Functional harmony relies on the dynamic relationship between tension and release. The T-S-D-T cycle is the engine of Western tonal music.']),
-            $this->makeElement($pageId, 'key_insight', ['text' => 'Harmonic movement is not just about chords — it is about emotional storytelling. Every function has a role in that story.']),
+            $this->makeElement($pageId, 'key_insight', ['text' => 'Harmonic movement is not just about chords - it is about emotional storytelling. Every function has a role in that story.']),
             $this->makeElement($pageId, 'image', [
                 'url'     => $this->imageAsset($assetIndex),
                 'caption' => 'Visual representation of harmonic gravity and the T-S-D-T cycle.',
@@ -290,7 +294,7 @@ class LearningSeeder extends Seeder
     private function fnhPage1(int $pageId): array
     {
         return [
-            $this->makeElement($pageId, 'title', ['text' => 'FNH Architecture — System Overview']),
+            $this->makeElement($pageId, 'title', ['text' => 'FNH Architecture - System Overview']),
             $this->makeElement($pageId, 'text', ['text' => 'Functional Numeric Harmony (FNH) provides a system-neutral lens for analysing music. Instead of traditional letter names, every note is given a fixed numeric identity that expresses its relationship to the tonal centre.']),
             $this->makeElement($pageId, 'key_insight', ['text' => 'FNH reveals the psychological intent behind every chord choice by stripping away culturally arbitrary labels.']),
             $this->makeElement($pageId, 'table', [
@@ -353,9 +357,9 @@ class LearningSeeder extends Seeder
                     ['key' => 'col4', 'label' => 'FROM T#'],
                 ],
                 'rows' => [
-                    ['col1' => 'T → S',   'col2' => 'Expanding, departing',  'col3' => 'Common departure', 'col4' => 'Colour shift'],
-                    ['col1' => 'S → D',   'col2' => 'Building tension',       'col3' => 'Classic ascent',   'col4' => 'Dramatic push'],
-                    ['col1' => 'D → T',   'col2' => 'Resolving, landing',     'col3' => 'Full resolution',  'col4' => 'Grounded return'],
+                    ['col1' => 'T -> S',   'col2' => 'Expanding, departing',  'col3' => 'Common departure', 'col4' => 'Colour shift'],
+                    ['col1' => 'S -> D',   'col2' => 'Building tension',       'col3' => 'Classic ascent',   'col4' => 'Dramatic push'],
+                    ['col1' => 'D -> T',   'col2' => 'Resolving, landing',     'col3' => 'Full resolution',  'col4' => 'Grounded return'],
                 ],
             ]),
         ];
@@ -378,7 +382,7 @@ class LearningSeeder extends Seeder
                 ],
             ]),
             $this->makeElement($pageId, 'functional_flow', [
-                'flow' => 'T → S → D → T',
+                'flow' => 'T -> S -> D -> T',
                 'steps' => [
                     ['label' => 'T', 'color' => '#3B82F6'],
                     ['label' => 'S', 'color' => '#16A34A'],
@@ -552,7 +556,7 @@ class LearningSeeder extends Seeder
             'id'                 => 'sb_prim_cycle',
             'mode'               => 'cells',
             'beat_numbering_mode'=> 'restart_at_8',
-            'title'              => 'T–S–D–T Cycle',
+            'title'              => 'T-S-D-T Cycle',
             'description'        => 'Observe how the harmonic tension builds across four beats and resolves back to home.',
             'label'              => 'Primary Functional Cycle',
             'tap_to_play'        => false,
@@ -585,9 +589,9 @@ class LearningSeeder extends Seeder
             'id'                 => 'sb_reframe_a',
             'mode'               => 'cells',
             'beat_numbering_mode'=> 'restart_at_8',
-            'title'              => 'T♯ Reframe — Parallel Shift',
+            'title'              => 'T♯ Reframe - Parallel Shift',
             'description'        => 'A T major chord reframed as D of the parallel key, creating a sudden upward shift.',
-            'label'              => 'Reframe: T → D♯',
+            'label'              => 'Reframe: T -> D♯',
             'tap_to_play'        => true,
             'show_root_toggle'   => true,
             'show_reframe_labels'=> true,
@@ -682,7 +686,7 @@ class LearningSeeder extends Seeder
 
     /**
      * Multi-row cells: two voices (bass + chords) on 4 beats.
-     * Row 1 is a bass-line movement T→S→D→T.
+     * Row 1 is a bass-line movement T->S->D->T.
      * Row 2 is a chord layer with different note sets on the same beat grid.
      * Tests stacked cell rendering and multiple canonical rows.
      */
@@ -692,9 +696,9 @@ class LearningSeeder extends Seeder
             'type'               => 'sentence_visual',
             'id'                 => 'sb_multi_cells',
             'mode'               => 'cells',
-            'title'              => 'Bass + Chords — Two Voices',
+            'title'              => 'Bass + Chords - Two Voices',
             'description'        => 'The bass anchors the harmonic root while the upper voice colours each function with fuller voicings.',
-            'label'              => 'Two-Voice T–S–D–T',
+            'label'              => 'Two-Voice T-S-D-T',
             'tap_to_play'        => true,
             'show_root_toggle'   => true,
             'show_reframe_labels'=> true,
@@ -732,7 +736,7 @@ class LearningSeeder extends Seeder
     /**
      * Multi-row held: two sustained layers on 4 beats.
      * Row 1 is a wide pedal-point T held across all 4 beats.
-     * Row 2 shifts in smaller segments: T(0–1) → S(2–2) → D(3–3).
+     * Row 2 shifts in smaller segments: T(0-1) -> S(2-2) -> D(3-3).
      * Tests multiple held rows with different segment granularities.
      */
     private function buildMultiRowHeldPayload(): array
@@ -741,7 +745,7 @@ class LearningSeeder extends Seeder
             'type'               => 'sentence_visual',
             'id'                 => 'sb_multi_held',
             'mode'               => 'held',
-            'title'              => 'Pedal Point — Sustained & Shifting',
+            'title'              => 'Pedal Point - Sustained & Shifting',
             'description'        => 'A deep Tonic pedal sustains across the bar while the inner voices change functional colour above it.',
             'label'              => 'Pedal with Shifting Upper Voice',
             'tap_to_play'        => true,
@@ -811,9 +815,9 @@ class LearningSeeder extends Seeder
             'id'                 => 'sb_pair_v_b',
             'mode'               => 'cells',
             'beat_numbering_mode'=> 'continuous',
-            'title'              => 'T♯ → D♭ — Variant B Reframe',
+            'title'              => 'T♯ -> D♭ - Variant B Reframe',
             'description'        => 'A sharp-origin reframe resolves to the flat side, creating a darkening shift in harmonic colour.',
-            'label'              => 'Reframe: T♯ → D♭ (Variant B)',
+            'label'              => 'Reframe: T♯ -> D♭ (Variant B)',
             'tap_to_play'        => true,
             'show_root_toggle'   => false,
             'show_reframe_labels'=> true,
@@ -865,7 +869,7 @@ class LearningSeeder extends Seeder
             'mode'               => 'cells',
             'title'              => 'Alternating Hits & Rests',
             'description'        => 'A syncopated pattern where the harmony sounds only on beats 1 and 3, with rests on 2 and 4.',
-            'label'              => 'Syncopated T–D',
+            'label'              => 'Syncopated T-D',
             'tap_to_play'        => false,
             'show_root_toggle'   => false,
             'show_reframe_labels'=> true,

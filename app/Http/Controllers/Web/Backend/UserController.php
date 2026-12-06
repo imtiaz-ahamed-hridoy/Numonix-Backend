@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
+
 use Illuminate\View\View;
 use Yajra\DataTables\DataTables;
 
@@ -43,14 +43,15 @@ class UserController extends Controller
                     return '<img src="'.$url.'" alt="Avatar" width="50" height="50" style="object-fit:cover; border-radius:50%;">';
                 })
                 ->addColumn('subscription_tier', function ($data) {
-                    $tier = $data->subscription_tier ?? 'tier_1';
-                    $badges = [
-                        'tier_1' => '<span class="badge bg-secondary">Tier 1</span>',
-                        'tier_2' => '<span class="badge bg-primary">Tier 2</span>',
-                        'tier_3' => '<span class="badge bg-warning text-dark">Tier 3</span>',
-                    ];
+                    $label = $data->getTierDisplayName();
+                    $badgeClass = match ($label) {
+                        'Tier 2 (Founder)' => 'bg-warning text-dark',
+                        'Tier 2'           => 'bg-info text-dark',
+                        'Tier 1'           => 'bg-primary',
+                        default            => 'bg-secondary',
+                    };
 
-                    return $badges[$tier] ?? $badges['tier_1'];
+                    return '<span class="badge ' . $badgeClass . '">' . e($label) . '</span>';
                 })
                 ->addColumn('action', function ($data) {
                     return '<div class="btn-group btn-group-sm" role="group" aria-label="Basic example">
@@ -86,12 +87,15 @@ class UserController extends Controller
         DB::beginTransaction();
 
         try {
-            // Handle avatar upload
+            // Handle avatar upload - stored in public/uploads/avatar/ (no symlink needed)
             $avatarPath = null;
             if ($request->hasFile('avatar')) {
-                $avatar = $request->file('avatar');
-                $avatarName = time().'_avatar_'.uniqid().'.'.$avatar->getClientOriginalExtension();
-                $avatarPath = $avatar->storeAs('uploads/avatar', $avatarName, 'public');
+                $avatar     = $request->file('avatar');
+                $avatarName = time() . '_avatar_' . uniqid() . '.' . strtolower($avatar->getClientOriginalExtension() ?: 'png');
+                $dir        = public_path('uploads/avatar');
+                if (!file_exists($dir)) mkdir($dir, 0775, true);
+                $avatar->move($dir, $avatarName);
+                $avatarPath = 'uploads/avatar/' . $avatarName;
             }
 
             // Determine subscription_tier
@@ -136,14 +140,18 @@ class UserController extends Controller
             $avatarPath = $user->avatar;
 
             if ($request->hasFile('avatar')) {
-                // Delete old avatar if exists
-                if ($avatarPath && Storage::disk('public')->exists($avatarPath)) {
-                    Storage::disk('public')->delete($avatarPath);
+                // Delete old avatar from public/
+                if ($avatarPath) {
+                    $oldFull = public_path(ltrim($avatarPath, '/'));
+                    if (file_exists($oldFull)) @unlink($oldFull);
                 }
 
-                $avatar = $request->file('avatar');
-                $avatarName = time().'_avatar_'.uniqid().'.'.$avatar->getClientOriginalExtension();
-                $avatarPath = $avatar->storeAs('uploads/avatar', $avatarName, 'public');
+                $avatar     = $request->file('avatar');
+                $avatarName = time() . '_avatar_' . uniqid() . '.' . strtolower($avatar->getClientOriginalExtension() ?: 'png');
+                $dir        = public_path('uploads/avatar');
+                if (!file_exists($dir)) mkdir($dir, 0775, true);
+                $avatar->move($dir, $avatarName);
+                $avatarPath = 'uploads/avatar/' . $avatarName;
             }
 
             $user->name = $request->name;

@@ -6,7 +6,21 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Provides file upload, deletion, and update operations for both public and storage disks.
+ * Provides file upload, deletion, and update operations.
+ *
+ * STORAGE STRATEGY
+ * ----------------
+ * All user-uploaded files are stored under public/uploads/<folder>/
+ * and served as:  APP_URL + '/uploads/<folder>/<filename>'
+ *
+ * This avoids the `php artisan storage:link` symlink requirement entirely,
+ * making it compatible with SiteGround shared hosting and any server where
+ * the document root may be the repo root (redirected to /public via .htaccess).
+ *
+ * uploadToPublic()  - stores in public/uploads/<folder>/ -> returns relative path
+ * uploadToStorage() - ALSO stores in public/uploads/<folder>/ for consistency
+ *
+ * URL conversion is done by app/Helpers/StorageHelper.php::publicUrl()
  */
 trait FileManager
 {
@@ -34,20 +48,30 @@ trait FileManager
     }
 
     /**
-     * Upload single or multiple files to public folder
+     * Upload single or multiple files to public/uploads/<folder>/.
+     * Returns an array of relative paths like: uploads/avatar/xxx.png
      */
     public function uploadToPublic($files, string $folder = 'uploads'): array
     {
-        $files = $this->normalizeFiles($files);
+        $files  = $this->normalizeFiles($files);
         $folder = trim($folder, '/');
-        $paths = [];
+        $paths  = [];
 
         foreach ($files as $file) {
-            $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-            $path = public_path($folder);
-            if (!file_exists($path)) mkdir($path, 0777, true);
+            $ext      = strtolower($file->getClientOriginalExtension() ?: 'bin');
+            $filename = time() . '_' . uniqid() . '.' . $ext;
+            $storageDir = storage_path('app/public/' . $folder);
+            $publicDir  = public_path($folder);
 
-            $file->move($path, $filename);
+            if (!file_exists($storageDir)) {
+                @mkdir($storageDir, 0775, true);
+            }
+            if (!file_exists($publicDir)) {
+                @mkdir($publicDir, 0775, true);
+            }
+
+            $file->move($storageDir, $filename);
+            @copy($storageDir . DIRECTORY_SEPARATOR . $filename, $publicDir . DIRECTORY_SEPARATOR . $filename);
             $paths[] = "$folder/$filename";
         }
 
@@ -55,18 +79,26 @@ trait FileManager
     }
 
     /**
-     * Delete single or multiple files from public folder + DB update
+     * Delete single or multiple files from public/uploads/ + DB update.
      */
     public function deleteFromPublic(object $model, string $column): bool
     {
         $raw = $model->getRawOriginal($column);
         if (empty($raw)) return false;
 
-        $files = is_array($raw) ? $raw : json_decode($raw, true);
+        $decoded = is_array($raw) ? $raw : json_decode($raw, true);
+        $files   = is_array($decoded) ? $decoded : [$raw];
 
-        foreach ((array)$files as $filePath) {
-            $full = public_path($filePath);
-            if (file_exists($full)) unlink($full);
+        foreach ($files as $filePath) {
+            $filePath    = ltrim($filePath, '/');
+            $publicFull  = public_path($filePath);
+            $storageFull = storage_path('app/public/' . $filePath);
+            if (file_exists($publicFull)) {
+                @unlink($publicFull);
+            }
+            if (file_exists($storageFull)) {
+                @unlink($storageFull);
+            }
         }
 
         $model->{$column} = null;
@@ -74,42 +106,26 @@ trait FileManager
     }
 
     /**
-     * Upload single or multiple files to storage folder
+     * Upload files - same as uploadToPublic() for shared-hosting compatibility.
+     * Kept for API surface compatibility; disk parameter is ignored.
+     * Returns an array of relative paths like: uploads/avatar/xxx.png
      */
     public function uploadToStorage($files, string $folder = 'uploads', string $disk = 'public'): array
     {
-        $files = $this->normalizeFiles($files);
-        $folder = trim($folder, '/');
-        $paths = [];
-
-        foreach ($files as $file) {
-            $path = $file->store($folder, $disk);
-            $paths[] = Storage::disk($disk)->url($path);
-        }
-
-        return $paths;
+        return $this->uploadToPublic($files, $folder);
     }
 
     /**
-     * Delete single or multiple files from storage folder + DB update
+     * Delete files stored under public/ by their relative path.
+     * Disk parameter kept for API compatibility.
      */
-    public function deleteFromStorage(object $model, string $column,  string $disk = 'public'): bool
+    public function deleteFromStorage(object $model, string $column, string $disk = 'public'): bool
     {
-        $raw = $model->getRawOriginal($column);
-        if (empty($raw)) return false;
-
-        $files = is_array($raw) ? $raw : json_decode($raw, true);
-
-        foreach ((array)$files as $filePath) {
-            if (Storage::disk($disk)->exists($filePath)) Storage::disk($disk)->delete($filePath);
-        }
-
-        $model->{$column} = null;
-        return $model->save();
+        return $this->deleteFromPublic($model, $column);
     }
 
     /**
-     * Update files in public folder: delete old + upload new
+     * Update files in public folder: delete old + upload new.
      */
     public function updateToPublic(object $model, string $column, $newFiles, string $folder = 'uploads'): array
     {
@@ -123,16 +139,10 @@ trait FileManager
     }
 
     /**
-     * Update files in storage folder: delete old + upload new
+     * Update files - same as updateToPublic for shared-hosting compatibility.
      */
-    public function updateToStorage(object $model, string $column, $newFiles, string $folder = 'uploads',  string $disk = 'public'): array
+    public function updateToStorage(object $model, string $column, $newFiles, string $folder = 'uploads', string $disk = 'public'): array
     {
-        $this->deleteFromStorage($model, $column);
-        $paths = $this->uploadToStorage($newFiles, $folder, $disk);
-
-        $model->{$column} = $paths;
-        $model->save();
-
-        return $paths;
+        return $this->updateToPublic($model, $column, $newFiles, $folder);
     }
 }

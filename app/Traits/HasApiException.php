@@ -29,17 +29,17 @@ trait HasApiException
      */
     public function handleException(Exception|Throwable $exception): JsonResponse
     {
-        // ── 422 Validation ───────────────────────────────────────────────
+        // -- 422 Validation -----------------------------------------------
         if ($exception instanceof ValidationException) {
             return $this->error($exception->getMessage(), 422, $exception->errors());
         }
 
-        // ── 404 Model Not Found ──────────────────────────────────────────
+        // -- 404 Model Not Found ------------------------------------------
         if ($exception instanceof ModelNotFoundException) {
             return $this->error('Record not found.', 404);
         }
 
-        // ── Guest sync (non-fatal) ───────────────────────────────────────
+        // -- Guest sync (non-fatal) ---------------------------------------
         // Should normally be swallowed by RegistrationService, but guard here too.
         if ($exception instanceof GuestDeviceSyncException) {
             Log::warning('GuestDeviceSyncException reached controller handler', [
@@ -48,7 +48,7 @@ trait HasApiException
             return $this->error('Guest data sync failed, but your account was created.', 200);
         }
 
-        // ── 500 Database errors ──────────────────────────────────────────
+        // -- 500 Database errors ------------------------------------------
         if ($exception instanceof QueryException) {
             Log::error('Database QueryException in API controller', [
                 'message' => $exception->getMessage(),
@@ -57,7 +57,7 @@ trait HasApiException
             return $this->error('A database error occurred. Please try again later.', 500);
         }
 
-        // ── Fallback: unexpected exception ───────────────────────────────
+        // -- Fallback: unexpected exception -------------------------------
         Log::error('Unhandled exception in API controller', [
             'class'   => get_class($exception),
             'message' => $exception->getMessage(),

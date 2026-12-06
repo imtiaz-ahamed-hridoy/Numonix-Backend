@@ -25,7 +25,11 @@ class OTP extends Mailable
         $this->otp = $otp;
         $this->user = $user;
         $this->header_message = $message;
-        $this->systemSetting = SystemSetting::first();
+        try {
+            $this->systemSetting = SystemSetting::first();
+        } catch (\Throwable) {
+            $this->systemSetting = null;
+        }
         $this->mailType = $mailType;
     }
 

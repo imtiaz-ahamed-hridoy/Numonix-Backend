@@ -185,7 +185,7 @@ class SentenceVisualMapper
             }
         }
 
-        // bg_color and bottom_bar_color intentionally omitted — Flutter handles visual styling
+        // bg_color and bottom_bar_color intentionally omitted - Flutter handles visual styling
 
         return $payload;
     }

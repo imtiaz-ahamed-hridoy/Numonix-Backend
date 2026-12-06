@@ -38,7 +38,7 @@ class HomeService
      */
     public function buildHomePayload(?object $user, ?GuestDevice $guestDevice): array
     {
-        // ── Greeting ─────────────────────────────────────────────────
+        // -- Greeting -------------------------------------------------
         $hour = (int) now()->format('H');
         if ($hour < 12) {
             $greeting = 'Good morning';
@@ -48,7 +48,7 @@ class HomeService
             $greeting = 'Good evening';
         }
 
-        // ── Continue Learning ────────────────────────────────────────
+        // -- Continue Learning ----------------------------------------
         $continueLearning = null;
         $continueLearningModuleKey = null;
 
@@ -59,7 +59,7 @@ class HomeService
             }
         }
 
-        // ── Modules ──────────────────────────────────────────────────
+        // -- Modules --------------------------------------------------
         $modules = $this->homeModuleRepository->getActiveOrdered();
 
         $formattedModules = $modules
@@ -213,7 +213,7 @@ class HomeService
      * Format a home module for the API response with lock status.
      *
      * Uses a hybrid approach:
-     *  - If module has is_premium = true → locked for tier_1 users
+     *  - If module has is_premium = true -> locked for tier_1 users
      *  - For learning_category modules, also checks ContentAccessConfig
      *
      * @param  HomeModule  $module  The module to format

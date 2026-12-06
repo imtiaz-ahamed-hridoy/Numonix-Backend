@@ -9,22 +9,22 @@
 
     // Standard element labels (lesson, core_theory, advanced_insight)
     $standardElementLabels = [
-        // ── Structure / Layout ───────────────────────────────────────────
+        // -- Structure / Layout -------------------------------------------
         'section_label'    => '🏷️ Section Label',
-        // ── Text & Typography ────────────────────────────────────────────
+        // -- Text & Typography --------------------------------------------
         'title'            => 'H1 Title',
         'subtitle'         => 'H2 Subtitle',
         'text'             => 'Paragraph',
-        // ── Lists & Cards ────────────────────────────────────────────────
+        // -- Lists & Cards ------------------------------------------------
         'bullet_list'      => 'Bullet List',
         'checklist'        => 'Checklist',
-        // ── Callouts ────────────────────────────────────────────────────
+        // -- Callouts ----------------------------------------------------
         'info_box'         => 'Info Box',
         'key_insight'      => 'Key Insight Box',
-        // ── Data ────────────────────────────────────────────────────────
+        // -- Data --------------------------------------------------------
         'table'            => 'Table / Key Map',
         'sentence_visual'  => 'Sentence Visual (Beat Grid)',
-        // ── Media ────────────────────────────────────────────────────────
+        // -- Media --------------------------------------------------------
         'image'            => 'Image',
         'transparent_image'=> 'Transparent Image',
         'audio'            => 'Audio',
@@ -97,7 +97,7 @@
     <form action="{{ $action }}" method="POST" enctype="multipart/form-data" id="learningForm" class="learning-editor-form">
       @csrf
 
-      {{-- ── Learning Meta Card ─────────────────────────────────────── --}}
+      {{-- -- Learning Meta Card --------------------------------------- --}}
       <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h4 class="card-title mb-0">{{ $formTitle }}</h4>
@@ -142,7 +142,7 @@
             <div class="col-md-4 mb-3" id="groupField">
               <label class="form-label fw-semibold">Group <small class="text-muted fw-normal">(for Case Study / FNH)</small></label>
               <select name="group_id" class="form-select" id="groupSelect">
-                <option value="">— None —</option>
+                <option value="">- None -</option>
                 @foreach($groups as $group)
                   <option value="{{ $group->id }}" data-category="{{ $group->category }}" @selected(old('group_id', $learning?->group_id) == $group->id)>
                     {{ $group->label }} ({{ ucwords(str_replace('_', ' ', $group->category)) }}){{ $group->is_premium ? ' 🔒' : '' }}
@@ -168,7 +168,7 @@
             <div class="col-md-4 mb-3">
               <label class="form-label fw-semibold">Is Premium?</label>
               <select name="is_premium" class="form-select">
-                <option value="0" @selected((string)old('is_premium', $learning?->is_premium ?? 0) === '0')>No (Tier 1)</option>
+                <option value="0" @selected((string)old('is_premium', $learning?->is_premium ?? 0) === '0')>No (Foundation / Free)</option>
                 <option value="1" @selected((string)old('is_premium', $learning?->is_premium ?? 0) === '1')>Yes (Premium)</option>
               </select>
             </div>
@@ -206,7 +206,7 @@
         </div>
       </div>
 
-      {{-- ── Help Banner ─────────────────────────────────────────────── --}}
+      {{-- -- Help Banner ----------------------------------------------- --}}
       <div class="alert alert-info d-flex align-items-start gap-3 mb-3">
         <span style="font-size:22px;">💡</span>
         <div>
@@ -218,7 +218,7 @@
         </div>
       </div>
 
-      {{-- ── Pages Builder ───────────────────────────────────────────── --}}
+      {{-- -- Pages Builder --------------------------------------------- --}}
       <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h4 class="card-title mb-0">📚 Pages & Elements</h4>
@@ -243,14 +243,14 @@
 @push('scripts')
 <script>
 /**
- * ─────────────────────────────────────────────────────────────────────────────
- * BEAT GRID HELPERS — Pure helper functions used by the beat grid and
+ * -----------------------------------------------------------------------------
+ * BEAT GRID HELPERS - Pure helper functions used by the beat grid and
  * sentence visual builder. These are defined at global scope so they can be
  * used both inside and outside of $(document).ready().
- * ─────────────────────────────────────────────────────────────────────────────
+ * -----------------------------------------------------------------------------
  */
 
-// ─── Music theory helpers ───────────────────────────────────────────────
+// --- Music theory helpers -----------------------------------------------
 function leadingFor(world) {
     return ({ T: '3', 'T#': '3', S: '6', 'S#': '6', D: '2', 'D#': '7', Db: '4' }[world] || '');
 }
@@ -293,7 +293,7 @@ function rootToText(root) {
     return root.pitch || root.degree || '';
 }
 
-// ─── Beat factory functions ───────────────────────────────────────────────
+// --- Beat factory functions -----------------------------------------------
 function newChordBeat() {
     return { type: 'normal', function: 'T', superscript: '', notes: '1 3 5', annotation: '', root_annotation: '' };
 }
@@ -316,7 +316,7 @@ function newPairBeat(variant) {
     };
 }
 
-// ─── Normalization ────────────────────────────────────────────────────────
+// --- Normalization --------------------------------------------------------
 function normChordSub(b) {
     if (!b || typeof b !== 'object') return newChordBeat();
     return {
@@ -360,7 +360,7 @@ function normBeat(b) {
     };
 }
 
-// ─── Canonical ↔ Editor conversions ───────────────────────────────────────
+// --- Canonical ↔ Editor conversions ---------------------------------------
 function canonicalFunctionToChord(fn, role) {
     var chord = normChordSub({
         function: fn.world || 'T',
@@ -465,7 +465,7 @@ function canonicalRowsToEditorRows(rows, rulerBeats, mode) {
     });
 }
 
-// ─── Serialization: editor → canonical ─────────────────────────────────
+// --- Serialization: editor -> canonical ---------------------------------
 function chordFunction(beat, role) {
     if (role === undefined) role = null;
     var world = beat.function || beat.world || 'T';
@@ -520,7 +520,7 @@ function serializeCellRow(editorRow) {
     return rowPayload;
 }
 
-// ─── Held mode serialization ──────────────────────────────────────────────
+// --- Held mode serialization ----------------------------------------------
 function serializeHeldRow(editorRow) {
     var heldRow = {
         mode: 'held',
@@ -542,9 +542,9 @@ function serializeHeldRow(editorRow) {
 }
 
 /**
- * ─────────────────────────────────────────────────────────────────────────────
+ * -----------------------------------------------------------------------------
  * LEARNING FORM INIT
- * ─────────────────────────────────────────────────────────────────────────────
+ * -----------------------------------------------------------------------------
  */
 $(document).ready(function() {
     'use strict';
@@ -566,7 +566,7 @@ $(document).ready(function() {
         fnhCategories: fnhCategories
     });
 
-    // ─── Global state (exposed on window for submit-time re-serialization) ────
+    // --- Global state (exposed on window for submit-time re-serialization) ----
     var pageIndex = 0;
     window.tableGrids    = window.tableGrids    || {};
     window.tableRowColors = window.tableRowColors || {};
@@ -581,7 +581,7 @@ $(document).ready(function() {
     var beatGrids     = window.beatGrids;
     var fnhData       = window.fnhData;
 
-    // ─── Category-based Element Type Filtering ──────────────────────────────
+    // --- Category-based Element Type Filtering ------------------------------
     function getCurrentCategory() {
         return $('#category').val() || '';
     }
@@ -638,7 +638,7 @@ $(document).ready(function() {
         }
     }
 
-    // ─── Helpers ─────────────────────────────────────────────────────────────
+    // --- Helpers -------------------------------------------------------------
     function escapeHtml(v) {
         return String(v || '').replace(/[&<>"']/g, function(c) {
             return ({'&':'&','<':'<','>':'>','"':'"',"'":'&#039;'})[c];
@@ -652,7 +652,7 @@ $(document).ready(function() {
         }).join('\n');
     }
 
-    /* ─── Table Grid Builder Helpers ───────────────────────────────────────── */
+    /* --- Table Grid Builder Helpers ----------------------------------------- */
     function cellText(cell) {
         if (cell === null || cell === undefined) return '';
         return typeof cell === 'object' ? (cell.text || '') : String(cell);
@@ -668,7 +668,7 @@ $(document).ready(function() {
 
         var rows = [];
 
-        // ── Format 1: Columns + Object Rows (Key Map format) ──
+        // -- Format 1: Columns + Object Rows (Key Map format) --
         if (Array.isArray(data.columns) && data.columns.length > 0) {
             var colKeys = data.columns.map(function(c) { return c.key || c.id || c; });
             var colHeaders = data.columns.map(function(c) { return (typeof c === 'object' && c !== null) ? (c.label || c.name || c.key || '') : String(c); });
@@ -689,7 +689,7 @@ $(document).ready(function() {
             return rows.length > 0 ? rows : [['', '', '']];
         }
 
-        // ── Format 2: Headers + 2D Rows Array ──
+        // -- Format 2: Headers + 2D Rows Array --
         if (Array.isArray(data.headers) && data.headers.length > 0) {
             rows.push(data.headers);
         }
@@ -730,7 +730,7 @@ $(document).ready(function() {
         }).join('\n');
     }
 
-    // ─── Type Badge Colors ────────────────────────────────────────────────────
+    // --- Type Badge Colors ----------------------------------------------------
     var typeColors = {
         section_label:'secondary',
         title:'primary', subtitle:'info', text:'dark',
@@ -748,7 +748,7 @@ $(document).ready(function() {
 
     function commonFields(pId, eId, data) { return ''; }
 
-    // ─── Element-specific fields ──────────────────────────────────────────────
+    // --- Element-specific fields ----------------------------------------------
     function elementFields(pId, eId, type, data, element) {
         if (typeof data !== 'object' || data === null) data = {};
 
@@ -769,13 +769,13 @@ $(document).ready(function() {
         }
 
         if (type === 'bullet_list') {
-            return '<label class="form-label fw-semibold">Items <small class="text-muted fw-normal">— one per line</small></label>' +
+            return '<label class="form-label fw-semibold">Items <small class="text-muted fw-normal">- one per line</small></label>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][items_text]" class="form-control mb-2" rows="6" placeholder="First item&#10;Second item">' +
                 escapeHtml(itemsToText(data.items)) + '</textarea>' + commonFields(pId, eId, data);
         }
 
         if (type === 'checklist') {
-            return '<label class="form-label fw-semibold">Checklist Items <small class="text-muted fw-normal">— one per line</small></label>' +
+            return '<label class="form-label fw-semibold">Checklist Items <small class="text-muted fw-normal">- one per line</small></label>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][items_text]" class="form-control mb-2" rows="6" placeholder="I understand X&#10;I can do Y">' +
                 escapeHtml(itemsToText(data.items)) + '</textarea>' + commonFields(pId, eId, data);
         }
@@ -839,7 +839,7 @@ $(document).ready(function() {
                 '<div id="grid_' + gridId + '"></div>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][sentence_json]" class="d-none" id="json_' + gridId + '"></textarea>' +
                 '<div class="d-flex gap-2 flex-wrap mt-1"><button type="button" class="btn btn-outline-success btn-sm bg-add-row" data-bg="' + gridId + '">＋ Add Row</button></div>' +
-                '<small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong>, <strong>Empty</strong> (–), or <strong>Pair</strong> (Chord › Chord).</small>' +
+                '<small class="text-muted mt-2 d-block">🎵 <strong>Tip:</strong> Each beat can be <strong>Chord</strong>, <strong>Empty</strong> (-), or <strong>Pair</strong> (Chord › Chord).</small>' +
                 commonFields(pId, eId, data);
         }
 
@@ -858,9 +858,9 @@ $(document).ready(function() {
                 commonFields(pId, eId, data);
         }
 
-        // ═══════════════════════════════════════════════════════════════════
+        // ===================================================================
         // FNH Architecture & Case Study element fields
-        // ═══════════════════════════════════════════════════════════════════
+        // ===================================================================
 
         if (type === 'what_fnh_reveals') {
             return '<div class="row">' +
@@ -885,7 +885,7 @@ $(document).ready(function() {
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][template_form_table_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
                 '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-tft-add-row" data-grid="' + gridId + '">＋ Add Row</button>' +
                 '<button type="button" class="btn btn-outline-danger btn-sm fnh-tft-del-row" data-grid="' + gridId + '">− Remove Row</button></div>' +
-                '<small class="text-muted mt-1 d-block">Each row: 🎨 Template Color → Template Name | 🎨 T Form Color → T Form formula | 🎨 T# Form Color → T# Form formula.</small>';
+                '<small class="text-muted mt-1 d-block">Each row: 🎨 Template Color -> Template Name | 🎨 T Form Color -> T Form formula | 🎨 T# Form Color -> T# Form formula.</small>';
         }
 
         if (type === 'defining_behaviours_card') {
@@ -896,7 +896,7 @@ $(document).ready(function() {
                 '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][title]" class="form-control" value="' + escapeHtml(data.title) + '"></div>' +
                 '<div class="col-md-6 mb-2"><label class="form-label fw-semibold">Section Label</label>' +
                 '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][section_label]" class="form-control" value="' + escapeHtml(data.section_label || 'DEFINING BEHAVIOURS') + '"></div></div>' +
-                '<div class="mb-2"><label class="form-label fw-semibold">Bullet Points <small class="text-muted fw-normal">— one per line</small></label>' +
+                '<div class="mb-2"><label class="form-label fw-semibold">Bullet Points <small class="text-muted fw-normal">- one per line</small></label>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][bullets_text]" class="form-control" rows="5">' + escapeHtml(bulletsText) + '</textarea></div>' +
                 '<div class="row"><div class="col-md-3 mb-2"><label class="form-label fw-semibold">Best For Label</label>' +
                 '<input type="text" name="pages[' + pId + '][elements][' + eId + '][data][best_for_label]" class="form-control" value="' + escapeHtml((data.best_for||{}).label || 'Best for:') + '"></div>' +
@@ -932,7 +932,7 @@ $(document).ready(function() {
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'functional_flow', data: data };
             return '<div class="mb-2"><label class="form-label fw-semibold">Flow Title</label>' +
-                '<input type="text" class="form-control fnh-ff-title" data-grid="' + gridId + '" value="' + escapeHtml(data.title) + '" placeholder="FUNCTIONAL FLOW — EXTENDED WITH OPEN ENDING"></div>' +
+                '<input type="text" class="form-control fnh-ff-title" data-grid="' + gridId + '" value="' + escapeHtml(data.title) + '" placeholder="FUNCTIONAL FLOW - EXTENDED WITH OPEN ENDING"></div>' +
                 '<div id="grid_' + gridId + '" class="fnh-ff-grid d-flex flex-wrap gap-2 align-items-center mb-2"></div>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][functional_flow_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
                 '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-ff-add-step" data-grid="' + gridId + '">＋ Add Step</button>' +
@@ -964,7 +964,7 @@ $(document).ready(function() {
             var existing = data.centres ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'centre_identity_card', data: data };
-            return '<label class="form-label fw-semibold">Centre Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2+ = grid</small></label>' +
+            return '<label class="form-label fw-semibold">Centre Identity Cards <small class="text-muted fw-normal">- 1 card = single, 2+ = grid</small></label>' +
                 '<div id="grid_' + gridId + '" class="fnh-cic-grid mb-2"></div>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][centre_identity_card_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
                 '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-cic-add" data-grid="' + gridId + '">＋ Add Centre Card</button>' +
@@ -976,7 +976,7 @@ $(document).ready(function() {
             var existing = data.cards ? JSON.stringify(data) : '';
             window._pendingFnhGrids = window._pendingFnhGrids || {};
             window._pendingFnhGrids[gridId] = { type: 'form_identity_card', data: data };
-            return '<label class="form-label fw-semibold">Form Identity Cards <small class="text-muted fw-normal">— 1 card = single, 2 = pair</small></label>' +
+            return '<label class="form-label fw-semibold">Form Identity Cards <small class="text-muted fw-normal">- 1 card = single, 2 = pair</small></label>' +
                 '<div id="grid_' + gridId + '" class="fnh-fic-grid mb-2"></div>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][form_identity_card_json]" class="d-none" id="json_' + gridId + '">' + escapeHtml(existing) + '</textarea>' +
                 '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-success btn-sm fnh-fic-add" data-grid="' + gridId + '">＋ Add Form Card</button>' +
@@ -986,7 +986,7 @@ $(document).ready(function() {
         return commonFields(pId, eId, data);
     }
 
-    // ─── Add Element ──────────────────────────────────────────────────────────
+    // --- Add Element ----------------------------------------------------------
     function addElement(pId, selectedType, element) {
         if (selectedType === undefined) selectedType = null;
         if (element === undefined) element = {};
@@ -1016,7 +1016,7 @@ $(document).ready(function() {
         setTimeout(function() { initPendingGrids(); }, 10);
     }
 
-    // ─── Add Page ─────────────────────────────────────────────────────────────
+    // --- Add Page -------------------------------------------------------------
     function addPage(page) {
         if (page === undefined) page = {};
         var pId = pageIndex++;
@@ -1051,7 +1051,7 @@ $(document).ready(function() {
         refreshEmptyState();
     }
 
-    // ─── Helpers: Full Dynamic Re-indexing ────────────────────────────────────
+    // --- Helpers: Full Dynamic Re-indexing ------------------------------------
     function reindexAll() {
         $('.page-block').each(function(pageIdx, pageEl) {
             var $page = $(pageEl);
@@ -1078,7 +1078,7 @@ $(document).ready(function() {
         });
     }
 
-    // ─── Pending Grids Initializer ──────────────────────────────────────────
+    // --- Pending Grids Initializer ------------------------------------------
     function initPendingGrids() {
         var tblPending = window._pendingTableGrids || {};
         Object.keys(tblPending).forEach(function(tableId) {
@@ -1104,7 +1104,7 @@ $(document).ready(function() {
         });
     }
 
-    // ─── Event Handlers ───────────────────────────────────────────────────────
+    // --- Event Handlers -------------------------------------------------------
     $('#learningForm').on('submit', function() { reindexAll(); });
     $('#addPageBtn').on('click', function() { addPage(); reindexAll(); refreshEmptyState(); });
 
@@ -1177,7 +1177,7 @@ $(document).ready(function() {
         }
     });
 
-    // ─── Category change events ──────────────────────────────────────────────
+    // --- Category change events ----------------------------------------------
     $(document).on('change', '#category', function() {
         refreshElementTypeDropdowns();
         filterGroupsByCategory();
@@ -1189,7 +1189,7 @@ $(document).ready(function() {
         }
     });
 
-    // ─── Boot: Load existing pages or start with one empty ───────────────────
+    // --- Boot: Load existing pages or start with one empty -------------------
     if (initialPages.length) {
         console.log('📄 Loading ' + initialPages.length + ' page(s) from database');
         initialPages.forEach(function(page) { addPage(page); });
@@ -1202,7 +1202,7 @@ $(document).ready(function() {
     setTimeout(function() { initPendingGrids(); }, 50);
     setTimeout(function() { refreshElementTypeDropdowns(); }, 100);
 
-    // ─── Key Takeaways List Builder ──────────────────────────────────────────
+    // --- Key Takeaways List Builder ------------------------------------------
     (function() {
         var SEPARATOR = '|';
         var $list = $('#takeawaysList');
@@ -1275,11 +1275,11 @@ $(document).ready(function() {
         });
     })();
 
-    /* ═══════════════════════════════════════════════════════════════════════
+    /* =======================================================================
      * TABLE GRID BUILDER
-     * ═══════════════════════════════════════════════════════════════════════ */
+     * ======================================================================= */
 
-    // ─── CSS injection ──────────────────────────────────────────────────────
+    // --- CSS injection ------------------------------------------------------
     var gridCss = '' +
         '#learningForm, #learningForm .card, #learningForm .card-body, #learningForm .row, #learningForm [class*="col-"] { min-width:0; }' +
         '#learningForm .card-header { gap: .75rem; flex-wrap:wrap; }' +
@@ -1353,7 +1353,7 @@ $(document).ready(function() {
         '}';
     $('<style>').html(gridCss).appendTo('head');
 
-    // ─── Table Grid Functions ───────────────────────────────────────────────
+    // --- Table Grid Functions -----------------------------------------------
     function initTableGrid(tableId, rows, srcData) {
         var numCols = getMaxCols(rows);
         var numRows = rows.length;
@@ -1478,7 +1478,7 @@ $(document).ready(function() {
         renderTableGrid(tableId);
     }
 
-    // ─── Table Grid Event Delegation ───────────────────────────────────────
+    // --- Table Grid Event Delegation ---------------------------------------
     $(document).on('input', '.cell-text', function() {
         var t = $(this).data('tbl'), r = $(this).data('r'), c = $(this).data('c');
         if (tableGrids[t]) { tableGrids[t][r][c].text = $(this).val(); serializeTableGrid(t); }
@@ -1538,7 +1538,7 @@ $(document).ready(function() {
         renderTableGrid(t);
     });
 
-    // ─── Row Color Picker ──────────────────────────────────────────────────
+    // --- Row Color Picker --------------------------------------------------
     $(document).on('input', '.row-color-picker', function() {
         var t = $(this).data('tbl'), r = $(this).data('r');
         if (!tableGrids[t]) return;
@@ -1556,7 +1556,7 @@ $(document).ready(function() {
         renderTableGrid(t);
     });
 
-    // ─── Column Color Picker ───────────────────────────────────────────────
+    // --- Column Color Picker -----------------------------------------------
     $(document).on('input', '.col-color-picker', function() {
         var t = $(this).data('tbl'), c = $(this).data('c');
         if (!tableGrids[t]) return;
@@ -1574,9 +1574,9 @@ $(document).ready(function() {
         renderTableGrid(t);
     });
 
-    /* ═══════════════════════════════════════════════════════════════════════
+    /* =======================================================================
      * BEAT GRID (SENTENCE VISUAL) BUILDER
-     * ═══════════════════════════════════════════════════════════════════════ */
+     * ======================================================================= */
 
     function initBeatGrid(gridId, data) {
         // Read mode from data root (new format), or from first row (legacy), default 'cells'
@@ -1736,7 +1736,7 @@ $(document).ready(function() {
         } else {
             // isEmpty
             if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
-            html += '<div class="beat-dash">–</div>';
+            html += '<div class="beat-dash">-</div>';
         }
         html += '</div>';
         html += '<div class="beat-fields">';
@@ -1771,7 +1771,7 @@ $(document).ready(function() {
 
     /**
      * Replace a single beat card in the DOM by its gridId, rowIdx, and beat index.
-     * No full re-render needed — the state is already up to date.
+     * No full re-render needed - the state is already up to date.
      */
     function replaceBeatCard(gridId, rowIdx, i) {
         var grid = beatGrids[gridId];
@@ -1863,7 +1863,7 @@ $(document).ready(function() {
                 } else {
                     // isEmpty
                     if (beat.annotation) html += '<div class="beat-ann">' + escapeHtml(beat.annotation) + '</div>';
-                    html += '<div class="beat-dash">–</div>';
+                    html += '<div class="beat-dash">-</div>';
                 }
                 html += '</div>';
                 html += '<div class="beat-fields">';
@@ -1904,7 +1904,7 @@ $(document).ready(function() {
     function serializeBeatGrid(gridId) {
         var grid = beatGrids[gridId];
         if (!grid) return;
-        // ─── Read global fields from form ────────────────────────────────────
+        // --- Read global fields from form ------------------------------------
         var visualTitle = $('.bg-title[data-bg="' + gridId + '"]').val() || '';
         var exampleTitle = $('.bg-example-title[data-bg="' + gridId + '"]').val() || '';
         var exampleDesc = $('.bg-example-desc[data-bg="' + gridId + '"]').val() || '';
@@ -2014,7 +2014,7 @@ $(document).ready(function() {
         $('#json_' + gridId).val(JSON.stringify(payload));
     }
 
-    // ─── Beat Grid Event Delegation ───────────────────────────────────────
+    // --- Beat Grid Event Delegation ---------------------------------------
     $(document).on('change', '.bg-type-sel', function() {
         var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
         if (!beatGrids[g]) return;
@@ -2171,7 +2171,7 @@ $(document).ready(function() {
             beatGrids[g].rows[r].beats.pop();
             var $container = $(this).closest('.beat-grid-row-container');
             $container.find('.beat-card[data-bg="' + g + '"][data-row="' + r + '"]').last().remove();
-            // Update beat numbering — cycles every 8 beats
+            // Update beat numbering - cycles every 8 beats
             $container.find('.beat-num').each(function(idx) {
                 var cycleNum = (idx % 8) + 1;
                 $(this).text(cycleNum);
@@ -2185,7 +2185,7 @@ $(document).ready(function() {
         }
     });
 
-    // ─── Pair beat event handlers ──────────────────────────────────────────
+    // --- Pair beat event handlers ------------------------------------------
     $(document).on('change', '.bg-pair-func', function() {
         var g = $(this).data('bg'), row = $(this).data('row'), idx = $(this).data('idx'), side = $(this).data('side');
         if (!beatGrids[g] || !beatGrids[g].rows[row] || !beatGrids[g].rows[row].beats[idx]) return;
@@ -2272,7 +2272,7 @@ $(document).ready(function() {
         serializeBeatGrid(g);
     });
 
-    // ─── Row title and mode changes ───────────────────────────────────────
+    // --- Row title and mode changes ---------------------------------------
     $(document).on('input', '.bg-row-title', function() {
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows[r]) {
@@ -2282,7 +2282,7 @@ $(document).ready(function() {
         }
     });
 
-    // ─── New: start_from_cell per-row ────────────────────────────────────────
+    // --- New: start_from_cell per-row ----------------------------------------
     $(document).on('input change', '.bg-start-from-cell', function() {
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows[r]) {
@@ -2292,7 +2292,7 @@ $(document).ready(function() {
         }
     });
 
-    // ─── New: beat numbering mode (global per grid) ───────────────────────────
+    // --- New: beat numbering mode (global per grid) ---------------------------
     $(document).on('change', '.bg-numbering-mode', function() {
         var g = $(this).data('bg');
         if (beatGrids[g]) {
@@ -2300,7 +2300,7 @@ $(document).ready(function() {
         }
     });
 
-    // ─── New: pair beat editable controls ────────────────────────────────────
+    // --- New: pair beat editable controls ------------------------------------
     $(document).on('change', '.bg-editable-toggle', function() {
         var g = $(this).data('bg'), r = $(this).data('row'), i = $(this).data('idx');
         if (beatGrids[g] && beatGrids[g].rows[r] && beatGrids[g].rows[r].beats[i]) {
@@ -2347,7 +2347,7 @@ $(document).ready(function() {
         renderBeatGrid(g);
     });
 
-    // ─── Held mode segment events ─────────────────────────────────────────
+    // --- Held mode segment events -----------------------------------------
     $(document).on('click', '.bg-held-add-segment', function() {
         var g = $(this).data('bg'), r = $(this).data('row');
         if (beatGrids[g] && beatGrids[g].rows[r]) {
@@ -2377,7 +2377,7 @@ $(document).ready(function() {
         serializeBeatGrid(g);
     });
 
-    // ─── Title, Example, Playback field serialization ─────────────────────
+    // --- Title, Example, Playback field serialization ---------------------
     $(document).on('input', '.bg-title, .bg-example-title, .bg-example-desc, .bg-playback', function() {
         serializeBeatGrid($(this).data('bg'));
     });
@@ -2386,11 +2386,11 @@ $(document).ready(function() {
         serializeBeatGrid($(this).data('bg'));
     });
 
-    /* ═══════════════════════════════════════════════════════════════════════
+    /* =======================================================================
      * FNH ELEMENT BUILDERS
-     * ═══════════════════════════════════════════════════════════════════════ */
+     * ======================================================================= */
 
-    // ── template_form_table ──────────────────────────────────────────────
+    // -- template_form_table ----------------------------------------------
     function initTft(gridId, data) {
         fnhData[gridId] = {
             t_form_color: data.t_form_color || '#2457E6',
@@ -2445,7 +2445,7 @@ $(document).ready(function() {
         $('#json_' + gridId).val(JSON.stringify(d));
     }
 
-    // ─── TFT Event Delegation ────────────────────────────────────────────
+    // --- TFT Event Delegation --------------------------------------------
     $(document).on('input', '.fnh-tft-tmpl', function() {
         var g = $(this).data('grid'), r = $(this).data('r');
         if (fnhData[g]) { fnhData[g].rows[r].template = $(this).val(); serializeTft(g); }
@@ -2497,7 +2497,7 @@ $(document).ready(function() {
         if (fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderTft(g); }
     });
 
-    // ── movement_quality_table ───────────────────────────────────────────
+    // -- movement_quality_table -------------------------------------------
     function initMqt(gridId, data) {
         fnhData[gridId] = {
             rows: Array.isArray(data.rows) && data.rows.length > 0
@@ -2533,7 +2533,7 @@ $(document).ready(function() {
     $(document).on('click', '.fnh-mqt-add-row', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].rows.push({movement:'',movement_color:'#16A34A',emotional_quality:'',from_t:'',from_t_sharp:''}); renderMqt(g); } });
     $(document).on('click', '.fnh-mqt-del-row', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderMqt(g); } });
 
-    // ── centre_character_table ───────────────────────────────────────────
+    // -- centre_character_table -------------------------------------------
     function initCct(gridId, data) {
         fnhData[gridId] = {
             rows: Array.isArray(data.rows) && data.rows.length > 0
@@ -2567,7 +2567,7 @@ $(document).ready(function() {
     $(document).on('click', '.fnh-cct-add-row', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].rows.push({centre:'',centre_color:'#2457E6',character:'',what_home_feels_like:''}); renderCct(g); } });
     $(document).on('click', '.fnh-cct-del-row', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].rows.length > 1) { fnhData[g].rows.pop(); renderCct(g); } });
 
-    // ── functional_flow ──────────────────────────────────────────────────
+    // -- functional_flow --------------------------------------------------
     function initFf(gridId, data) {
         fnhData[gridId] = {
             title: data.title || '',
@@ -2603,7 +2603,7 @@ $(document).ready(function() {
     $(document).on('click', '.fnh-ff-add-step', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].steps.push({label:'',color:'#94A3B8'}); renderFf(g); } });
     $(document).on('click', '.fnh-ff-del-step', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].steps.length > 1) { fnhData[g].steps.pop(); renderFf(g); } });
 
-    // ── exploring_section ────────────────────────────────────────────────
+    // -- exploring_section ------------------------------------------------
     function initEs(gridId, data) {
         fnhData[gridId] = {
             title: data.title || '',
@@ -2643,7 +2643,7 @@ $(document).ready(function() {
     $(document).on('click', '.fnh-es-add', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].formulas.push({label:'',formula:'',color:'#2457E6'}); renderEs(g); } });
     $(document).on('click', '.fnh-es-del', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].formulas.length > 1) { fnhData[g].formulas.pop(); renderEs(g); } });
 
-    // ── centre_identity_card ─────────────────────────────────────────────
+    // -- centre_identity_card ---------------------------------------------
     function initCic(gridId, data) {
         fnhData[gridId] = {
             centres: Array.isArray(data.centres) && data.centres.length > 0
@@ -2678,7 +2678,7 @@ $(document).ready(function() {
     $(document).on('click', '.fnh-cic-add', function() { var g=$(this).data('grid'); if (fnhData[g]) { fnhData[g].centres.push({centre:'',character:'',description:'',colour:'#2457E6'}); renderCic(g); } });
     $(document).on('click', '.fnh-cic-del', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].centres.length > 1) { fnhData[g].centres.pop(); renderCic(g); } });
 
-    // ── form_identity_card ───────────────────────────────────────────────
+    // -- form_identity_card -----------------------------------------------
     function initFic(gridId, data) {
         fnhData[gridId] = {
             cards: Array.isArray(data.cards) && data.cards.length > 0
@@ -2713,7 +2713,7 @@ $(document).ready(function() {
     $(document).on('click', '.fnh-fic-add', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].cards.length < 2) { fnhData[g].cards.push({label:'',character:'',description:'',colour:'#DC2626'}); renderFic(g); } });
     $(document).on('click', '.fnh-fic-del', function() { var g=$(this).data('grid'); if (fnhData[g] && fnhData[g].cards.length > 1) { fnhData[g].cards.pop(); renderFic(g); } });
 
-    // ── FNH Grid Initializer ─────────────────────────────────────────────
+    // -- FNH Grid Initializer ---------------------------------------------
     function initFnhGrid(gridId, info) {
         switch(info.type) {
             case 'template_form_table': initTft(gridId, info.data); break;
@@ -2726,7 +2726,7 @@ $(document).ready(function() {
         }
     }
 
-    // ─── Initial filter state ────────────────────────────────────────────
+    // --- Initial filter state --------------------------------------------
     filterGroupsByCategory();
     var initialCat = $('#category').val();
     if (initialCat === 'case_study' || initialCat === 'fnh_architecture') {
@@ -2735,7 +2735,7 @@ $(document).ready(function() {
         $('#groupField').hide();
     }
 
-    // ── Form submit handler: guarantee all active grids serialize prior to POST ──
+    // -- Form submit handler: guarantee all active grids serialize prior to POST --
     $('#learningForm').on('submit', function() {
         reindexAll();
         if (window.tableGrids) {

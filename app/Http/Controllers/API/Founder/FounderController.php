@@ -25,6 +25,48 @@ class FounderController extends Controller
     /**
      * Get the founder status for the authenticated user.
      */
+    /**
+     * Activate founder trial via single-use token (spec 7.4).
+     * Starts the rolling 30-day trial from the moment of activation.
+     */
+    public function activate(Request $request, string $token)
+    {
+        $user = \App\Models\User::where('activation_token', $token)->first();
+
+        if (!$user) {
+            if ($request->wantsJson() || !$request->acceptsHtml()) {
+                return $this->error('Invalid or expired activation link. Your account may already be activated.', 404);
+            }
+            return response()->view('frontend.founder.activation_expired', [], 404);
+        }
+
+        $user->activated_at = \Carbon\Carbon::now();
+        $user->founder_trial_ends_at = \Carbon\Carbon::now()->addDays(30);
+        $user->subscription_tier = 'tier_3';
+        $user->is_subscribed = true;
+        $user->plan_name = 'Tier 2 (Founder)';
+        $user->activation_token = null; // Invalidate single-use token
+        $user->save();
+
+        $authToken = $user->createToken('founder_activation')->plainTextToken;
+
+        if ($request->wantsJson() || !$request->acceptsHtml()) {
+            return $this->success('Founder 30-day trial activated successfully! Welcome to NumoniX Tier 2 (Founder).', [
+                'user' => $user->fresh(),
+                'token' => $authToken,
+                'trial_ends_at' => $user->founder_trial_ends_at->toIso8601String(),
+            ]);
+        }
+
+        return response()->view('frontend.founder.activated', [
+            'user' => $user,
+            'trialEndsAt' => $user->founder_trial_ends_at,
+        ]);
+    }
+
+    /**
+     * Get the founder status for the authenticated user.
+     */
     public function status()
     {
         $user = Auth::user();

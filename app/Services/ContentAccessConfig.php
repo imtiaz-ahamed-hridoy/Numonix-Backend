@@ -12,9 +12,9 @@ use Illuminate\Support\Facades\Cache;
  * Central source-of-truth for content access / gating rules.
  *
  * Three-tier system controlled entirely from the admin dashboard:
- *   - Tier 1 (guest + registered tier_1 users)  — most restricted
- *   - Tier 2 (partial premium)                — middle ground
- *   - Tier 3 (full premium)                   — unlimited / bypass all gates
+ *   - Tier 1 (guest + registered tier_1 users)  - most restricted
+ *   - Tier 2 (partial premium)                - middle ground
+ *   - Tier 3 (full premium)                   - unlimited / bypass all gates
  *
  * ALL limits are loaded from the guest_access_settings table so admins
  * can change them via the dashboard without code deployment.
@@ -70,11 +70,11 @@ class ContentAccessConfig
     ];
 
     private const DEFAULT_TIER2_LIMITS = [
-        'lesson' => 99,
+        'lesson' => 12,
         'core_theory' => 99,
         'case_study' => 99,
         'fnh_architecture' => 99,
-        'advanced_insight' => 99,
+        'advanced_insight' => 6,
     ];
 
     private const DEFAULT_TIER3_LIMITS = [
@@ -87,9 +87,9 @@ class ContentAccessConfig
 
     private const DEFAULT_TIER1_EAR_TRAINING_BEGINNER_LEVELS = 99;
 
-    private const DEFAULT_TIER1_EAR_TRAINING_INTERMEDIATE_LEVELS = 99;
+    private const DEFAULT_TIER1_EAR_TRAINING_INTERMEDIATE_LEVELS = 0;
 
-    private const DEFAULT_TIER1_EAR_TRAINING_ADVANCED_LEVELS = 99;
+    private const DEFAULT_TIER1_EAR_TRAINING_ADVANCED_LEVELS = 0;
 
     private const DEFAULT_TIER1_HIDDEN_CATEGORIES = [];
 
@@ -155,7 +155,7 @@ class ContentAccessConfig
         ];
     }
 
-    // ── Ear Training Toggles ────────────────────────────────────────────────
+    // -- Ear Training Toggles ------------------------------------------------
 
     /**
      * Get whether tier_1 has access to beginner ear training.
@@ -168,7 +168,7 @@ class ContentAccessConfig
 
         return (bool) (self::$tier1EarTrainingCache = GuestAccessSetting::getInt(
             'tier1_ear_training_beginner_levels',
-            1
+            self::DEFAULT_TIER1_EAR_TRAINING_BEGINNER_LEVELS
         ));
     }
 
@@ -183,7 +183,7 @@ class ContentAccessConfig
 
         return (bool) (self::$tier1EarTrainingIntermediateCache = GuestAccessSetting::getInt(
             'tier1_ear_training_intermediate_levels',
-            1
+            self::DEFAULT_TIER1_EAR_TRAINING_INTERMEDIATE_LEVELS
         ));
     }
 
@@ -198,7 +198,7 @@ class ContentAccessConfig
 
         return (bool) (self::$tier1EarTrainingAdvancedCache = GuestAccessSetting::getInt(
             'tier1_ear_training_advanced_levels',
-            1
+            self::DEFAULT_TIER1_EAR_TRAINING_ADVANCED_LEVELS
         ));
     }
 
@@ -277,7 +277,7 @@ class ContentAccessConfig
         );
     }
 
-    // ── TIER 3 Ear Training ────────────────────────────────────────────────
+    // -- TIER 3 Ear Training ------------------------------------------------
 
     /**
      * Get whether tier-3 has access to beginner ear training.
@@ -429,13 +429,13 @@ class ContentAccessConfig
     ): array {
         $tier = self::resolveUserTier($user);
 
-        // ─── Step 0: Admin explicit guest override ───────────────────────────
+        // --- Step 0: Admin explicit guest override ---------------------------
         // Only applies to guests (consistent with the "Guest Access Override" label
         // in the admin dashboard). Authenticated users fall through to the
         // is_premium / category-rule checks below.
-        //   is_guest_accessible = null  → use category rules (below)
-        //   is_guest_accessible = true  → explicitly accessible for guests
-        //   is_guest_accessible = false → explicitly locked for guests
+        //   is_guest_accessible = null  -> use category rules (below)
+        //   is_guest_accessible = true  -> explicitly accessible for guests
+        //   is_guest_accessible = false -> explicitly locked for guests
         if (! $user) {
             $rawGuest = $learning->getRawOriginal('is_guest_accessible');
             if ($rawGuest !== null) {
@@ -457,7 +457,7 @@ class ContentAccessConfig
             }
         }
 
-        // ─── Step 1: Admin individual override (is_premium) ───────────
+        // --- Step 1: Admin individual override (is_premium) -----------
         $rawPremium = $learning->getRawOriginal('is_premium');
 
         if ($rawPremium === true || $rawPremium === 1 || $rawPremium === '1') {
@@ -479,7 +479,7 @@ class ContentAccessConfig
             ];
         }
 
-        // ─── is_premium = false directly forces unlock ────────────────
+        // --- is_premium = false directly forces unlock ----------------
         if ($rawPremium === false || $rawPremium === 0 || $rawPremium === '0') {
             return [
                 'is_locked' => false,
@@ -489,7 +489,7 @@ class ContentAccessConfig
             ];
         }
 
-        // ─── is_premium is null — use category-level rules ────────────
+        // --- is_premium is null - use category-level rules ------------
         $category = $learning->category;
         $limits = self::getLimitsForTier($tier);
         $hiddenCategories = self::getHiddenForTier($tier);
@@ -546,7 +546,7 @@ class ContentAccessConfig
             ];
         }
 
-        // Within limit → accessible
+        // Within limit -> accessible
         if ($positionInCategory <= $limit) {
             return [
                 'is_locked' => false,
@@ -556,7 +556,7 @@ class ContentAccessConfig
             ];
         }
 
-        // Beyond limit → locked
+        // Beyond limit -> locked
         return [
             'is_locked' => true,
             'lock_reason' => 'tier_limit_exceeded',
@@ -588,7 +588,7 @@ class ContentAccessConfig
         // Map 'advance' to 'advanced' if necessary, since our arrays use 'advanced'
         if ($difficulty === 'advance') $difficulty = 'advanced';
 
-        // ─── Step 1: Admin explicit guest override ──────────────────────────
+        // --- Step 1: Admin explicit guest override --------------------------
         // If the user is a guest, check if guest_access_override is explicitly set.
         if (! $user) {
             $rawGuestLevel = $level->guest_access_override;
@@ -629,8 +629,8 @@ class ContentAccessConfig
             }
         }
 
-        // ─── Step 2: Admin individual override (is_premium on the level/stage) ────
-        // This has HIGH priority — overrides tier toggles.
+        // --- Step 2: Admin individual override (is_premium on the level/stage) ----
+        // This has HIGH priority - overrides tier toggles.
         $levelPremium = $level->is_premium;
         $stagePremium = $stage ? $stage->is_premium : false;
 
@@ -653,7 +653,7 @@ class ContentAccessConfig
             ];
         }
 
-        // ─── Step 3: Dashboard tier toggle ──────────────────────────────────────
+        // --- Step 3: Dashboard tier toggle --------------------------------------
         // The tier toggle value = "does this tier have access to this stage?".
         $earTrainingLimits = self::getEarTrainingForTier($tier);
         
@@ -668,7 +668,7 @@ class ContentAccessConfig
             ];
         }
 
-        // Tier has access to this stage → accessible
+        // Tier has access to this stage -> accessible
         return [
             'is_locked' => false,
             'lock_reason' => null,
@@ -735,7 +735,7 @@ class ContentAccessConfig
             ];
         }
 
-        // Module is premium — tier_2+ users bypass, tier_1/guest are locked
+        // Module is premium - tier_2+ users bypass, tier_1/guest are locked
         if ($user && $user->hasTier('tier_2')) {
             return [
                 'is_locked' => false,

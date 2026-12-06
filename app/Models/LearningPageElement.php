@@ -10,7 +10,7 @@ use Spatie\Activitylog\Support\LogOptions;
 class LearningPageElement extends Model
 {
     /**
-     * Standard element types — available for lesson, core_theory, advanced_insight.
+     * Standard element types - available for lesson, core_theory, advanced_insight.
      */
     /**
      * Element types that store a file on disk (image, transparent_image, audio).
@@ -35,19 +35,19 @@ class LearningPageElement extends Model
     ];
 
     /**
-     * FNH Architecture & Case Study element types — exclusively for fnh_architecture and case_study.
+     * FNH Architecture & Case Study element types - exclusively for fnh_architecture and case_study.
      */
     public const FNH_CASE_STUDY_TYPES = [
         'what_fnh_reveals',          // Screenshot #1: "WHAT FNH REVEALS" callout box
         'template_form_table',       // Screenshot #2, #4: TEMPLATE / T FORM / T# FORM table
-        'defining_behaviours_card',  // Screenshot #3: "6.3 Tension Climb" — DEFINING BEHAVIOURS card
+        'defining_behaviours_card',  // Screenshot #3: "6.3 Tension Climb" - DEFINING BEHAVIOURS card
         'movement_quality_table',    // Screenshot #5: MOVEMENT / EMOTIONAL QUALITY / FROM T / FROM T#
         'centre_character_table',    // Screenshot #6: CENTRE / CHARACTER / WHAT HOME FEELS LIKE
-        'functional_flow',           // Screenshot #7: FUNCTIONAL FLOW — chain (T# > S# > D > ...)
-        'section_heading',           // Screenshot #9: "Developer Reference — All Element Types"
+        'functional_flow',           // Screenshot #7: FUNCTIONAL FLOW - chain (T# > S# > D > ...)
+        'section_heading',           // Screenshot #9: "Developer Reference - All Element Types"
         'exploring_section',         // Screenshot #10: "Exploring Verse" with T/T# formula tags
-        'centre_identity_card',      // Screenshot #11, #12: Centre identity card(s) — single or grid
-        'form_identity_card',        // Screenshot #13, #14: Form identity card(s) — single or pair
+        'centre_identity_card',      // Screenshot #11, #12: Centre identity card(s) - single or grid
+        'form_identity_card',        // Screenshot #13, #14: Form identity card(s) - single or pair
     ];
 
     /**

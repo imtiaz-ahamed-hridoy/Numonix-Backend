@@ -43,14 +43,17 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
+
         $middleware->validateCsrfTokens(except: [
             'paddle/webhook',
         ]);
 
         $middleware->alias([
-            'Admin'                => AdminMiddleware::class,
-            'track.guest.activity'  => TrackGuestActivity::class,
-            'validate.guest.headers' => \App\Http\Middleware\ValidateGuestHeaders::class,
+            'Admin'                    => AdminMiddleware::class,
+            'track.guest.activity'     => TrackGuestActivity::class,
+            'validate.guest.headers'   => \App\Http\Middleware\ValidateGuestHeaders::class,
+            'paddle.payload.validate'  => \App\Http\Middleware\ValidatePaddleWebhookPayload::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

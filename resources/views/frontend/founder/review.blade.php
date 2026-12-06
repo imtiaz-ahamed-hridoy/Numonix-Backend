@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="NumoniX Founder Feedback — Share your thoughts and help shape the product." />
-    <title>Founder Feedback — NumoniX</title>
+    <meta name="description" content="NumoniX Founder Feedback - Share your thoughts and help shape the product." />
+    <title>Founder Feedback - NumoniX</title>
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         body {
@@ -115,7 +115,7 @@
         <p class="subtitle">Your thoughts help shape the future of NumoniX. This is completely optional and takes less than 2 minutes.</p>
 
         <div class="info-box">
-            🔒 Your exclusive <strong>£24.99/year lifetime checkout link</strong> will be emailed to you automatically at the end of your 30-day trial — no action required and this form has no effect on when or whether you receive it.
+            🔒 Your exclusive <strong>£24.99/year lifetime checkout link</strong> will be emailed to you automatically at the end of your 30-day trial - no action required and this form has no effect on when or whether you receive it.
         </div>
 
         @if ($errors->any())
@@ -145,7 +145,7 @@
 
                 {{-- Accessible fallback --}}
                 <select name="rating_fallback" class="star-fallback">
-                    <option value="">— Select a rating —</option>
+                    <option value="">- Select a rating -</option>
                     @for ($i = 5; $i >= 1; $i--)
                         <option value="{{ $i }}" {{ old('rating') == $i ? 'selected' : '' }}>{{ $i }} star{{ $i > 1 ? 's' : '' }}</option>
                     @endfor

@@ -57,7 +57,7 @@ class GuestAccessController extends Controller
             'tier2_ear_training_intermediate_levels' => $this->accessSettingRepository->getInt('tier2_ear_training_intermediate_levels', 1),
             'tier2_ear_training_advanced_levels' => $this->accessSettingRepository->getInt('tier2_ear_training_advanced_levels', 1),
             'tier2_hidden_categories' => $this->accessSettingRepository->getArray('tier2_hidden_categories', []),
-            // Tier 3 limits (full premium — defaults to unlimited)
+            // Tier 3 limits (full premium - defaults to unlimited)
             'tier3_limit_lesson' => $this->accessSettingRepository->getInt('tier3_limit_lesson', 99),
             'tier3_limit_core_theory' => $this->accessSettingRepository->getInt('tier3_limit_core_theory', 99),
             'tier3_limit_case_study' => $this->accessSettingRepository->getInt('tier3_limit_case_study', 99),
@@ -69,7 +69,7 @@ class GuestAccessController extends Controller
             'tier3_hidden_categories' => $this->accessSettingRepository->getArray('tier3_hidden_categories', []),
         ];
 
-        // Overview stats — single aggregation query (replaces 3 queries)
+        // Overview stats - single aggregation query (replaces 3 queries)
         $userStats = DB::selectOne("
             SELECT
                 COUNT(*) as total_users,
@@ -226,7 +226,7 @@ class GuestAccessController extends Controller
                 ]);
             }
 
-            // Save hidden categories (array → JSON)
+            // Save hidden categories (array -> JSON)
             $this->accessSettingRepository->set(
                 'hidden_categories',
                 $validated['hidden_categories'] ?? []
@@ -317,7 +317,7 @@ class GuestAccessController extends Controller
     }
 
     /**
-     * AJAX: Get content preview — what guests currently see.
+     * AJAX: Get content preview - what guests currently see.
      */
     public function contentPreview(): JsonResponse
     {

@@ -1,26 +1,151 @@
-*.log
-.DS_Store
+# ==========================================
+# Dependencies & Package Managers
+# ==========================================
+/vendor/
+/node_modules/
+package-lock.json.backup
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.composer/
+composer.phar
+
+# ==========================================
+# Environment & Sensitive Credentials (CRITICAL)
+# ==========================================
 .env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.fleet
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
-/node_modules
-/public/build
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+*.pfx
+*.key
+*.crt
+*.cert
+*.jks
+*.keystore
+oauth-private.key
+oauth-public.key
+
+# Deploy scripts that contain server paths / passphrase config
+# (keep deploy.sh and deploy/ folder — they are server-safe bash scripts)
+askpass.bat
+deploy.ps1
+clean_server.ps1
+
+# Firebase Service Account Credentials
+*firebase-credentials*.json
+firebase-credentials.json
+*firebase-adminsdk*.json
+*service-account*.json
+GoogleService-Info*.plist
+google-services*.json
+storage/app/*.json
+storage/app/private/*.json
+storage/firebase-credentials.json
+
+# ==========================================
+# Laravel Runtime & Storage
+# ==========================================
+/storage/*.key
+/storage/logs/*
+!/storage/logs/.gitignore
+/storage/framework/cache/*
+!/storage/framework/cache/.gitignore
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/testing/*
+!/storage/framework/testing/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/app/*
+!/storage/app/.gitignore
+!/storage/app/private/
+!/storage/app/private/.gitignore
+!/storage/app/public/
+!/storage/app/public/.gitignore
+!/storage/app/public/cms/**
+!/storage/app/public/learnings/**
+!/storage/app/public/lessons/**
+/storage/app/public/bug-reports/*
+/storage/app/public/uploads/*
+/storage/app/public/temp/*
+/storage/app/public/founder-imports/*
+/storage/pail/
+/storage/debugbar/
+
+# Bootstrap Cache
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
+
+# Compiled Assets & Storage Symlink
+/public/build/
 /public/hot
 /public/storage
-/storage/*.key
-/storage/pail
-/vendor
+
+# ==========================================
+# Logs, Caches, Temp, Backups, Dumps
+# ==========================================
+*.log
+.phpunit.result.cache
+.phpunit.cache/
+.php-cs-fixer.cache
+.phpstan.cache
+.phpactor.json
+/coverage/
+*.tmp
+*.bak
+*.old
+*.dump
+*.sql
+*.csv.tmp
+*.xlsx.tmp
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-journal
+/database/dumps/
+
+# ==========================================
+# Archives and Build Output
+# ==========================================
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+/build/
+
+# ==========================================
+# IDE & Operating System Files
+# ==========================================
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+.fleet/
+.nova/
+.zed/
 Homestead.json
 Homestead.yaml
-Thumbs.db
+auth.json
+*.sublime-project
+*.sublime-workspace
 leemcwest frontend images/
-leemcwest frontend images/
+
+# Planning/prompt documentation (contains placeholder secrets in example code)
+NUMONIX_MASTER_PROMPT_FINAL.md
+
+# Local-only credentials file — NEVER commit
+SSH_CREDENTIALS.md
+

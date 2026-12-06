@@ -111,7 +111,7 @@ class GuestAnalyticsService
      * ----------------------------------------------------------------*/
 
     /**
-     * Get conversion funnel: Guests → Registered Tier 1 → Subscribed.
+     * Get conversion funnel: Guests -> Registered Tier 1 -> Subscribed.
      */
     public function getConversionFunnel(): array
     {
@@ -182,7 +182,7 @@ class GuestAnalyticsService
     }
 
     /**
-     * Get top locked content — content guests tried to access but were locked out of.
+     * Get top locked content - content guests tried to access but were locked out of.
      */
     public function getTopLockedContent(int $days = 30, int $limit = 10): array
     {

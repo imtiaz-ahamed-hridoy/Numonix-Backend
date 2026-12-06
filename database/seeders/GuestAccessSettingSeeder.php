@@ -13,54 +13,54 @@ use Illuminate\Database\Seeder;
  * starting values for all tier limits.
  *
  * Three-tier system:
- *   Tier 1 — most restricted
- *   Tier 2 (partial premium) — middle ground
- *   Tier 3 (full premium) — bypass all limits
+ *   Tier 1 - most restricted
+ *   Tier 2 (partial premium) - middle ground
+ *   Tier 3 (full premium) - bypass all limits
  */
 class GuestAccessSettingSeeder extends Seeder
 {
     private const DEFAULTS = [
-        // ── Tier 1 learning limits ───────────────────────────────────
+        // -- Tier 1 learning limits -----------------------------------
         // How many items in each category a tier-1 user can access
         // (0 = none, high number = all)
         // These match ContentAccessConfig::DEFAULT_TIER1_LIMITS
-        'tier1_limit_lesson'              => '99',
-        'tier1_limit_core_theory'         => '99',
-        'tier1_limit_case_study'          => '99',
-        'tier1_limit_fnh_architecture'    => '99',
-        'tier1_limit_advanced_insight'    => '99',
+        'tier1_limit_lesson'              => '6',
+        'tier1_limit_core_theory'         => '6',
+        'tier1_limit_case_study'          => '6',
+        'tier1_limit_fnh_architecture'    => '6',
+        'tier1_limit_advanced_insight'    => '6',
 
-        // ── Tier 2 (partial premium) learning limits ─────────────────
-        'tier2_limit_lesson'             => '99',
+        // -- Tier 2 (partial premium) learning limits -----------------
+        'tier2_limit_lesson'             => '12',
         'tier2_limit_core_theory'        => '99',
-        'tier2_limit_case_study'         => '99',
+        'tier2_limit_case_study'         => '0',
         'tier2_limit_fnh_architecture'   => '99',
-        'tier2_limit_advanced_insight'   => '99',
+        'tier2_limit_advanced_insight'   => '0',
 
-        // ── Tier 3 (full premium) learning limits ────────────────────
+        // -- Tier 3 (full premium) learning limits --------------------
         'tier3_limit_lesson'             => '99',
         'tier3_limit_core_theory'        => '99',
         'tier3_limit_case_study'         => '99',
         'tier3_limit_fnh_architecture'   => '99',
         'tier3_limit_advanced_insight'   => '99',
 
-        // ── Tier 1 ear training toggles ──────────────────────────────
-        // Allow all ear training levels for tier 1 users (99 = unlimited)
-        'tier1_ear_training_beginner_levels'     => '99',
-        'tier1_ear_training_intermediate_levels' => '99',
-        'tier1_ear_training_advanced_levels'     => '99',
+        // -- Tier 1 ear training toggles ------------------------------
+        // Allow only beginner ear training levels for tier 1 users (1 = yes)
+        'tier1_ear_training_beginner_levels'     => '1',
+        'tier1_ear_training_intermediate_levels' => '0',
+        'tier1_ear_training_advanced_levels'     => '0',
 
-        // ── Tier 2 ear training toggles ──────────────────────────────
-        'tier2_ear_training_beginner_levels'     => '99',
-        'tier2_ear_training_intermediate_levels' => '99',
-        'tier2_ear_training_advanced_levels'     => '99',
+        // -- Tier 2 ear training toggles ------------------------------
+        'tier2_ear_training_beginner_levels'     => '1',
+        'tier2_ear_training_intermediate_levels' => '1',
+        'tier2_ear_training_advanced_levels'     => '1',
 
-        // ── Tier 3 ear training toggles ──────────────────────────────
-        'tier3_ear_training_beginner_levels'     => '99',
-        'tier3_ear_training_intermediate_levels' => '99',
-        'tier3_ear_training_advanced_levels'     => '99',
+        // -- Tier 3 ear training toggles ------------------------------
+        'tier3_ear_training_beginner_levels'     => '1',
+        'tier3_ear_training_intermediate_levels' => '1',
+        'tier3_ear_training_advanced_levels'     => '1',
 
-        // ── Hidden categories ────────────────────────────────────────
+        // -- Hidden categories ----------------------------------------
         'hidden_categories'              => '[]',
         'tier2_hidden_categories'        => '[]',
         'tier3_hidden_categories'        => '[]',
@@ -97,7 +97,7 @@ class GuestAccessSettingSeeder extends Seeder
             'tier1_limit_fnh_architecture'    => 'Number of tier-1 FNH architecture items a user can access',
             'tier1_limit_advanced_insight'    => 'Number of tier-1 advanced insights a user can access',
 
-            'tier2_limit_lesson'             => 'Number of lessons a tier-2 user can access (99 = unlimited)',
+            'tier2_limit_lesson'             => 'Number of lessons a tier-2 user can access (12 per roadmap)',
             'tier2_limit_core_theory'        => 'Number of core theory items a tier-2 user can access (99 = unlimited)',
             'tier2_limit_case_study'         => 'Number of case studies a tier-2 user can access (99 = unlimited)',
             'tier2_limit_fnh_architecture'   => 'Number of FNH architecture items a tier-2 user can access (99 = unlimited)',

@@ -27,15 +27,17 @@ use Illuminate\Notifications\Notification;
         $this->type = $type;
     }
 
-    /**
-     * Get the notification's delivery channels.
-     */
     public function via(object $notifiable): array
     {
         $channels = ['database'];
 
         // Add firebase channel if the user has push notifications enabled in settings
-        if ($notifiable->notificationSettings && $notifiable->notificationSettings->push_notifications) {
+        // If settings are not yet created (null), default to true.
+        $pushEnabled = $notifiable->notificationSettings 
+            ? $notifiable->notificationSettings->push_notifications 
+            : true;
+
+        if ($pushEnabled) {
             $channels[] = FirebaseChannel::class;
         }
 

@@ -145,7 +145,7 @@
                                                 {{ $founder->founder_trial_ends_at->format('d M Y') }}
                                             </span>
                                         @else
-                                            <span class="text-muted">—</span>
+                                            <span class="text-muted">-</span>
                                         @endif
                                     </td>
                                     <td>
@@ -159,12 +159,12 @@
                                         @if($founder->founder_converted_at)
                                             <span class="badge bg-primary-transparent text-primary">{{ $founder->founder_converted_at->format('d M Y') }}</span>
                                         @else
-                                            <span class="text-muted">—</span>
+                                            <span class="text-muted">-</span>
                                         @endif
                                     </td>
-                                    <td>{{ $founder->founder_day25_sent_at?->format('d M Y') ?? '—' }}</td>
-                                    <td>{{ $founder->founder_day30_sent_at?->format('d M Y') ?? '—' }}</td>
-                                    <td><span class="badge bg-secondary-transparent text-secondary">{{ $founder->subscription_tier }}</span></td>
+                                    <td>{{ $founder->founder_day25_sent_at?->format('d M Y') ?? '-' }}</td>
+                                    <td>{{ $founder->founder_day30_sent_at?->format('d M Y') ?? '-' }}</td>
+                                    <td><span class="badge bg-secondary-transparent text-secondary">{{ $founder->getTierDisplayName() }}</span></td>
                                 </tr>
                                 @empty
                                 <tr>

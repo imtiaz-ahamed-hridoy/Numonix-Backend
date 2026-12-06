@@ -29,9 +29,9 @@ class NotificationController extends Controller
 
     public function markAsRead($id): JsonResponse
     {
-        $this->notificationService->markAsRead(request()->user(), (int) $id);
+        $this->notificationService->markAsRead(request()->user(), (string) $id);
 
-        return $this->success('Notification marked as read.', ['id' => (int) $id]);
+        return $this->success('Notification marked as read.', ['id' => (string) $id]);
     }
 
     public function markAllAsRead(): JsonResponse

@@ -51,7 +51,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             unset($clean['checks_text']);
         }
 
-        // ── Enhanced Table: if table_json is provided, use it as the full data ──
+        // -- Enhanced Table: if table_json is provided, use it as the full data --
         if ($type === 'table' && isset($clean['table_json'])) {
             $decoded = json_decode($clean['table_json'], true);
             if (is_array($decoded)) {
@@ -60,7 +60,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             unset($clean['table_json']);
         }
 
-        // ── Beat Grid (Sentence Visual): if sentence_json is provided, use it ──
+        // -- Beat Grid (Sentence Visual): if sentence_json is provided, use it --
         if ($type === 'sentence_visual' && isset($clean['sentence_json'])) {
             $decoded = json_decode($clean['sentence_json'], true);
             if (is_array($decoded)) {
@@ -69,11 +69,11 @@ function normalizeElementData(string $type, array|string|null $data): array
             unset($clean['sentence_json']);
         }
 
-        // ═══════════════════════════════════════════════════════════════════
+        // ===================================================================
         // FNH Architecture & Case Study element types
-        // ═══════════════════════════════════════════════════════════════════
+        // ===================================================================
 
-        // ── what_fnh_reveals: "WHAT FNH REVEALS" callout box ──
+        // -- what_fnh_reveals: "WHAT FNH REVEALS" callout box --
         if ($type === 'what_fnh_reveals') {
             return [
                 'label'       => $clean['label'] ?? 'WHAT FNH REVEALS',
@@ -82,7 +82,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             ];
         }
 
-        // ── template_form_table: TEMPLATE / T FORM / T# FORM table ──
+        // -- template_form_table: TEMPLATE / T FORM / T# FORM table --
         if ($type === 'template_form_table' && isset($clean['template_form_table_json'])) {
             $decoded = json_decode($clean['template_form_table_json'], true);
             if (is_array($decoded)) {
@@ -90,7 +90,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             }
         }
 
-        // ── defining_behaviours_card: DEFINING BEHAVIOURS card ──
+        // -- defining_behaviours_card: DEFINING BEHAVIOURS card --
         if ($type === 'defining_behaviours_card') {
             $bullets = [];
             if (isset($clean['bullets_text'])) {
@@ -112,7 +112,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             ];
         }
 
-        // ── movement_quality_table: MOVEMENT / EMOTIONAL QUALITY table ──
+        // -- movement_quality_table: MOVEMENT / EMOTIONAL QUALITY table --
         if ($type === 'movement_quality_table' && isset($clean['movement_quality_table_json'])) {
             $decoded = json_decode($clean['movement_quality_table_json'], true);
             if (is_array($decoded)) {
@@ -120,7 +120,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             }
         }
 
-        // ── centre_character_table: CENTRE / CHARACTER table ──
+        // -- centre_character_table: CENTRE / CHARACTER table --
         if ($type === 'centre_character_table' && isset($clean['centre_character_table_json'])) {
             $decoded = json_decode($clean['centre_character_table_json'], true);
             if (is_array($decoded)) {
@@ -128,7 +128,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             }
         }
 
-        // ── functional_flow: FUNCTIONAL FLOW chain ──
+        // -- functional_flow: FUNCTIONAL FLOW chain --
         if ($type === 'functional_flow' && isset($clean['functional_flow_json'])) {
             $decoded = json_decode($clean['functional_flow_json'], true);
             if (is_array($decoded)) {
@@ -136,12 +136,12 @@ function normalizeElementData(string $type, array|string|null $data): array
             }
         }
 
-        // ── section_heading: Section heading text ──
+        // -- section_heading: Section heading text --
         if ($type === 'section_heading') {
             return ['text' => $clean['text'] ?? ''];
         }
 
-        // ── exploring_section: Exploring section with formula tags ──
+        // -- exploring_section: Exploring section with formula tags --
         if ($type === 'exploring_section' && isset($clean['exploring_section_json'])) {
             $decoded = json_decode($clean['exploring_section_json'], true);
             if (is_array($decoded)) {
@@ -149,7 +149,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             }
         }
 
-        // ── centre_identity_card: Centre identity card(s) ──
+        // -- centre_identity_card: Centre identity card(s) --
         if ($type === 'centre_identity_card' && isset($clean['centre_identity_card_json'])) {
             $decoded = json_decode($clean['centre_identity_card_json'], true);
             if (is_array($decoded)) {
@@ -157,7 +157,7 @@ function normalizeElementData(string $type, array|string|null $data): array
             }
         }
 
-        // ── form_identity_card: Form identity card(s) ──
+        // -- form_identity_card: Form identity card(s) --
         if ($type === 'form_identity_card' && isset($clean['form_identity_card_json'])) {
             $decoded = json_decode($clean['form_identity_card_json'], true);
             if (is_array($decoded)) {
@@ -266,10 +266,10 @@ function storePublicFile($file, string $directory): string
         return Storage::url($file->store($directory, 'public'));
     }
 
-    protected /**
+    /**
      * Delete a file from the public disk by its URL or path.
      */
-function deletePublicFile(?string $url): void
+    protected function deletePublicFile(?string $url): void
     {
         if (!$url) {
             return;
@@ -281,8 +281,19 @@ function deletePublicFile(?string $url): void
             $path = ltrim(Str::after($url, 'storage/'), '/');
         }
 
-        if ($path && Storage::disk('public')->exists($path)) {
-            Storage::disk('public')->delete($path);
+        if (!$path) {
+            return;
+        }
+
+        try {
+            if (Storage::disk('public')->exists($path)) {
+                Storage::disk('public')->delete($path);
+            }
+        } catch (\Throwable $e) {
+            $fullPath = storage_path('app/public/' . $path);
+            if (file_exists($fullPath)) {
+                @unlink($fullPath);
+            }
         }
     }
 }

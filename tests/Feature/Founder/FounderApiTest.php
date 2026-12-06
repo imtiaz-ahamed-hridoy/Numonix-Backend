@@ -40,9 +40,9 @@ class FounderApiTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 200,
-            'data' => [
-                'is_founder' => false,
-                'founder_trial_active' => false,
+            'data'   => [
+                'is_founder'          => false,
+                'founder_trial_active'=> false,
             ],
         ]);
     }
@@ -50,10 +50,10 @@ class FounderApiTest extends TestCase
     public function test_active_founder_trial_status(): void
     {
         $user = User::factory()->create([
-            'is_founder' => true,
+            'is_founder'            => true,
             'founder_trial_ends_at' => Carbon::now()->addDays(15),
             'founder_review_completed' => false,
-            'founder_converted_at' => null,
+            'founder_converted_at'  => null,
         ]);
 
         Sanctum::actingAs($user);
@@ -63,10 +63,33 @@ class FounderApiTest extends TestCase
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 200,
-            'data' => [
-                'is_founder' => true,
-                'founder_trial_active' => true,
-                'founder_review_completed' => false,
+            'data'   => [
+                'is_founder'              => true,
+                'founder_trial_active'    => true,
+                'founder_review_completed'=> false,
+            ],
+        ]);
+    }
+
+    public function test_expired_founder_trial_status(): void
+    {
+        // Trial ended 3 days ago — user is still a founder but trial is no longer active
+        $user = User::factory()->create([
+            'is_founder'            => true,
+            'founder_trial_ends_at' => Carbon::now()->subDays(3),
+            'founder_converted_at'  => null,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->getJson('/api/founder/status');
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'status' => 200,
+            'data'   => [
+                'is_founder'          => true,
+                'founder_trial_active'=> false, // expired — no longer active
             ],
         ]);
     }
@@ -80,7 +103,7 @@ class FounderApiTest extends TestCase
         Sanctum::actingAs($user);
 
         $response = $this->postJson('/api/founder/review', [
-            'rating' => 5,
+            'rating'   => 5,
             'feedback' => 'Nice app',
         ]);
 
@@ -90,21 +113,21 @@ class FounderApiTest extends TestCase
     public function test_founder_submits_review_successfully(): void
     {
         $user = User::factory()->create([
-            'is_founder' => true,
+            'is_founder'               => true,
             'founder_review_completed' => false,
         ]);
 
         Sanctum::actingAs($user);
 
         $response = $this->postJson('/api/founder/review', [
-            'rating' => 5,
+            'rating'   => 5,
             'feedback' => 'Incredible ear training system!',
         ]);
 
         $response->assertStatus(200);
         $response->assertJson([
             'status' => 200,
-            'data' => [
+            'data'   => [
                 'review_completed' => true,
             ],
         ]);
@@ -114,8 +137,8 @@ class FounderApiTest extends TestCase
 
         $this->assertDatabaseHas('founder_review_submissions', [
             'user_id' => $user->id,
-            'rating' => 5,
-            'feedback' => 'Incredible ear training system!',
+            'rating'  => 5,
+            'feedback'=> 'Incredible ear training system!',
         ]);
 
         Mail::assertSent(FounderReviewCompletionEmail::class, 1);
@@ -124,14 +147,14 @@ class FounderApiTest extends TestCase
     public function test_founder_cannot_submit_duplicate_review(): void
     {
         $user = User::factory()->create([
-            'is_founder' => true,
+            'is_founder'               => true,
             'founder_review_completed' => true,
         ]);
 
         Sanctum::actingAs($user);
 
         $response = $this->postJson('/api/founder/review', [
-            'rating' => 4,
+            'rating'   => 4,
             'feedback' => 'Trying to submit again',
         ]);
 
@@ -141,7 +164,7 @@ class FounderApiTest extends TestCase
     public function test_founder_review_validation_errors(): void
     {
         $user = User::factory()->create([
-            'is_founder' => true,
+            'is_founder'               => true,
             'founder_review_completed' => false,
         ]);
 

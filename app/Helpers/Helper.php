@@ -2,6 +2,8 @@
 
 namespace App\Helpers;
 
+require_once __DIR__ . '/mbstring_polyfill.php';
+
 use App\Models\City;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;

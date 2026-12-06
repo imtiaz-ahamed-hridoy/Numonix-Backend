@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Event;
 use Laravel\Paddle\Events\WebhookReceived;
 use App\Listeners\PaddleWebhookListener;
+use Laravel\Paddle\Cashier;
+use App\Services\FirebaseCredentialResolver;
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -27,7 +30,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Disable Cashier's auto-registered /paddle/webhook route.
+        // We register it manually in routes/web.php with our payload-validation
+        // middleware prepended (prevents 500 on malformed/empty payloads).
+        Cashier::ignoreRoutes();
+
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+
+        if ($this->app->environment('production')) {
+            \Illuminate\Support\Facades\URL::forceScheme('https');
+        }
 
         Event::listen(WebhookReceived::class, PaddleWebhookListener::class);
 
@@ -63,5 +75,18 @@ class AppServiceProvider extends ServiceProvider
 
             return $transport;
         });
+
+        $this->bootFirebaseCredentials();
+    }
+
+    /**
+     * Dynamically resolve Firebase credentials from dashboard uploads, direct env, or Google credentials.
+     */
+    protected function bootFirebaseCredentials(): void
+    {
+        $resolved = FirebaseCredentialResolver::resolve();
+        config(['firebase.projects.app.credentials' => $resolved]);
+        config(['services.firebase.credentials_file' => $resolved]);
     }
 }
+

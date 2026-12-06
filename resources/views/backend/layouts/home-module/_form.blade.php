@@ -23,14 +23,14 @@
                 <form action="{{ $action }}" method="POST" enctype="multipart/form-data">
                     @csrf
 
-                    {{-- ── Title ──────────────────────────────────────── --}}
+                    {{-- -- Title ---------------------------------------- --}}
                     <div class="mb-4">
                         <label class="form-label fw-bold">Title <span class="text-danger">*</span></label>
                         <input type="text" name="title" class="form-control" placeholder="e.g. Learn Lesson"
                             value="{{ old('title', $module->title ?? '') }}" required>
                     </div>
 
-                    {{-- ── Icon SVG Upload ────────────────────────────── --}}
+                    {{-- -- Icon SVG Upload ------------------------------ --}}
                     <div class="mb-4">
                         <label class="form-label fw-bold">Icon (SVG)</label>
                         <div class="d-flex gap-3 align-items-start">
@@ -46,7 +46,7 @@
                                             <line x1="12" y1="3" x2="12" y2="15"/>
                                         </svg>
                                         <p class="mb-0 text-muted small">Click or drag SVG file to upload</p>
-                                        <small class="text-muted">Optional — upload to replace current icon</small>
+                                        <small class="text-muted">Optional - upload to replace current icon</small>
                                     </div>
                                     <div id="iconPreviewArea" class="d-none">
                                         <img id="iconPreviewImg" src="" alt="Icon preview" style="width:48px;height:48px;object-fit:contain" class="mb-1">
@@ -65,13 +65,13 @@
                         </div>
                     </div>
 
-                    {{-- ── Description ────────────────────────────────── --}}
+                    {{-- -- Description ---------------------------------- --}}
                     <div class="mb-4">
                         <label class="form-label fw-bold">Description <span class="text-danger">*</span></label>
                         <textarea name="description" class="form-control" rows="3" placeholder="Module description shown on home page" required>{{ old('description', $module->description ?? '') }}</textarea>
                     </div>
 
-                    {{-- ── Badge, CTA ─────────────────────────────────── --}}
+                    {{-- -- Badge, CTA ----------------------------------- --}}
                     <div class="row mb-4">
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Badge Text</label>
@@ -85,14 +85,14 @@
                         </div>
                     </div>
 
-                    {{-- ── Toggles ─────────────────────────────────────── --}}
+                    {{-- -- Toggles --------------------------------------- --}}
                     <div class="row mb-4">
                         <div class="col-md-12 d-flex flex-column justify-content-center pt-2">
                             <div class="form-check form-switch mb-2">
                                 <input type="hidden" name="is_premium" value="0">
                                 <input type="checkbox" class="form-check-input" name="is_premium" value="1" id="is_premium"
                                     {{ old('is_premium', $module->is_premium ?? false) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="is_premium">🔒 Premium (locked for Tier 1 users)</label>
+                                <label class="form-check-label" for="is_premium">🔒 Premium (locked for Foundation users)</label>
                             </div>
                             <div class="form-check form-switch">
                                 <input type="hidden" name="is_active" value="0">
@@ -105,7 +105,7 @@
 
                     <hr>
 
-                    {{-- ── Preview Card ───────────────────────────────── --}}
+                    {{-- -- Preview Card --------------------------------- --}}
                     <div class="mb-4">
                         <label class="form-label fw-bold">Live Preview</label>
                         <div id="modulePreview" class="border rounded p-3" style="max-width:420px;">
@@ -142,7 +142,7 @@
 
 @push('scripts')
 <script>
-    // ── SVG Icon Upload ──────────────────────────────────────────
+    // -- SVG Icon Upload ------------------------------------------
     const dropZone = document.getElementById('iconDropZone');
     const fileInput = document.getElementById('iconFileInput');
     const dropLabel = document.getElementById('iconDropLabel');

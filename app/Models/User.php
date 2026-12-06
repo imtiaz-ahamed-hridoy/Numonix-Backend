@@ -28,32 +28,9 @@ class User extends Authenticatable
         'dob',
         'avatar',
         'password',
-        'socialite_id',
-        'socialite_provider',
-        'socialite_token',
-        'socialite_refresh_token',
-        'socialite_expires_at',
         'is_age_verified',
-        'role',
-        'status',
-        'is_subscribed',
-        'subscription_tier',
-        'paddle_id',
-        'paddle_customer',
-        'trial_ends_at',
-        'is_founder',
-        'founder_trial_ends_at',
-        'founder_review_completed',
-        'founder_checkout_link',
-        'founder_day25_sent_at',
-        'founder_day30_sent_at',
-        'founder_converted_at',
-        'plan_name',
-        'next_billing_date',
         'is_online',
         'is_agree',
-        'reset_code',
-        'reset_code_expires_at',
     ];
 
     protected $hidden = [
@@ -70,7 +47,7 @@ class User extends Authenticatable
         'is_agree'              => 'boolean',
         'is_subscribed'         => 'boolean',
         'dob'                   => 'date',
-        'next_billing_date'     => 'date',
+        'next_billing_date'     => 'datetime',
         'email_verified_at'     => 'datetime',
         'reset_code_expires_at' => 'datetime',
         'password'              => 'hashed',
@@ -81,9 +58,11 @@ class User extends Authenticatable
         'founder_day25_sent_at'   => 'datetime',
         'founder_day30_sent_at'   => 'datetime',
         'founder_converted_at'    => 'datetime',
+        'imported_at'             => 'datetime',
+        'activated_at'            => 'datetime',
     ];
 
-    // If you want a computed avatar URL, keep this:
+    // Avatar URL accessor: builds a full publicly accessible URL.
     protected $appends = ['avatar_url'];
 
     public function getAvatarUrlAttribute(): ?string
@@ -92,14 +71,26 @@ class User extends Authenticatable
             return null;
         }
 
-        // Social login avatars or legacy full URLs — return as-is
+        // Social login avatars or any external URL - return as-is
         if (str_starts_with($this->avatar, 'http')) {
             return $this->avatar;
         }
 
-        // Relative path (new format) — build full URL via Storage disk
-        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar);
+        // Stored as relative path e.g. "uploads/avatar/xxx.png"
+        // asset() -> APP_URL + '/' + path
+        // -> https://api.numonix.app/uploads/avatar/xxx.png  ✓ (no symlink needed)
+        $path = ltrim($this->avatar, '/');
+
+        // Legacy: old Storage::disk records look like "uploads/avatar/xxx.png"
+        // but were served via /storage/uploads/avatar/xxx.png.
+        // Strip 'storage/' prefix so old DB records still resolve correctly.
+        if (str_starts_with($path, 'storage/')) {
+            $path = substr($path, strlen('storage/'));
+        }
+
+        return asset($path);
     }
+
 
     /* ------------------------------------------------------------------
      * Subscription helpers
@@ -135,11 +126,11 @@ class User extends Authenticatable
     public function getSubscriptionTier(): string
     {
         if ($this->isFounderTrialActive()) {
-            return 'tier_2';
+            return 'tier_3';
         }
 
         if ($this->is_founder && $this->founder_converted_at !== null) {
-            return 'tier_2';
+            return 'tier_3';
         }
 
         if (method_exists($this, 'subscribed') && $this->subscribed()) {
@@ -185,6 +176,28 @@ class User extends Authenticatable
         $required = $hierarchy[$requiredTier];
 
         return $current >= $required;
+    }
+
+    /**
+     * Get the customer-facing tier name.
+     * Uses the SubscriptionTier enum as the single source of truth.
+     * Mappings:
+     *   tier_1 (or null)             → Foundation (Free)
+     *   tier_2                       → Tier 1
+     *   tier_3 (non-founder)         → Tier 2
+     *   tier_3 (active founder)      → Tier 2 (Founder)
+     */
+    public function getTierDisplayName(): string
+    {
+        $isActive = $this->is_founder && (
+            ($this->founder_trial_ends_at && $this->founder_trial_ends_at->isFuture()) ||
+            $this->founder_converted_at !== null
+        );
+        return \App\Enums\SubscriptionTier::resolveLabel(
+            $this->getSubscriptionTier(),
+            (bool) $this->is_founder,
+            $isActive
+        );
     }
 
     /* ------------------------------------------------------------------

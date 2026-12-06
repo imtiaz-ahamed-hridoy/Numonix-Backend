@@ -186,7 +186,7 @@ class EarTrainingLevelController extends Controller
         } elseif ($validated['guest_access_override'] === 'Unlocked') {
             $validated['is_premium'] = false;
         } else {
-            // Use Level Rule → respect the checkbox
+            // Use Level Rule -> respect the checkbox
             $validated['is_premium'] = $request->has('is_premium');
         }
         

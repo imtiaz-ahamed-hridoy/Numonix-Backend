@@ -70,8 +70,13 @@ class UserGuideController extends Controller
                         if (isset($itemData['new_images']) && is_array($itemData['new_images'])) {
                             foreach ($itemData['new_images'] as $file) {
                                 if ($file->isValid()) {
-                                    $path = $file->store('cms/user-guide', 'public');
-                                    $itemDataImages[] = ['src' => $path];
+                                    $ext      = strtolower($file->getClientOriginalExtension() ?: 'png');
+                                    $filename = time() . '_' . uniqid() . '.' . $ext;
+                                    $dir      = public_path('uploads/cms/user-guide');
+                                    if (!file_exists($dir)) mkdir($dir, 0775, true);
+                                    $file->move($dir, $filename);
+                                    // Store full URL so it works in API responses without accessor
+                                    $itemDataImages[] = ['src' => asset('uploads/cms/user-guide/' . $filename)];
                                 }
                             }
                         }

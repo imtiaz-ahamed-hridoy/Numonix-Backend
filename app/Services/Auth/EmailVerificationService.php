@@ -78,7 +78,7 @@ class EmailVerificationService
     /**
      * Generate OTP and attempt to send it via email.
      *
-     * Email delivery failure is NON-FATAL — the OTP is still stored in the
+     * Email delivery failure is NON-FATAL - the OTP is still stored in the
      * database (by the ichtrojan/laravel-otp package), so the email-verify
      * endpoint can validate it regardless.  This keeps registration working
      * even when the configured SMTP server is temporarily unreachable.
@@ -94,9 +94,9 @@ class EmailVerificationService
         // Generate OTP
         $otp = $this->otp->generate($user->email, 'numeric', $digits, $expiry);
 
-        // Attempt to send the email — failure is non-fatal
+        // Attempt to send the email - failure is non-fatal
         try {
-            Mail::to($user->email)->send(new \App\Mail\OTP($otp->token, $user, 'Verify Your Email Address', 'verify'));
+            Mail::to($user->email)->send(new \App\Mail\OTP($otp->token, $user, 'Your NumoniX verification code', 'verify'));
         } catch (\Throwable $e) {
             Log::warning('Failed to send verification email', [
                 'user_id' => $user->id,

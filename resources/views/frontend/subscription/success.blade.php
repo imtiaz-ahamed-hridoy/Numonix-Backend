@@ -3,7 +3,7 @@
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta charset="UTF-8" />
-    <title>Subscription Confirmed — NumoniX</title>
+    <title>Subscription Confirmed - NumoniX</title>
     <style>
         * { box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 40px 20px; background-color: #f8fafc; text-align: center; color: #1e293b; margin: 0; }
@@ -23,7 +23,7 @@
     <div class="card">
         <div class="icon">🎉</div>
         <div class="badge">Payment Successful</div>
-        <h1>You're in — welcome to NumoniX!</h1>
+        <h1>You're in - welcome to NumoniX!</h1>
         <p>Your subscription is now active and your account has been upgraded. A confirmation email is on its way.</p>
 
         <ul class="features">
@@ -32,7 +32,7 @@
             <li>Quizzes and progress tracking</li>
             @auth
                 @if(auth()->user()->is_founder)
-                <li>Your £24.99/year Founder's rate — locked in for life</li>
+                <li>Your £24.99/year Founder's rate - locked in for life</li>
                 @endif
             @endauth
         </ul>
@@ -40,7 +40,7 @@
         <hr class="divider">
 
         <p><strong>What's next?</strong><br>
-        Open the NumoniX app on your device and sign in — your premium access will be active immediately.</p>
+        Open the NumoniX app on your device and sign in - your premium access will be active immediately.</p>
 
         <p class="note">Questions? Email us at <a href="mailto:support@numonix.app" style="color:#2563eb;">support@numonix.app</a></p>
     </div>

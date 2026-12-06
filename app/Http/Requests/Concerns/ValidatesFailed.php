@@ -26,7 +26,7 @@ trait ValidatesFailed
      */
     protected function failedValidation(Validator $validator): void
     {
-        // API or AJAX request → return JSON
+        // API or AJAX request -> return JSON
         if ($this->expectsJson()) {
             $errors = $validator->errors();
 
@@ -42,7 +42,7 @@ trait ValidatesFailed
             );
         }
 
-        // Web request → redirect back with errors (toastr will pick them up)
+        // Web request -> redirect back with errors (toastr will pick them up)
         throw (new ValidationException($validator))
             ->errorBag($this->errorBag)
             ->redirectTo($this->getRedirectUrl());

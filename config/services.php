@@ -28,28 +28,38 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    'google' => [
-        'client_id' => env('GOOGLE_CLIENT_ID'),
-        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI'),
-    ],
-
-    'facebook' => [
-        'client_id' => env('FACEBOOK_CLIENT_ID'),
-        'client_secret' => env('FACEBOOK_CLIENT_SECRET'),
-        'redirect' => env('FACEBOOK_REDIRECT_URI'),
-    ],
-
-    'apple' => [
-        'client_id' => env('APPLE_CLIENT_ID'),
-        'client_secret' => null,
-        'team_id' => env('APPLE_TEAM_ID'),
-        'key_id' => env('APPLE_KEY_ID'),
-        'private_key' => env('APPLE_PRIVATE_KEY'),
-        'redirect' => env('APPLE_REDIRECT_URI'),
-    ],
 
     'firebase' => [
-        'credentials_file' => storage_path('app/public/firebase/numonix-bcf6e-firebase-adminsdk-fbsvc-a0149c77e8.json'),
+        'credentials_file' => (function () {
+            $custom = env('FIREBASE_CREDENTIALS');
+            if (!empty($custom)) {
+                if (file_exists($custom)) {
+                    return $custom;
+                }
+                if (file_exists(base_path($custom))) {
+                    return base_path($custom);
+                }
+            }
+            $candidates = [
+                storage_path('app/firebase-credentials.json'),
+                storage_path('app/private/firebase-credentials.json'),
+                storage_path('firebase-credentials.json'),
+            ];
+            foreach ($candidates as $path) {
+                if (file_exists($path)) {
+                    return $path;
+                }
+            }
+            $google = env('GOOGLE_APPLICATION_CREDENTIALS');
+            if (!empty($google)) {
+                if (file_exists($google)) {
+                    return $google;
+                }
+                if (file_exists(base_path($google))) {
+                    return base_path($google);
+                }
+            }
+            return null;
+        })(),
     ],
 ];

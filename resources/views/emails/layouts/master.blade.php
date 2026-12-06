@@ -4,7 +4,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <style>
-        /* ── Reset ─────────────────────────────────────────── */
+        /* -- Reset ------------------------------------------- */
         * { box-sizing: border-box; }
         body, html {
             margin: 0;
@@ -16,13 +16,13 @@
             line-height: 1.65;
             -webkit-text-size-adjust: 100%;
         }
-        /* ── Outer wrapper ──────────────────────────────────── */
+        /* -- Outer wrapper ------------------------------------ */
         .wrapper {
             width: 100%;
             padding: 48px 16px;
             background-color: #f1f5f9;
         }
-        /* ── Card ───────────────────────────────────────────── */
+        /* -- Card --------------------------------------------- */
         .content {
             max-width: 600px;
             margin: 0 auto;
@@ -31,7 +31,7 @@
             overflow: hidden;
             box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.10);
         }
-        /* ── Brand header ───────────────────────────────────── */
+        /* -- Brand header ------------------------------------- */
         .brand-header {
             background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%);
             text-align: center;
@@ -50,7 +50,7 @@
             margin: 4px 0 0;
             letter-spacing: 0.02em;
         }
-        /* ── Body copy ──────────────────────────────────────── */
+        /* -- Body copy ---------------------------------------- */
         .body-wrap {
             padding: 36px 40px 28px;
         }
@@ -75,7 +75,7 @@
             color: #2563eb;
             text-decoration: underline;
         }
-        /* ── Primary CTA button ─────────────────────────────── */
+        /* -- Primary CTA button ------------------------------- */
         .button {
             display: inline-block;
             background: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
@@ -91,13 +91,13 @@
         .button:hover {
             background: #1d4ed8;
         }
-        /* ── Divider ────────────────────────────────────────── */
+        /* -- Divider ------------------------------------------ */
         .divider {
             border: none;
             border-top: 1px solid #e2e8f0;
             margin: 8px 0 24px;
         }
-        /* ── Footer ─────────────────────────────────────────── */
+        /* -- Footer ------------------------------------------- */
         .footer {
             background-color: #f8fafc;
             border-top: 1px solid #e2e8f0;
@@ -111,7 +111,7 @@
             color: #64748b;
             text-decoration: none;
         }
-        /* ── Mobile ─────────────────────────────────────────── */
+        /* -- Mobile ------------------------------------------- */
         @media only screen and (max-width: 620px) {
             .body-wrap { padding: 28px 24px 20px; }
             .brand-header { padding: 24px 24px 20px; }
@@ -126,7 +126,7 @@
             {{-- Brand header --}}
             <div class="brand-header">
                 <p class="brand-name">NumoniX</p>
-                <p class="brand-tagline">Functional Ear Training &amp; Music Theory</p>
+                <p class="brand-tagline">Harmony in Motion</p>
             </div>
 
             {{-- Email body --}}
@@ -136,8 +136,8 @@
 
             {{-- Footer --}}
             <div class="footer">
-                <p>&copy; {{ date('Y') }} NumoniX &middot; Novavec Ltd. All rights reserved.</p>
-                <p>You received this email because you are a NumoniX user or Founder Programme member.</p>
+                <p>&copy; {{ date('Y') }} Novavec Ltd. All rights reserved.</p>
+                <p>NumoniX is a product of Novavec Ltd, registered in England and Wales, company number 17131092.<br>Registered office: c/o JP Accountancy &amp; Taxation Solutions Ltd, Phoenix Business Centre, Rosslyn Crescent, Harrow, HA1 2SP, United Kingdom.</p>
                 <p><a href="mailto:support@numonix.app">support@numonix.app</a></p>
             </div>
 

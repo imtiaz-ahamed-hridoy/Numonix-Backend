@@ -3,7 +3,7 @@
 @section('content')
 <div class="page-header d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 class="page-title mb-0 fs-3">Edit Stage — {{ $stage->title }}</h1>
+        <h1 class="page-title mb-0 fs-3">Edit Stage - {{ $stage->title }}</h1>
     </div>
     <div class="pageheader-btn">
         <ol class="breadcrumb bg-transparent p-0 mb-0">
@@ -91,8 +91,8 @@
                 <div class="col-md-4">
                     <label class="form-label text-muted small">Is Premium?</label>
                     <select name="is_premium" class="form-select">
-                        <option value="0" {{ !$stage->is_premium ? 'selected' : '' }}>No (Tier 1)</option>
-                        <option value="1" {{ $stage->is_premium ? 'selected' : '' }}>Yes (Tier 2)</option>
+                        <option value="0" {{ !$stage->is_premium ? 'selected' : '' }}>No (Foundation / Free)</option>
+                        <option value="1" {{ $stage->is_premium ? 'selected' : '' }}>Yes (Subscription Required)</option>
                     </select>
                 </div>
                 <div class="col-md-4">

@@ -35,14 +35,10 @@ use Illuminate\Notifications\Notification;
     /**
      * Get the mail representation of the notification.
      */
-    public function toMail(mixed $notifiable): MailMessage
+    public function toMail(mixed $notifiable): \App\Mail\VerificationSuccessMail
     {
-        return (new MailMessage)
-            ->subject('Email Verification Successful')
-            ->greeting('Hello, '.$notifiable->name.'!')
-            ->line('Thank you for verifying your email address.')
-            ->line('Your account is now fully activated, and you can access all features of our platform.')
-            ->line('We appreciate your trust in our platform.');
+        return (new \App\Mail\VerificationSuccessMail($notifiable))
+            ->to($notifiable->email);
     }
 
     /**

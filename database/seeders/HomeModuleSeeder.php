@@ -7,14 +7,18 @@ use Illuminate\Database\Seeder;
 
 class HomeModuleSeeder extends Seeder
 {
+    use \Database\Seeders\Concerns\BlocksProductionSeeding;
+
     public function run(): void
     {
+        $this->guardProduction();
+
         HomeModule::truncate();
 
         $modules = [
             [
                 'title'       => 'Learn Lesson',
-                'description' => 'Structured lessons in Functional Numeric Harmony — from the fixed chromatic map to advanced harmonic motion.',
+                'description' => 'Structured lessons in Functional Numeric Harmony - from the fixed chromatic map to advanced harmonic motion.',
                 'icon'        => 'uploads/home-modules/icon_lesson.svg',
                 'badge_text'  => 'Lesson',
                 'cta_text'    => 'Start',

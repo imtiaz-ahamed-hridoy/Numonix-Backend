@@ -9,7 +9,7 @@ use RuntimeException;
  *
  * This is a non-fatal domain exception: the user has already been created
  * successfully. The caller (RegistrationService) should catch this, log it,
- * and continue — the user registration must NOT be aborted because of a
+ * and continue - the user registration must NOT be aborted because of a
  * sync failure.
  */
 class GuestDeviceSyncException extends RuntimeException

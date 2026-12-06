@@ -13,7 +13,7 @@ class FaqSeeder extends Seeder
     public function run(): void
     {
         $faqs = [
-            // ── Getting Started ──────────────────────────────────────────────
+            // -- Getting Started ----------------------------------------------
             [
                 'section'  => 'Getting Started',
                 'question' => 'What is NumoniX and how does it work?',
@@ -29,13 +29,13 @@ class FaqSeeder extends Seeder
             [
                 'section'  => 'Getting Started',
                 'question' => 'Is NumoniX suitable for beginners?',
-                'answer'   => 'Absolutely! The app is designed for all levels — from complete beginners to advanced musicians. The learning path starts from the very basics and gradually builds up to complex harmonic concepts.',
+                'answer'   => 'Absolutely! The app is designed for all levels - from complete beginners to advanced musicians. The learning path starts from the very basics and gradually builds up to complex harmonic concepts.',
                 'status'   => 'Active',
             ],
             [
                 'section'  => 'Getting Started',
                 'question' => 'How much time should I spend daily?',
-                'answer'   => 'We recommend 10–15 minutes per day for optimal progress. Each lesson is short and focused, making it easy to fit into your daily routine.',
+                'answer'   => 'We recommend 10-15 minutes per day for optimal progress. Each lesson is short and focused, making it easy to fit into your daily routine.',
                 'status'   => 'Active',
             ],
             [
@@ -45,7 +45,7 @@ class FaqSeeder extends Seeder
                 'status'   => 'Active',
             ],
 
-            // ── Account ──────────────────────────────────────────────────────
+            // -- Account ------------------------------------------------------
             [
                 'section'  => 'Account',
                 'question' => 'How do I reset my password?',
@@ -55,13 +55,13 @@ class FaqSeeder extends Seeder
             [
                 'section'  => 'Account',
                 'question' => 'Can I change my email address?',
-                'answer'   => 'Yes. Go to Profile → Manage Account → Update Details. Enter your new email and verify it via the OTP sent to your new address.',
+                'answer'   => 'Yes. Go to Profile -> Manage Account -> Update Details. Enter your new email and verify it via the OTP sent to your new address.',
                 'status'   => 'Active',
             ],
             [
                 'section'  => 'Account',
                 'question' => 'How do I delete my account?',
-                'answer'   => 'Go to Profile → Manage Account → Delete Account. Please note that this action is permanent and all your progress data will be removed.',
+                'answer'   => 'Go to Profile -> Manage Account -> Delete Account. Please note that this action is permanent and all your progress data will be removed.',
                 'status'   => 'Active',
             ],
             [
@@ -77,7 +77,7 @@ class FaqSeeder extends Seeder
                 'status'   => 'Active',
             ],
 
-            // ── Billing ─────────────────────────────────────────────────────
+            // -- Billing -----------------------------------------------------
             [
                 'section'  => 'Billing',
                 'question' => 'Is NumoniX free to use?',
@@ -93,7 +93,7 @@ class FaqSeeder extends Seeder
             [
                 'section'  => 'Billing',
                 'question' => 'How do I cancel my subscription?',
-                'answer'   => 'Go to Profile → Subscription → Cancel Subscription. Your access will continue until the end of the current billing period. You won\'t be charged again.',
+                'answer'   => 'Go to Profile -> Subscription -> Cancel Subscription. Your access will continue until the end of the current billing period. You won\'t be charged again.',
                 'status'   => 'Active',
             ],
             [

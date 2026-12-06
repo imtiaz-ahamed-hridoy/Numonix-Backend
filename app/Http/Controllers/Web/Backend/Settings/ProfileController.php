@@ -13,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -86,19 +85,33 @@ class ProfileController extends Controller
         try {
             $user = Auth::user();
 
-            // Handle avatar upload
+            // Handle avatar upload - stored directly in public/uploads/avatar/ (no symlink needed)
             if ($request->hasFile('profile_picture')) {
-                $avatar = $request->file('profile_picture');
-                $avatarName = time().'_'.$avatar->getClientOriginalName();
-                $avatarPath = $avatar->storeAs('uploads/avatar', $avatarName, 'public');
+                // Delete old avatar
+                if ($user->avatar) {
+                    $oldPath = ltrim($user->avatar, '/');
+                    if (str_starts_with($oldPath, 'storage/')) {
+                        $oldPath = substr($oldPath, strlen('storage/'));
+                    }
+                    $oldFull = public_path($oldPath);
+                    if (file_exists($oldFull)) @unlink($oldFull);
+                }
 
-                // Update user's avatar path
-                $user->avatar = $avatarPath;
+                $avatar     = $request->file('profile_picture');
+                $ext        = strtolower($avatar->getClientOriginalExtension() ?: 'png');
+                $avatarName = time() . '_avatar_' . uniqid() . '.' . $ext;
+                $dir        = public_path('uploads/avatar');
+                if (!file_exists($dir)) mkdir($dir, 0775, true);
+                $avatar->move($dir, $avatarName);
+                $relativePath = 'uploads/avatar/' . $avatarName;
+
+                // Update user's avatar (relative path; accessor builds full URL)
+                $user->avatar = $relativePath;
                 $user->save();
 
                 return response()->json([
-                    'success' => true,
-                    'image_url' => Storage::disk('public')->url($avatarPath),
+                    'success'   => true,
+                    'image_url' => asset($relativePath),
                 ]);
             } else {
                 throw new Exception('No image was uploaded.');

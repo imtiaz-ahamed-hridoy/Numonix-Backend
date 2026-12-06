@@ -74,7 +74,7 @@ class HomeModuleController extends Controller
     {
         $validated = $request->validated();
 
-        // Handle SVG upload (optional — seeder provides defaults)
+        // Handle SVG upload (optional - seeder provides defaults)
         if ($request->hasFile('icon')) {
             $validated['icon'] = $this->uploadIcon($request);
         } else {

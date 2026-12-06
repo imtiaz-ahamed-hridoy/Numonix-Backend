@@ -114,7 +114,11 @@ class UserRepository implements UserRepositoryInterface
             $userData['password'] = bcrypt($userData['password']);
         }
 
-        return $this->model->create($userData);
+        $user = new $this->model;
+        $user->forceFill($userData);
+        $user->save();
+
+        return $user;
     }
 
     /**
@@ -131,7 +135,7 @@ class UserRepository implements UserRepositoryInterface
             $userData['password'] = bcrypt($userData['password']);
         }
 
-        return $user->update($userData);
+        return $user->forceFill($userData)->save();
     }
 
     /**
@@ -156,7 +160,7 @@ class UserRepository implements UserRepositoryInterface
         $token = Str::random(60);
         DB::table('password_reset_tokens')->insert([
             'email' => $email,
-            'token' => Hash::make($token), // Store as hash — never plain-text
+            'token' => Hash::make($token), // Store as hash - never plain-text
             'created_at' => now(),
         ]);
 

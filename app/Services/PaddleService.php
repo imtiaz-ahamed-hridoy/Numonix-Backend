@@ -9,11 +9,11 @@ class PaddleService
 {
     /**
      * Generate a unique per-founder custom checkout link at £24.99 via Paddle API.
-     * Uses the Tier 2 Founder price ID (configured in config/paddle.php).
+     * Uses the Tier 2 (Founder) price ID (configured in config/paddle.php).
      */
     public function generateFounderCheckoutLink(User $user): string
     {
-        // TODO: Update the Price ID when provided by the client
+        // NOTE: Update the Price ID when provided by the client
         // This is a placeholder price ID for £24.99 Founder offer
         $priceId = config('cashier.founder_price_id');
 
@@ -53,4 +53,26 @@ class PaddleService
                 return 'tier_1';
         }
     }
+    /**
+     * Generate a Paddle checkout link for any subscription price or product.
+     * Defaults to founder price if not specified.
+     */
+    public function generateCheckoutLink(User $user, ?string $priceId = null, array $customData = []): string
+    {
+        $priceId = $priceId ?: config('cashier.founder_price_id');
+
+        try {
+            $checkout = $user->checkout($priceId)
+                ->customData(array_merge([
+                    'user_id' => $user->id,
+                ], $customData))
+                ->returnTo(route('subscription.success'));
+
+            return $checkout->url();
+        } catch (\Exception $e) {
+            Log::error('Paddle checkout link generation failed: ' . $e->getMessage());
+            return '';
+        }
+    }
+
 }

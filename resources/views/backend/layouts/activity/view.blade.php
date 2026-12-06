@@ -10,7 +10,7 @@
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('store.index') }}">Products</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('activity.index') }}">Products</a></li>
                 <li class="breadcrumb-item active" aria-current="page">Product Details</li>
             </ol>
         </div>

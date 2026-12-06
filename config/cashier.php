@@ -101,4 +101,8 @@ return [
 
     'founder_price_id' => env('PADDLE_FOUNDER_PRICE_ID', 'pri_01placeholder'),
 
+    'tier_2_price_id' => env('PADDLE_TIER_2_PRICE_ID', 'pri_tier_2_placeholder'),
+
+    'tier_3_price_id' => env('PADDLE_TIER_3_PRICE_ID', 'pri_tier_3_placeholder'),
+
 ];

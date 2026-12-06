@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
  *
  *  1. Sync: reassign all server-side guest data (ear training attempts,
  *     quiz attempts, learning progress, checklist progress) to the new user.
- *     Matches by guest_device_id only — the ValidateGuestHeaders middleware
+ *     Matches by guest_device_id only - the ValidateGuestHeaders middleware
  *     ensures all guest data is linked to a validated device record.
  *
  *  2. Mark: set user_id on the GuestDevice so it is no longer "unmigrated".
@@ -73,7 +73,7 @@ class GuestDeviceSyncService
                 $device->cleanupGuestData();
             });
         } catch (GuestDeviceSyncException $e) {
-            // Already a domain exception — bubble up directly
+            // Already a domain exception - bubble up directly
             throw $e;
         } catch (\Throwable $e) {
             Log::error('Guest device sync transaction failed', [

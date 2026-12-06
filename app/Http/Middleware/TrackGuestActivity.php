@@ -70,7 +70,7 @@ class TrackGuestActivity
                 'created_at'             => now(),
             ]);
         } catch (\Throwable $e) {
-            // Silently fail — tracking should never break the API
+            // Silently fail - tracking should never break the API
             report($e);
         }
     }
@@ -102,34 +102,14 @@ class TrackGuestActivity
             return ['learning', null];
         }
 
-        // Match: api/ear-training/levels/quizzes/{levelId}
-        if (preg_match('#ear-training/levels/quizzes/(\d+)#', $path, $m)) {
+        // Match: api/ear-training/stages/{stageId}/levels
+        if (preg_match('#ear-training/stages/(\d+)/levels#', $path, $m)) {
             return ['ear_training', (int) $m[1]];
         }
 
-        // Match: api/ear-training/quizzes/questions/{quizId}
-        if (preg_match('#ear-training/quizzes/questions/(\d+)#', $path, $m)) {
-            return ['ear_training', (int) $m[1]];
-        }
-
-        // Match: api/ear-training/levels
-        if (preg_match('#ear-training/levels$#', $path)) {
+        // Match: api/ear-training/stages
+        if (preg_match('#ear-training/stages#', $path)) {
             return ['ear_training', null];
-        }
-
-        // Match: api/ear-training/next-question or previous-question
-        if (preg_match('#ear-training/(next|previous)-question#', $path)) {
-            return ['ear_training', null];
-        }
-
-        // Match: api/ear-training/tonic-root-hint/{questionId}
-        if (preg_match('#ear-training/tonic-root-hint/(\d+)#', $path, $m)) {
-            return ['ear_training', (int) $m[1]];
-        }
-
-        // Match: api/ear-training/level-complete/{levelId}
-        if (preg_match('#ear-training/level-complete/(\d+)#', $path, $m)) {
-            return ['ear_training', (int) $m[1]];
         }
 
         // Match: api/quiz/by-learning/{learning_id}

@@ -56,7 +56,7 @@
                         <div class="col-md-4 mb-3">
                             <label class="form-label fw-semibold">Is Premium? (Requires Subscription)</label>
                             <select name="is_premium" class="form-select">
-                                <option value="0">No (Tier 1)</option>
+                                <option value="0">No (Foundation / Free)</option>
                                 <option value="1">Yes (Locked)</option>
                             </select>
                         </div>

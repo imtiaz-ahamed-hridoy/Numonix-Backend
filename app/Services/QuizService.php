@@ -164,7 +164,7 @@ class QuizService
 
             $actions[] = [
                 'key' => 'continue',
-                'label' => 'Continue →',
+                'label' => 'Continue ->',
                 'style' => 'outline',
                 'api_endpoint' => '/learnings/next',
                 'method' => 'POST',
@@ -546,10 +546,10 @@ class QuizService
                         return $options[(int) $idx] ?? $idx;
                     }, $correct);
 
-                    return implode(' → ', $ordered);
+                    return implode(' -> ', $ordered);
                 }
 
-                return is_array($correct) ? implode(' → ', $correct) : (string) $correct;
+                return is_array($correct) ? implode(' -> ', $correct) : (string) $correct;
 
             default:
                 return is_array($correct) ? json_encode($correct) : (string) $correct;

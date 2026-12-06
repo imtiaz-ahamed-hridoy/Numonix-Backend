@@ -10,7 +10,7 @@
         </div>
         <div class="ms-auto pageheader-btn">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('store.index') }}">Users</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('user.index') }}">Users</a></li>
                 <li class="breadcrumb-item active" aria-current="page">User Details</li>
             </ol>
         </div>
@@ -140,7 +140,7 @@
                         </tbody>
                     </table>
                     <div class="form-group">
-                        <a href="{{ route('store.index') }}" class="btn btn-danger me-2">Back</a>
+                        <a href="{{ route('user.index') }}" class="btn btn-danger me-2">Back</a>
                     </div>
                 </div>
             </div>

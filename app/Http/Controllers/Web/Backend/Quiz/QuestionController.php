@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Web\Backend\Quiz\StoreQuestionRequest;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
-use Illuminate\Support\Facades\Storage;
 
 class QuestionController extends Controller
 {
@@ -29,10 +28,9 @@ class QuestionController extends Controller
         $data = $request->only(['type', 'question_text', 'image_size']);
         $data['quiz_id'] = $quizId;
 
-        // Handle Image
+        // Handle Image - store in public/uploads/quizzes/questions/
         if ($request->hasFile('image')) {
-            $path = $request->file('image')->store('quizzes/questions', 'public');
-            $data['image_url'] = Storage::url($path);
+            $data['image_url'] = $this->storeQuizImage($request->file('image'));
         }
 
         // Handle Type Specific Data
@@ -41,10 +39,9 @@ class QuestionController extends Controller
             $data['correct_answer'] = $request->mcq_correct;
         } elseif ($request->type === 'tap_order') {
             $data['options'] = $request->tap_items;
-            // tap_order comes as an array where key is item index and value is sequence (1, 2, 3...)
             $tapOrder = $request->tap_order;
-            asort($tapOrder); // Sort by sequence
-            $data['correct_answer'] = array_keys($tapOrder); // Array of indices in correct order
+            asort($tapOrder);
+            $data['correct_answer'] = array_keys($tapOrder);
         }
 
         QuizQuestion::create($data);
@@ -67,12 +64,9 @@ class QuestionController extends Controller
         $data = $request->only(['type', 'question_text', 'image_size']);
 
         if ($request->hasFile('image')) {
-            if ($question->getRawOriginal('image_url')) {
-                $oldPath = str_replace(Storage::url(''), '', $question->getRawOriginal('image_url'));
-                Storage::disk('public')->delete(ltrim($oldPath, '/'));
-            }
-            $path = $request->file('image')->store('quizzes/questions', 'public');
-            $data['image_url'] = Storage::url($path);
+            // Delete old image from public/
+            $this->deleteQuizImage($question->getRawOriginal('image_url'));
+            $data['image_url'] = $this->storeQuizImage($request->file('image'));
         }
 
         if ($request->type === 'mcq') {
@@ -80,7 +74,6 @@ class QuestionController extends Controller
             $data['correct_answer'] = $request->mcq_correct;
         } elseif ($request->type === 'tap_order') {
             $data['options'] = $request->tap_items;
-            // tap_order comes as an array where key is item index and value is sequence (1, 2, 3...)
             $tapOrder = $request->tap_order;
             asort($tapOrder);
             $data['correct_answer'] = array_keys($tapOrder);
@@ -95,15 +88,62 @@ class QuestionController extends Controller
     {
         $quiz = Quiz::findOrFail($quizId);
         $question = $quiz->questions()->findOrFail($id);
-        if ($question->image_url) {
-            $oldPath = str_replace(url('/storage').'/', '', $question->image_url);
-            Storage::disk('public')->delete($oldPath);
-        }
+
+        $this->deleteQuizImage($question->getRawOriginal('image_url'));
         $question->delete();
 
         return response()->json([
             't-success' => true,
-            'message' => 'Question deleted successfully',
+            'message'   => 'Question deleted successfully',
         ], 200);
+    }
+
+    /**
+     * Store a quiz image in public/uploads/quizzes/questions/.
+     * Returns the FULL URL so it can be stored directly in image_url column.
+     */
+    private function storeQuizImage(\Illuminate\Http\UploadedFile $file): string
+    {
+        $ext      = strtolower($file->getClientOriginalExtension() ?: 'png');
+        $filename = time() . '_' . uniqid() . '.' . $ext;
+        $dir      = public_path('uploads/quizzes/questions');
+
+        if (!file_exists($dir)) {
+            mkdir($dir, 0775, true);
+        }
+
+        $file->move($dir, $filename);
+
+        // Return full URL: https://api.numonix.app/uploads/quizzes/questions/xxx.png
+        return asset('uploads/quizzes/questions/' . $filename);
+    }
+
+    /**
+     * Delete a quiz image from public/.
+     * Handles both full URLs and legacy storage/ paths.
+     */
+    private function deleteQuizImage(?string $imageUrl): void
+    {
+        if (empty($imageUrl)) {
+            return;
+        }
+
+        // Extract the path component from the full URL
+        if (filter_var($imageUrl, FILTER_VALIDATE_URL)) {
+            $path = parse_url($imageUrl, PHP_URL_PATH) ?? '';
+            $path = ltrim($path, '/');
+
+            // Legacy: was /storage/quizzes/... - strip /storage prefix
+            if (str_starts_with($path, 'storage/')) {
+                $path = substr($path, strlen('storage/'));
+            }
+        } else {
+            $path = ltrim($imageUrl, '/');
+        }
+
+        $full = public_path($path);
+        if (file_exists($full)) {
+            @unlink($full);
+        }
     }
 }

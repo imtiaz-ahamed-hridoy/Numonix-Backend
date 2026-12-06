@@ -153,7 +153,7 @@ class LearningController extends Controller
                 ));
             }
 
-            // ─── Post-save validation: check sentence_visual elements ─────
+            // --- Post-save validation: check sentence_visual elements -----
             $warnings = $this->validateSentenceVisualElements($learning);
 
             $redirect = redirect()->route('learning.index')
@@ -272,7 +272,7 @@ class LearningController extends Controller
                 ));
             }
 
-            // ─── Post-save validation: check sentence_visual elements ─────
+            // --- Post-save validation: check sentence_visual elements -----
             $warnings = $this->validateSentenceVisualElements($learning);
 
             $redirect = redirect()->route('learning.index')
@@ -529,7 +529,7 @@ class LearningController extends Controller
                 $fileUrl = $newUrl;
             }
         } else {
-            // Non-file element — clean up any stale file that may have been stored
+            // Non-file element - clean up any stale file that may have been stored
             // previously (e.g. if the element type was changed), then force null.
             if ($oldFileUrl) {
                 $this->deletePublicFile($oldFileUrl);
@@ -564,9 +564,9 @@ class LearningController extends Controller
             $jsonVal = $data[$jsonKey] ?? null;
             $decoded = is_string($jsonVal) && trim($jsonVal) !== '' ? json_decode($jsonVal, true) : null;
 
-            // ── Case 1: No valid JSON submitted (block was NOT edited in form) ──
+            // -- Case 1: No valid JSON submitted (block was NOT edited in form) --
             // Return existing database data EXACTLY as stored. Do not process,
-            // reformat, or modify it in any way — any transformation risks data loss.
+            // reformat, or modify it in any way - any transformation risks data loss.
             if (! is_array($decoded)) {
                 if ($existingElement) {
                     return $existingElement->data ?? [];
@@ -574,7 +574,7 @@ class LearningController extends Controller
                 return [];
             }
 
-            // ── Case 2: JSON submitted (block WAS edited in form) ──
+            // -- Case 2: JSON submitted (block WAS edited in form) --
             if ($type === 'sentence_visual') {
                 $decoded['type'] = 'sentence_visual';
                 return $this->removeSentenceVisualBeatStrong($decoded);

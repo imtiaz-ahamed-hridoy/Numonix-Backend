@@ -53,7 +53,7 @@ class FounderReviewController extends Controller
             'feedback' => 'nullable|string|max:2000',
         ]);
 
-        // Save optional review for product feedback — does NOT gate the checkout link
+        // Save optional review for product feedback - does NOT gate the checkout link
         FounderReviewSubmission::create([
             'user_id' => $user->id,
             'rating' => $validated['rating'],

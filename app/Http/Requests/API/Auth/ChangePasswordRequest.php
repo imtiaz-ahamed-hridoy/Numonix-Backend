@@ -21,6 +21,12 @@ class ChangePasswordRequest extends FormRequest
     /**
      * Determine if the user is authorized to make this request.
      */
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('old_password') && !$this->has('current_password')) {
+            $this->merge(['current_password' => $this->input('old_password')]);
+        }
+    }
     public function authorize(): bool
     {
         return Auth::check();
@@ -75,6 +81,7 @@ class ChangePasswordRequest extends FormRequest
     {
         return [
             'current_password' => ['required', 'string'],
+            'old_password' => ['nullable', 'string'],
             'password' => [
                 'required',
                 'string',

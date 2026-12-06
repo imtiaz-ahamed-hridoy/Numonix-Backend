@@ -34,7 +34,7 @@ class LearningService
     ) {}
 
     /**
-     * GET /api/v1/learnings — List all published learnings, optionally
+     * GET /api/v1/learnings - List all published learnings, optionally
      * filtered by category. Excludes hidden categories for tier_1/guest users.
      *
      * @param  User|null  $user
@@ -389,7 +389,7 @@ class LearningService
     }
 
     /**
-     * GET /api/v1/learnings/summary/{id} — Build a lesson summary with
+     * GET /api/v1/learnings/summary/{id} - Build a lesson summary with
      * parsed key takeaways and a category-specific title.
      *
      * @param  User|null  $user
@@ -450,7 +450,7 @@ class LearningService
     }
 
     /**
-     * POST /api/v1/learnings/completed — Mark a learning item as completed
+     * POST /api/v1/learnings/completed - Mark a learning item as completed
      * for the user or guest, send a notification, and return the next
      * learning + quiz data.
      *
@@ -509,7 +509,7 @@ class LearningService
     }
 
     /**
-     * POST /api/v1/learnings/next — Get the next two learning items
+     * POST /api/v1/learnings/next - Get the next two learning items
      * in the same category after the given one.
      *
      * @param  User|null  $user
@@ -542,7 +542,7 @@ class LearningService
     }
 
     /**
-     * POST /api/v1/learnings/previous — Get the previous two learning items
+     * POST /api/v1/learnings/previous - Get the previous two learning items
      * in the same category before the given one.
      *
      * @param  User|null  $user
@@ -575,7 +575,7 @@ class LearningService
     }
 
     /**
-     * POST /api/v1/learnings/checklist/update — Update checklist item
+     * POST /api/v1/learnings/checklist/update - Update checklist item
      * checked state for a user or guest.
      *
      * @param  User|null  $user

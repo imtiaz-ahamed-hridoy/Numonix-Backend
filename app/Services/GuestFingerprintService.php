@@ -3,9 +3,9 @@
 namespace App\Services;
 
 /**
- * ─────────────────────────────────────────────────────────────
+ * -------------------------------------------------------------
  *  SINGLE SOURCE OF TRUTH for guest fingerprint operations
- * ─────────────────────────────────────────────────────────────
+ * -------------------------------------------------------------
  *
  * This service is the ONLY place in the entire project where
  * guest fingerprints are computed, validated, and compared.
@@ -73,7 +73,7 @@ class GuestFingerprintService
     }
 
     /**
-     * Normalize a credential value: trim whitespace, null → empty string.
+     * Normalize a credential value: trim whitespace, null -> empty string.
      *
      * @param  string|null  $value  The raw credential value to normalize
      * @return string  The trimmed string, or empty string if null
