@@ -141,7 +141,7 @@ class FounderApiTest extends TestCase
             'feedback'=> 'Incredible ear training system!',
         ]);
 
-        Mail::assertSent(FounderReviewCompletionEmail::class, 1);
+        Mail::assertNotSent(FounderReviewCompletionEmail::class);
     }
 
     public function test_founder_cannot_submit_duplicate_review(): void
@@ -170,13 +170,12 @@ class FounderApiTest extends TestCase
 
         Sanctum::actingAs($user);
 
-        // Missing rating
+        // Empty submission (nothing besides consent) fails with 422
         $response = $this->postJson('/api/founder/review', [
-            'feedback' => 'No rating provided',
+            'consent' => 'no',
         ]);
 
         $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['rating']);
 
         // Invalid rating (out of 1-5 range)
         $response2 = $this->postJson('/api/founder/review', [
@@ -185,5 +184,30 @@ class FounderApiTest extends TestCase
 
         $response2->assertStatus(422);
         $response2->assertJsonValidationErrors(['rating']);
+    }
+
+    public function test_founder_can_submit_optional_six_section_payload_without_rating(): void
+    {
+        $user = User::factory()->create([
+            'is_founder'               => true,
+            'founder_review_completed' => false,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/founder/review', [
+            'role'      => 'composer',
+            'recommend' => 9,
+            'consent'   => 'named',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('founder_review_submissions', [
+            'user_id'   => $user->id,
+            'role'      => 'composer',
+            'recommend' => 9,
+            'consent'   => 'named',
+        ]);
+        Mail::assertNotSent(FounderReviewCompletionEmail::class);
     }
 }

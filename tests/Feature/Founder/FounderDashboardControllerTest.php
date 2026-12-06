@@ -58,6 +58,8 @@ class FounderDashboardControllerTest extends TestCase
         $response->assertViewIs('backend.founder.index');
         $response->assertViewHas('stats');
         $response->assertViewHas('founders');
+        $response->assertViewHas('feedbackSummary');
+        $response->assertViewHas('feedbackSubmissions');
 
         $stats = $response->viewData('stats');
         $this->assertEquals(2, $stats['totalFounders']);
@@ -106,5 +108,39 @@ class FounderDashboardControllerTest extends TestCase
         $response->assertStatus(200);
         $this->assertTrue(str_contains($response->headers->get('content-type'), 'text/csv'));
         $this->assertTrue(str_contains($response->headers->get('content-disposition'), 'attachment; filename="founders-export-'));
+    }
+
+    public function test_admin_can_export_founder_feedback_csv_and_neutralizes_formulas(): void
+    {
+        $founder = User::factory()->create([
+            'name'                     => '=SUM(A1:A2)',
+            'email'                    => 'feedback.csv@founder.test',
+            'is_founder'               => true,
+            'founder_review_completed' => true,
+        ]);
+
+        \App\Models\FounderReviewSubmission::create([
+            'user_id'             => $founder->id,
+            'rating'              => 5,
+            'role'                => 'composer',
+            'overall'             => '5',
+            'clarity'             => '4',
+            'recommend'           => 10,
+            'subscription_intent' => 'very_likely',
+            'consent'             => 'named',
+            'improvement'         => '+HYPERLINK("http://evil.test")',
+            'submitted_at'        => now(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('founders.feedback.export'));
+
+        $response->assertStatus(200);
+        $this->assertTrue(str_contains($response->headers->get('content-type'), 'text/csv'));
+        $this->assertTrue(str_contains($response->headers->get('content-disposition'), 'attachment; filename="founder-feedback-export-'));
+
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString("'=SUM(A1:A2)", $csv);
+        $this->assertStringContainsString("'+HYPERLINK(", $csv);
+        $this->assertStringContainsString('feedback.csv@founder.test', $csv);
     }
 }

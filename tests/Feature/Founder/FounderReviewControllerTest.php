@@ -64,7 +64,7 @@ class FounderReviewControllerTest extends TestCase
             'feedback' => 'Amazing product for ear training!',
         ]);
 
-        Mail::assertSent(FounderReviewCompletionEmail::class, 1);
+        Mail::assertNotSent(FounderReviewCompletionEmail::class);
     }
 
     public function test_founder_already_completed_redirects_to_thankyou(): void
@@ -111,5 +111,63 @@ class FounderReviewControllerTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('rating');
+    }
+
+    public function test_founder_can_submit_full_feedback_via_personalised_token_after_trial_expiry(): void
+    {
+        $trialEnd = now()->subDays(10);
+        $offerEnd = now()->addDays(4);
+        $user = User::factory()->create([
+            'is_founder'               => true,
+            'founder_trial_ends_at'    => $trialEnd,
+            'founder_offer_expires_at' => $offerEnd,
+            'founder_feedback_token'   => 'FEEDBACK_TOKEN_789',
+            'founder_review_completed' => false,
+            'subscription_tier'        => 'tier_1',
+        ]);
+
+        $page = $this->get(route('founder.feedback.show', ['token' => 'FEEDBACK_TOKEN_789']));
+        $page->assertStatus(200);
+        $page->assertSee('Founding Member Feedback');
+        $page->assertSee('https://numonix.app/privacy-policy/');
+
+        $submit = $this->postJson(route('founder.feedback.submit', ['token' => 'FEEDBACK_TOKEN_789']), [
+            'role'          => 'producer',
+            'overall'       => '5',
+            'clarity'       => '4',
+            'modules'       => ['lessons', 'quizzes', 'builder'],
+            'recommend'     => 10,
+            'subscription'  => 'very_likely',
+            'improvement'   => 'More case studies please.',
+            'consent'       => 'anonymous',
+        ]);
+
+        $submit->assertStatus(200)->assertJson(['success' => true]);
+
+        $user->refresh();
+        $this->assertTrue($user->founder_review_completed);
+        $this->assertEquals($trialEnd->timestamp, $user->founder_trial_ends_at->timestamp);
+        $this->assertEquals($offerEnd->timestamp, $user->founder_offer_expires_at->timestamp);
+        $this->assertNull($user->founder_rate_revoked_at);
+
+        $this->assertDatabaseHas('founder_review_submissions', [
+            'user_id'             => $user->id,
+            'role'                => 'producer',
+            'overall'             => '5',
+            'rating'              => 5,
+            'recommend'           => 10,
+            'subscription_intent' => 'very_likely',
+            'consent'             => 'anonymous',
+            'improvement'         => 'More case studies please.',
+        ]);
+
+        // Duplicate submission prevented with 409 Conflict
+        $dup = $this->postJson(route('founder.feedback.submit', ['token' => 'FEEDBACK_TOKEN_789']), [
+            'overall' => '4',
+        ]);
+        $dup->assertStatus(409);
+
+        // No separate feedback confirmation email is ever sent
+        Mail::assertNotSent(FounderReviewCompletionEmail::class);
     }
 }

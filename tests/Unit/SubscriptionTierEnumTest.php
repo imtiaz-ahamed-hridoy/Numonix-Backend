@@ -131,10 +131,12 @@ class SubscriptionTierEnumTest extends TestCase
             'Tier 3',
             'Tier 2 Pass',
             'Tier 2 Founder',       // correct form is 'Tier 2 (Founder)'
-            'Founder Trial',
+            'Founder Trial (Tier 2 Pass)',
             'Tier 2 Annual',
             'Grandsave',
             'NID card',
+            '£24.99',
+            '&pound;24.99',
         ];
 
         $viewPath = resource_path('views');

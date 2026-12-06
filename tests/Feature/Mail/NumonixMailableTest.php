@@ -59,9 +59,8 @@ class NumonixMailableTest extends TestCase
             'OTP Reset'           => new OTP('654321', $user, 'Your NumoniX password reset code', 'reset'),
             'FounderWelcome'      => new FounderWelcomeEmail($user, 'https://api.numonix.app/founder/activate/TOKEN'),
             'FounderDay25'        => new FounderDay25ReminderEmail($user),
-            'FounderCheckout'     => new FounderCheckoutEmail($user, $user->founder_checkout_link),
+            'FounderCheckout'     => new FounderCheckoutEmail($user, 'https://api.numonix.app/founder/checkout/SAMPLE'),
             'FounderConversion'   => new FounderConversionWelcomeEmail($user),
-            'FounderReview'       => new FounderReviewCompletionEmail($user),
         ];
     }
 
@@ -89,7 +88,6 @@ class NumonixMailableTest extends TestCase
             ['FounderDay25',        FounderDay25ReminderEmail::class],
             ['FounderCheckout',     FounderCheckoutEmail::class],
             ['FounderConversion',   FounderConversionWelcomeEmail::class],
-            ['FounderReview',       FounderReviewCompletionEmail::class],
         ];
     }
 
@@ -118,11 +116,12 @@ class NumonixMailableTest extends TestCase
             'Tier 3',
             'Tier 2 Pass',
             'Tier 2 Founder',    // correct form: 'Tier 2 (Founder)'
-            'Founder Trial',
+            'Founder Trial (Tier 2 Pass)',
             'Grandsave',
             'NID card',
             'NID Card',
             'N/A',               // old footer placeholder
+            '24.99',
         ];
 
         $mailables = $this->allMailables();
@@ -135,6 +134,46 @@ class NumonixMailableTest extends TestCase
                 "{$key} contains forbidden string \"{$bad}\" in rendered HTML"
             );
         }
+
+        $this->assertStringContainsString('numonix-logo-light.png', $html);
+        $this->assertStringContainsString('numonix-logo-dark.png', $html);
+        $this->assertStringContainsString('alt="NumoniX"', $html);
+    }
+
+    public function test_founder_mailables_have_updated_subjects_reply_to_and_conditional_feedback(): void
+    {
+        $user = $this->sampleUser();
+        $user->founder_feedback_token = 'TOKEN_XYZ';
+
+        $welcome = new FounderWelcomeEmail($user);
+        $this->assertSame("You've Been Selected \u{2013} NumoniX Founder's Programme", $welcome->envelope()->subject);
+        $this->assertSame('support@numonix.app', $welcome->envelope()->replyTo[0]->address);
+
+        $day25 = new FounderDay25ReminderEmail($user);
+        $this->assertSame("Your NumoniX Founder Trial \u{2013} 5 Days Remaining", $day25->envelope()->subject);
+        $this->assertSame('support@numonix.app', $day25->envelope()->replyTo[0]->address);
+        $day25Html = $day25->render();
+        $this->assertStringContainsString('/founder/feedback/TOKEN_XYZ', $day25Html);
+        $this->assertStringContainsString('&pound;25 per month', $day25Html);
+
+        $checkout = new FounderCheckoutEmail($user, 'https://api.numonix.app/founder/checkout/CO_TOKEN');
+        $this->assertSame('Continue Your NumoniX Journey at Your Exclusive Founder Rate', $checkout->envelope()->subject);
+        $this->assertStringContainsString('CO_TOKEN', $checkout->render());
+        $this->assertStringContainsString('/founder/feedback/TOKEN_XYZ', $checkout->render());
+
+        // Hide feedback invitation once feedback is submitted while still rendering the email
+        $user->founder_review_completed = true;
+        $day25Hidden = (new FounderDay25ReminderEmail($user))->render();
+        $this->assertStringNotContainsString('/founder/feedback/TOKEN_XYZ', $day25Hidden);
+        $this->assertStringContainsString('&pound;25 per month', $day25Hidden);
+
+        $checkoutHidden = (new FounderCheckoutEmail($user, 'https://api.numonix.app/founder/checkout/CO_TOKEN'))->render();
+        $this->assertStringNotContainsString('/founder/feedback/TOKEN_XYZ', $checkoutHidden);
+        $this->assertStringContainsString('CO_TOKEN', $checkoutHidden);
+
+        $conversion = new FounderConversionWelcomeEmail($user);
+        $this->assertSame('Welcome to Your NumoniX Founder Membership', $conversion->envelope()->subject);
+        $this->assertStringContainsString('&pound;25 per month', $conversion->render());
     }
 
     // ── 4. Artisan command tests ──────────────────────────────────────────────
@@ -154,7 +193,7 @@ class NumonixMailableTest extends TestCase
         Mail::assertSent(FounderDay25ReminderEmail::class);
         Mail::assertSent(FounderCheckoutEmail::class);
         Mail::assertSent(FounderConversionWelcomeEmail::class);
-        Mail::assertSent(FounderReviewCompletionEmail::class);
+        Mail::assertNotSent(FounderReviewCompletionEmail::class);
     }
 
     public function test_command_dry_run_does_not_dispatch_mail(): void
