@@ -36,12 +36,16 @@ return new class extends Migration
             $table->timestamp('imported_at')->nullable()->comment('When founder was imported via CSV');
             $table->timestamp('activated_at')->nullable()->comment('When founder activated their rolling 30-day pass');
             $table->string('activation_token', 80)->nullable()->unique()->comment('Single-use activation token');
+            $table->string('founder_feedback_token', 80)->nullable()->unique()->comment('Personalised link token for Founding Member feedback');
+            $table->string('founder_checkout_token', 80)->nullable()->unique()->comment('Unique token gating the 14-day Founder checkout offer');
             $table->timestamp('founder_trial_ends_at')->nullable()->comment('30-day trial expiry for founders');
+            $table->timestamp('founder_offer_expires_at')->nullable()->comment('14-day Founder checkout offer expiry timestamp');
             $table->boolean('founder_review_completed')->default(false)->comment('Has founder submitted the review form (non-gating)');
-            $table->text('founder_checkout_link')->nullable()->comment('Unique Paddle checkout link for £24.99 offer');
+            $table->text('founder_checkout_link')->nullable()->comment('Unique checkout URL for £25/month Founder offer');
             $table->timestamp('founder_day25_sent_at')->nullable()->comment('When the day-25 trial-ending email was sent');
             $table->timestamp('founder_day30_sent_at')->nullable()->comment('When the day-30 expiry email was sent');
-            $table->timestamp('founder_converted_at')->nullable()->comment('When founder paid £24.99 and converted');
+            $table->timestamp('founder_converted_at')->nullable()->comment('When founder paid £25/month and converted');
+            $table->timestamp('founder_rate_revoked_at')->nullable()->comment('Set if Founder rate eligibility is forfeited upon offer expiry, cancellation, or refund');
             
             $table->boolean('is_online')->default(false);
             $table->timestamp('email_verified_at')->nullable();

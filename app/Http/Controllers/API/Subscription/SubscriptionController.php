@@ -36,25 +36,34 @@ class SubscriptionController extends Controller
 
     /**
      * Generate or retrieve a Paddle checkout URL for the authenticated user.
+     *
+     * Supports optional `tier` parameter (`tier_2` = £34/mo Tier 1, `tier_3` = £49/mo Tier 2,
+     * `founder` = £25/mo Founder only if User::isEligibleForFounderRate() is true).
      */
     public function checkout(Request $request): JsonResponse
     {
         $user = Auth::user();
-        if (!$user) {
+        if (! $user) {
             return $this->error('Unauthenticated.', 401);
         }
 
-        $isFounder = (bool) $user->is_founder && ($user->founder_trial_ends_at === null || $user->founder_trial_ends_at->isFuture());
+        $requestedTier = $request->input('tier');
+        if ($requestedTier !== null && ! in_array($requestedTier, ['tier_2', 'tier_3', 'founder'], true)) {
+            return $this->error('Invalid subscription tier requested.', 422);
+        }
 
-        $checkoutUrl = '';
-        if ($isFounder && !empty($user->founder_checkout_link)) {
+        $isFounderEligible = $user->isFounderOfferWindowActive() || $user->isEligibleForFounderRate();
+        $isFounderCheckout = $isFounderEligible && in_array($requestedTier, [null, 'founder'], true);
+
+        if ($isFounderCheckout && ! empty($user->founder_checkout_link)) {
             $checkoutUrl = $user->founder_checkout_link;
         } else {
-            $checkoutUrl = $this->paddleService->generateCheckoutLink($user, null, [
-                'is_founder_offer' => $isFounder,
+            $priceId = PaddleService::resolvePriceId($user, $requestedTier);
+            $checkoutUrl = $this->paddleService->generateCheckoutLink($user, $priceId, [
+                'is_founder_offer' => $isFounderCheckout,
             ]);
 
-            if ($isFounder && !empty($checkoutUrl)) {
+            if ($isFounderCheckout && ! empty($checkoutUrl)) {
                 $user->founder_checkout_link = $checkoutUrl;
                 $user->save();
             }
@@ -66,8 +75,9 @@ class SubscriptionController extends Controller
         }
 
         return $this->success('Checkout link generated successfully.', [
-            'checkout_url' => $checkoutUrl,
-            'is_founder_offer' => $isFounder,
+            'checkout_url'             => $checkoutUrl,
+            'is_founder_offer'         => $isFounderCheckout,
+            'founder_offer_expires_at' => $user->founder_offer_expires_at?->toIso8601String(),
         ]);
     }
 }

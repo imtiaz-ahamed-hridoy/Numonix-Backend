@@ -89,14 +89,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Paddle Founder Price ID
+    | Paddle Catalog & Founder Programme Settings
     |--------------------------------------------------------------------------
     |
-    | The Paddle price ID for the £24.99/year Founder lifetime offer.
-    | Used by PaddleService to generate checkout links and by the webhook
-    | listener to identify founder transactions. Update with the real
-    | price ID once provided by the client.
+    | Tier 1:   £34/month (wire: tier_2)
+    | Tier 2:   £49/month (wire: tier_3)
+    | Founders: £25/month (separate price under Tier 2 product, eligible Founders only)
     |
+    | The offer validity window controls how many days after the 30-day
+    | complimentary trial a Founding Member has to claim their £25/month rate.
     */
 
     'founder_price_id' => env('PADDLE_FOUNDER_PRICE_ID', 'pri_01placeholder'),
@@ -104,5 +105,7 @@ return [
     'tier_2_price_id' => env('PADDLE_TIER_2_PRICE_ID', 'pri_tier_2_placeholder'),
 
     'tier_3_price_id' => env('PADDLE_TIER_3_PRICE_ID', 'pri_tier_3_placeholder'),
+
+    'founder_offer_validity_days' => (int) env('FOUNDER_OFFER_VALIDITY_DAYS', 14),
 
 ];

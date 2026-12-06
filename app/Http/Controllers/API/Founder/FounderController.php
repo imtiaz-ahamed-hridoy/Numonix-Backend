@@ -3,23 +3,27 @@
 namespace App\Http\Controllers\API\Founder;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\FounderService;
+use App\Services\PaddleService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * API & Activation Controller for the Founder Programme.
+ * API & Web Action Controller for the NumoniX Founder Programme.
  *
- * The review form is OPTIONAL and NOT a condition of receiving the checkout link.
- * The £24.99 checkout link is sent automatically at day 30 via the scheduled command.
+ * Feedback is strictly OPTIONAL and NOT a condition of receiving the £25/month
+ * checkout offer. Checkout links are strictly gated by the configurable
+ * post-trial validity window (default 14 days) and continuous subscription rules.
  */
 class FounderController extends Controller
 {
     use ApiResponse;
 
     public function __construct(
-        private FounderService $founderService
+        private FounderService $founderService,
+        private PaddleService $paddleService,
     ) {}
 
     /**
@@ -31,7 +35,6 @@ class FounderController extends Controller
             return true;
         }
 
-        // API route clients (e.g. curl with Accept: */*) get JSON unless a browser asks for text/html.
         if ($request->is('api/*')) {
             $accept = strtolower((string) $request->header('Accept', ''));
             return ! str_contains($accept, 'text/html');
@@ -41,7 +44,7 @@ class FounderController extends Controller
     }
 
     /**
-     * Activate founder trial via single-use token (spec 7.4).
+     * Activate founder trial via single-use token.
      * Starts the rolling 30-day trial from the moment of activation.
      */
     public function activate(Request $request, string $token)
@@ -61,16 +64,68 @@ class FounderController extends Controller
             $authToken = $user->createToken('founder_activation')->plainTextToken;
 
             return $this->success('Founder 30-day trial activated successfully! Welcome to NumoniX Tier 2 (Founder).', [
-                'user' => $user,
-                'token' => $authToken,
+                'user'          => $user,
+                'token'         => $authToken,
                 'trial_ends_at' => $user->founder_trial_ends_at->toIso8601String(),
             ]);
         }
 
         return response()->view('frontend.founder.activated', [
-            'user' => $user,
+            'user'        => $user,
             'trialEndsAt' => $user->founder_trial_ends_at,
         ]);
+    }
+
+    /**
+     * Enforce the configurable (14-day) Founder checkout offer window via Laravel + Paddle.
+     *
+     * Clicking the emailed checkout link resolves the applicant via their unique
+     * token. If the offer is still valid and unrevoked, a fresh applicant-specific
+     * Paddle Billing checkout session (£25/month) is generated and redirected.
+     * If expired, canceled, or revoked, returns 410 Gone with an expiration notice.
+     */
+    public function checkoutRedirect(string $token)
+    {
+        $user = User::where('founder_checkout_token', $token)
+            ->where('is_founder', true)
+            ->first();
+
+        if (! $user) {
+            return response()->view('frontend.founder.checkout_expired', [
+                'reason' => 'invalid',
+            ], 404);
+        }
+
+        if ($user->founder_converted_at !== null && $user->founder_rate_revoked_at === null) {
+            return redirect()->route('subscription.success');
+        }
+
+        if (! $user->isFounderOfferWindowActive()) {
+            // Revoke eligibility permanently once the offer window closes
+            if ($user->founder_rate_revoked_at === null) {
+                $user->founder_rate_revoked_at = now();
+                $user->founder_checkout_token = null;
+                $user->founder_checkout_link = null;
+                $user->save();
+            }
+
+            return response()->view('frontend.founder.checkout_expired', [
+                'reason'    => 'expired',
+                'user'      => $user,
+                'expiresAt' => $user->founder_offer_expires_at,
+            ], 410);
+        }
+
+        $paddleCheckoutUrl = $this->paddleService->generateFounderCheckoutLink($user);
+
+        if ($paddleCheckoutUrl === '') {
+            return response()->view('frontend.founder.checkout_expired', [
+                'reason' => 'unavailable',
+                'user'   => $user,
+            ], 503);
+        }
+
+        return redirect()->away($paddleCheckoutUrl);
     }
 
     /**
@@ -81,22 +136,21 @@ class FounderController extends Controller
         $user = Auth::user();
 
         return $this->success('Founder status fetched.', [
-            'is_founder' => $user->is_founder,
-            'founder_trial_active' => $user->isFounderTrialActive(),
-            'founder_trial_ends_at' => $user->founder_trial_ends_at?->toIso8601String(),
-            'founder_review_completed' => $user->founder_review_completed,
-            'founder_checkout_link' => $user->founder_checkout_link,
-            'founder_converted_at' => $user->founder_converted_at?->toIso8601String(),
+            'is_founder'                 => $user->is_founder,
+            'founder_trial_active'       => $user->isFounderTrialActive(),
+            'founder_trial_ends_at'      => $user->founder_trial_ends_at?->toIso8601String(),
+            'founder_offer_active'       => $user->isFounderOfferWindowActive(),
+            'founder_offer_expires_at'   => $user->founder_offer_expires_at?->toIso8601String(),
+            'founder_review_completed'   => $user->founder_review_completed,
+            'founder_checkout_link'      => $user->isFounderOfferWindowActive() ? $user->founder_checkout_link : null,
+            'founder_converted_at'       => $user->founder_converted_at?->toIso8601String(),
+            'founder_rate_revoked_at'    => $user->founder_rate_revoked_at?->toIso8601String(),
         ]);
     }
 
     /**
-     * Submit an optional founder review.
-     *
-     * Completing this review does NOT gate the checkout link.
-     * The £24.99 checkout link is sent automatically at day 30
-     * via the founders:process-trials scheduled command, regardless
-     * of whether this form is completed.
+     * Submit optional Founding Member feedback via API (accepts either legacy
+     * {rating, feedback} or the 6-section feedback questionnaire payload).
      */
     public function submitReview(Request $request)
     {
@@ -106,22 +160,19 @@ class FounderController extends Controller
             return $this->error('Only founders can submit this review.', 403);
         }
 
-        if ($user->founder_review_completed) {
+        if ($user->founder_review_completed || $user->founderReviewSubmission()->exists()) {
             return $this->error('Review already submitted.', 400);
         }
 
-        $validated = $request->validate([
-            'rating' => 'required|integer|min:1|max:5',
-            'feedback' => 'nullable|string|max:2000',
-        ]);
+        $validated = $request->validate(FounderService::feedbackValidationRules());
 
-        $this->founderService->submitReview(
-            $user,
-            (int) $validated['rating'],
-            $validated['feedback'] ?? null
-        );
+        if (! FounderService::hasAnyFeedbackAnswer($validated)) {
+            return $this->error('Please answer at least one feedback question before submitting.', 422);
+        }
 
-        return $this->success('Thank you for your feedback! Your £24.99 checkout link will be sent at the end of your trial.', [
+        $this->founderService->submitFeedback($user, $validated);
+
+        return $this->success('Thank you for your feedback! Your exclusive £25/month Founder checkout link will be sent when your trial ends.', [
             'review_completed' => true,
         ]);
     }

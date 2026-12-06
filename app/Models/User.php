@@ -54,10 +54,12 @@ class User extends Authenticatable
         'trial_ends_at'           => 'datetime',
         'is_founder'              => 'boolean',
         'founder_trial_ends_at'   => 'datetime',
+        'founder_offer_expires_at'=> 'datetime',
         'founder_review_completed'=> 'boolean',
         'founder_day25_sent_at'   => 'datetime',
         'founder_day30_sent_at'   => 'datetime',
         'founder_converted_at'    => 'datetime',
+        'founder_rate_revoked_at' => 'datetime',
         'imported_at'             => 'datetime',
         'activated_at'            => 'datetime',
     ];
@@ -106,7 +108,7 @@ class User extends Authenticatable
             return true;
         }
 
-        if ($this->is_founder && $this->founder_converted_at !== null) {
+        if ($this->is_founder && $this->founder_converted_at !== null && $this->founder_rate_revoked_at === null) {
             return true;
         }
 
@@ -129,7 +131,7 @@ class User extends Authenticatable
             return 'tier_3';
         }
 
-        if ($this->is_founder && $this->founder_converted_at !== null) {
+        if ($this->is_founder && $this->founder_converted_at !== null && $this->founder_rate_revoked_at === null) {
             return 'tier_3';
         }
 
@@ -168,6 +170,90 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether the Founding Member is within their conversion offer window
+     * (either inside active 30-day trial or inside the configurable post-trial
+     * offer period, and not already converted or revoked).
+     */
+    public function isFounderOfferWindowActive(): bool
+    {
+        if (! $this->is_founder || $this->founder_rate_revoked_at !== null || $this->founder_converted_at !== null) {
+            return false;
+        }
+
+        if ($this->isFounderTrialActive()) {
+            return true;
+        }
+
+        return $this->founder_offer_expires_at !== null
+            && $this->founder_offer_expires_at->isFuture();
+    }
+
+    /**
+     * Whether this account is eligible for the £25/month Founder rate.
+     * Enforces retention only while continuously active, or during the valid
+     * trial / 14-day post-trial conversion offer window.
+     */
+    public function isEligibleForFounderRate(): bool
+    {
+        if (! $this->is_founder || $this->founder_rate_revoked_at !== null) {
+            return false;
+        }
+
+        if ($this->founder_converted_at !== null && $this->hasActiveSubscription()) {
+            return true;
+        }
+
+        return $this->isFounderOfferWindowActive();
+    }
+
+    /**
+     * Get or generate a persistent personalised feedback link token for this founder.
+     */
+    public function ensureFeedbackToken(): string
+    {
+        if (! empty($this->founder_feedback_token)) {
+            return $this->founder_feedback_token;
+        }
+
+        $this->founder_feedback_token = \Illuminate\Support\Str::random(64);
+        if ($this->exists) {
+            $this->save();
+        }
+
+        return $this->founder_feedback_token;
+    }
+
+    /**
+     * Get or generate a persistent checkout token for the Founder 14-day offer.
+     */
+    public function ensureCheckoutToken(): string
+    {
+        if (! empty($this->founder_checkout_token)) {
+            return $this->founder_checkout_token;
+        }
+
+        $this->founder_checkout_token = \Illuminate\Support\Str::random(64);
+        if ($this->exists) {
+            $this->save();
+        }
+
+        return $this->founder_checkout_token;
+    }
+
+    /**
+     * Extract the user's first name cleanly for transactional email greetings.
+     */
+    public function firstName(): string
+    {
+        $trimmed = trim((string) ($this->name ?? ''));
+        if ($trimmed === '') {
+            return 'there';
+        }
+
+        return explode(' ', $trimmed)[0] ?: 'there';
+    }
+
+    /**
      * Check if the user's subscription is at least the given tier.
      *
      * Only valid tiers: tier_1, tier_2, tier_3.
@@ -197,7 +283,7 @@ class User extends Authenticatable
      */
     public function getTierDisplayName(): string
     {
-        $isActive = $this->is_founder && (
+        $isActive = $this->is_founder && $this->founder_rate_revoked_at === null && (
             ($this->founder_trial_ends_at && $this->founder_trial_ends_at->isFuture()) ||
             $this->founder_converted_at !== null
         );
@@ -238,6 +324,11 @@ class User extends Authenticatable
     }
 
     public function founderReview()
+    {
+        return $this->hasOne(FounderReviewSubmission::class);
+    }
+
+    public function founderReviewSubmission()
     {
         return $this->hasOne(FounderReviewSubmission::class);
     }

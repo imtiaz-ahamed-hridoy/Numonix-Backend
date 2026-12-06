@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
  * Creates 3 founders covering all lifecycle states:
  *   1. Active trial   — in-progress (day 10 of 30), subscription_tier = tier_3, Tier 2 (Founder)
  *   2. Expired trial  — unconverted (trial ended, no payment), tier_1, Foundation (Free)
- *   3. Converted      — paid £24.99 lifetime, tier_3, Tier 2 (Founder)
+ *   3. Converted      — paid £25/month Founder rate, tier_3, Tier 2 (Founder)
  *
  * Wire slugs (tier_1 / tier_2 / tier_3) are fixed by the Flutter wire contract.
  * Display labels are resolved at runtime by App\Enums\SubscriptionTier::resolveLabel().
@@ -64,7 +64,7 @@ class FounderSeeder extends Seeder
                 'founder_day25_sent_at'     => Carbon::now()->subDays(7),
                 'founder_day30_sent_at'     => Carbon::now()->subDays(2),
             ],
-            // Founder 3 — Converted (paid £24.99 lifetime rate)
+            // Founder 3 — Converted (paid £25/month Founder rate)
             [
                 'name'                      => 'Carol Converted',
                 'email'                     => 'founder.converted@numonix.test',

@@ -32,7 +32,7 @@
             <li>Quizzes and progress tracking</li>
             @auth
                 @if(auth()->user()->is_founder)
-                <li>Your £24.99/year Founder's rate - locked in for life</li>
+                <li>Your &pound;25/month Founder's rate &mdash; retained for as long as your subscription remains uninterrupted</li>
                 @endif
             @endauth
         </ul>

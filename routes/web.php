@@ -27,6 +27,19 @@ Route::get('/founder/activate/{token}', [\App\Http\Controllers\API\Founder\Found
     ->middleware('throttle:10,1')
     ->name('web.founder.activate');
 
+// Personalised feedback links remain accessible during and after the 30-day trial
+Route::get('/founder/feedback/{token}', [\App\Http\Controllers\Web\Frontend\FounderReviewController::class, 'showByToken'])
+    ->middleware('throttle:30,1')
+    ->name('founder.feedback.show');
+Route::post('/founder/feedback/{token}', [\App\Http\Controllers\Web\Frontend\FounderReviewController::class, 'submitByToken'])
+    ->middleware('throttle:15,1')
+    ->name('founder.feedback.submit');
+
+// Exclusive 14-day Founder checkout redirect enforced via Laravel & Paddle
+Route::get('/founder/checkout/{token}', [\App\Http\Controllers\API\Founder\FounderController::class, 'checkoutRedirect'])
+    ->middleware('throttle:20,1')
+    ->name('founder.checkout.redirect');
+
 Route::middleware('auth')->prefix('founder')->group(function () {
     Route::get('/review', [\App\Http\Controllers\Web\Frontend\FounderReviewController::class, 'show'])
         ->name('founder.review.show');
@@ -36,10 +49,49 @@ Route::middleware('auth')->prefix('founder')->group(function () {
         ->name('founder.review.thankyou');
 });
 
-// ── Subscription success page ────────────────────────────────────────────────
+// ── Subscription success & Paddle checkout pages ───────────────────────────
+Route::get('/paddle/checkout', function (\Illuminate\Http\Request $request) {
+    $rawTxn = (string) $request->query('_ptxn', '');
+    $transactionId = preg_match('/^txn_[A-Za-z0-9]+$/', $rawTxn) ? $rawTxn : null;
+    $summary = null;
+
+    if ($transactionId && ! empty(config('cashier.api_key'))) {
+        try {
+            $tx = \Laravel\Paddle\Cashier::api('GET', "transactions/{$transactionId}")->json('data') ?? null;
+            if (is_array($tx)) {
+                $totalMinor = (int) ($tx['details']['totals']['total'] ?? 0);
+                $currency = (string) ($tx['currency_code'] ?? 'GBP');
+                $priceId = (string) ($tx['items'][0]['price_id'] ?? $tx['items'][0]['price']['id'] ?? '');
+                $label = match ($priceId) {
+                    (string) config('cashier.founder_price_id') => 'Tier 2 (Founder)',
+                    (string) config('cashier.tier_3_price_id')  => 'Tier 2',
+                    (string) config('cashier.tier_2_price_id')  => 'Tier 1',
+                    default => (string) ($tx['items'][0]['price']['description'] ?? 'NumoniX Membership'),
+                };
+                $symbol = $currency === 'GBP' ? '£' : $currency . ' ';
+                $summary = [
+                    'label'  => $label,
+                    'amount' => $symbol . number_format($totalMinor / 100, 2) . ' / month',
+                ];
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::debug('Could not fetch Paddle transaction preview: ' . $e->getMessage());
+        }
+    }
+
+    return view('frontend.subscription.paddle-checkout', compact('transactionId', 'summary'));
+})->name('paddle.checkout.page');
+
 Route::get('/subscription/success', function () {
     return view('frontend.subscription.success');
 })->name('subscription.success');
+
+Route::middleware('auth')->get('/staging/membership', function () {
+    $user = auth()->user();
+    $canTestFounderRate = $user->isEligibleForFounderRate() || strtolower((string) $user->role) === 'admin';
+
+    return view('frontend.subscription.staging-checkout', compact('user', 'canTestFounderRate'));
+})->name('staging.membership');
 
 // ── Auth routes (login, logout, password reset only — register removed) ──────
 require __DIR__ . '/auth.php';
