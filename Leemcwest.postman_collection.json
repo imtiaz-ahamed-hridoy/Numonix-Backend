@@ -1,8 +1,8 @@
 {
     "info": {
         "_postman_id": "numonix-complete-api-v2-verified",
-        "name": "NumoniX API and Selected Web Operations — Manual QA (Dec 10, 2026)",
-        "description": "109 requests / 99 distinct method-path combinations. Verified against the current Laravel route list on 2026-12-10: all 82 API route entries are represented (parameter names normalized), plus selected web/admin flows. The app has additional admin/UI routes that are not exhaustively represented here. Set {{base_url}} to http://127.0.0.1:8000/api for `php artisan serve`, or https://api.numonix.app/api for the live Sandbox backend. Example credentials and tokens are placeholders; use dedicated QA accounts only.",
+        "name": "NumoniX API and Selected Web Operations — Manual QA (Dec 11, 2026)",
+        "description": "114 requests / 104 distinct method-path combinations. Verified against the current Laravel route list on 2026-12-11: all 82 API route entries are represented (parameter names normalized), plus selected web/admin flows. The app has additional admin/UI routes that are not exhaustively represented here. Set {{base_url}} to http://127.0.0.1:8000/api for `php artisan serve`, or https://api.numonix.app/api for the live Sandbox backend. Example credentials and tokens are placeholders; use dedicated QA accounts only.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -75,6 +75,16 @@
         {
             "key": "founder_checkout_token",
             "value": "SAMPLE_CHECKOUT_TOKEN"
+        },
+        {
+            "key": "web_csrf_token",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "web_import_token",
+            "value": "",
+            "type": "string"
         }
     ],
     "item": [
@@ -3941,6 +3951,256 @@
                                 }
                             }
                         }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Admin Web — Lesson ZIP Import (session + CSRF required)",
+            "description": "These are real Laravel web routes, not JSON API endpoints. Sign in with a disposable admin account through the first two requests. Use a fixture ZIP and delete the resulting unpublished lesson after commit. Upload/preview does not save lesson rows. Do not replace existing lessons during routine QA.",
+            "item": [
+                {
+                    "name": "Admin Web: Get Login Form (captures CSRF token)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/login",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "login"
+                            ]
+                        },
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "event": [
+                            {
+                                "listen": "test",
+                                "script": {
+                                    "type": "text/javascript",
+                                    "exec": [
+                                        "const m = pm.response.text().match(/name=[\"']_token[\"'][^>]*value=[\"']([^\"']+)/i) || pm.response.text().match(/value=[\"']([^\"']+)[\"'][^>]*name=[\"']_token[\"']/i); pm.test('Login form contains CSRF token', () => pm.expect(m).to.not.equal(null)); if (m) pm.collectionVariables.set('web_csrf_token', m[1]);"
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "Admin Web: Sign In (disposable admin)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/login",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "login"
+                            ]
+                        },
+                        "description": "Postman must retain the Laravel session cookie from the login GET. Use only dedicated QA credentials.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "urlencoded",
+                            "urlencoded": [
+                                {
+                                    "key": "_token",
+                                    "value": "{{web_csrf_token}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "email",
+                                    "value": "{{admin_email}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password",
+                                    "value": "{{admin_password}}",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "event": [
+                            {
+                                "listen": "test",
+                                "script": {
+                                    "type": "text/javascript",
+                                    "exec": [
+                                        "pm.test('Login redirects after authentication', () => pm.expect(pm.response.code).to.be.oneOf([302, 303]));"
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "Admin Web: Open Lesson Import Form (refreshes CSRF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/admin/learning/import",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "learning",
+                                "import"
+                            ]
+                        },
+                        "description": "",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "event": [
+                            {
+                                "listen": "test",
+                                "script": {
+                                    "type": "text/javascript",
+                                    "exec": [
+                                        "pm.test('Admin import form is authorized', () => pm.response.to.have.status(200));",
+                                        "const m = pm.response.text().match(/name=[\"']_token[\"'][^>]*value=[\"']([^\"']+)/i) || pm.response.text().match(/value=[\"']([^\"']+)[\"'][^>]*name=[\"']_token[\"']/i); pm.test('Login form contains CSRF token', () => pm.expect(m).to.not.equal(null)); if (m) pm.collectionVariables.set('web_csrf_token', m[1]);"
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "Admin Web: Upload ZIP and Preview (no lesson row saved)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/admin/learning/import/check",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "learning",
+                                "import",
+                                "check"
+                            ]
+                        },
+                        "description": "Select a local fixture ZIP in Postman. Verify the preview and then run the Confirm request only when deliberately testing persistence.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "_token",
+                                    "value": "{{web_csrf_token}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "lesson_zip",
+                                    "type": "file",
+                                    "src": ""
+                                }
+                            ]
+                        },
+                        "event": [
+                            {
+                                "listen": "test",
+                                "script": {
+                                    "type": "text/javascript",
+                                    "exec": [
+                                        "const html = pm.response.text(); const csrf = html.match(/name=[\"']_token[\"'][^>]*value=[\"']([^\"']+)/i) || html.match(/value=[\"']([^\"']+)[\"'][^>]*name=[\"']_token[\"']/i); const token = html.match(/name=[\"']token[\"'][^>]*value=[\"']([^\"']+)/i); pm.test('Import preview rendered', () => pm.expect(html).to.include('Import preview')); pm.test('Staged import token present', () => pm.expect(token).to.not.equal(null)); if (csrf) pm.collectionVariables.set('web_csrf_token', csrf[1]); if (token) pm.collectionVariables.set('web_import_token', token[1]);"
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "name": "Admin Web: Confirm fixture import (creates unpublished lesson)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{app_url}}/admin/learning/import/commit",
+                            "host": [
+                                "{{app_url}}"
+                            ],
+                            "path": [
+                                "admin",
+                                "learning",
+                                "import",
+                                "commit"
+                            ]
+                        },
+                        "description": "Mutating test. Creates an unpublished fixture lesson. Afterwards remove it and its uploaded media using the admin UI. Never use this against real lesson data.",
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "urlencoded",
+                            "urlencoded": [
+                                {
+                                    "key": "_token",
+                                    "value": "{{web_csrf_token}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "token",
+                                    "value": "{{web_import_token}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "mode",
+                                    "value": "create",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "event": [
+                            {
+                                "listen": "test",
+                                "script": {
+                                    "type": "text/javascript",
+                                    "exec": [
+                                        "pm.test('Commit redirected after saving', () => pm.expect(pm.response.code).to.be.oneOf([302, 303]));"
+                                    ]
+                                }
+                            }
+                        ]
                     }
                 }
             ]
