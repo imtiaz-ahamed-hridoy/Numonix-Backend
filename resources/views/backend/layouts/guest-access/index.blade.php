@@ -92,7 +92,7 @@
 
     {{-- CATEGORY TIER 1 LIMITS --}}
     <div class="row">
-        <div class="col-lg-8">
+        <div class="col-12">
             <div class="card">
                 <div class="card-header border-bottom">
                     <h3 class="card-title">Default Category Limits</h3>
@@ -684,17 +684,21 @@
             </div>
         </div>
 
-        <div class="col-lg-4">
+    </div>
+
+    {{-- Keep the help panel below the settings form and use the full content width. --}}
+    <div class="row mt-3 guest-access-how-it-works">
+        <div class="col-12">
             <div class="card">
                 <div class="card-header border-bottom">
                     <h3 class="card-title">How It Works</h3>
                 </div>
-                <div class="card-body">
-                    <div class="alert alert-info mb-3">
+                <div class="card-body d-flex flex-column gap-3">
+                    <div class="alert alert-info mb-0">
                         <h6 class="fw-semibold mb-1">Category Limits</h6>
                         <p class="mb-0 fs-13">Set the number of items from each category that Foundation (Free) users can access. Items are unlocked in sort order. Set to 0 to fully lock a category.</p>
                     </div>
-                    <div class="alert alert-warning mb-3">
+                    <div class="alert alert-warning mb-0">
                         <h6 class="fw-semibold mb-1">Hidden Categories</h6>
                         <p class="mb-0 fs-13">Hidden categories are completely invisible to the selected tiers - the category will completely disappear from their mobile app dashboard.</p>
                     </div>
