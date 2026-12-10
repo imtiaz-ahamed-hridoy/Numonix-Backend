@@ -62,6 +62,23 @@ class SentenceVisualMapper
             $result['playback_label'] = (string) $data['playback_label'];
         }
 
+        // Sentence-level in-lesson note-editor settings. The app reads these at
+        // the top level of the element data (LessonElementData), not per cell,
+        // so dropping them here leaves every editable cell with an unscoped
+        // keyboard. centre_voicing is a BOOLEAN - never a voicing string.
+        if (array_key_exists('centre_voicing', $data) && $data['centre_voicing'] !== null && $data['centre_voicing'] !== '') {
+            $result['centre_voicing'] = (bool) $data['centre_voicing'];
+        }
+
+        $allowableNotes = $this->allowableNotes($data['allowable_notes'] ?? null);
+        if ($allowableNotes !== []) {
+            $result['allowable_notes'] = $allowableNotes;
+        }
+
+        if (isset($data['octave_range']) && is_numeric($data['octave_range'])) {
+            $result['octave_range'] = (int) $data['octave_range'];
+        }
+
         if ($result['title'] === null) {
             $result['title'] = '';
         }
@@ -159,6 +176,12 @@ class SentenceVisualMapper
             $payload['annotation'] = (string) $cell['annotation'];
         }
 
+        // Learner-editable cells: supported on normal cells as well as reframe
+        // pairs. Only emitted when true - the app reads `editable ?? false`.
+        if ($type !== 'empty' && ! empty($cell['editable'])) {
+            $payload['editable'] = true;
+        }
+
         if (count($functions) === 2) {
             $payload['reframe'] = [
                 'variant' => $cell['reframe']['variant'] ?? ($type === 'pair_v_a' ? 'A' : 'B'),
@@ -167,8 +190,6 @@ class SentenceVisualMapper
                     'new' => $cell['reframe']['roots']['new'] ?? ['degree' => null, 'pitch' => null],
                 ],
             ];
-
-            $payload['editable'] = (bool) ($cell['editable'] ?? false);
 
             if (isset($cell['allowable_notes']) && is_array($cell['allowable_notes'])) {
                 $payload['allowable_notes'] = array_values(array_filter(array_map('strval', $cell['allowable_notes'])));
@@ -188,6 +209,35 @@ class SentenceVisualMapper
         // bg_color and bottom_bar_color intentionally omitted - Flutter handles visual styling
 
         return $payload;
+    }
+
+    /**
+     * Normalize a sentence-level allowable_notes value into a list of note
+     * tokens. Accepts an array, or a string separated by spaces and/or commas.
+     *
+     * Anything else - including a nested array or a non-scalar entry - is
+     * ignored rather than thrown, because imported lesson JSON is hand-written.
+     *
+     * @param  mixed  $value  Raw allowable_notes value
+     * @return array<int, string> Note tokens, empty when nothing was authored
+     */
+    private function allowableNotes(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = trim($value) !== '' ? preg_split('/[\s,]+/', trim($value)) : [];
+        }
+
+        if (! is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_filter(
+            array_map(
+                fn ($note) => is_scalar($note) ? trim((string) $note) : '',
+                $value
+            ),
+            fn (string $note) => $note !== ''
+        ));
     }
 
     /**

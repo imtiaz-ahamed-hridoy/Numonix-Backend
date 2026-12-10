@@ -675,4 +675,135 @@ class SentenceVisualMapperTest extends TestCase
             'type' => 'sentence_visual',
         ]);
     }
+
+    // ─── Learner-editable cells ───────────────────────────────────────────
+
+    public function test_editable_survives_on_a_normal_single_function_cell(): void
+    {
+        $block = $this->mapper->toCanonical([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1'], ['label' => '2']],
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [
+                    [
+                        'type' => 'normal',
+                        'beat' => 1,
+                        'editable' => true,
+                        'functions' => [['world' => 'T', 'notes' => [['number' => '1'], ['number' => '3'], ['number' => '5']]]],
+                    ],
+                    [
+                        'type' => 'normal',
+                        'beat' => 2,
+                        'functions' => [['world' => 'S', 'notes' => [['number' => '4']]]],
+                    ],
+                ],
+            ]],
+        ]);
+
+        $cells = $block['rows'][0]['cells'];
+        $this->assertTrue($cells[0]['editable']);
+        // Only written when ticked, so an untouched cell keeps its old shape.
+        $this->assertArrayNotHasKey('editable', $cells[1]);
+    }
+
+    public function test_editable_still_survives_on_a_reframe_pair_cell(): void
+    {
+        $block = $this->mapper->toCanonical([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1']],
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'pair_v_a',
+                    'beat' => 1,
+                    'editable' => true,
+                    'functions' => [
+                        ['world' => 'T', 'reframe_role' => 'old', 'notes' => [['number' => '1']]],
+                        ['world' => 'D', 'reframe_role' => 'new', 'notes' => [['number' => '5']]],
+                    ],
+                    'reframe' => ['variant' => 'A', 'roots' => []],
+                ]],
+            ]],
+        ]);
+
+        $this->assertTrue($block['rows'][0]['cells'][0]['editable']);
+    }
+
+    public function test_an_empty_cell_never_becomes_editable(): void
+    {
+        $block = $this->mapper->toCanonical([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1']],
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'empty',
+                    'beat' => 1,
+                    'editable' => true,
+                    'functions' => [],
+                ]],
+            ]],
+        ]);
+
+        $this->assertArrayNotHasKey('editable', $block['rows'][0]['cells'][0]);
+    }
+
+    // ─── Sentence-level note-editor settings ──────────────────────────────
+
+    public function test_sentence_level_note_editor_settings_are_output(): void
+    {
+        $block = $this->mapper->toCanonical([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1']],
+            'allowable_notes' => ['1', '2', '3', '4', '5', '6', '7'],
+            'centre_voicing' => false,
+            'octave_range' => 2,
+            'rows' => [[
+                'mode' => 'cells',
+                'cells' => [[
+                    'type' => 'normal',
+                    'beat' => 1,
+                    'functions' => [['world' => 'T', 'notes' => [['number' => '1']]]],
+                ]],
+            ]],
+        ]);
+
+        $this->assertSame(['1', '2', '3', '4', '5', '6', '7'], $block['allowable_notes']);
+        // The app types this as a bool - a voicing string here would crash it.
+        $this->assertFalse($block['centre_voicing']);
+        $this->assertSame(2, $block['octave_range']);
+    }
+
+    public function test_sentence_level_allowable_notes_accepts_spaces_and_commas(): void
+    {
+        $block = $this->mapper->toCanonical([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1']],
+            'allowable_notes' => '1 3, 5 ,7',
+            'centre_voicing' => 1,
+            'octave_range' => '1',
+            'rows' => [['mode' => 'cells', 'cells' => []]],
+        ]);
+
+        $this->assertSame(['1', '3', '5', '7'], $block['allowable_notes']);
+        $this->assertTrue($block['centre_voicing']);
+        $this->assertSame(1, $block['octave_range']);
+    }
+
+    public function test_blank_sentence_level_note_editor_settings_are_omitted(): void
+    {
+        $block = $this->mapper->toCanonical([
+            'type' => 'sentence_visual',
+            'beats' => [['label' => '1']],
+            'allowable_notes' => '   ',
+            'octave_range' => '',
+            'rows' => [['mode' => 'cells', 'cells' => []]],
+        ]);
+
+        $this->assertArrayNotHasKey('allowable_notes', $block);
+        $this->assertArrayNotHasKey('octave_range', $block);
+        // Absent centre_voicing lets the app fall back to its own default (on).
+        $this->assertArrayNotHasKey('centre_voicing', $block);
+    }
 }

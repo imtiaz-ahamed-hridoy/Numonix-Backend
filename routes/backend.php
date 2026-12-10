@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\Backend\Notification\CustomNotificationController;
 use App\Http\Controllers\Web\Backend\Quiz\{QuestionController, QuizController};
 use App\Http\Controllers\Web\Backend\EarTraining\{EarTrainingStageController, EarTrainingLevelController, EarTrainingExplanationTemplateController};
 use App\Http\Controllers\Web\Backend\LearningController;
+use App\Http\Controllers\Web\Backend\LearningImportController;
 use App\Http\Controllers\Web\Backend\Cms\UserGuideController;
 use App\Http\Controllers\Web\Backend\Cms\TermsConditionsController;
 use App\Http\Controllers\Web\Backend\Cms\PrivacyPolicyController;
@@ -79,6 +80,15 @@ Route::delete('/review/delete/{id}', [ReviewController::class, 'destroy'])->name
 Route::get('/learning', [LearningController::class, 'index'])->name('learning.index');
 Route::get('/learning/create', [LearningController::class, 'create'])->name('learning.create');
 Route::post('/learning/store', [LearningController::class, 'store'])->name('learning.store');
+
+// Learning: bulk import from a zip (admin only).
+// NOTE: these must stay ABOVE '/learning/{id}' or the wildcard swallows 'import'.
+Route::get('/learning/import', [LearningImportController::class, 'form'])->name('learning.import.form');
+Route::post('/learning/import/check', [LearningImportController::class, 'check'])->name('learning.import.check');
+Route::post('/learning/import/review', [LearningImportController::class, 'review'])->name('learning.import.review');
+Route::post('/learning/import/commit', [LearningImportController::class, 'commit'])->name('learning.import.commit');
+Route::post('/learning/import/cancel', [LearningImportController::class, 'cancel'])->name('learning.import.cancel');
+Route::get('/learning/import/{token}/file', [LearningImportController::class, 'stagedFile'])->name('learning.import.file');
 Route::get('/learning/{id}', [LearningController::class, 'show'])->name('learning.show');
 Route::get('/learning/edit/{id}', [LearningController::class, 'edit'])->name('learning.edit');
 Route::post('/learning/update/{id}', [LearningController::class, 'update'])->name('learning.update');
