@@ -9,6 +9,7 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Password;
 
 /**
  * Founder Invitation / Early-Access Welcome Email (Email 02 — founder_invitation).
@@ -18,7 +19,9 @@ class FounderWelcomeEmail extends Mailable
     use Queueable, SerializesModels;
 
     public User $user;
+
     public string $setupUrl;
+
     public ?string $activationUrl = null;
 
     public function __construct(User $user, ?string $setupUrl = null)
@@ -32,7 +35,7 @@ class FounderWelcomeEmail extends Mailable
             $this->setupUrl = $setupUrl;
         } else {
             try {
-                $token = \Illuminate\Support\Facades\Password::broker()->createToken($user);
+                $token = Password::broker()->createToken($user);
                 $this->setupUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
             } catch (\Throwable) {
                 $this->setupUrl = route('password.request');

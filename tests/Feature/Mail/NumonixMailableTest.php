@@ -32,20 +32,21 @@ class NumonixMailableTest extends TestCase
     /** Build a fully-populated in-memory sample user (no DB hit) */
     private function sampleUser(): User
     {
-        $user = new User();
-        $user->id                       = 999999;
-        $user->name                     = 'Lee West';
-        $user->email                    = 'test@numonix.test';
-        $user->subscription_tier        = 'tier_3';
-        $user->plan_name                = 'Tier 2 (Founder)';
-        $user->is_founder               = true;
-        $user->is_subscribed            = true;
-        $user->founder_trial_ends_at    = Carbon::now()->addDays(5);
-        $user->founder_converted_at     = null;
+        $user = new User;
+        $user->id = 999999;
+        $user->name = 'Lee West';
+        $user->email = 'test@numonix.test';
+        $user->subscription_tier = 'tier_3';
+        $user->plan_name = 'Tier 2 (Founder)';
+        $user->is_founder = true;
+        $user->is_subscribed = true;
+        $user->founder_trial_ends_at = Carbon::now()->addDays(5);
+        $user->founder_converted_at = null;
         $user->founder_review_completed = false;
-        $user->founder_checkout_link    = 'https://buy.paddle.com/checkout/SAMPLE';
-        $user->activation_token         = 'SAMPLE_TOKEN_123';
-        $user->email_verified_at        = now();
+        $user->founder_checkout_link = 'https://buy.paddle.com/checkout/SAMPLE';
+        $user->activation_token = 'SAMPLE_TOKEN_123';
+        $user->email_verified_at = now();
+
         return $user;
     }
 
@@ -53,14 +54,15 @@ class NumonixMailableTest extends TestCase
     private function allMailables(): array
     {
         $user = $this->sampleUser();
+
         return [
-            'OTP Verify'          => new OTP('123456', $user, 'Your NumoniX verification code', 'verify'),
+            'OTP Verify' => new OTP('123456', $user, 'Your NumoniX verification code', 'verify'),
             'VerificationSuccess' => new VerificationSuccessMail($user),
-            'OTP Reset'           => new OTP('654321', $user, 'Your NumoniX password reset code', 'reset'),
-            'FounderWelcome'      => new FounderWelcomeEmail($user, 'https://api.numonix.app/founder/activate/TOKEN'),
-            'FounderDay25'        => new FounderDay25ReminderEmail($user),
-            'FounderCheckout'     => new FounderCheckoutEmail($user, 'https://api.numonix.app/founder/checkout/SAMPLE'),
-            'FounderConversion'   => new FounderConversionWelcomeEmail($user),
+            'OTP Reset' => new OTP('654321', $user, 'Your NumoniX password reset code', 'reset'),
+            'FounderWelcome' => new FounderWelcomeEmail($user, 'https://api.numonix.app/founder/activate/TOKEN'),
+            'FounderDay25' => new FounderDay25ReminderEmail($user),
+            'FounderCheckout' => new FounderCheckoutEmail($user, 'https://api.numonix.app/founder/checkout/SAMPLE'),
+            'FounderConversion' => new FounderConversionWelcomeEmail($user),
         ];
     }
 
@@ -239,7 +241,7 @@ class NumonixMailableTest extends TestCase
         Mail::fake();
 
         $this->artisan('numonix:test-emails', [
-            'email'     => 'test@example.com',
+            'email' => 'test@example.com',
             '--dry-run' => true,
         ])->assertExitCode(0);
 
@@ -258,7 +260,7 @@ class NumonixMailableTest extends TestCase
         Mail::fake();
 
         $this->artisan('numonix:test-emails', [
-            'email'  => 'test@example.com',
+            'email' => 'test@example.com',
             '--type' => 'otp_verify',
         ])->assertExitCode(0);
 

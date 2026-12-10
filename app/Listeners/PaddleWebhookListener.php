@@ -39,7 +39,7 @@ class PaddleWebhookListener
         $eventType = $payload['event_type'] ?? null;
 
         Log::info("Paddle Webhook Received: {$eventType}", [
-            'event_id'   => $payload['event_id'] ?? null,
+            'event_id' => $payload['event_id'] ?? null,
             'event_type' => $eventType,
         ]);
 
@@ -173,8 +173,8 @@ class PaddleWebhookListener
         }
 
         $items = $data['items'] ?? [];
-        $tier1Price   = (string) config('cashier.tier_2_price_id', ''); // Marketing Tier 1 (£34/mo) -> wire tier_2
-        $tier2Price   = (string) config('cashier.tier_3_price_id', ''); // Marketing Tier 2 (£49/mo) -> wire tier_3
+        $tier1Price = (string) config('cashier.tier_2_price_id', ''); // Marketing Tier 1 (£34/mo) -> wire tier_2
+        $tier2Price = (string) config('cashier.tier_3_price_id', ''); // Marketing Tier 2 (£49/mo) -> wire tier_3
         $founderPrice = (string) config('cashier.founder_price_id', ''); // Founders (£25/mo)       -> wire tier_3
 
         foreach ($items as $item) {
@@ -262,6 +262,7 @@ class PaddleWebhookListener
             $this->revokeFounderRateIfApplicable($user);
         } else {
             $this->terminateSubscription($user, $data);
+
             return;
         }
 
@@ -289,7 +290,7 @@ class PaddleWebhookListener
 
         Log::warning('Paddle subscription past due', [
             'customer_id' => $data['customer_id'] ?? null,
-            'user_id'     => $user?->id,
+            'user_id' => $user?->id,
         ]);
     }
 
@@ -300,8 +301,8 @@ class PaddleWebhookListener
 
         Log::warning('Paddle transaction payment failed', [
             'transaction_id' => $data['id'] ?? null,
-            'customer_id'    => $data['customer_id'] ?? null,
-            'user_id'        => $user?->id,
+            'customer_id' => $data['customer_id'] ?? null,
+            'user_id' => $user?->id,
         ]);
     }
 
@@ -329,6 +330,7 @@ class PaddleWebhookListener
         $user = $this->resolveUser($data);
         if (! $user) {
             Log::info('Paddle adjustment webhook ignored: no matching user', ['action' => $action]);
+
             return;
         }
 
@@ -347,6 +349,7 @@ class PaddleWebhookListener
             $user->save();
 
             Log::info("Recorded approved full refund for Founder subscription {$subscriptionId}");
+
             return;
         }
 
@@ -384,6 +387,7 @@ class PaddleWebhookListener
                 || ($user->founder_converted_at === null && $user->founder_offer_expires_at !== null && $user->founder_offer_expires_at->isPast())
             ) {
                 Log::warning("Blocked Founder conversion webhook for ineligible/expired/revoked user {$user->id}");
+
                 return;
             }
 
@@ -415,14 +419,14 @@ class PaddleWebhookListener
 
                     EmailLog::create([
                         'user_id' => $user->id,
-                        'type'    => 'founder_conversion_welcome',
-                        'status'  => 'sent',
+                        'type' => 'founder_conversion_welcome',
+                        'status' => 'sent',
                         'sent_at' => now(),
                         'subject' => 'Welcome to Your NumoniX Founder Membership',
-                        'body'    => $mailable->render(),
+                        'body' => $mailable->render(),
                     ]);
                 } catch (\Exception $e) {
-                    Log::error("Failed sending FounderConversionWelcomeEmail to {$user->email}: " . $e->getMessage());
+                    Log::error("Failed sending FounderConversionWelcomeEmail to {$user->email}: ".$e->getMessage());
                 }
             }
 

@@ -3,6 +3,7 @@
 **Prepared for:** Lee West (Novavec Ltd / Project Owner)  
 **Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 12 Backend + WordPress Staging)  
 **Current Environment Mode:** Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`) — Live domain approval and real payments remain disabled until launch authorization.
+**Last reviewed:** 10 December 2026. This playbook documents the current Sandbox behavior; it is not a production security sign-off.
 
 ---
 
@@ -41,6 +42,7 @@ NumoniX connects the mobile learning app, cloud API/Admin panel, transactional e
 
 > **Important Rate Rules:**
 > - **Flutter mobile app intentionally displays no prices** and resolves tier labels from `subscription_tier` (`tier_1`, `tier_2`, `tier_3`).
+> - The £25 Founder offer uses a separate Paddle product titled **NumoniX Founders Membership**; it is distinct from the regular £49 Tier 2 product.
 > - **Founder Rate Protection & Retention:** After the 30-day complimentary Founder trial, Founders receive a configurable checkout offer window (default **`14 days`** via `FOUNDER_OFFER_VALIDITY_DAYS=14`). Paying within those 14 days restores `Tier 2 (Founder)` at **£25/month**. Eligibility is permanently revoked when the Founder voluntarily ends the paid membership, when an approved full refund is followed by termination of that same membership, or when the 14-day conversion window expires. Pending or rejected requests, partial refunds, and full refunds for duplicate/incorrect charges do not revoke eligibility while the subscription stays active.
 
 ---
@@ -75,14 +77,16 @@ flowchart TD
     H --> I[Send Email 04: Secure Your Founder Membership £25/mo + Feedback Link if Unsubmitted]
     I --> J{Action Taken Within 14 Days?}
     J -- Paid via /founder/checkout/token -> Paddle --> K[Webhook Restores tier_3 + Tier 2 Founder £25/mo + Sends Email 05 Confirmation Once]
-    J -- Expires Past Day 44 / Cancels / Refunds --> L[Permanently Revokes founder_rate_revoked_at; Standard Tier 1 £34 or Tier 2 £49 Only]
+    J -- 14-day offer expires --> L[Permanently revokes Founder-rate eligibility]
+    K -- Paid Founder membership later ends voluntarily --> L
+    K -- Approved full refund AND same membership terminates --> L
 ```
 
 ### 3. How Laravel & Paddle Enforce the 14-Day Offer & Founder Rate
 1. **Unique Applicant-Specific Offer Link (`GET /founder/checkout/{token}`):** The Day 30 email sends a unique Laravel link tied to `users.founder_checkout_token` and `users.founder_offer_expires_at` (`trial_end + FOUNDER_OFFER_VALIDITY_DAYS`, default `14`).
 2. **Just-in-Time Paddle Transaction Verification:** Clicking the link checks `User::isFounderOfferWindowActive()` in Laravel **before** calling Paddle. If valid, Laravel creates a live Paddle Billing transaction for the £25/month Founder price (`PADDLE_FOUNDER_PRICE_ID`) with `customer_id` + `custom_data` (`user_id`, `is_founder_offer: true`) and redirects to `/paddle/checkout?_ptxn=...`.
 3. **Expired Link Enforcement (`410 Gone`):** Once the 14-day window passes (either on click or automatically via the daily `founders:process-trials` cron), Laravel sets `founder_rate_revoked_at`, clears the checkout token/link, and displays the expired-offer screen — expired links cannot open a £25 checkout.
-4. **Webhook Defense-in-Depth (`POST /paddle/webhook`):** `PaddleWebhookListener` verifies eligibility on `transaction.completed` and blocks expired/revoked Founder transactions. It confirms voluntary cancellations from Paddle subscription history. Refunds only qualify after approval and when Paddle marks them `type: full`; the exact subscription is recorded, and Founder eligibility is revoked only when that membership is terminated. Pending/rejected/partial refunds, duplicate or incorrect-charge refunds, and chargeback warnings do not revoke Founder eligibility.
+4. **Webhook Defense-in-Depth (`POST /paddle/webhook`):** `PaddleWebhookListener` verifies eligibility on `transaction.completed` and blocks expired/revoked Founder transactions. It confirms voluntary cancellations from Paddle subscription history. A refund qualifies only after approval and when Paddle marks it `type: full`; it is correlated to the exact subscription, and Founder eligibility is revoked only when that same membership terminates. Pending/rejected/partial refunds and duplicate or incorrect-charge refunds preserve eligibility while the paid membership remains active. **Current code handles a `chargeback` adjustment as an immediate access termination and Founder-rate revocation; the client's Dec 10 refinement did not specify chargeback policy, so confirm that behavior before launch.**
 
 ---
 
@@ -143,7 +147,7 @@ Verify `POST https://api.numonix.app/paddle/webhook` handles:
 - `transaction.completed` (initial Founder conversion sends welcome email once; recurring monthly renewals update `next_billing_date` without resending welcome email; expired/revoked Founder blocked)
 - `subscription.updated` (tier changes; paused/canceled drops access to `tier_1`; Founder-rate revocation follows the voluntary-cancellation/full-refund rules above)
 - `subscription.canceled` (drops access to `Foundation (Free)` `tier_1` and clears checkout tokens; voluntary cancellation is confirmed from Paddle history)
-- `adjustment.created` / `adjustment.updated` (only an approved full refund tied to the Founder subscription is tracked; it does not revoke eligibility while that subscription remains active)
+- `adjustment.created` / `adjustment.updated` (approved full refunds are tied to the exact Founder subscription; the refund event alone does not revoke eligibility while that subscription remains active. A `chargeback` adjustment currently revokes immediately; confirm that policy with the client.)
 - `subscription.past_due` & `transaction.payment_failed` -> logged safely without activating paid tier access
 
 ---

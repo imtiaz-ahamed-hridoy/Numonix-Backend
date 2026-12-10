@@ -1,8 +1,8 @@
 {
     "info": {
         "_postman_id": "numonix-complete-api-v2-verified",
-        "name": "NumoniX Complete API & Webhooks (Nov 30 Verified)",
-        "description": "100% verified endpoint collection matching Laravel routes/api.php, routes/web.php, routes/backend.php, and all FormRequest schemas. Set {{base_url}} to http://localhost/api for local Herd tests or https://api.numonix.app/api for server tests.",
+        "name": "NumoniX API and Selected Web Operations — Manual QA (Dec 10, 2026)",
+        "description": "109 requests / 99 distinct method-path combinations. Verified against the current Laravel route list on 2026-12-10: all 82 API route entries are represented (parameter names normalized), plus selected web/admin flows. The app has additional admin/UI routes that are not exhaustively represented here. Set {{base_url}} to http://127.0.0.1:8000/api for `php artisan serve`, or https://api.numonix.app/api for the live Sandbox backend. Example credentials and tokens are placeholders; use dedicated QA accounts only.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -1258,7 +1258,7 @@
                             }
                         },
                         {
-                            "name": "Webhook: adjustment.created (Refund Reverts Access & Revokes Founder Rate)",
+                            "name": "Unsigned adjustment.created sample (expected rejection; use Paddle Sandbox simulator for signed events)",
                             "request": {
                                 "method": "POST",
                                 "header": [
@@ -1281,7 +1281,7 @@
                                         "webhook"
                                     ]
                                 },
-                                "description": "On approved refund or chargeback, reverts user to tier_1 and permanently sets founder_rate_revoked_at.",
+                                "description": "This sample is unsigned and must fail signature validation (or fail closed with 503 when the webhook secret is unset); it must not change account state. Use the Paddle Sandbox Notifications simulator for end-to-end signed tests. A full approved refund is recorded against the current Founder subscription; eligibility is revoked only when that same membership terminates. Pending, rejected, partial, duplicate-charge, and incorrect-charge refunds preserve eligibility while the subscription remains active. Current backend treats any chargeback adjustment as immediate revocation; client policy for this case is not explicit.",
                                 "auth": {
                                     "type": "noauth"
                                 },

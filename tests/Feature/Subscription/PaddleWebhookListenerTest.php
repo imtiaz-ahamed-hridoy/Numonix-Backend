@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Subscription;
 
-use App\Models\User;
+use App\Http\Middleware\ValidatePaddleWebhookPayload;
 use App\Listeners\PaddleWebhookListener;
 use App\Mail\FounderConversionWelcomeEmail;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Paddle\Events\WebhookReceived;
@@ -315,20 +317,20 @@ class PaddleWebhookListenerTest extends TestCase
     public function test_subscription_canceled_revokes_founder_rate_and_clears_checkout_token(): void
     {
         $user = User::factory()->create([
-            'paddle_id'              => 'ctm_cancel_founder',
-            'is_founder'             => true,
-            'founder_converted_at'   => now()->subMonths(2),
+            'paddle_id' => 'ctm_cancel_founder',
+            'is_founder' => true,
+            'founder_converted_at' => now()->subMonths(2),
             'founder_checkout_token' => 'TOK_CANCEL',
-            'founder_checkout_link'  => 'https://api.numonix.app/founder/checkout/TOK_CANCEL',
+            'founder_checkout_link' => 'https://api.numonix.app/founder/checkout/TOK_CANCEL',
             'paddle_subscription_id' => 'sub_cancel_founder',
-            'subscription_tier'      => 'tier_3',
-            'is_subscribed'          => true,
+            'subscription_tier' => 'tier_3',
+            'is_subscribed' => true,
         ]);
 
         $listener = app(PaddleWebhookListener::class);
         $listener->handle(new WebhookReceived([
             'event_type' => 'subscription.canceled',
-            'data'       => [
+            'data' => [
                 'customer_id' => 'ctm_cancel_founder',
                 'id' => 'sub_cancel_founder',
                 'cancellation_reason' => 'customer_request',
@@ -365,12 +367,12 @@ class PaddleWebhookListenerTest extends TestCase
         $listener = app(PaddleWebhookListener::class);
         $listener->handle(new WebhookReceived([
             'event_type' => 'adjustment.updated',
-            'data'       => [
+            'data' => [
                 'customer_id' => 'ctm_refund_nonqualifying',
-                'action'      => 'refund',
-                'status'      => $status,
-                'type'        => $type,
-                'reason'      => $reason,
+                'action' => 'refund',
+                'status' => $status,
+                'type' => $type,
+                'reason' => $reason,
                 'subscription_id' => 'sub_refund_nonqualifying',
                 'custom_data' => ['user_id' => $user->id],
             ],
@@ -556,16 +558,16 @@ class PaddleWebhookListenerTest extends TestCase
     public function test_transaction_payment_failed_does_not_activate_subscription(): void
     {
         $user = User::factory()->create([
-            'paddle_id'         => 'ctm_fail_01',
+            'paddle_id' => 'ctm_fail_01',
             'subscription_tier' => 'tier_1',
-            'is_subscribed'     => false,
+            'is_subscribed' => false,
         ]);
 
         $listener = app(PaddleWebhookListener::class);
         $listener->handle(new WebhookReceived([
             'event_type' => 'transaction.payment_failed',
-            'data'       => [
-                'id'          => 'txn_fail_123',
+            'data' => [
+                'id' => 'txn_fail_123',
                 'customer_id' => 'ctm_fail_01',
                 'custom_data' => ['user_id' => $user->id],
             ],
@@ -579,21 +581,21 @@ class PaddleWebhookListenerTest extends TestCase
     public function test_revoked_or_expired_founder_cannot_convert_via_transaction_completed(): void
     {
         $user = User::factory()->create([
-            'paddle_id'               => 'ctm_revoked_01',
-            'is_founder'              => true,
-            'founder_converted_at'    => null,
+            'paddle_id' => 'ctm_revoked_01',
+            'is_founder' => true,
+            'founder_converted_at' => null,
             'founder_rate_revoked_at' => now()->subDay(),
-            'subscription_tier'       => 'tier_1',
-            'is_subscribed'           => false,
+            'subscription_tier' => 'tier_1',
+            'is_subscribed' => false,
         ]);
 
         $listener = app(PaddleWebhookListener::class);
         $listener->handle(new WebhookReceived([
             'event_type' => 'transaction.completed',
-            'data'       => [
+            'data' => [
                 'customer_id' => 'ctm_revoked_01',
                 'custom_data' => [
-                    'user_id'          => $user->id,
+                    'user_id' => $user->id,
                     'is_founder_offer' => true,
                 ],
             ],
@@ -610,8 +612,8 @@ class PaddleWebhookListenerTest extends TestCase
     {
         config()->set('cashier.webhook_secret', '');
 
-        $middleware = new \App\Http\Middleware\ValidatePaddleWebhookPayload();
-        $request = \Illuminate\Http\Request::create('/paddle/webhook', 'POST', [], [], [], [
+        $middleware = new ValidatePaddleWebhookPayload;
+        $request = Request::create('/paddle/webhook', 'POST', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
         ], json_encode(['event_type' => 'transaction.completed']));
 

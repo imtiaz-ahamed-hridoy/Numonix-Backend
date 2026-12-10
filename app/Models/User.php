@@ -2,17 +2,20 @@
 
 namespace App\Models;
 
+use App\Enums\SubscriptionTier;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Paddle\Billable;
+use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable, HasApiTokens, LogsActivity, Billable;
+    use Billable, HasApiTokens, HasFactory, LogsActivity, Notifiable;
 
     public function getActivitylogOptions(): LogOptions
     {
@@ -43,26 +46,26 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-        'is_online'             => 'boolean',
-        'is_agree'              => 'boolean',
-        'is_subscribed'         => 'boolean',
-        'dob'                   => 'date',
-        'next_billing_date'     => 'datetime',
-        'email_verified_at'     => 'datetime',
+        'is_online' => 'boolean',
+        'is_agree' => 'boolean',
+        'is_subscribed' => 'boolean',
+        'dob' => 'date',
+        'next_billing_date' => 'datetime',
+        'email_verified_at' => 'datetime',
         'reset_code_expires_at' => 'datetime',
-        'password'              => 'hashed',
-        'trial_ends_at'           => 'datetime',
-        'is_founder'              => 'boolean',
-        'founder_trial_ends_at'   => 'datetime',
-        'founder_offer_expires_at'=> 'datetime',
-        'founder_review_completed'=> 'boolean',
-        'founder_day25_sent_at'   => 'datetime',
-        'founder_day30_sent_at'   => 'datetime',
-        'founder_converted_at'    => 'datetime',
+        'password' => 'hashed',
+        'trial_ends_at' => 'datetime',
+        'is_founder' => 'boolean',
+        'founder_trial_ends_at' => 'datetime',
+        'founder_offer_expires_at' => 'datetime',
+        'founder_review_completed' => 'boolean',
+        'founder_day25_sent_at' => 'datetime',
+        'founder_day30_sent_at' => 'datetime',
+        'founder_converted_at' => 'datetime',
         'founder_rate_revoked_at' => 'datetime',
         'founder_full_refund_approved_at' => 'datetime',
-        'imported_at'             => 'datetime',
-        'activated_at'            => 'datetime',
+        'imported_at' => 'datetime',
+        'activated_at' => 'datetime',
     ];
 
     // Avatar URL accessor: builds a full publicly accessible URL.
@@ -93,7 +96,6 @@ class User extends Authenticatable
 
         return asset($path);
     }
-
 
     /* ------------------------------------------------------------------
      * Subscription helpers
@@ -145,19 +147,19 @@ class User extends Authenticatable
             return 'tier_1';
         }
 
-        if (!empty($this->subscription_tier)) {
-            $parsed = \App\Enums\SubscriptionTier::tryFrom($this->subscription_tier);
+        if (! empty($this->subscription_tier)) {
+            $parsed = SubscriptionTier::tryFrom($this->subscription_tier);
             if ($parsed !== null) {
                 return $parsed->value;
             }
 
-            \Illuminate\Support\Facades\Log::warning('Corrupted subscription_tier on user model; normalizing to tier_1', [
+            Log::warning('Corrupted subscription_tier on user model; normalizing to tier_1', [
                 'user_id' => $this->id,
                 'raw_tier' => $this->subscription_tier,
             ]);
         }
 
-        return \App\Enums\SubscriptionTier::Foundation->value;
+        return SubscriptionTier::Foundation->value;
     }
 
     /**
@@ -216,7 +218,7 @@ class User extends Authenticatable
             return $this->founder_feedback_token;
         }
 
-        $this->founder_feedback_token = \Illuminate\Support\Str::random(64);
+        $this->founder_feedback_token = Str::random(64);
         if ($this->exists) {
             $this->save();
         }
@@ -233,7 +235,7 @@ class User extends Authenticatable
             return $this->founder_checkout_token;
         }
 
-        $this->founder_checkout_token = \Illuminate\Support\Str::random(64);
+        $this->founder_checkout_token = Str::random(64);
         if ($this->exists) {
             $this->save();
         }
@@ -263,7 +265,7 @@ class User extends Authenticatable
     {
         $hierarchy = ['tier_1' => 0, 'tier_2' => 1, 'tier_3' => 2];
 
-        if (!isset($hierarchy[$requiredTier])) {
+        if (! isset($hierarchy[$requiredTier])) {
             return false;
         }
 
@@ -288,7 +290,8 @@ class User extends Authenticatable
             ($this->founder_trial_ends_at && $this->founder_trial_ends_at->isFuture()) ||
             $this->founder_converted_at !== null
         );
-        return \App\Enums\SubscriptionTier::resolveLabel(
+
+        return SubscriptionTier::resolveLabel(
             $this->getSubscriptionTier(),
             (bool) $this->is_founder,
             $isActive
