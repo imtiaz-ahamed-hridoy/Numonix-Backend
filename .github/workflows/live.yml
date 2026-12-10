@@ -31,6 +31,8 @@ jobs:
           coverage: none
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Block deployment when production dependencies have advisories
+        run: composer audit --locked --no-dev
       - name: Run backend tests against isolated MySQL
         run: vendor/bin/phpunit
 
