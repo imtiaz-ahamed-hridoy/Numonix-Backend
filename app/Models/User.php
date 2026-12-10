@@ -60,6 +60,7 @@ class User extends Authenticatable
         'founder_day30_sent_at'   => 'datetime',
         'founder_converted_at'    => 'datetime',
         'founder_rate_revoked_at' => 'datetime',
+        'founder_full_refund_approved_at' => 'datetime',
         'imported_at'             => 'datetime',
         'activated_at'            => 'datetime',
     ];

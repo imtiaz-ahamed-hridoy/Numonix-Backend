@@ -54,6 +54,8 @@ class FounderWelcomeEmail extends Mailable
             view: 'emails.founder.welcome',
             with: [
                 'firstName' => $this->user->firstName(),
+                'activationUrl' => $this->activationUrl,
+                'setupUrl' => $this->setupUrl,
             ],
         );
     }

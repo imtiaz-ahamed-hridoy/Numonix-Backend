@@ -10,14 +10,17 @@
     <p>As one of our first members, you will have exclusive early access to:</p>
 
     <ul>
-        <li>All premium lessons and Core Theory</li>
+        <li>All premium lessons and quizzes</li>
+        <li>Core Theory</li>
         <li>Full Functional Ear Training</li>
-        <li>All case studies and quizzes</li>
+        <li>All Case Studies</li>
         <li>Harmonic Builder</li>
         <li>Advanced Insights</li>
-        <li>FNH Composition tools</li>
+        <li>FNH Composition Tools</li>
         <li>Learning progress tracking</li>
     </ul>
+
+    <p>NumoniX is a continually evolving learning platform, with new educational content, case studies, exercises and learning resources added periodically to further enrich your experience and deepen your understanding of Functional Numeric Harmony.</p>
 
     <p>This is your opportunity to discover Functional Numeric Harmony, explore the full capabilities of NumoniX and be part of its journey from the very beginning.</p>
 

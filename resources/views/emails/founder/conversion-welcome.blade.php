@@ -12,13 +12,17 @@
     <p>Your Founder membership includes:</p>
 
     <ul>
-        <li>Full access to all premium lessons and Core Theory</li>
+        <li>Full access to all premium lessons and quizzes</li>
+        <li>Core Theory</li>
         <li>Full Functional Ear Training</li>
-        <li>All case studies and quizzes</li>
-        <li>Composition Builder</li>
+        <li>All Case Studies</li>
+        <li>Harmonic Builder</li>
         <li>Advanced Insights</li>
+        <li>FNH Composition Tools</li>
         <li>Learning progress tracking</li>
     </ul>
+
+    <p>As NumoniX continues to evolve, new educational content, case studies, exercises and learning resources will be added periodically. Your Founder membership gives you ongoing access to this expanding library of content.</p>
 
     <p>Your membership renews monthly at your protected Founder rate of <strong>&pound;25 per month</strong>, which you will retain for as long as your subscription remains uninterrupted.</p>
 

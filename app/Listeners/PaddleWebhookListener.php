@@ -10,6 +10,7 @@ use App\Services\PaddleService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Paddle\Cashier;
 use Laravel\Paddle\Events\WebhookReceived;
 
 /**
@@ -17,11 +18,11 @@ use Laravel\Paddle\Events\WebhookReceived;
  *
  * - subscription.created / subscription.activated
  * - subscription.updated (tier changes, renewals, pause/cancellation)
- * - subscription.canceled (drops to Foundation, permanently revokes £25/mo Founder rate)
+ * - subscription.canceled (drops access to Foundation; Founder-rate revocation follows cancellation/refund rules)
  * - subscription.past_due (logs payment issue cleanly without granting new access)
  * - transaction.completed (initial paid Founder conversion OR standard subscription payment/renewal)
  * - transaction.payment_failed (logs failed payment without activating subscription)
- * - adjustment.created / adjustment.updated (refund drops user to Foundation & revokes Founder rate)
+ * - adjustment.created / adjustment.updated (tracks only qualifying approved full Founder refunds)
  */
 class PaddleWebhookListener
 {
@@ -220,6 +221,7 @@ class PaddleWebhookListener
         $isFounderSub = $this->isFounderOfferPayload($data);
 
         $user->is_subscribed = true;
+        $user->paddle_subscription_id = $data['id'] ?? $user->paddle_subscription_id;
         $user->subscription_tier = $this->extractTier($data);
         $user->plan_name = $this->extractPlanName($data, $isFounderSub && $user->is_founder);
         if ($nextBillingDate !== null) {
@@ -254,11 +256,16 @@ class PaddleWebhookListener
                 $user->next_billing_date = $nextBillingDate;
             }
             $user->plan_name = $this->extractPlanName($data, $this->isFounderOfferPayload($data));
-        } else {
+        } elseif ($status === 'paused') {
             $user->next_billing_date = null;
             $user->plan_name = null;
             $this->revokeFounderRateIfApplicable($user);
+        } else {
+            $this->terminateSubscription($user, $data);
+            return;
         }
+
+        $user->paddle_subscription_id = $data['id'] ?? $user->paddle_subscription_id;
 
         $user->save();
     }
@@ -272,14 +279,7 @@ class PaddleWebhookListener
             return;
         }
 
-        $user->is_subscribed = false;
-        $user->subscription_tier = SubscriptionTier::Foundation->value;
-        $user->plan_name = null;
-        $user->next_billing_date = null;
-        $user->founder_checkout_link = null;
-        $user->founder_checkout_token = null;
-        $this->revokeFounderRateIfApplicable($user);
-        $user->save();
+        $this->terminateSubscription($user, $data);
     }
 
     protected function handleSubscriptionPastDue(array $payload): void
@@ -306,9 +306,9 @@ class PaddleWebhookListener
     }
 
     /**
-     * Handle Paddle adjustments (refunds / chargebacks).
-     * Approved refunds revert user to Foundation (Free) and permanently revoke
-     * Founder £25/month rate eligibility per uninterrupted-subscription policy.
+     * Handle Paddle adjustments without treating a refund request as termination.
+     * A full approved refund is correlated to its subscription and only revokes
+     * Founder pricing when that same membership is terminated.
      */
     protected function handleAdjustment(array $payload): void
     {
@@ -316,12 +316,13 @@ class PaddleWebhookListener
         $action = $data['action'] ?? '';
         $status = $data['status'] ?? '';
 
-        if (! in_array($action, ['refund', 'chargeback', 'chargeback_warning'], true)) {
+        if (! in_array($action, ['refund', 'chargeback'], true)) {
             return;
         }
 
-        // For refunds wait until approved (or accept adjustment.created when status is omitted in tests)
-        if ($action === 'refund' && $status !== '' && ! in_array($status, ['approved', 'completed'], true)) {
+        if ($action === 'refund' && ($status !== 'approved'
+            || ($data['type'] ?? null) !== 'full'
+            || $this->isDuplicateOrIncorrectChargeRefund($data['reason'] ?? null))) {
             return;
         }
 
@@ -331,6 +332,26 @@ class PaddleWebhookListener
             return;
         }
 
+        if ($action === 'refund') {
+            $subscriptionId = $data['subscription_id'] ?? null;
+            if (! $user->is_founder || $user->founder_converted_at === null
+                || ! is_string($subscriptionId) || $subscriptionId === ''
+                || ! $this->matchesCurrentFounderSubscription($user, $subscriptionId)) {
+                return;
+            }
+
+            $user->founder_full_refund_approved_at = now();
+            if (! $user->is_subscribed) {
+                $this->revokeFounderRateIfApplicable($user);
+            }
+            $user->save();
+
+            Log::info("Recorded approved full refund for Founder subscription {$subscriptionId}");
+            return;
+        }
+
+        // A chargeback means the payment was disputed; unlike a warning, it
+        // terminates access and the uninterrupted Founder-rate agreement.
         $user->is_subscribed = false;
         $user->subscription_tier = SubscriptionTier::Foundation->value;
         $user->plan_name = null;
@@ -374,6 +395,8 @@ class PaddleWebhookListener
             $user->plan_name = 'Tier 2 (Founder)';
             $user->founder_checkout_link = null;
             $user->founder_checkout_token = null;
+            $user->paddle_subscription_id = $data['subscription_id'] ?? $user->paddle_subscription_id;
+            $user->founder_full_refund_approved_at = null;
 
             // Suppress any unsent Day 25 / Day 30 conversion reminder emails
             $user->founder_day25_sent_at = $user->founder_day25_sent_at ?: now();
@@ -408,6 +431,7 @@ class PaddleWebhookListener
 
         // Standard paid subscription transaction / renewal (Tier 1 £34/mo or Tier 2 £49/mo)
         $user->is_subscribed = true;
+        $user->paddle_subscription_id = $data['subscription_id'] ?? $user->paddle_subscription_id;
         $user->subscription_tier = $this->extractTier($data);
         $user->plan_name = $this->extractPlanName($data, false);
         if ($nextBillingDate !== null) {
@@ -448,6 +472,119 @@ class PaddleWebhookListener
     {
         if ($user->is_founder && $user->founder_rate_revoked_at === null) {
             $user->founder_rate_revoked_at = now();
+        }
+    }
+
+    /**
+     * Downgrade access after Paddle confirms termination. Founder pricing is
+     * revoked only for a customer-requested cancellation or an approved full
+     * refund tied to this exact subscription.
+     */
+    protected function terminateSubscription(User $user, array $data): void
+    {
+        $subscriptionId = $data['id'] ?? null;
+        $isFounderPaidMembership = $user->is_founder && $user->founder_converted_at !== null;
+        $refundMatchesTerminatedSubscription = $isFounderPaidMembership
+            && $user->founder_full_refund_approved_at !== null
+            && is_string($subscriptionId)
+            && $subscriptionId !== ''
+            && $subscriptionId === $user->paddle_subscription_id;
+
+        $user->is_subscribed = false;
+        $user->subscription_tier = SubscriptionTier::Foundation->value;
+        $user->plan_name = null;
+        $user->next_billing_date = null;
+        $user->founder_checkout_link = null;
+        $user->founder_checkout_token = null;
+        if ($subscriptionId) {
+            $user->paddle_subscription_id = $subscriptionId;
+        }
+
+        if ($isFounderPaidMembership && ($refundMatchesTerminatedSubscription || $this->isCustomerRequestedCancellation($data))) {
+            $this->revokeFounderRateIfApplicable($user);
+        }
+
+        $user->save();
+    }
+
+    protected function isCustomerRequestedCancellation(array $data): bool
+    {
+        if (($data['cancellation_reason'] ?? null) === 'customer_request') {
+            return true;
+        }
+
+        $subscriptionId = $data['id'] ?? null;
+        if (! is_string($subscriptionId) || $subscriptionId === '') {
+            return false;
+        }
+
+        try {
+            $history = Cashier::api('GET', "subscriptions/{$subscriptionId}/history")->json('data', []);
+            foreach ($history as $entry) {
+                if (($entry['detail']['action'] ?? null) === 'subscription_canceled') {
+                    return ($entry['reason'] ?? null) === 'customer_request';
+                }
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('Could not verify Paddle cancellation history; Founder-rate eligibility was preserved', [
+                'subscription_id' => $subscriptionId,
+                'exception' => $exception::class,
+            ]);
+        }
+
+        return false;
+    }
+
+    protected function isDuplicateOrIncorrectChargeRefund(mixed $reason): bool
+    {
+        $normalized = strtolower(trim((string) $reason));
+        $normalized = preg_replace('/[^a-z0-9]+/', '_', $normalized) ?? '';
+
+        foreach (['duplicate', 'incorrect', 'wrong_charge', 'charge_error', 'charged_in_error', 'erroneous_charge'] as $marker) {
+            if (str_contains($normalized, $marker)) {
+                return true;
+            }
+        }
+
+        return $normalized === 'error';
+    }
+
+    /**
+     * Existing Founder rows may predate local subscription-ID tracking. In
+     * that case, verify the Paddle subscription is still active and uses the
+     * configured Founder price before associating a refund with the account.
+     */
+    protected function matchesCurrentFounderSubscription(User $user, string $subscriptionId): bool
+    {
+        if ($user->paddle_subscription_id !== null) {
+            return $subscriptionId === $user->paddle_subscription_id;
+        }
+
+        if (! $user->is_subscribed) {
+            return false;
+        }
+
+        try {
+            $subscription = Cashier::api('GET', "subscriptions/{$subscriptionId}")->json('data', []);
+            $founderPriceId = (string) config('cashier.founder_price_id', '');
+            $hasFounderPrice = $founderPriceId !== '' && collect($subscription['items'] ?? [])
+                ->contains(fn (array $item) => ($item['price']['id'] ?? null) === $founderPriceId);
+
+            if (($subscription['status'] ?? null) !== 'active' || ! $hasFounderPrice) {
+                return false;
+            }
+
+            $user->paddle_subscription_id = $subscriptionId;
+            $user->save();
+
+            return true;
+        } catch (\Throwable $exception) {
+            Log::warning('Could not verify Paddle subscription for full-refund tracking', [
+                'subscription_id' => $subscriptionId,
+                'exception' => $exception::class,
+            ]);
+
+            return false;
         }
     }
 }

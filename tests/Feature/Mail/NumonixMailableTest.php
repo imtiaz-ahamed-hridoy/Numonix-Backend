@@ -148,6 +148,25 @@ class NumonixMailableTest extends TestCase
         $welcome = new FounderWelcomeEmail($user);
         $this->assertSame("You've Been Selected \u{2013} NumoniX Founder's Programme", $welcome->envelope()->subject);
         $this->assertSame('support@numonix.app', $welcome->envelope()->replyTo[0]->address);
+        $welcomeHtml = $welcome->render();
+        foreach ([
+            'premium lessons and quizzes',
+            'Core Theory',
+            'Full Functional Ear Training',
+            'All Case Studies',
+            'Harmonic Builder',
+            'Advanced Insights',
+            'FNH Composition Tools',
+            'Learning progress tracking',
+            'continually evolving learning platform',
+            'Activate Your 30-Day Founder Access',
+            '&pound;25 per month',
+            'Novavec Ltd',
+            'Phoenix Business Centre',
+        ] as $requiredContent) {
+            $this->assertStringContainsString($requiredContent, $welcomeHtml);
+        }
+        $this->assertStringContainsString('/founder/activate/SAMPLE_TOKEN_123', $welcomeHtml);
 
         $day25 = new FounderDay25ReminderEmail($user);
         $this->assertSame("Your NumoniX Founder Trial \u{2013} 5 Days Remaining", $day25->envelope()->subject);
@@ -173,7 +192,26 @@ class NumonixMailableTest extends TestCase
 
         $conversion = new FounderConversionWelcomeEmail($user);
         $this->assertSame('Welcome to Your NumoniX Founder Membership', $conversion->envelope()->subject);
-        $this->assertStringContainsString('&pound;25 per month', $conversion->render());
+        $this->assertSame('support@numonix.app', $conversion->envelope()->replyTo[0]->address);
+        $conversionHtml = $conversion->render();
+        foreach ([
+            'premium lessons and quizzes',
+            'Core Theory',
+            'Full Functional Ear Training',
+            'All Case Studies',
+            'Harmonic Builder',
+            'Advanced Insights',
+            'FNH Composition Tools',
+            'Learning progress tracking',
+            'expanding library of content',
+            '&pound;25 per month',
+            'manage or cancel your subscription',
+            'Simply open the NumoniX app',
+            'Novavec Ltd',
+            'Phoenix Business Centre',
+        ] as $requiredContent) {
+            $this->assertStringContainsString($requiredContent, $conversionHtml);
+        }
     }
 
     // ── 4. Artisan command tests ──────────────────────────────────────────────
