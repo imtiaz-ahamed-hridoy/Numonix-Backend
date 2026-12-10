@@ -47,6 +47,35 @@ class AdminDashboardFullTest extends TestCase
         $response->assertViewIs('backend.layouts.dashboard.index');
     }
 
+    public function test_main_dashboard_active_trial_count_excludes_converted_founders(): void
+    {
+        User::factory()->create([
+            'is_founder' => true,
+            'founder_trial_ends_at' => now()->addDays(10),
+            'founder_converted_at' => null,
+        ]);
+        User::factory()->create([
+            'is_founder' => true,
+            'founder_trial_ends_at' => now()->addDays(10),
+            'founder_converted_at' => now()->subDay(),
+        ]);
+
+        $response = $this->actingAs($this->admin)->get(route('dashboard'));
+
+        $response->assertOk();
+        $this->assertSame(1, $response->viewData('founderStats')['active_trials']);
+        $this->assertSame(1, $response->viewData('founderStats')['converted_founders']);
+    }
+
+    public function test_admin_layout_restores_rectangular_rounded_utility(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('founders.index'));
+
+        $response->assertOk();
+        $response->assertSee('.rounded:not(.rounded-circle):not(.rounded-pill)', false);
+        $response->assertSee('border-radius: .375rem !important;', false);
+    }
+
     public function test_admin_can_access_users_management(): void
     {
         $response = $this->actingAs($this->admin)->get(route('user.index'));

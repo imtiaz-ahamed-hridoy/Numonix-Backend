@@ -143,3 +143,11 @@
 {{-- toastr end --}}
 
 @stack('styles')
+
+{{-- Restore Bootstrap's rounded utility: the bundled theme changes `.rounded` to 50%,
+     which turns rectangular content panels and metric cards into ellipses. --}}
+<style>
+    .rounded:not(.rounded-circle):not(.rounded-pill) {
+        border-radius: .375rem !important;
+    }
+</style>
