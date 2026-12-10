@@ -40,7 +40,11 @@ jobs:
     name: 🎉 Deploy
     runs-on: ubuntu-latest
     needs: test
-    if: github.ref == 'refs/heads/main'
+    # SiteGround deployment is intentionally disabled until the workflow has
+    # an explicit app target, encrypted transport, and a server-side Composer
+    # install/health-check/rollback sequence. The previous FTP action defaults
+    # to ./ for both paths and plaintext FTP, which is unsafe for this app.
+    if: false
     steps:
       - name: 🚚 Get latest code
         uses: actions/checkout@v4
