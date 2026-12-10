@@ -600,7 +600,7 @@ The signed APK is written to `build/app/outputs/flutter-apk/app-release.apk`. Si
 
 ## 14. Postman Scope and Signed Webhook Testing
 
-`Leemcwest.postman_collection.json` currently has 109 requests and 99 distinct method/path combinations. The current Laravel route list has 82 API route entries; each API entry is represented in the collection after normalizing path parameter names. The collection also includes selected web/admin flows, not every Laravel web/admin/UI route. Treat it as the API and selected workflow playbook, not a blanket proof that every route or business outcome has been live-tested.
+`Leemcwest.postman_collection.json` currently has 114 requests and 106 distinct method/path combinations, including the selected authenticated lesson-import web flow. It does not enumerate every Laravel web/admin/UI route. Treat it as the API and selected workflow playbook, not a blanket proof that every route or business outcome has been live-tested.
 
 Set `base_url` to `http://127.0.0.1:8000/api` for `php artisan serve` or `https://api.numonix.app/api` for the live Sandbox API. The collection’s emails, tokens, and passwords are examples only. Use dedicated QA accounts, never a real customer's account.
 
