@@ -295,7 +295,7 @@ function rootToText(root) {
 
 // --- Beat factory functions -----------------------------------------------
 function newChordBeat() {
-    return { type: 'normal', function: 'T', superscript: '', notes: '1 3 5', annotation: '', root_annotation: '' };
+    return { type: 'normal', function: 'T', superscript: '', notes: '1 3 5', annotation: '', root_annotation: '', editable: false };
 }
 
 function newEmptyBeat() {
@@ -357,6 +357,7 @@ function normBeat(b) {
         notes: Array.isArray(b.notes) ? b.notes.join(' ') : (b.notes || ''),
         annotation: b.annotation || '',
         root_annotation: b.root_annotation || '',
+        editable: !!b.editable,
     };
 }
 
@@ -419,6 +420,7 @@ function canonicalCellToBeat(cell) {
     if (cellAnn) {
         chordBeat.annotation = cellAnn;
     }
+    chordBeat.editable = !!cell.editable;
     return chordBeat;
 }
 
@@ -834,7 +836,14 @@ $(document).ready(function() {
                 '<div class="form-check form-switch mt-1"><input class="form-check-input bg-reframe-labels" type="checkbox" id="rl_' + gridId + '" data-bg="' + gridId + '"' +
                 (data.show_reframe_labels !== false ? ' checked' : '') + '><label class="form-check-label" for="rl_' + gridId + '">Enable</label></div></div>' +
                 '<div class="col-md-2 mt-2"><label class="form-label fw-semibold">Playback Label</label>' +
-                '<input type="text" class="form-control bg-playback" data-bg="' + gridId + '" value="' + escapeHtml(data.playback_label || '') + '" placeholder="Play"></div></div>' +
+                '<input type="text" class="form-control bg-playback" data-bg="' + gridId + '" value="' + escapeHtml(data.playback_label || '') + '" placeholder="Play"></div>' +
+                '<div class="col-md-4 mt-2"><label class="form-label fw-semibold">Allow Notes <small class="text-muted fw-normal">(whole sentence)</small></label>' +
+                '<input type="text" class="form-control bg-sent-allowable-notes" data-bg="' + gridId + '" value="' + escapeHtml(Array.isArray(data.allowable_notes) ? data.allowable_notes.join(' ') : (data.allowable_notes || '')) + '" placeholder="1 2 3 4 5 6 7"></div>' +
+                '<div class="col-md-2 mt-2"><label class="form-label fw-semibold">Oct Range</label>' +
+                '<input type="number" min="0" step="1" class="form-control bg-sent-octave-range" data-bg="' + gridId + '" value="' + (data.octave_range !== undefined && data.octave_range !== null ? data.octave_range : '') + '" placeholder="0"></div>' +
+                '<div class="col-md-2 mt-2"><label class="form-label fw-semibold">Centre Voicing</label>' +
+                '<div class="form-check form-switch mt-1"><input class="form-check-input bg-sent-centre-voicing" type="checkbox" id="cv_' + gridId + '" data-bg="' + gridId + '"' +
+                (data.centre_voicing !== false ? ' checked' : '') + '><label class="form-check-label" for="cv_' + gridId + '">Enable</label></div></div></div>' +
                 '<label class="form-label fw-semibold mb-1">Beat Grid Rows</label>' +
                 '<div id="grid_' + gridId + '"></div>' +
                 '<textarea name="pages[' + pId + '][elements][' + eId + '][data][sentence_json]" class="d-none" id="json_' + gridId + '"></textarea>' +
@@ -1762,6 +1771,8 @@ $(document).ready(function() {
             }
             html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
                 '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div>';
+            html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Editable</div>' +
+                '<label class="beat-checkbox-control" title="Allow the learner to edit this beat"><input type="checkbox" class="form-check-input bg-editable-toggle" aria-label="Editable" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '"' + (beat.editable ? ' checked' : '') + '><span>Allow</span></label></div>';
         }
         html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
             '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
@@ -1912,6 +1923,15 @@ $(document).ready(function() {
         var showRoot = $('.bg-show-root[data-bg="' + gridId + '"]').is(':checked');
         var showReframeLabels = $('.bg-reframe-labels[data-bg="' + gridId + '"]').is(':checked');
         var playbackLabel = $('.bg-playback[data-bg="' + gridId + '"]').val() || '';
+        // Sentence-level note-editor settings. The app reads these at the top
+        // level of the element data, NOT per cell.
+        var sentAllowableRaw = ($('.bg-sent-allowable-notes[data-bg="' + gridId + '"]').val() || '').trim();
+        // Accept spaces and/or commas between note tokens.
+        var sentAllowableNotes = sentAllowableRaw ? sentAllowableRaw.split(/[\s,]+/).filter(function(n) { return n; }) : [];
+        var sentOctaveRangeRaw = String($('.bg-sent-octave-range[data-bg="' + gridId + '"]').val() || '').trim();
+        // Default ON: an absent switch must not silently save centre_voicing:false.
+        var $sentCentreVoicing = $('.bg-sent-centre-voicing[data-bg="' + gridId + '"]');
+        var sentCentreVoicing = $sentCentreVoicing.length ? $sentCentreVoicing.is(':checked') : true;
         var mode = $('.bg-mode[data-bg="' + gridId + '"]').val() || 'cells';
         var beatNumberingMode = $('.bg-numbering-mode[data-bg="' + gridId + '"]').val() || 'restart_at_8';
 
@@ -1950,6 +1970,11 @@ $(document).ready(function() {
                 if (beat.annotation) {
                     cell.annotation = beat.annotation;
                 }
+                // Editable is supported on normal AND pair cells. Written only
+                // when ticked, so untouched cells keep their current shape.
+                if (beat.editable && cellType !== 'empty') {
+                    cell.editable = true;
+                }
                 if (beat.type === 'chord' || beat.type === 'normal') {
                     cell.functions = [chordFunction(beat)];
                 } else if (beat.type === 'pair' || beat.type === 'pair_v_a' || beat.type === 'pair_v_b') {
@@ -1961,8 +1986,8 @@ $(document).ready(function() {
                             new: rootObject((beat.right || {}).root_annotation || ''),
                         }
                     };
-                    // Pair-specific editable fields
-                    if (beat.editable) cell.editable = true;
+                    // Pair-specific note-editor fields (editable is handled above
+                    // for every cell type).
                     if (beat.allowable_notes && beat.allowable_notes.length) cell.allowable_notes = beat.allowable_notes;
                     if (beat.centre_voicing) cell.centre_voicing = beat.centre_voicing;
                     if (beat.octave_range !== undefined && beat.octave_range !== null && beat.octave_range !== '') {
@@ -2003,6 +2028,9 @@ $(document).ready(function() {
             show_root_toggle: showRoot,
             show_reframe_labels: showReframeLabels,
             playback_label: playbackLabel,
+            centre_voicing: sentCentreVoicing,
+            allowable_notes: sentAllowableNotes,
+            octave_range: sentOctaveRangeRaw !== '' ? parseInt(sentOctaveRangeRaw, 10) : undefined,
             beats: beats,
             rows: canonicalRows
         };
@@ -2010,6 +2038,10 @@ $(document).ready(function() {
         if (!exampleTitle) { delete payload.title; delete payload.example_title; }
         if (!exampleDesc) { delete payload.description; delete payload.example_description; }
         if (!visualTitle) delete payload.label;
+        // allowable_notes / octave_range are omitted entirely when unset;
+        // centre_voicing is always sent so the switch can turn it OFF.
+        if (!sentAllowableNotes.length) delete payload.allowable_notes;
+        if (payload.octave_range === undefined || isNaN(payload.octave_range)) delete payload.octave_range;
 
         $('#json_' + gridId).val(JSON.stringify(payload));
     }
@@ -2378,6 +2410,17 @@ $(document).ready(function() {
     });
 
     // --- Title, Example, Playback field serialization ---------------------
+    // --- New: sentence-level note-editor settings ---------------------------
+    $(document).on('input', '.bg-sent-allowable-notes, .bg-sent-octave-range', function() {
+        var g = $(this).data('bg');
+        if (beatGrids[g]) serializeBeatGrid(g);
+    });
+
+    $(document).on('change', '.bg-sent-centre-voicing', function() {
+        var g = $(this).data('bg');
+        if (beatGrids[g]) serializeBeatGrid(g);
+    });
+
     $(document).on('input', '.bg-title, .bg-example-title, .bg-example-desc, .bg-playback', function() {
         serializeBeatGrid($(this).data('bg'));
     });
