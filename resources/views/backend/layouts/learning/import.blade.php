@@ -28,8 +28,10 @@
             <label class="form-label fw-semibold">Lesson zip <span class="text-danger">*</span></label>
             <input type="file" name="lesson_zip" accept=".zip,application/zip" class="form-control" required>
             <div class="form-text">
-              Up to {{ $maxUploadMb }} MB. Inside the zip: one lesson file (<code>lesson.txt</code> or
-              <code>lesson.md</code>) plus the pictures and sound files it names.
+              ZIP upload limit: {{ $maxUploadMb }} MB. Inside the zip: up to {{ $maxZipFiles }} files,
+              {{ $maxZipFileMb }} MB per file, and {{ $maxZipTotalMb }} MB of combined extracted data.
+              Include one lesson file (<code>lesson.txt</code> or <code>lesson.md</code>) plus the supported
+              pictures and sound files it names.
             </div>
           </div>
           <button type="submit" class="btn btn-primary">Check this zip →</button>

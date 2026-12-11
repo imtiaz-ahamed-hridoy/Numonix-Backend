@@ -37,6 +37,9 @@ class LearningImportController extends Controller
 
         return view('backend.layouts.learning.import', [
             'maxUploadMb' => $this->maxUploadMb(),
+            'maxZipFiles' => ZipExtractor::MAX_FILES,
+            'maxZipFileMb' => (int) floor(ZipExtractor::MAX_FILE_BYTES / (1024 * 1024)),
+            'maxZipTotalMb' => (int) floor(ZipExtractor::MAX_TOTAL_BYTES / (1024 * 1024)),
             'allowedExtensions' => $this->allowedExtensions(),
         ]);
     }
