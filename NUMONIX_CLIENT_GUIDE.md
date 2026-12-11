@@ -2,7 +2,7 @@
 
 **Prepared for:** Lee West (Novavec Ltd / Project Owner)  
 **Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 13.46.0 Backend + WordPress Staging)
-**Runtime source at the last live code change:** `7faad4479001cfde9863d723d05ae4d93ebb2ee8` (includes the Founder pause-retention fix). For the exact current release revision, read `storage/app/deployed-commit.txt` on the API server; documentation-only releases advance that marker without changing runtime code.
+**Runtime source at the last live code change:** `d8f596f3695c0a5db1bd78614c607a38a6130caa` (includes the Founder pause-retention fix and adds the Editable control to standard beat cards). For the exact current release revision, read `storage/app/deployed-commit.txt` on the API server; documentation-only releases advance that marker without changing runtime code.
 **Current environment:** Laravel `production`; Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`). Production billing is not enabled.
 **Last verified:** 12 December 2026 (Asia/Dhaka; server queue-probe timestamp is 11 December UTC). This is an evidence-based Sandbox operations guide, not a production security sign-off.
 
@@ -178,7 +178,7 @@ This section records what was observed on the deployed Sandbox at the time of re
 
 | Check | Result |
 | :--- | :--- |
-| Deployed backend | Laravel 13.46.0; runtime source includes `7faad4479001cfde9863d723d05ae4d93ebb2ee8`; the exact current release SHA is recorded in `storage/app/deployed-commit.txt`. |
+| Deployed backend | Laravel 13.46.0; runtime source is `d8f596f3695c0a5db1bd78614c607a38a6130caa`; the exact current release SHA is recorded in `storage/app/deployed-commit.txt`. |
 | Paddle environment | Sandbox enabled on the Laravel production app; API key, client-side token, webhook secret, and all three price settings are configured. Secret values are intentionally not recorded here. |
 | Active Sandbox catalog | Tier 1 product £34 GBP; Tier 2 product £49 GBP; separate **NumoniX Founders Membership** product £25 GBP |
 | Paddle transaction snapshot | 28 records returned: 3 completed (one for each configured price), 24 draft, 1 ready. Each completed transaction was linked to a subscription. |
@@ -190,7 +190,8 @@ This section records what was observed on the deployed Sandbox at the time of re
 | Webhook rejection checks | Malformed JSON returned HTTP 400; invalid signature returned HTTP 403. |
 | Webhook valid-signature path | A synthetic, signed `transaction.payment_failed` event for an unmatched test customer returned HTTP 200. User, subscription, and transaction table counts were unchanged. This verifies signature acceptance and the unmatched-event path only; it is not a Paddle-issued failure event or an account entitlement test. |
 | Automated quality gates | The local full PHPUnit suite passes 531 tests / 1,732 assertions, including the involuntary-pause regression. Composer validation, full locked dependency audit (zero advisories), PHP lint, and PHPStan pass. GitHub Actions passed the required MySQL migration, full PHPUnit suite, and protected deployment for the synchronized source; see the current `main` Actions run for the exact revision. |
-| Current code deployment | On 12 December, SiteGround's deployment marker matched the then-current Git release and the server files contained the synchronized guides. Laravel reported 13.46.0, `https://api.numonix.app/up` returned HTTP 200, and the latest migration was recorded as Ran. The marker file is the canonical source for the current release SHA. |
+| Current code deployment | Backend workflow run #50 deployed code commit `d8f596f3695c0a5db1bd78614c607a38a6130caa` to SiteGround after the quality gates passed. The server marker matched that release, Laravel reported 13.46.0, `https://api.numonix.app/up` returned HTTP 200, and no migrations were pending. The marker file is the canonical source for the current release SHA and advances on documentation-only deployments. |
+| Admin editor UI | Read-only browser check confirmed the per-beat Editable control renders on standard beat rows and pair-beat rows. No lesson values were changed or saved during this check. |
 | SiteGround scheduler | Cron entry is configured every minute; manual Artisan command works and the daily Founder task is listed for midnight UTC. No task was due at the manual check time. The exact scheduler cron invocation was not logged because output is discarded. |
 | SiteGround queue worker | Site Tools shows the `queue:work --stop-when-empty --tries=3` cron every minute. A fresh disposable no-email job was consumed at `2026-12-11T19:37:01+00:00`; its marker and temporary class were removed. Final pending and failed counts were both `0`. |
 | Production payment | Not run. Paddle remains in Sandbox; no live charge was made. Phase 4 of the attached launch scope (Live credentials and a controlled production purchase/webhook check) is therefore incomplete. |
