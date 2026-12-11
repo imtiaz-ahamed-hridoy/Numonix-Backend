@@ -1900,6 +1900,8 @@ $(document).ready(function() {
                     }
                     html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Notes</div>' +
                         '<input type="text" class="form-control form-control-sm bg-notes-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.notes || '') + '" placeholder="1 3 5"></div>';
+                    html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Editable</div>' +
+                        '<label class="beat-checkbox-control" title="Allow the learner to edit this beat"><input type="checkbox" class="form-check-input bg-editable-toggle" aria-label="Editable" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '"' + (beat.editable ? ' checked' : '') + '><span>Allow</span></label></div>';
                 }
                 html += '<div><div style="font-size:9px;color:#aaa;margin-bottom:1px;margin-top:4px">Top Annotation</div>' +
                     '<input type="text" class="form-control form-control-sm bg-ann-in" data-bg="' + gridId + '" data-row="' + rowIdx + '" data-idx="' + i + '" value="' + escapeHtml(beat.annotation || '') + '" placeholder="e.g. OLD, NEW"></div>';
