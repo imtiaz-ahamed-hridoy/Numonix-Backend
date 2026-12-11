@@ -36,7 +36,7 @@ jobs:
           printf '%s\n' "$SITEGROUND_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/numonix_deploy" "$HOME/.ssh/known_hosts"
       - name: Create tracked-source release archive
-        run: git archive --format=tar.gz --output="$RUNNER_TEMP/numonix-${GITHUB_SHA}.tar.gz" "$GITHUB_SHA" app bootstrap config database/migrations resources routes artisan composer.json composer.lock
+        run: git archive --format=tar.gz --output="$RUNNER_TEMP/numonix-${GITHUB_SHA}.tar.gz" "$GITHUB_SHA" app bootstrap config database/migrations resources routes artisan composer.json composer.lock NUMONIX_CLIENT_GUIDE.md NUMONIX_COMPLETE_GUIDE.md
       - name: Upload release to the API account
         run: |
           scp -i "$HOME/.ssh/numonix_deploy" -P 18765 \

@@ -26,7 +26,7 @@ if ! tar -tzf "$release_archive" >/dev/null; then
 fi
 
 mkdir -p "$backup_dir"
-tar -czf "$backup_archive" -C "$app_dir" app bootstrap config database/migrations resources routes artisan composer.json composer.lock
+tar -czf "$backup_archive" -C "$app_dir" app bootstrap config database/migrations resources routes artisan composer.json composer.lock NUMONIX_CLIENT_GUIDE.md NUMONIX_COMPLETE_GUIDE.md
 
 rollback() {
     local status="$1"
