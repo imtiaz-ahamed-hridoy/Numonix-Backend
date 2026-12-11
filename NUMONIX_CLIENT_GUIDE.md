@@ -2,7 +2,7 @@
 
 **Prepared for:** Lee West (Novavec Ltd / Project Owner)  
 **Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 13.46.0 Backend + WordPress Staging)
-**Verified backend commit:** `3b0a22b0bc1a38724966e080fd0fd27a5b42aae9` on `api.numonix.app`.
+**Verified runtime code commit:** `3b0a22b0bc1a38724966e080fd0fd27a5b42aae9`. **Latest deployed build marker:** `fcf2458226efa70f2d597aed924bbb8340edfcf9` (documentation-only follow-up; runtime archive excludes Markdown files).
 **Current environment:** Laravel `production`; Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`). Production billing is not enabled.
 **Last verified:** 11 December 2026. This is an evidence-based Sandbox operations guide, not a production security sign-off.
 
@@ -167,7 +167,7 @@ Verify `POST https://api.numonix.app/paddle/webhook` handles:
 | `FOUNDER_OFFER_VALIDITY_DAYS` | `14` | Configurable validity period after 30-day trial expires |
 
 - **Paddle Notification Webhook URL:** `https://api.numonix.app/paddle/webhook`
-- **SiteGround Cron Tasks:** These are the expected commands from the deployment notes. The Laravel schedule lists `founders:process-trials` daily, but the SiteGround cron runner and queue worker were **not independently verified** in the 11 December SSH check: the restricted shell did not provide `crontab` or process-inspection commands, and no connected browser was available for Site Tools.
+- **SiteGround Cron Tasks:** On 11 December 2026, the SiteGround Site Tools → Cron Jobs page for `numonix.app` showed both commands below in the Manage Cron Jobs table, each with interval `* * * * *` (every minute). This verifies that both cron entries are configured. The page does not expose run history or command output, and the restricted SSH shell did not provide `crontab` or process-inspection commands; therefore, successful invocation of the host cron runner and actual queue processing remain **unverified**.
   - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1`
   - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1`
 
@@ -187,13 +187,14 @@ This section records what was observed on the deployed Sandbox at the time of re
 | Webhook rejection checks | Malformed JSON returned HTTP 400; invalid signature returned HTTP 403. |
 | Webhook valid-signature path | A synthetic, signed `transaction.payment_failed` event for an unmatched test customer returned HTTP 200. User, subscription, and transaction table counts were unchanged. This verifies signature acceptance and the unmatched-event path only; it is not a Paddle-issued failure event or an account entitlement test. |
 | Automated quality gates | GitHub Actions passed Composer validation/audit, PHP lint, PHPStan, isolated MySQL migrations, and the full PHPUnit suite on the verified commit. |
+| SiteGround cron configuration | Site Tools visibly lists `schedule:run` and `queue:work --stop-when-empty --tries=3`, both every minute. Configuration is confirmed; successful execution and queue processing are not observable from this page. |
 | Production payment | Not run. Paddle remains in Sandbox; no live charge was made. |
 
 ### Remaining Acceptance Checks
 
 - Trigger and verify a Paddle Sandbox renewal and a payment-failed event for a dedicated QA member, including the received webhook and resulting subscription state.
 - Verify a signed Founder refund/cancellation sequence against the same test Founder subscription, including the eligibility result; the existing automated tests cover the rule, but the live Sandbox event path is not yet proven.
-- Confirm in SiteGround Site Tools that both cron entries run and that the queue worker processes a queued job. Laravel's schedule registry alone is not proof that the host invokes it.
+- Verify actual cron invocation and queue processing with execution evidence (for example, a cron/queue log or a safely dispatched disposable job with a confirmed result). Site Tools confirms both entries are configured every minute, but does not show run history; the queue worker's successful processing is still unverified.
 - Before launch, confirm the live Paddle domain/destination and production credentials, then run a production-mode purchase only with explicit authorization for the real charge and its handling.
 - Confirm the client's intended Founder chargeback policy. Current code terminates access and revokes Founder pricing on a chargeback adjustment.
 
