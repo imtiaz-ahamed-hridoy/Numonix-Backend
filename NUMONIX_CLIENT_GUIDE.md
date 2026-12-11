@@ -1,9 +1,10 @@
 # NumoniX — Client Operations Guide & Manual Testing Playbook
 
 **Prepared for:** Lee West (Novavec Ltd / Project Owner)  
-**Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 12 Backend + WordPress Staging)  
-**Current Environment Mode:** Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`) — Live domain approval and real payments remain disabled until launch authorization.
-**Last reviewed:** 11 December 2026. This playbook documents the current Sandbox behavior; it is not a production security sign-off.
+**Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 13.46.0 Backend + WordPress Staging)
+**Verified backend commit:** `3b0a22b0bc1a38724966e080fd0fd27a5b42aae9` on `api.numonix.app`.
+**Current environment:** Laravel `production`; Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`). Production billing is not enabled.
+**Last verified:** 11 December 2026. This is an evidence-based Sandbox operations guide, not a production security sign-off.
 
 ---
 
@@ -14,7 +15,7 @@ NumoniX connects the mobile learning app, cloud API/Admin panel, transactional e
 ```
 ┌─────────────────────────────────┐           ┌──────────────────────────────────┐
 │        NumoniX Mobile App       │           │      NumoniX Cloud Backend       │
-│     (Flutter on iOS & Android)  │ ◄───────► │    (Laravel 12 on SiteGround)    │
+│     (Flutter on iOS & Android)  │ ◄───────► │    (Laravel 13 on SiteGround)    │
 │  - 30 Music Theory Lessons      │   HTTPS   │  - Central Database & API        │
 │  - Functional Ear Training Quiz │    API    │  - Admin Portal & Feedback Stats │
 │  - Harmonic Builder & Tools     │           │  - Automated Trial & Email Clock │
@@ -84,7 +85,7 @@ flowchart TD
 
 ### 3. How Laravel & Paddle Enforce the 14-Day Offer & Founder Rate
 1. **Unique Applicant-Specific Offer Link (`GET /founder/checkout/{token}`):** The Day 30 email sends a unique Laravel link tied to `users.founder_checkout_token` and `users.founder_offer_expires_at` (`trial_end + FOUNDER_OFFER_VALIDITY_DAYS`, default `14`).
-2. **Just-in-Time Paddle Transaction Verification:** Clicking the link checks `User::isFounderOfferWindowActive()` in Laravel **before** calling Paddle. If valid, Laravel creates a live Paddle Billing transaction for the £25/month Founder price (`PADDLE_FOUNDER_PRICE_ID`) with `customer_id` + `custom_data` (`user_id`, `is_founder_offer: true`) and redirects to `/paddle/checkout?_ptxn=...`.
+2. **Just-in-Time Paddle Transaction Verification:** Clicking the link checks `User::isFounderOfferWindowActive()` in Laravel **before** calling Paddle. If valid, Laravel creates a server-side Paddle Billing transaction in the configured environment for the £25/month Founder price (`PADDLE_FOUNDER_PRICE_ID`) with `customer_id` + `custom_data` (`user_id`, `is_founder_offer: true`) and redirects to `/paddle/checkout?_ptxn=...`.
 3. **Expired Link Enforcement (`410 Gone`):** Once the 14-day window passes (either on click or automatically via the daily `founders:process-trials` cron), Laravel sets `founder_rate_revoked_at`, clears the checkout token/link, and displays the expired-offer screen — expired links cannot open a £25 checkout.
 4. **Webhook Defense-in-Depth (`POST /paddle/webhook`):** `PaddleWebhookListener` verifies eligibility on `transaction.completed` and blocks expired/revoked Founder transactions. It confirms voluntary cancellations from Paddle subscription history. A refund qualifies only after approval and when Paddle marks it `type: full`; it is correlated to the exact subscription, and Founder eligibility is revoked only when that same membership terminates. Pending/rejected/partial refunds and duplicate or incorrect-charge refunds preserve eligibility while the paid membership remains active. **Current code handles a `chargeback` adjustment as an immediate access termination and Founder-rate revocation; the client's Dec 10 refinement did not specify chargeback policy, so confirm that behavior before launch.**
 
@@ -157,18 +158,44 @@ Verify `POST https://api.numonix.app/paddle/webhook` handles:
 | Setting | Sandbox Value / Format | Purpose |
 | :--- | :--- | :--- |
 | `PADDLE_SANDBOX` | `true` (Sandbox) / `false` (Live) | Switches Paddle Billing API & Paddle.js environment |
-| `PADDLE_API_KEY` | `pdl_sdbx_apikey_...` | Server-side Paddle Billing v2 API key |
+| `PADDLE_AUTH_CODE` (or legacy `PADDLE_API_KEY`) | Sandbox API key value, stored only in `.env` | Server-side Paddle Billing v2 API key |
 | `PADDLE_CLIENT_SIDE_TOKEN` | `test_...` | Client-side Paddle.js v2 token |
-| `PADDLE_WEBHOOK_SECRET` | `pdl_ntfset_...` | Ed25519 / HMAC signature verification on `/paddle/webhook` |
+| `PADDLE_WEBHOOK_SECRET` | Webhook signing secret, stored only in `.env` | HMAC-SHA256 (`Paddle-Signature`) verification on `/paddle/webhook` |
 | `PADDLE_TIER_2_PRICE_ID` | *(configured in `.env`)* | Tier 1 — £34/month |
 | `PADDLE_TIER_3_PRICE_ID` | *(configured in `.env`)* | Tier 2 — £49/month |
 | `PADDLE_FOUNDER_PRICE_ID` | *(configured in `.env`)* | Founders — £25/month (Tier 2 entitlement) |
 | `FOUNDER_OFFER_VALIDITY_DAYS` | `14` | Configurable validity period after 30-day trial expires |
 
 - **Paddle Notification Webhook URL:** `https://api.numonix.app/paddle/webhook`
-- **SiteGround Cron Tasks:**
+- **SiteGround Cron Tasks:** These are the expected commands from the deployment notes. The Laravel schedule lists `founders:process-trials` daily, but the SiteGround cron runner and queue worker were **not independently verified** in the 11 December SSH check: the restricted shell did not provide `crontab` or process-inspection commands, and no connected browser was available for Site Tools.
   - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1`
   - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1`
+
+## Current Verification Record (11 December 2026)
+
+This section records what was observed on the deployed Sandbox at the time of review. Sandbox API history is a point-in-time snapshot and does not by itself prove that every webhook was delivered or processed.
+
+| Check | Result |
+| :--- | :--- |
+| Deployed backend | Laravel 13.46.0; commit `3b0a22b0bc1a38724966e080fd0fd27a5b42aae9` |
+| Paddle environment | Sandbox enabled on the Laravel production app; API key, client-side token, webhook secret, and all three price settings are configured. Secret values are intentionally not recorded here. |
+| Active Sandbox catalog | Tier 1 product £34 GBP; Tier 2 product £49 GBP; separate **NumoniX Founders Membership** product £25 GBP |
+| Paddle transaction snapshot | 28 records returned: 3 completed (one for each configured price), 24 draft, 1 ready. Each completed transaction was linked to a subscription. |
+| Paddle subscription snapshot | 3 subscriptions returned, all canceled. No subscription had more than one completed transaction, so a recurring renewal was not observed. |
+| Paddle adjustment snapshot | 1 approved refund adjustment exists. Its delivery and effect on the matching Founder account were not independently confirmed from a signed Paddle event. |
+| Payment failure | No `transaction.payment_failed` transaction was present in the Sandbox history. The backend CI tests cover this handler, but a Paddle-issued failure event was not observed in this review. |
+| Webhook rejection checks | Malformed JSON returned HTTP 400; invalid signature returned HTTP 403. |
+| Webhook valid-signature path | A synthetic, signed `transaction.payment_failed` event for an unmatched test customer returned HTTP 200. User, subscription, and transaction table counts were unchanged. This verifies signature acceptance and the unmatched-event path only; it is not a Paddle-issued failure event or an account entitlement test. |
+| Automated quality gates | GitHub Actions passed Composer validation/audit, PHP lint, PHPStan, isolated MySQL migrations, and the full PHPUnit suite on the verified commit. |
+| Production payment | Not run. Paddle remains in Sandbox; no live charge was made. |
+
+### Remaining Acceptance Checks
+
+- Trigger and verify a Paddle Sandbox renewal and a payment-failed event for a dedicated QA member, including the received webhook and resulting subscription state.
+- Verify a signed Founder refund/cancellation sequence against the same test Founder subscription, including the eligibility result; the existing automated tests cover the rule, but the live Sandbox event path is not yet proven.
+- Confirm in SiteGround Site Tools that both cron entries run and that the queue worker processes a queued job. Laravel's schedule registry alone is not proof that the host invokes it.
+- Before launch, confirm the live Paddle domain/destination and production credentials, then run a production-mode purchase only with explicit authorization for the real charge and its handling.
+- Confirm the client's intended Founder chargeback policy. Current code terminates access and revokes Founder pricing on a chargeback adjustment.
 
 ## Admin QA: Lesson ZIP Import and Sentence Settings
 
