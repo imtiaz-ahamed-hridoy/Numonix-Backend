@@ -77,10 +77,10 @@ Add these two cron entries in SiteGround Site Tools:
 
 ```cron
 # 1. Scheduled Tasks (Runs every minute)
-* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd ~/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1
 
 # 2. Queue Worker (Runs every minute to process pending background jobs)
-* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1
+* * * * * cd ~/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1
 ```
 
 ---

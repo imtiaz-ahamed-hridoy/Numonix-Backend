@@ -70,11 +70,11 @@ Configure in **SiteGround Site Tools > Dev > Cron Jobs**:
 
 1. **Laravel Scheduler (Every Minute):**
    ```cron
-   * * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1
+   * * * * * cd ~/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1
    ```
 2. **Queue Worker (Every Minute):**
    ```cron
-   * * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1
+   * * * * * cd ~/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1
    ```
 
 ---

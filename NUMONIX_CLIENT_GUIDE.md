@@ -4,7 +4,7 @@
 **Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 13.46.0 Backend + WordPress Staging)
 **Runtime code commit at the last live verification:** `3b0a22b0bc1a38724966e080fd0fd27a5b42aae9`. Later guide-only commits do not change runtime files; Markdown is excluded from the runtime deployment archive.
 **Current environment:** Laravel `production`; Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`). Production billing is not enabled.
-**Last verified:** 11 December 2026. This is an evidence-based Sandbox operations guide, not a production security sign-off.
+**Last verified:** 12 December 2026 (Asia/Dhaka; server queue-probe timestamp is 11 December UTC). This is an evidence-based Sandbox operations guide, not a production security sign-off.
 
 ---
 
@@ -167,11 +167,12 @@ Verify `POST https://api.numonix.app/paddle/webhook` handles:
 | `FOUNDER_OFFER_VALIDITY_DAYS` | `14` | Configurable validity period after 30-day trial expires |
 
 - **Paddle Notification Webhook URL:** `https://api.numonix.app/paddle/webhook`
-- **SiteGround Cron Tasks:** On 11 December 2026, the SiteGround Site Tools → Cron Jobs page for `numonix.app` showed both commands below in the Manage Cron Jobs table, each with interval `* * * * *` (every minute). This verifies that both cron entries are configured. The page does not expose run history or command output, and the restricted SSH shell did not provide `crontab` or process-inspection commands; therefore, successful invocation of the host cron runner and actual queue processing remain **unverified**.
-  - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1`
-  - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1`
+- **SiteGround Cron Tasks:** SiteGround Site Tools showed both commands below at `* * * * *` (every minute). The live SSH check confirmed production Laravel boot, `QUEUE_CONNECTION=database`, and the daily Founder task (`0 0 * * *`, next due at midnight UTC). A manual `schedule:run` at 17:56 server time correctly reported that no scheduled command was due; a manual worker correctly exited because the queue was empty. A disposable no-email queue probe was then consumed by the existing minute worker at `2026-12-11T18:07:01+00:00`; it wrote a private marker, which was removed. Final queue counts were zero pending and zero failed, and the temporary probe class was removed. This confirms actual queue-worker execution through the host cron. The scheduler cron entry is configured and its Artisan command works, but its own invocation was not directly logged because cron output is redirected to `/dev/null`.
+  - `* * * * * cd ~/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1`
+  - `* * * * * cd ~/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1`
+  - **Worker strategy:** the minute-based one-shot queue worker is appropriate for this cron-based hosting setup. Supervisor is unnecessary for the current design; install/configure it only if the hosting plan supports persistent workers and the app is intentionally changed to use one. Consider a worker-capable VPS/hosting plan if jobs later require continuous, low-latency processing.
 
-## Current Verification Record (11 December 2026)
+## Current Verification Record (11–12 December 2026)
 
 This section records what was observed on the deployed Sandbox at the time of review. Sandbox API history is a point-in-time snapshot and does not by itself prove that every webhook was delivered or processed.
 
@@ -187,14 +188,15 @@ This section records what was observed on the deployed Sandbox at the time of re
 | Webhook rejection checks | Malformed JSON returned HTTP 400; invalid signature returned HTTP 403. |
 | Webhook valid-signature path | A synthetic, signed `transaction.payment_failed` event for an unmatched test customer returned HTTP 200. User, subscription, and transaction table counts were unchanged. This verifies signature acceptance and the unmatched-event path only; it is not a Paddle-issued failure event or an account entitlement test. |
 | Automated quality gates | GitHub Actions passed Composer validation/audit, PHP lint, PHPStan, isolated MySQL migrations, and the full PHPUnit suite on the verified commit. |
-| SiteGround cron configuration | Site Tools visibly lists `schedule:run` and `queue:work --stop-when-empty --tries=3`, both every minute. Configuration is confirmed; successful execution and queue processing are not observable from this page. |
+| SiteGround scheduler | Cron entry is configured every minute; manual Artisan command works and the daily Founder task is listed for midnight UTC. No task was due at the manual check time. The exact scheduler cron invocation was not logged because output is discarded. |
+| SiteGround queue worker | Live disposable no-email job was consumed by the every-minute worker at `2026-12-11T18:07:01+00:00`. Marker and temporary class were removed; pending jobs `0`, failed jobs `0`. |
 | Production payment | Not run. Paddle remains in Sandbox; no live charge was made. |
 
 ### Remaining Acceptance Checks
 
 - Trigger and verify a Paddle Sandbox renewal and a payment-failed event for a dedicated QA member, including the received webhook and resulting subscription state.
 - Verify a signed Founder refund/cancellation sequence against the same test Founder subscription, including the eligibility result; the existing automated tests cover the rule, but the live Sandbox event path is not yet proven.
-- Verify actual cron invocation and queue processing with execution evidence (for example, a cron/queue log or a safely dispatched disposable job with a confirmed result). Site Tools confirms both entries are configured every minute, but does not show run history; the queue worker's successful processing is still unverified.
+- If direct audit evidence for the scheduler entry is required, add bounded logging or an approved SiteGround cron notification; its current output is redirected to `/dev/null`. Queue-worker execution and successful processing are verified by the disposable probe above.
 - Before launch, confirm the live Paddle domain/destination and production credentials, then run a production-mode purchase only with explicit authorization for the real charge and its handling.
 - Confirm the client's intended Founder chargeback policy. Current code terminates access and revokes Founder pricing on a chargeback adjustment.
 
