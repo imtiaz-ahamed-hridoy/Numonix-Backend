@@ -63,6 +63,36 @@ class SecurityHardeningTest extends TestCase
         $this->assertTrue($user->hasActiveSubscription());
     }
 
+    public function test_revoked_founder_rate_does_not_keep_future_trial_entitlements(): void
+    {
+        $user = new User();
+        $user->is_founder = true;
+        $user->founder_trial_ends_at = Carbon::now()->addDays(20);
+        $user->founder_rate_revoked_at = Carbon::now();
+        $user->subscription_tier = 'tier_1';
+        $user->is_subscribed = false;
+
+        $this->assertFalse($user->isFounderTrialActive());
+        $this->assertSame('tier_1', $user->getSubscriptionTier());
+        $this->assertSame('Foundation (Free)', $user->getTierDisplayName());
+        $this->assertFalse($user->hasActiveSubscription());
+    }
+
+    public function test_converted_founder_is_not_reported_as_an_active_trial(): void
+    {
+        $user = new User();
+        $user->is_founder = true;
+        $user->founder_trial_ends_at = Carbon::now()->addDays(20);
+        $user->founder_converted_at = Carbon::now();
+        $user->subscription_tier = 'tier_3';
+        $user->is_subscribed = true;
+
+        $this->assertFalse($user->isFounderTrialActive());
+        $this->assertSame('tier_3', $user->getSubscriptionTier());
+        $this->assertSame('Tier 2 (Founder)', $user->getTierDisplayName());
+        $this->assertTrue($user->hasActiveSubscription());
+    }
+
     /**
      * Test Paddle subscription status mapping drops canceled/paused users to Free (tier_1).
      */

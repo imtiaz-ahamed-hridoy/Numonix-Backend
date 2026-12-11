@@ -99,6 +99,32 @@ class SubscriptionStatusApiTest extends TestCase
         ]);
     }
 
+    public function test_revoked_founder_with_future_trial_date_is_free_and_not_trial_active(): void
+    {
+        $user = User::factory()->create([
+            'subscription_tier' => 'tier_1',
+            'is_subscribed' => false,
+            'is_founder' => true,
+            'founder_trial_ends_at' => Carbon::now()->addDays(20),
+            'founder_converted_at' => Carbon::now()->subDay(),
+            'founder_rate_revoked_at' => Carbon::now(),
+            'plan_name' => null,
+        ]);
+
+        $response = $this->actingAs($user)->getJson('/api/subscription/status');
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'status' => 200,
+            'data' => [
+                'subscription_tier' => 'tier_1',
+                'is_subscribed' => false,
+                'is_founder' => true,
+                'founder_trial_ends_at' => null,
+            ],
+        ]);
+    }
+
     public function test_standard_tier2_subscriber_status(): void
     {
         $nextBill = Carbon::now()->addMonth();

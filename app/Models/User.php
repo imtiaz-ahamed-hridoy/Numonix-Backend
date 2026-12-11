@@ -168,6 +168,8 @@ class User extends Authenticatable
     public function isFounderTrialActive(): bool
     {
         return $this->is_founder
+            && $this->founder_converted_at === null
+            && $this->founder_rate_revoked_at === null
             && $this->founder_trial_ends_at !== null
             && $this->founder_trial_ends_at->isFuture();
     }
