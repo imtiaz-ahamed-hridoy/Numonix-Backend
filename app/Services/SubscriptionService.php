@@ -25,7 +25,13 @@ class SubscriptionService
             'plan_name' => $user->plan_name,
             'next_billing_date' => $user->next_billing_date?->toIso8601String(),
             'is_founder' => $user->is_founder,
-            'founder_trial_ends_at' => $user->founder_trial_ends_at?->toIso8601String(),
+            // Only expose a live trial deadline while it can grant trial access.
+            // Keep historical trial dates in the database/admin records, but do
+            // not let a converted or permanently revoked Founder look trial-active
+            // to clients that derive trial state from this timestamp.
+            'founder_trial_ends_at' => $user->isFounderTrialActive()
+                ? $user->founder_trial_ends_at?->toIso8601String()
+                : null,
         ];
     }
 }
