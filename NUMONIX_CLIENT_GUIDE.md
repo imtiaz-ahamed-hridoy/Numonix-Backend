@@ -2,7 +2,7 @@
 
 **Prepared for:** Lee West (Novavec Ltd / Project Owner)  
 **Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 13.46.0 Backend + WordPress Staging)
-**Verified runtime code commit:** `3b0a22b0bc1a38724966e080fd0fd27a5b42aae9`. **Latest deployed build marker:** `fcf2458226efa70f2d597aed924bbb8340edfcf9` (documentation-only follow-up; runtime archive excludes Markdown files).
+**Runtime code commit at the last live verification:** `3b0a22b0bc1a38724966e080fd0fd27a5b42aae9`. Later guide-only commits do not change runtime files; Markdown is excluded from the runtime deployment archive.
 **Current environment:** Laravel `production`; Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`). Production billing is not enabled.
 **Last verified:** 11 December 2026. This is an evidence-based Sandbox operations guide, not a production security sign-off.
 
