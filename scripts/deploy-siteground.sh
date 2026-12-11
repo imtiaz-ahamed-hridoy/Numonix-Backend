@@ -12,7 +12,7 @@ release_archive="$HOME/numonix-${release_sha}.tar.gz"
 backup_dir="$HOME/numonix-deploy-backups"
 backup_archive="$backup_dir/pre-${release_sha}.tar.gz"
 
-if [[ "$PWD" != "$HOME" || ! -f "$app_dir/artisan" || ! -f "$app_dir/.env" ]]; then
+if [[ ! -f "$app_dir/artisan" || ! -f "$app_dir/.env" ]]; then
     echo "The verified API application directory or its environment file is missing." >&2
     exit 3
 fi
