@@ -1,4 +1,5 @@
-﻿# NUMONIX PRODUCTION AUDIT & IMPLEMENTATION REPORT
+# NUMONIX PRODUCTION AUDIT & IMPLEMENTATION REPORT
+> **Historical report:** This document captures the 6 October 2026 audit baseline. For the latest verified December 2026 state, releases, test evidence, and remaining Sandbox/launch checks, use [`NUMONIX_CLIENT_GUIDE.md`](NUMONIX_CLIENT_GUIDE.md) and [`NUMONIX_COMPLETE_GUIDE.md`](NUMONIX_COMPLETE_GUIDE.md). Do not treat the October test counts or release verdict below as current.
 **Release Target:** Q1 2027 Launch Baseline  
 **Date:** October 6, 2026  
 **Repositories:**  
