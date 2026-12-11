@@ -50,7 +50,7 @@ jobs:
       - name: Install locked Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Block on production dependency advisories
-        run: composer audit --locked --no-dev
+        run: composer audit --locked
       - name: Lint PHP source and tests
         run: find app bootstrap config database routes tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
       - name: Run PHPStan

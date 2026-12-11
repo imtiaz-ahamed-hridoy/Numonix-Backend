@@ -259,7 +259,6 @@ class PaddleWebhookListener
         } elseif ($status === 'paused') {
             $user->next_billing_date = null;
             $user->plan_name = null;
-            $this->revokeFounderRateIfApplicable($user);
         } else {
             $this->terminateSubscription($user, $data);
 
@@ -469,8 +468,9 @@ class PaddleWebhookListener
     }
 
     /**
-     * Permanently revoke Founder £25/month rate eligibility upon cancellation,
-     * pause, or refund so continuous-subscription requirement is enforced.
+     * Permanently revoke Founder £25/month rate eligibility after a voluntary
+     * paid cancellation, a terminated membership with its approved full refund,
+     * or expiry of the conversion window.
      */
     protected function revokeFounderRateIfApplicable(User $user): void
     {

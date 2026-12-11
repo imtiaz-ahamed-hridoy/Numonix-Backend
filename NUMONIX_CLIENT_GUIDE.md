@@ -172,7 +172,7 @@ Verify `POST https://api.numonix.app/paddle/webhook` handles:
   - `* * * * * cd ~/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1`
   - **Worker strategy:** the minute-based one-shot queue worker is appropriate for this cron-based hosting setup. Supervisor is unnecessary for the current design; install/configure it only if the hosting plan supports persistent workers and the app is intentionally changed to use one. Consider a worker-capable VPS/hosting plan if jobs later require continuous, low-latency processing.
 
-## Current Verification Record (11–12 December 2026)
+## Current Verification Record (12 December 2026)
 
 This section records what was observed on the deployed Sandbox at the time of review. Sandbox API history is a point-in-time snapshot and does not by itself prove that every webhook was delivered or processed.
 
@@ -182,22 +182,24 @@ This section records what was observed on the deployed Sandbox at the time of re
 | Paddle environment | Sandbox enabled on the Laravel production app; API key, client-side token, webhook secret, and all three price settings are configured. Secret values are intentionally not recorded here. |
 | Active Sandbox catalog | Tier 1 product £34 GBP; Tier 2 product £49 GBP; separate **NumoniX Founders Membership** product £25 GBP |
 | Paddle transaction snapshot | 28 records returned: 3 completed (one for each configured price), 24 draft, 1 ready. Each completed transaction was linked to a subscription. |
-| Paddle subscription snapshot | 3 subscriptions returned, all canceled. No subscription had more than one completed transaction, so a recurring renewal was not observed. |
-| Paddle adjustment snapshot | 1 approved refund adjustment exists. Its delivery and effect on the matching Founder account were not independently confirmed from a signed Paddle event. |
-| Payment failure | No `transaction.payment_failed` transaction was present in the Sandbox history. The backend CI tests cover this handler, but a Paddle-issued failure event was not observed in this review. |
+| Paddle subscription snapshot | 3 subscriptions returned, all canceled. No subscription had more than one completed transaction, so no actual recurring renewal transaction was recorded. |
+| Renewal and failed-payment simulations | Paddle-issued Sandbox simulations populated existing Tier 2 and Founder QA subscriptions. The success renewal events (`subscription.updated`, `transaction.completed`) and failure/dunning events (`transaction.payment_failed`, `transaction.past_due`, `subscription.updated`, `subscription.paused`) received HTTP 200 from the webhook endpoint. These are signed simulator deliveries, not actual recurring charges; no transaction-history renewal or payment-failed record was created. The current final QA account snapshot is canceled/free, so the intermediate entitlement state was not independently captured at each event boundary. |
+| Refund adjustment | One approved full refund adjustment exists on a non-Founder QA subscription. Paddle notification logs show both `adjustment.created` and `adjustment.updated` were delivered to the endpoint with HTTP 200. This verifies webhook delivery/acknowledgment for the adjustment, not Founder eligibility behavior on the same Founder subscription. |
+| Founder refund-retention behavior | Automated tests cover pending/rejected/partial/duplicate/incorrect-charge refunds, approved full refund while active, same-subscription termination, and subscription mismatch. A Paddle-issued approved refund against the same active Founder subscription was not demonstrated in Sandbox. |
+| Founder pause retention | A dunning-induced pause removes paid access and clears billing details, but does not permanently revoke Founder-rate eligibility. The new regression test and listener change implement the explicit permanent-revocation conditions; confirmation against a Paddle-issued event on a Founder account remains outstanding. |
 | Webhook rejection checks | Malformed JSON returned HTTP 400; invalid signature returned HTTP 403. |
 | Webhook valid-signature path | A synthetic, signed `transaction.payment_failed` event for an unmatched test customer returned HTTP 200. User, subscription, and transaction table counts were unchanged. This verifies signature acceptance and the unmatched-event path only; it is not a Paddle-issued failure event or an account entitlement test. |
-| Automated quality gates | GitHub Actions passed Composer validation/audit, PHP lint, PHPStan, isolated MySQL migrations, and the full PHPUnit suite on the verified commit. |
+| Automated quality gates | The current local full PHPUnit suite passes 531 tests / 1,732 assertions, including the new involuntary-pause regression. Composer validation and PHP lint pass; the complete locked Composer audit reports zero advisories. CI was strengthened to audit both production and development dependencies. A new CI/deploy run is required for the latest commit. |
 | SiteGround scheduler | Cron entry is configured every minute; manual Artisan command works and the daily Founder task is listed for midnight UTC. No task was due at the manual check time. The exact scheduler cron invocation was not logged because output is discarded. |
 | SiteGround queue worker | Live disposable no-email job was consumed by the every-minute worker at `2026-12-11T18:07:01+00:00`. Marker and temporary class were removed; pending jobs `0`, failed jobs `0`. |
-| Production payment | Not run. Paddle remains in Sandbox; no live charge was made. |
+| Production payment | Not run. Paddle remains in Sandbox; no live charge was made. Phase 4 of the attached launch scope (Live credentials and a controlled production purchase/webhook check) is therefore incomplete. |
 
 ### Remaining Acceptance Checks
 
-- Trigger and verify a Paddle Sandbox renewal and a payment-failed event for a dedicated QA member, including the received webhook and resulting subscription state.
-- Verify a signed Founder refund/cancellation sequence against the same test Founder subscription, including the eligibility result; the existing automated tests cover the rule, but the live Sandbox event path is not yet proven.
+- If live charging in Sandbox is required as a real recurring billing event, complete a renewal and failed-payment attempt using a disposable QA subscription; current evidence verifies Paddle Simulator delivery, but not a second transaction or billing state transition captured immediately after each event.
+- Verify an approved full refund and subsequent termination against the same active Sandbox Founder subscription, capturing the Founder eligibility state after each signed event. The current refund belongs to a non-Founder QA subscription.
 - If direct audit evidence for the scheduler entry is required, add bounded logging or an approved SiteGround cron notification; its current output is redirected to `/dev/null`. Queue-worker execution and successful processing are verified by the disposable probe above.
-- Before launch, confirm the live Paddle domain/destination and production credentials, then run a production-mode purchase only with explicit authorization for the real charge and its handling.
+- Before launch, confirm the production Paddle domain/destination and production credentials, then run a production-mode purchase only with explicit authorization for the real charge and its handling. The PDF's Phase 4 production launch verification is not complete while Paddle remains in Sandbox.
 - Confirm the client's intended Founder chargeback policy. Current code terminates access and revokes Founder pricing on a chargeback adjustment.
 
 ## Admin QA: Lesson ZIP Import and Sentence Settings

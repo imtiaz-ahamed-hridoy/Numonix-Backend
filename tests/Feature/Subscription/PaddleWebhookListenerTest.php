@@ -188,6 +188,28 @@ class PaddleWebhookListenerTest extends TestCase
         $this->assertNull($user->next_billing_date);
     }
 
+    public function test_involuntary_pause_does_not_permanently_revoke_founder_rate(): void
+    {
+        $user = $this->convertedFounder('ctm_founder_paused', 'sub_founder_paused');
+
+        app(PaddleWebhookListener::class)->handle(new WebhookReceived([
+            'event_type' => 'subscription.updated',
+            'data' => [
+                'id' => 'sub_founder_paused',
+                'customer_id' => 'ctm_founder_paused',
+                'status' => 'paused',
+                'custom_data' => ['user_id' => $user->id],
+            ],
+        ]));
+
+        $user->refresh();
+        $this->assertFalse($user->is_subscribed);
+        $this->assertSame('tier_1', $user->subscription_tier);
+        $this->assertNull($user->plan_name);
+        $this->assertNull($user->next_billing_date);
+        $this->assertNull($user->founder_rate_revoked_at);
+    }
+
     public function test_subscription_canceled_resets_user_to_tier_1(): void
     {
         $convertedAt = now()->subDays(10);
