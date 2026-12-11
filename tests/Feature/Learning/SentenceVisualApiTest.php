@@ -119,8 +119,7 @@ class SentenceVisualApiTest extends TestCase
             'data'             => $data,
         ]);
     }
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function cells_mode_returns_mode_title_description_at_root(): void
     {
         $this->createSentenceVisual([
@@ -158,7 +157,7 @@ class SentenceVisualApiTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function held_mode_returns_mode_title_description_at_root(): void
     {
         $this->createSentenceVisual([
@@ -213,7 +212,7 @@ class SentenceVisualApiTest extends TestCase
         $this->assertCount(2, $rows[0]['segments']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function legacy_data_with_rows_mode_is_backward_compatible(): void
     {
         // Simulate legacy data that was saved BEFORE the refactor:
@@ -272,7 +271,7 @@ class SentenceVisualApiTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function title_and_description_are_always_present_defaulting_to_empty(): void
     {
         // Create data with NO mode, title, or description — title/desc should default to ''
@@ -316,7 +315,7 @@ class SentenceVisualApiTest extends TestCase
         $this->assertSame('', $element['description'], 'description should default to empty string');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function mode_is_never_inside_rows_in_response(): void
     {
         // Test with explicit mode in rows to ensure it's stripped
@@ -375,7 +374,7 @@ class SentenceVisualApiTest extends TestCase
     // EDGE CASE TESTS
     // ═════════════════════════════════════════════════════════════════
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function empty_beats_and_rows_do_not_crash(): void
     {
         // Empty beats array + empty rows array
@@ -413,7 +412,7 @@ class SentenceVisualApiTest extends TestCase
         $this->assertArrayHasKey('rows', $element['data']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function single_beat_in_row_is_handled(): void
     {
         // Only 1 cell + 1 beat in a row
@@ -470,7 +469,7 @@ class SentenceVisualApiTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function invalid_mode_values_fall_back_to_cells(): void
     {
         // Unknown mode value — should not crash, should default to 'cells' behavior
@@ -528,7 +527,7 @@ class SentenceVisualApiTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function missing_mode_defaults_to_cells_behavior(): void
     {
         // No mode field at all — should default to cells
@@ -573,7 +572,7 @@ class SentenceVisualApiTest extends TestCase
         $this->assertCount(1, $rows[0]['cells']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function very_long_title_and_description_are_truncated_or_passed_through(): void
     {
         // Very long title (500 chars) and description (2000 chars)
@@ -637,7 +636,7 @@ class SentenceVisualApiTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function multiple_rows_with_various_cell_types_work(): void
     {
         // Multiple rows with different cell types: normal, empty, pair_v_a, pair_v_b
@@ -742,7 +741,7 @@ class SentenceVisualApiTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function held_mode_with_many_segments_works(): void
     {
         // Held mode with many segments
@@ -820,7 +819,7 @@ class SentenceVisualApiTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function null_mode_in_data_defaults_to_cells(): void
     {
         // Explicit null mode value
@@ -865,7 +864,7 @@ class SentenceVisualApiTest extends TestCase
         $this->assertCount(1, $rows[0]['cells']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function empty_string_title_and_description_are_omitted(): void
     {
         // Empty string title and description

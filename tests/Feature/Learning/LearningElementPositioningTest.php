@@ -42,8 +42,7 @@ class LearningElementPositioningTest extends TestCase
             'X-Guest-Fingerprint' => $fingerprint,
         ];
     }
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function creating_learning_saves_elements_with_sequential_positions(): void
     {
         $response = $this->actingAs($this->admin)->post(route('learning.store'), [
@@ -94,7 +93,7 @@ class LearningElementPositioningTest extends TestCase
         $this->assertSame(3, $page->elements[2]->position);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function updating_learning_reorders_elements_and_updates_database_positions(): void
     {
         $learning = Learning::create([
@@ -188,7 +187,7 @@ class LearningElementPositioningTest extends TestCase
         $this->assertSame(3, $page->elements[2]->position);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function api_response_returns_elements_in_exact_position_order_with_position_field(): void
     {
         $learning = Learning::create([
@@ -241,7 +240,7 @@ class LearningElementPositioningTest extends TestCase
         $this->assertSame(2, $elements[1]['position']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function reordering_pages_updates_page_number_and_api_tabs(): void
     {
         $learning = Learning::create([
@@ -310,7 +309,7 @@ class LearningElementPositioningTest extends TestCase
         $this->assertSame($pageA->id, $tabs[1]['id']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function moving_element_to_different_page_updates_page_and_position_in_db_and_api(): void
     {
         $learning = Learning::create([

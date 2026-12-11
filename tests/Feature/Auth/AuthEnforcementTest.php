@@ -99,8 +99,7 @@ class AuthEnforcementTest extends TestCase
      * POST /guest/identify — No auth (public)
      * GET  /guest/device   — Requires guest headers
      * ================================================================*/
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_identify_works_without_any_auth(): void
     {
         // No auth, no headers — should work (returns 422 validation because no body)
@@ -111,7 +110,7 @@ class AuthEnforcementTest extends TestCase
         $this->assertEquals(422, $response->getStatusCode());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_device_endpoint_requires_guest_headers(): void
     {
         // Without headers → should be blocked by middleware
@@ -119,7 +118,7 @@ class AuthEnforcementTest extends TestCase
         $this->assertEquals(422, $response->getStatusCode(), 'GET /guest/device without headers should return 422');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_device_endpoint_works_with_valid_headers(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -159,10 +158,8 @@ class AuthEnforcementTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     * @dataProvider publicRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('publicRoutesProvider')]
     public function public_route_works_without_auth(string $method, string $uri): void
     {
         $response = $this->request($method, $uri);
@@ -225,10 +222,8 @@ class AuthEnforcementTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     * @dataProvider guestAwareRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('guestAwareRoutesProvider')]
     public function guest_aware_route_blocks_without_headers(string $method, string $uri): void
     {
         // No headers, no auth → should be blocked (422) by guest middleware
@@ -237,10 +232,8 @@ class AuthEnforcementTest extends TestCase
             "[{$method} {$uri}] without guest headers should return 422");
     }
 
-    /**
-     * @test
-     * @dataProvider guestAwareRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('guestAwareRoutesProvider')]
     public function guest_aware_route_works_with_valid_headers(string $method, string $uri): void
     {
         // With valid guest headers → should pass the middleware
@@ -259,10 +252,8 @@ class AuthEnforcementTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @dataProvider guestAwareRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('guestAwareRoutesProvider')]
     public function guest_aware_route_works_with_auth_token(string $method, string $uri): void
     {
         // Authenticated users bypass guest header validation
@@ -288,7 +279,7 @@ class AuthEnforcementTest extends TestCase
      * POST /paddle/webhook — Server-to-server (no user auth)
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function webhook_route_works_without_auth(): void
     {
         $response = $this->postJson('/paddle/webhook', []);
@@ -316,10 +307,8 @@ class AuthEnforcementTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     * @dataProvider guestAuthRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('guestAuthRoutesProvider')]
     public function guest_auth_route_works_without_token(string $method, string $uri): void
     {
         // Without auth token → should pass the guest:sanctum middleware
@@ -330,10 +319,8 @@ class AuthEnforcementTest extends TestCase
             "[{$method} {$uri}] without auth should not return 401/302 — guest:sanctum only blocks authenticated users");
     }
 
-    /**
-     * @test
-     * @dataProvider guestAuthRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('guestAuthRoutesProvider')]
     public function guest_auth_route_blocks_authenticated_users(string $method, string $uri): void
     {
         // With auth token → should be BLOCKED by guest:sanctum
@@ -381,10 +368,8 @@ class AuthEnforcementTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     * @dataProvider authenticatedRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('authenticatedRoutesProvider')]
     public function authenticated_route_blocks_without_token(string $method, string $uri): void
     {
         // Without auth token → should be blocked (401)
@@ -394,10 +379,8 @@ class AuthEnforcementTest extends TestCase
             "[{$method} {$uri}] without auth token should return 401");
     }
 
-    /**
-     * @test
-     * @dataProvider authenticatedRoutesProvider
-     */
+    #[\PHPUnit\Framework\Attributes\Test]
+    #[\PHPUnit\Framework\Attributes\DataProvider('authenticatedRoutesProvider')]
     public function authenticated_route_works_with_valid_token(string $method, string $uri): void
     {
         // With valid auth token → should pass
@@ -420,7 +403,7 @@ class AuthEnforcementTest extends TestCase
      * EDGE CASES
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_aware_route_rejects_wrong_fingerprint(): void
     {
         // Valid device_id + token, but WRONG fingerprint
@@ -437,7 +420,7 @@ class AuthEnforcementTest extends TestCase
         $response->assertJsonPath('status', 422);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_aware_route_rejects_nonexistent_device(): void
     {
         $response = $this->withHeaders([
@@ -450,7 +433,7 @@ class AuthEnforcementTest extends TestCase
         $response->assertJsonPath('message', 'Invalid guest credentials.');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function authenticated_user_bypasses_all_guest_aware_routes_without_headers(): void
     {
         Sanctum::actingAs($this->user);
@@ -473,7 +456,7 @@ class AuthEnforcementTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function all_public_routes_are_accessible_without_any_headers(): void
     {
         $routes = [
@@ -499,7 +482,7 @@ class AuthEnforcementTest extends TestCase
         }
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_identify_rejects_empty_body(): void
     {
         $response = $this->postJson('/api/guest/identify', []);
@@ -507,7 +490,7 @@ class AuthEnforcementTest extends TestCase
         $response->assertJsonValidationErrors(['device_id', 'token']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_identify_accepts_valid_body(): void
     {
         $response = $this->postJson('/api/guest/identify', [

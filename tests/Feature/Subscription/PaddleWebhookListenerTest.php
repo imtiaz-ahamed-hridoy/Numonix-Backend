@@ -359,7 +359,7 @@ class PaddleWebhookListenerTest extends TestCase
         ];
     }
 
-    /** @dataProvider nonRevokingRefundCases */
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonRevokingRefundCases')]
     public function test_non_qualifying_refund_does_not_change_active_founder(string $status, string $type, string $reason): void
     {
         $user = $this->convertedFounder('ctm_refund_nonqualifying', 'sub_refund_nonqualifying');

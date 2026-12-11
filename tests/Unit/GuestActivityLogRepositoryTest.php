@@ -27,7 +27,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         parent::tearDown();
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_counts_distinct_guest_sessions_since_date(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-20 12:00:00'));
@@ -72,7 +72,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertEquals(3, $count);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_zero_when_no_guest_sessions(): void
     {
         $count = $this->repository->countDistinctGuestSessionsSince(now()->subDays(30));
@@ -80,7 +80,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertEquals(0, $count);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_daily_sessions_aggregation(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-20 12:00:00'));
@@ -118,7 +118,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertEquals(1, (int) $result[$day2]->guest_sessions);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_empty_daily_sessions_when_no_data(): void
     {
         $result = $this->repository->getDailySessionsSince(now()->subDays(7));
@@ -126,7 +126,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertCount(0, $result);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_content_engagement_since_date(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-20 12:00:00'));
@@ -201,7 +201,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertEquals(1, (int) $contentA['locked_hits']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_top_locked_content_since_date(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-20 12:00:00'));
@@ -264,7 +264,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertEquals(1, (int) $contentB['locked_attempts']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_activity_by_tier_since_date(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-20 12:00:00'));
@@ -306,7 +306,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertEquals(1, (int) ($tiers['tier_3']->total_requests ?? $tiers['tier_3']['total_requests']));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_overview_stats(): void
     {
         // Use a Wednesday so $weekStart (Mon) is clearly before $today (Wed)
@@ -364,7 +364,7 @@ class GuestActivityLogRepositoryTest extends TestCase
         $this->assertEquals(1, $stats['locked_month']);  // 1 locked record (g_today_1, July 15)
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_zero_overview_stats_when_no_data(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-07-20 12:00:00'));

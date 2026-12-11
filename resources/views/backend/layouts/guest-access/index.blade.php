@@ -866,6 +866,29 @@
     </div>
 @endsection
 
+@push('styles')
+<style>
+    .guest-access-how-it-works > .col-12 {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .guest-access-how-it-works > .col-12 > .card {
+        width: 100%;
+    }
+
+    .guest-access-how-it-works .card-body {
+        align-items: stretch;
+    }
+
+    .guest-access-how-it-works .alert {
+        width: 100%;
+        border-radius: .375rem !important;
+    }
+</style>
+@endpush
+
 @push('scripts')
 <script>
     $(document).ready(function() {

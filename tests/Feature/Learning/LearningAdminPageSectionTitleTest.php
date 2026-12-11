@@ -13,7 +13,7 @@ class LearningAdminPageSectionTitleTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function admin_can_save_page_section_title_without_elements(): void
     {
         /** @var User $admin */
@@ -44,8 +44,7 @@ class LearningAdminPageSectionTitleTest extends TestCase
         $this->assertSame('Page Heading', $learning->pages->first()->title);
         $this->assertSame('New Section Heading', $learning->pages->first()->section_title);
     }
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function admin_can_update_page_section_title(): void
     {
         /** @var User $admin */
@@ -82,8 +81,7 @@ class LearningAdminPageSectionTitleTest extends TestCase
         $this->assertSame('Updated Page Heading', $learning->pages->first()->title);
         $this->assertSame('Updated Section Heading', $learning->pages->first()->section_title);
     }
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function admin_update_preserves_sentence_visual_custom_function_superscript_and_notes(): void
     {
         /** @var User $admin */
@@ -176,8 +174,7 @@ class LearningAdminPageSectionTitleTest extends TestCase
         $this->assertArrayNotHasKey('strong', $element->data['beats'][0]);
         $this->assertNull($element->getRawOriginal('file_url'));
     }
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function admin_update_keeps_existing_sentence_visual_data_when_json_payload_is_missing(): void
     {
         /** @var User $admin */
@@ -248,8 +245,7 @@ class LearningAdminPageSectionTitleTest extends TestCase
         $this->assertSame('3', $function['superscript']);
         $this->assertSame('6#', $function['notes'][0]['number']);
     }
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function admin_update_preserves_sentence_visual_top_annotation(): void
     {
         /** @var User $admin */
@@ -324,8 +320,7 @@ class LearningAdminPageSectionTitleTest extends TestCase
         $this->assertSame('PIVOT CHORD', $cell['annotation']);
         $this->assertSame('PIVOT CHORD', $cell['functions'][0]['annotation']);
     }
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function admin_update_preserves_table_key_map_data(): void
     {
         /** @var User $admin */

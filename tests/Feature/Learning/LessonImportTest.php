@@ -64,8 +64,7 @@ class LessonImportTest extends TestCase
     // =====================================================================
     // Happy path
     // =====================================================================
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_creates_a_lesson_with_its_pages_blocks_and_image(): void
     {
         $zip = $this->makeZip([
@@ -104,7 +103,7 @@ class LessonImportTest extends TestCase
         );
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_stores_block_data_in_the_same_shape_the_dashboard_produces(): void
     {
         $zip = $this->makeZip([
@@ -156,7 +155,7 @@ class LessonImportTest extends TestCase
         Storage::disk('public')->assertExists($stored);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_accepts_a_sentence_visual_through_the_json_escape_hatch(): void
     {
         $zip = $this->makeZip([
@@ -175,7 +174,7 @@ class LessonImportTest extends TestCase
         $this->assertSame('T', $element->data['rows'][0]['cells'][0]['functions'][0]['world']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_creates_a_group_only_when_that_is_explicitly_chosen(): void
     {
         $contents = "title: Grouped Lesson\ncategory: lesson\ngroup: Module 9: Brand New\n\n"
@@ -199,7 +198,7 @@ class LessonImportTest extends TestCase
         $this->assertSame('lesson', $learning->group->category);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function importing_sends_no_push_notification_even_though_the_dashboard_would(): void
     {
         Notification::fake();
@@ -219,7 +218,7 @@ class LessonImportTest extends TestCase
     // Try to break it
     // =====================================================================
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_reports_an_image_named_in_the_lesson_but_missing_from_the_zip(): void
     {
         $zip = $this->makeZip(['lesson.txt' => $this->sampleLesson()]); // no images/diagram.png
@@ -231,7 +230,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(0, Learning::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_only_warns_about_a_file_in_the_zip_that_nothing_uses(): void
     {
         $zip = $this->makeZip([
@@ -247,7 +246,7 @@ class LessonImportTest extends TestCase
         $this->assertContains('images/left-over.png', $plan->unusedFiles);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_reports_a_near_miss_on_capital_letters_in_a_file_name(): void
     {
         $zip = $this->makeZip([
@@ -261,7 +260,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('the capital letters do not match', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_a_block_type_the_lesson_category_does_not_allow(): void
     {
         // what_fnh_reveals is only for case_study / fnh_architecture. The dashboard
@@ -279,7 +278,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(0, Learning::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_allows_an_fnh_block_in_a_case_study(): void
     {
         $group = LearningGroup::create(['category' => 'case_study', 'label' => 'Case Studies']);
@@ -299,7 +298,7 @@ class LessonImportTest extends TestCase
         $this->assertSame('what_fnh_reveals', LearningPageElement::firstOrFail()->type);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_reports_json_that_cannot_be_read(): void
     {
         $contents = $this->headerFor('Bad JSON', 'bad-json')
@@ -311,7 +310,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('could not be read', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_reports_a_json_block_that_is_never_closed(): void
     {
         $contents = $this->headerFor('Unclosed', 'unclosed')
@@ -323,7 +322,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('never closed', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_reports_an_unknown_block_type_in_a_json_block(): void
     {
         $contents = $this->headerFor('Unknown Type', 'unknown-type')
@@ -335,7 +334,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('"wibble_box" is not a block type this app has', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_reports_a_sentence_visual_the_app_would_reject(): void
     {
         // Beat 9 does not exist: there are only four beats.
@@ -352,7 +351,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('invalid beat', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_a_zip_that_tries_to_write_outside_its_folder(): void
     {
         $zip = $this->makeZip([
@@ -366,7 +365,7 @@ class LessonImportTest extends TestCase
         $this->check($zip);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_a_zip_entry_with_an_absolute_path(): void
     {
         $zip = $this->makeZip([
@@ -380,7 +379,7 @@ class LessonImportTest extends TestCase
         $this->check($zip);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_a_zip_with_too_many_files(): void
     {
         $files = ['lesson.txt' => $this->sampleLesson()];
@@ -395,7 +394,7 @@ class LessonImportTest extends TestCase
         $this->check($this->makeZip($files));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_a_kind_of_file_it_does_not_accept(): void
     {
         $zip = $this->makeZip([
@@ -410,7 +409,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('which is a kind of file this tool will not accept', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_rejects_svg_files_in_import_archives(): void
     {
         $zip = $this->makeZip([
@@ -425,7 +424,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('will not accept', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function a_problem_found_while_unpacking_is_reported_again_on_every_re_check(): void
     {
         $zip = $this->makeZip([
@@ -451,7 +450,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(0, Learning::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_a_file_whose_contents_do_not_match_its_name(): void
     {
         $zip = $this->makeZip([
@@ -466,7 +465,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(0, Learning::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_a_zip_with_no_lesson_file(): void
     {
         $this->expectException(ImportException::class);
@@ -475,7 +474,7 @@ class LessonImportTest extends TestCase
         $this->check($this->makeZip(['images/diagram.png' => $this->pngBytes()]));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_refuses_to_overwrite_a_lesson_that_already_has_that_web_address(): void
     {
         $existing = Learning::create([
@@ -502,7 +501,7 @@ class LessonImportTest extends TestCase
         $this->assertTrue((bool) $existing->fresh()->is_published);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function the_committer_refuses_to_write_a_plan_that_still_has_errors(): void
     {
         $plan = $this->check($this->makeZip(['lesson.txt' => $this->sampleLesson()])); // missing image
@@ -515,7 +514,7 @@ class LessonImportTest extends TestCase
         app(ImportCommitter::class)->commit($plan);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function a_failed_write_leaves_no_half_built_lesson_behind(): void
     {
         $zip = $this->makeZip([
@@ -545,7 +544,7 @@ class LessonImportTest extends TestCase
     // Replace
     // =====================================================================
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function replacing_keeps_the_lesson_row_its_address_its_quiz_and_peoples_progress(): void
     {
         $group = LearningGroup::create(['category' => 'lesson', 'label' => 'Module 1']);
@@ -604,7 +603,7 @@ class LessonImportTest extends TestCase
         $this->assertDatabaseHas('learning_user_progress', ['id' => $progress->id, 'is_completed' => true]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function replacing_across_categories_is_refused(): void
     {
         $existing = Learning::create([
@@ -625,7 +624,7 @@ class LessonImportTest extends TestCase
         $this->assertStringContainsString('across categories is not allowed', $this->allMessages($plan));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function replacing_leaves_the_old_image_files_on_disk(): void
     {
         $existing = Learning::create([
@@ -659,7 +658,7 @@ class LessonImportTest extends TestCase
     // The admin screens
     // =====================================================================
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function the_import_screens_are_for_admins_only(): void
     {
         $this->get(route('learning.import.form'))->assertRedirect(route('login'));
@@ -674,7 +673,7 @@ class LessonImportTest extends TestCase
             ->assertSee('Import a Lesson from a Zip');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function uploading_a_zip_shows_a_preview_and_writes_nothing(): void
     {
         $zip = $this->makeZip([
@@ -695,7 +694,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(0, Learning::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function confirming_the_preview_creates_the_lesson(): void
     {
         $zip = $this->makeZip([
@@ -716,7 +715,7 @@ class LessonImportTest extends TestCase
         $this->assertFalse((bool) $learning->is_published);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function a_replace_needs_the_confirmation_box_ticked(): void
     {
         $existing = Learning::create([
@@ -752,7 +751,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(2, LearningPage::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function cancelling_deletes_the_staged_files(): void
     {
         $zip = $this->makeZip(['lesson.txt' => $this->sampleLesson(), 'images/diagram.png' => $this->pngBytes()]);
@@ -768,7 +767,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(0, Learning::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function the_staged_file_route_refuses_paths_outside_the_import(): void
     {
         $zip = $this->makeZip(['lesson.txt' => $this->sampleLesson(), 'images/diagram.png' => $this->pngBytes()]);
@@ -796,7 +795,7 @@ class LessonImportTest extends TestCase
     // The command line
     // =====================================================================
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function the_dry_run_writes_absolutely_nothing(): void
     {
         $zip = $this->makeZip([
@@ -812,7 +811,7 @@ class LessonImportTest extends TestCase
         $this->assertSame(0, LearningPageElement::count());
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function the_command_imports_for_real_without_dry_run(): void
     {
         $zip = $this->makeZip([
@@ -826,7 +825,7 @@ class LessonImportTest extends TestCase
         $this->assertFalse((bool) Learning::firstOrFail()->is_published);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function the_command_fails_and_writes_nothing_when_the_zip_is_wrong(): void
     {
         $zip = $this->makeZip(['lesson.txt' => $this->sampleLesson()]); // missing image

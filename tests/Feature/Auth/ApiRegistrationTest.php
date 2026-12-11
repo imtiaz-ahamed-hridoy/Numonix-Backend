@@ -77,8 +77,7 @@ class ApiRegistrationTest extends TestCase
     /* ------------------------------------------------------------------
      * Registration without guest device
      * ----------------------------------------------------------------*/
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_registers_a_new_user_without_a_guest_device(): void
     {
         $response = $this->postJson('/api/register', $this->validPayload());
@@ -94,7 +93,7 @@ class ApiRegistrationTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'testuser@example.com']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_422_when_required_fields_are_missing(): void
     {
         $response = $this->postJson('/api/register', []);
@@ -102,7 +101,7 @@ class ApiRegistrationTest extends TestCase
         $response->assertStatus(422);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_422_when_email_is_already_taken(): void
     {
         User::factory()->create(['email' => 'taken@example.com']);
@@ -114,7 +113,7 @@ class ApiRegistrationTest extends TestCase
         $response->assertStatus(422);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_422_when_passwords_do_not_match(): void
     {
         $response = $this->postJson('/api/register', $this->validPayload([
@@ -128,7 +127,7 @@ class ApiRegistrationTest extends TestCase
      * Registration WITH guest device sync
      * ----------------------------------------------------------------*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_syncs_guest_ear_training_attempts_on_registration(): void
     {
         $device = $this->makeGuestDevice();
@@ -164,7 +163,7 @@ class ApiRegistrationTest extends TestCase
         $this->assertDatabaseMissing('guest_devices', ['id' => $device->id]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_syncs_guest_quiz_attempts_on_registration(): void
     {
         $device = $this->makeGuestDevice();
@@ -207,7 +206,7 @@ class ApiRegistrationTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_does_not_sync_already_migrated_guest_device(): void
     {
         $existingUser = User::factory()->create();
@@ -225,7 +224,7 @@ class ApiRegistrationTest extends TestCase
             ->assertJsonPath('data.guest_synced', false);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_completes_registration_even_when_guest_sync_throws(): void
     {
         $device = $this->makeGuestDevice();
@@ -253,7 +252,7 @@ class ApiRegistrationTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'testuser@example.com']);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_accepts_guest_device_credentials_from_headers(): void
     {
         $device = $this->makeGuestDevice();
@@ -272,7 +271,7 @@ class ApiRegistrationTest extends TestCase
      * Fingerprint fallback sync
      * ----------------------------------------------------------------*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_syncs_attempts_by_guest_device_id(): void
     {
         $device = $this->makeGuestDevice();

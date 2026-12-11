@@ -15,7 +15,7 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: leemcwest
+          MYSQL_DATABASE: numonix_ci_test
         ports:
           - 3306:3306
         options: >-
@@ -29,7 +29,7 @@ jobs:
       DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
       DB_PORT: 3306
-      DB_DATABASE: leemcwest
+      DB_DATABASE: numonix_ci_test
       DB_USERNAME: root
       DB_PASSWORD: root
       CACHE_STORE: array
@@ -53,6 +53,8 @@ jobs:
         run: composer audit --locked --no-dev
       - name: Lint PHP source and tests
         run: find app bootstrap config database routes tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Run PHPStan
+        run: composer run analyse
       - name: Migrate isolated MySQL test database
         run: php artisan migrate --force
       - name: Run complete PHPUnit suite

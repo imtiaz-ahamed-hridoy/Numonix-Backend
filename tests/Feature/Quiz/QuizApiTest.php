@@ -145,8 +145,7 @@ class QuizApiTest extends TestCase
     /* ==================================================================
      * GROUP 1: GUEST FLOW — byLearning
      * ================================================================*/
-
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_by_learning_returns_quiz_with_initial_zero_stats(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -175,7 +174,7 @@ class QuizApiTest extends TestCase
             'Questions should NOT expose correct_answer in byLearning response');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_by_learning_returns_deduped_question_fields(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -190,7 +189,7 @@ class QuizApiTest extends TestCase
         $this->assertCount(1, $idKeys, 'Should only have one "id" key (was duplicated before fix)');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_by_learning_returns_question_image_fields(): void
     {
         $this->questions[0]->update([
@@ -212,7 +211,7 @@ class QuizApiTest extends TestCase
      * GROUP 2: GUEST FLOW — submit accuracy & score
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_submit_correct_returns_100_accuracy(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -231,7 +230,7 @@ class QuizApiTest extends TestCase
         $this->assertTrue($result['is_guest'], 'Should be marked as guest');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_submit_partial_returns_correct_accuracy(): void
     {
         // 3/5 correct = 60% score, 60% accuracy
@@ -248,7 +247,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals(3, $result['correct_answers'], '3 correct answers');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_submit_zero_correct_returns_zero_accuracy(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -264,7 +263,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals(0, $result['correct_answers'], '0 correct answers');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_submit_displays_perfect_title(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -276,7 +275,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals('Perfect!', $response->json('data.result.title'));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_submit_displays_results_title_when_not_perfect(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -292,7 +291,7 @@ class QuizApiTest extends TestCase
      * GROUP 3: BEST SCORE & ATTEMPTS COUNT TRACKING
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function best_score_tracks_highest_across_multiple_attempts(): void
     {
         // Attempt 1: 60%
@@ -327,7 +326,7 @@ class QuizApiTest extends TestCase
         $this->assertNotNull($quizData['previous_score'], 'Previous score should not be null');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function higher_score_replaces_lower_best_score(): void
     {
         // Attempt 1: 40%
@@ -353,7 +352,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals(80, $resp2->json('data.quiz.best_score'), 'Best should update to 80');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function lower_score_does_not_replace_higher_best_score(): void
     {
         // Attempt 1: 100%
@@ -376,7 +375,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals(100, $response->json('data.quiz.best_accuracy'), 'Accuracy should use best attempt');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function attempts_count_increments_with_each_submit(): void
     {
         // Initial: 0 attempts
@@ -419,7 +418,7 @@ class QuizApiTest extends TestCase
      * GROUP 4: AUTHENTICATED USER FLOW
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function authenticated_user_can_submit_and_see_stats(): void
     {
         Sanctum::actingAs($this->user);
@@ -445,7 +444,7 @@ class QuizApiTest extends TestCase
         $this->assertFalse($quizData['is_guest'], 'Should not be marked as guest');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function authenticated_user_multiple_attempts_tracked_independently(): void
     {
         Sanctum::actingAs($this->user);
@@ -470,7 +469,7 @@ class QuizApiTest extends TestCase
      * GROUP 5: REVIEW ENDPOINT
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function review_returns_submitted_answers_correctly(): void
     {
         Sanctum::actingAs($this->user);
@@ -498,7 +497,7 @@ class QuizApiTest extends TestCase
         $this->assertArrayHasKey('explanation', $items[0]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function review_by_learning_returns_latest_attempt(): void
     {
         Sanctum::actingAs($this->user);
@@ -520,7 +519,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals(4, $response->json('data.correct_answers'));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function review_without_attempt_returns_404(): void
     {
         Sanctum::actingAs($this->user);
@@ -529,7 +528,7 @@ class QuizApiTest extends TestCase
         $response->assertStatus(404);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function review_blocks_other_users_attempts(): void
     {
         Sanctum::actingAs($this->user);
@@ -551,7 +550,7 @@ class QuizApiTest extends TestCase
      * GROUP 6: ATTEMPT DETAILS
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function attempt_details_returns_stored_data(): void
     {
         Sanctum::actingAs($this->user);
@@ -579,7 +578,7 @@ class QuizApiTest extends TestCase
      * GROUP 7: RETRY FLOW
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function retry_deletes_previous_attempts_and_returns_fresh_state(): void
     {
         Sanctum::actingAs($this->user);
@@ -609,7 +608,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals(0, $quizData['attempts_count'], 'Attempts should be 0 after retry');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function retry_without_attempts_returns_fresh_data(): void
     {
         Sanctum::actingAs($this->user);
@@ -626,7 +625,7 @@ class QuizApiTest extends TestCase
      * GROUP 8: GUEST / AUTH USER DATA ISOLATION
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function guest_and_authenticated_attempts_are_separate(): void
     {
         // Guest submits (60%)
@@ -664,7 +663,7 @@ class QuizApiTest extends TestCase
      * GROUP 9: EDGE CASES & ERROR HANDLING
      * ================================================================*/
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function submit_without_guest_headers_returns_422(): void
     {
         $response = $this->postJson("/api/quiz/submit/{$this->learning->id}", [
@@ -674,14 +673,14 @@ class QuizApiTest extends TestCase
         $response->assertStatus(422);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function by_learning_without_guest_headers_returns_422(): void
     {
         $response = $this->getJson("/api/quiz/by-learning/{$this->learning->id}");
         $response->assertStatus(422);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function submit_with_invalid_learning_id_returns_404(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -692,7 +691,7 @@ class QuizApiTest extends TestCase
         $response->assertStatus(404);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function submit_with_empty_answers_returns_422(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -703,7 +702,7 @@ class QuizApiTest extends TestCase
         $response->assertStatus(422);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function by_learning_with_invalid_id_returns_404(): void
     {
         $response = $this->withHeaders($this->guestHeaders)
@@ -712,7 +711,7 @@ class QuizApiTest extends TestCase
         $response->assertStatus(404);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function check_answer_validates_input(): void
     {
         // Missing question_id
@@ -724,7 +723,7 @@ class QuizApiTest extends TestCase
         $response->assertStatus(422);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function check_answer_returns_correctness(): void
     {
         $question = $this->questions[0];
@@ -740,7 +739,7 @@ class QuizApiTest extends TestCase
         $this->assertNotNull($response->json('data.correct_answer'));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function check_answer_returns_incorrect_for_wrong_answer(): void
     {
         $question = $this->questions[0];
@@ -756,7 +755,7 @@ class QuizApiTest extends TestCase
         $this->assertFalse($response->json('data.is_correct'));
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function attempt_is_appended_not_overwritten(): void
     {
         Sanctum::actingAs($this->user);
@@ -776,7 +775,7 @@ class QuizApiTest extends TestCase
         $this->assertEquals(2, $count, 'Attempts should append, not overwrite');
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function authenticated_user_bypasses_guest_headers(): void
     {
         Sanctum::actingAs($this->user);

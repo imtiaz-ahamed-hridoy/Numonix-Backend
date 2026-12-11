@@ -9,17 +9,18 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": "^8.3",
         "firebase/php-jwt": "^7.0",
         "guzzlehttp/guzzle": "^7.10",
         "ichtrojan/laravel-otp": "^2.0",
-        "kreait/laravel-firebase": "^6.2",
+        "kreait/laravel-firebase": "^7.0",
         "laravel/cashier-paddle": "^2.8",
-        "laravel/framework": "^12.0",
+        "laravel/framework": "^13.46",
+        "livewire/livewire": "^4.2",
         "laravel/sanctum": "^4.0",
-        "laravel/tinker": "^2.10.1",
+        "laravel/tinker": "^3.0",
         "spatie/laravel-activitylog": "^5.0",
-        "yajra/laravel-datatables": "12.*"
+        "yajra/laravel-datatables": "^13.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -30,8 +31,8 @@
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
-        "pestphp/pest": "^3.8",
-        "pestphp/pest-plugin-laravel": "^3.2",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0",
         "phpstan/phpstan": "^2.2"
     },
     "autoload": {
@@ -71,7 +72,7 @@
         ],
         "analyse": [
             "@php artisan config:clear --ansi",
-            "@php vendor/bin/phpstan analyse --memory-limit=2G"
+            "@php vendor/bin/phpstan analyse app --memory-limit=2G"
         ],
         "test": [
             "@php artisan config:clear --ansi",

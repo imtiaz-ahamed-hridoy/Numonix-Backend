@@ -28,7 +28,7 @@ class UserRepositoryTest extends TestCase
     }
 
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_registration_trend_for_single_day(): void
     {
         // Arrange
@@ -46,7 +46,7 @@ class UserRepositoryTest extends TestCase
         $this->assertEquals(2, $trend[now()->format('Y-m-d')] ?? 0);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_registration_trend_excluding_admins(): void
     {
         // Arrange
@@ -69,7 +69,7 @@ class UserRepositoryTest extends TestCase
         $this->assertEquals(3, $trend[$today] ?? 0);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_empty_array_when_no_registrations_in_period(): void
     {
         // Arrange
@@ -87,7 +87,7 @@ class UserRepositoryTest extends TestCase
         $this->assertEmpty($trend);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_registration_trend_across_multiple_days(): void
     {
         // Arrange
@@ -110,7 +110,7 @@ class UserRepositoryTest extends TestCase
         $this->assertEquals(3, $trend[$today] ?? 0);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_tier_distribution_with_no_users(): void
     {
         // Act
@@ -124,7 +124,7 @@ class UserRepositoryTest extends TestCase
         ], $distribution);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_tier_distribution_with_mixed_tiers(): void
     {
         // Arrange
@@ -143,7 +143,7 @@ class UserRepositoryTest extends TestCase
         ], $distribution);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_tier_distribution_excluding_admins(): void
     {
         // Arrange
@@ -161,7 +161,7 @@ class UserRepositoryTest extends TestCase
         ], $distribution);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_counts_users_with_default_subscription_as_tier_1(): void
     {
         // Arrange — users with no subscription_tier set use the DB default 'tier_1'
@@ -179,7 +179,7 @@ class UserRepositoryTest extends TestCase
         ], $distribution);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_counts_users_with_empty_string_subscription_as_tier_1(): void
     {
         // Arrange
@@ -212,7 +212,7 @@ class UserRepositoryTest extends TestCase
         ], $distribution);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_returns_tier_distribution_with_only_one_tier(): void
     {
         // Arrange

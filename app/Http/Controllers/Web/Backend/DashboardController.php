@@ -10,6 +10,7 @@ use App\Models\Review;
 use App\Repositories\Interfaces\GuestActivityLogRepositoryInterface;
 use App\Repositories\Interfaces\FounderRepositoryInterface;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
 
@@ -33,7 +34,7 @@ class DashboardController extends Controller
     {
         if (Auth::check() && (Auth::user()->role === 'Admin')) {
             // Single aggregation for all user counts (replaces 4 queries)
-            $userStats = \DB::selectOne("
+            $userStats = DB::selectOne("
                 SELECT
                     SUM(CASE WHEN role = 'Admin' THEN 1 ELSE 0 END) as admins,
                     SUM(CASE WHEN role != 'Admin' THEN 1 ELSE 0 END) as users,

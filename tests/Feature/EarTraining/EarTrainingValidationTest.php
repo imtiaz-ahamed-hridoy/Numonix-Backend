@@ -32,7 +32,7 @@ class EarTrainingValidationTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_accepts_valid_fnh_tokens_on_level_creation()
     {
         $response = $this->actingAs($this->admin)
@@ -65,7 +65,7 @@ class EarTrainingValidationTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function it_rejects_invalid_fnh_tokens_such_as_absolute_note_names()
     {
         $response = $this->actingAs($this->admin)

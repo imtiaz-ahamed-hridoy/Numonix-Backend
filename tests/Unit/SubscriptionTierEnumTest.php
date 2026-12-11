@@ -43,8 +43,7 @@ class SubscriptionTierEnumTest extends TestCase
     }
 
     // ── 3. resolveLabel() truth table ───────────────────────────────────────
-
-    /** @dataProvider resolveLabelProvider */
+    #[\PHPUnit\Framework\Attributes\DataProvider('resolveLabelProvider')]
     public function test_resolve_label(?string $slug, bool $isFounder, bool $isActive, string $expected): void
     {
         $this->assertSame($expected, SubscriptionTier::resolveLabel($slug, $isFounder, $isActive));

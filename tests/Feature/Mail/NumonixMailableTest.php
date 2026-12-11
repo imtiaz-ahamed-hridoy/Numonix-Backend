@@ -68,10 +68,8 @@ class NumonixMailableTest extends TestCase
 
     // ── 1. Render tests ───────────────────────────────────────────────────────
 
-    /**
-     * @dataProvider mailableProvider
-     */
-    public function test_mailable_renders_without_exception(string $key, string $class): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('mailableProvider')]
+    public function test_mailable_renders_without_exception(string $key): void
     {
         $mailables = $this->allMailables();
         $this->assertArrayHasKey($key, $mailables, "Mailable key \"{$key}\" not found in registry");
@@ -83,13 +81,13 @@ class NumonixMailableTest extends TestCase
     public static function mailableProvider(): array
     {
         return [
-            ['OTP Verify',          OTP::class],
-            ['VerificationSuccess', VerificationSuccessMail::class],
-            ['OTP Reset',           OTP::class],
-            ['FounderWelcome',      FounderWelcomeEmail::class],
-            ['FounderDay25',        FounderDay25ReminderEmail::class],
-            ['FounderCheckout',     FounderCheckoutEmail::class],
-            ['FounderConversion',   FounderConversionWelcomeEmail::class],
+            ['OTP Verify'],
+            ['VerificationSuccess'],
+            ['OTP Reset'],
+            ['FounderWelcome'],
+            ['FounderDay25'],
+            ['FounderCheckout'],
+            ['FounderConversion'],
         ];
     }
 
@@ -109,9 +107,7 @@ class NumonixMailableTest extends TestCase
 
     // ── 3. Forbidden legacy strings in rendered HTML ──────────────────────────
 
-    /**
-     * @dataProvider mailableProvider
-     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('mailableProvider')]
     public function test_no_legacy_strings_in_rendered_html(string $key): void
     {
         $forbidden = [

@@ -278,33 +278,33 @@
                     </a>
                 </div>
                 <div class="card-body">
-                    <div class="row mb-4">
+                    <div class="row mb-4 founder-feedback-summary">
                         <div class="col-md-2 col-6 mb-2">
-                            <div class="p-3 border rounded bg-light">
+                            <div class="p-3 border bg-light founder-feedback-stat">
                                 <div class="text-muted fs-12">Submissions</div>
                                 <div class="fs-20 fw-bold text-primary">{{ $feedbackSummary['total'] ?? 0 }}</div>
                             </div>
                         </div>
                         <div class="col-md-2 col-6 mb-2">
-                            <div class="p-3 border rounded bg-light">
+                            <div class="p-3 border bg-light founder-feedback-stat">
                                 <div class="text-muted fs-12">Avg Overall (1-5)</div>
                                 <div class="fs-20 fw-bold">{{ $feedbackSummary['avg_overall'] ?? '-' }}</div>
                             </div>
                         </div>
                         <div class="col-md-2 col-6 mb-2">
-                            <div class="p-3 border rounded bg-light">
+                            <div class="p-3 border bg-light founder-feedback-stat">
                                 <div class="text-muted fs-12">Avg Clarity (1-5)</div>
                                 <div class="fs-20 fw-bold">{{ $feedbackSummary['avg_clarity'] ?? '-' }}</div>
                             </div>
                         </div>
                         <div class="col-md-2 col-6 mb-2">
-                            <div class="p-3 border rounded bg-light">
+                            <div class="p-3 border bg-light founder-feedback-stat">
                                 <div class="text-muted fs-12">NPS Score</div>
                                 <div class="fs-20 fw-bold text-success">{{ $feedbackSummary['nps_score'] !== null ? $feedbackSummary['nps_score'] : '-' }}</div>
                             </div>
                         </div>
                         <div class="col-md-2 col-6 mb-2">
-                            <div class="p-3 border rounded bg-light">
+                            <div class="p-3 border bg-light founder-feedback-stat">
                                 <div class="text-muted fs-12">Marketing Opt-In</div>
                                 <div class="fs-14 fw-semibold mt-1">
                                     Named: {{ $feedbackSummary['consent_named'] ?? 0 }} &middot; Anon: {{ $feedbackSummary['consent_anonymous'] ?? 0 }} &middot; Private: {{ $feedbackSummary['consent_no'] ?? 0 }}
@@ -312,7 +312,7 @@
                             </div>
                         </div>
                         <div class="col-md-2 col-6 mb-2">
-                            <div class="p-3 border rounded bg-light">
+                            <div class="p-3 border bg-light founder-feedback-stat">
                                 <div class="text-muted fs-12">Likely to Subscribe (£25/mo)</div>
                                 <div class="fs-20 fw-bold text-info">{{ $feedbackSummary['intent_likely'] ?? 0 }}</div>
                             </div>
@@ -391,3 +391,14 @@
         </div>
     </div>
 @endsection
+
+@push('styles')
+<style>
+    .founder-feedback-summary .founder-feedback-stat {
+        min-height: 5.25rem;
+        height: 100%;
+        border-radius: .5rem !important;
+        overflow-wrap: anywhere;
+    }
+</style>
+@endpush
