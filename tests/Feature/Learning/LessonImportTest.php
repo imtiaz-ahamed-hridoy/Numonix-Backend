@@ -411,6 +411,21 @@ class LessonImportTest extends TestCase
     }
 
     /** @test */
+    public function it_rejects_svg_files_in_import_archives(): void
+    {
+        $zip = $this->makeZip([
+            'lesson.txt' => $this->sampleLesson(),
+            'images/diagram.svg' => '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        ]);
+
+        $plan = $this->check($zip);
+
+        $this->assertTrue($plan->hasErrors());
+        $this->assertStringContainsString('images/diagram.svg', $this->allMessages($plan));
+        $this->assertStringContainsString('will not accept', $this->allMessages($plan));
+    }
+
+    /** @test */
     public function a_problem_found_while_unpacking_is_reported_again_on_every_re_check(): void
     {
         $zip = $this->makeZip([

@@ -1,0 +1,16 @@
+name: NumoniX backend CI
+
+on:
+  push:
+    branches:
+      - 'review/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    uses: ./.github/workflows/backend-quality.yml

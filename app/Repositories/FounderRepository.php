@@ -19,6 +19,7 @@ class FounderRepository implements FounderRepositoryInterface
         $totalFounders = User::where('is_founder', true)->count();
         $activeTrials = User::where('is_founder', true)
             ->whereNotNull('founder_trial_ends_at')
+            ->whereNull('founder_converted_at')
             ->where('founder_trial_ends_at', '>', Carbon::now())
             ->count();
         $expiredTrials = User::where('is_founder', true)

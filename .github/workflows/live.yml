@@ -1,57 +1,50 @@
-name: Deploy project to our server
+name: Deploy verified NumoniX backend
+
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  test:
-    name: Backend tests (MySQL)
+  quality:
+    uses: ./.github/workflows/backend-quality.yml
+
+  deploy:
+    name: Deploy verified commit to api.numonix.app
     runs-on: ubuntu-latest
-    services:
-      mysql:
-        image: mysql:8.0
+    needs: quality
+    environment: siteground-production
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@v4
+      - name: Configure pinned SiteGround SSH access
         env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: leemcwest
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, pdo_mysql, xml, zip
-          coverage: none
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Run backend tests against isolated MySQL
-        run: vendor/bin/phpunit
-      - name: Block deployment when production dependencies have advisories
-        run: composer audit --locked --no-dev
-
-  web-deploy:
-    name: 🎉 Deploy
-    runs-on: ubuntu-latest
-    needs: test
-    # SiteGround deployment is intentionally disabled until the workflow has
-    # an explicit app target, encrypted transport, and a server-side Composer
-    # install/health-check/rollback sequence. The previous FTP action defaults
-    # to ./ for both paths and plaintext FTP, which is unsafe for this app.
-    if: false
-    steps:
-      - name: 🚚 Get latest code
-        uses: actions/checkout@v4
-
-      - name: 📁 Sync files
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
+          SITEGROUND_DEPLOY_KEY: ${{ secrets.SITEGROUND_DEPLOY_KEY }}
+          SITEGROUND_KNOWN_HOSTS: ${{ secrets.SITEGROUND_KNOWN_HOSTS }}
+        run: |
+          test -n "$SITEGROUND_DEPLOY_KEY"
+          test -n "$SITEGROUND_KNOWN_HOSTS"
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SITEGROUND_DEPLOY_KEY" > "$HOME/.ssh/numonix_deploy"
+          printf '%s\n' "$SITEGROUND_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/numonix_deploy" "$HOME/.ssh/known_hosts"
+      - name: Create tracked-source release archive
+        run: git archive --format=tar.gz --output="$RUNNER_TEMP/numonix-${GITHUB_SHA}.tar.gz" "$GITHUB_SHA" app bootstrap config database/migrations resources routes artisan composer.json composer.lock
+      - name: Upload release to the API account
+        run: |
+          scp -i "$HOME/.ssh/numonix_deploy" -P 18765 \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$RUNNER_TEMP/numonix-${GITHUB_SHA}.tar.gz" \
+            "u2874-0fcoalsr7dny@ssh.numonix.app:~/numonix-${GITHUB_SHA}.tar.gz"
+      - name: Deploy, migrate, smoke-check, or restore previous code
+        run: |
+          ssh -i "$HOME/.ssh/numonix_deploy" -p 18765 \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            u2874-0fcoalsr7dny@ssh.numonix.app \
+            "bash -s -- '$GITHUB_SHA'" < scripts/deploy-siteground.sh

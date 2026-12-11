@@ -3,7 +3,7 @@
 **Prepared for:** Lee West (Novavec Ltd / Project Owner)  
 **Platform:** NumoniX Functional Numeric Harmony (Flutter Mobile App + Laravel 12 Backend + WordPress Staging)  
 **Current Environment Mode:** Paddle Billing v2 Sandbox (`PADDLE_SANDBOX=true`) — Live domain approval and real payments remain disabled until launch authorization.
-**Last reviewed:** 10 December 2026. This playbook documents the current Sandbox behavior; it is not a production security sign-off.
+**Last reviewed:** 11 December 2026. This playbook documents the current Sandbox behavior; it is not a production security sign-off.
 
 ---
 
@@ -169,3 +169,15 @@ Verify `POST https://api.numonix.app/paddle/webhook` handles:
 - **SiteGround Cron Tasks:**
   - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan schedule:run >> /dev/null 2>&1`
   - `* * * * * cd /home/u2874-0fcoalsr7dny/www/api.numonix.app/public_html && php artisan queue:work --stop-when-empty --tries=3 >> /dev/null 2>&1`
+
+## Admin QA: Lesson ZIP Import and Sentence Settings
+
+These are authenticated admin web flows, not JSON API endpoints. Use an admin browser session at `https://api.numonix.app`; the Postman collection includes the real import form and preview routes, but it does not bypass CSRF/session authentication.
+
+1. Open `/admin/learning/import` and upload one ZIP containing `lesson.txt` or `lesson.md` plus any referenced supported media. Do not include SVG files. ZIP limits are 300 files, 25 MB per file, and 150 MB actual combined extracted data.
+2. Check the preview for title, category, pages, blocks, warnings, and errors. Confirm that preview does not create a lesson. Use a disposable fixture; do not replace real lessons in QA.
+3. Confirm the import, then verify the new lesson exists but remains unpublished. Read it through the existing `GET /api/learnings/show/{id}` request in Postman and check the sentence visual payload.
+4. In the lesson editor, exercise allowable notes, octave range, centre voicing, and the per-beat Editable option. Save, reload, and verify the values remain in API output. Existing payloads with omitted options must continue to use app defaults, and empty beats must remain non-editable.
+5. Delete the temporary unpublished fixture and its uploaded files after QA. Do not publish it or use a real member account.
+
+The admin importer re-checks the staged ZIP when confirming, starts imported lessons unpublished, and cleans staged files after 24 hours. Its code rejects traversal paths and SVG content and enforces actual extracted byte limits, not only ZIP index-reported sizes.

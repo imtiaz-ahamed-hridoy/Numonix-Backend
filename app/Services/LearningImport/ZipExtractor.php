@@ -23,7 +23,9 @@ class ZipExtractor
 
     public const LESSON_EXTENSIONS = ['txt', 'md'];
 
-    public const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
+    // SVG is intentionally excluded: imported media is published on the app's
+    // origin, and an uploaded SVG can carry active script content.
+    public const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
 
     public const AUDIO_EXTENSIONS = ['mp3', 'm4a', 'wav', 'ogg'];
 
@@ -61,6 +63,7 @@ class ZipExtractor
             }
 
             $written = [];
+            $actualTotalBytes = 0;
 
             foreach ($plan['entries'] as $entry) {
                 $target = $realDestination.DIRECTORY_SEPARATOR.$entry['name'];
@@ -78,7 +81,13 @@ class ZipExtractor
                     throw new ImportException('The zip tried to write outside the staging folder ("'.$entry['name'].'"). Import stopped.');
                 }
 
-                $this->writeEntry($zip, $entry['index'], $entry['name'], $target);
+                $actualTotalBytes += $this->writeEntry(
+                    $zip,
+                    $entry['index'],
+                    $entry['name'],
+                    $target,
+                    self::MAX_TOTAL_BYTES - $actualTotalBytes,
+                );
                 $written[] = $entry['name'];
             }
 
@@ -286,7 +295,7 @@ class ZipExtractor
     /**
      * @throws ImportException
      */
-    private function writeEntry(ZipArchive $zip, int $index, string $originalName, string $target): void
+    private function writeEntry(ZipArchive $zip, int $index, string $originalName, string $target, int $remainingTotalBytes): int
     {
         $in = $zip->getStreamIndex($index);
 
@@ -315,9 +324,11 @@ class ZipExtractor
                 $copied += strlen($chunk);
 
                 // Guard against a zip that under-reports its own entry sizes.
-                if ($copied > self::MAX_FILE_BYTES) {
+                if ($copied > self::MAX_FILE_BYTES || $copied > $remainingTotalBytes) {
                     throw new ImportException(
-                        'The file "'.$originalName.'" is larger than it claimed to be in the zip index. Import stopped.'
+                        $copied > self::MAX_FILE_BYTES
+                            ? 'The file "'.$originalName.'" is larger than the per-file limit. Import stopped.'
+                            : 'The zip contents exceed the '.$this->humanBytes(self::MAX_TOTAL_BYTES).' unpacked limit. Import stopped.'
                     );
                 }
 
@@ -329,6 +340,8 @@ class ZipExtractor
             fclose($in);
             fclose($out);
         }
+
+        return $copied;
     }
 
     private function humanBytes(int $bytes): string
