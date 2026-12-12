@@ -84,7 +84,7 @@ class HomeModuleSeeder extends Seeder
             ],
             [
                 'title'       => 'Advanced Insights',
-                'description' => 'Deeper discoveries behind Functional Numeric Harmony. Uncover what traditional theory left out.',
+                'description' => 'Deeper discoveries behind Functional Numeric Harmony, and the bigger picture.',
                 'icon'        => 'uploads/home-modules/icon_advanced_insights.svg',
                 'badge_text'  => 'Advanced',
                 'cta_text'    => 'Discover',
