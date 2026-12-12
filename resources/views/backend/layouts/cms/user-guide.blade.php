@@ -140,7 +140,7 @@
                                     <div class="form-group">
                                         <label class="form-label">Heading</label>
                                         <input type="text" class="form-control" name="tabs[1][heading]"
-                                            value="{{ old('tabs.1.heading', $harmonicTab->heading ?? 'Composition Builder') }}" required>
+                                            value="{{ old('tabs.1.heading', $harmonicTab->heading ?? 'Harmonic Builder') }}" required>
                                     </div>
 
                                     <div class="form-group">
