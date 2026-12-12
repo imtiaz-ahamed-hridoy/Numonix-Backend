@@ -206,6 +206,86 @@ class PaddleService
     }
 
     /**
+     * Cancel, with immediate effect, every live Paddle subscription belonging
+     * to the user's Paddle customer, as part of deleting their account.
+     *
+     * Paddle is the source of truth: the customer's live subscriptions are
+     * fetched from the Paddle API rather than read from local tables, which
+     * can be missing rows (e.g. Founders who predate subscription tracking).
+     *
+     * A user with no Paddle customer ID has never been through checkout
+     * (ensurePaddleCustomerId() always stores the ID before a checkout is
+     * created), so there is nothing to cancel and Paddle is not called.
+     *
+     * @return string[] IDs of the subscriptions that were cancelled
+     *
+     * @throws \RuntimeException if Paddle cannot be reached or any listing or
+     *                           cancellation fails; the caller must then not
+     *                           delete the account.
+     */
+    public function cancelAllSubscriptionsImmediately(User $user): array
+    {
+        $customerIds = collect([$user->paddle_id, $user->customer?->paddle_id])
+            ->filter(fn ($id) => is_string($id) && $id !== '')
+            ->unique()
+            ->values();
+
+        if ($customerIds->isEmpty()) {
+            return [];
+        }
+
+        $cancelled = [];
+
+        try {
+            foreach ($customerIds as $customerId) {
+                $response = Cashier::api('GET', 'subscriptions', [
+                    'customer_id' => $customerId,
+                    'status'      => 'active,trialing,past_due,paused',
+                    'per_page'    => 200,
+                ]);
+
+                if (! $response->successful()) {
+                    throw new \RuntimeException("Listing subscriptions failed with HTTP {$response->status()}");
+                }
+
+                foreach ($response->json('data') ?? [] as $subscription) {
+                    $subscriptionId = $subscription['id'] ?? null;
+                    if (! is_string($subscriptionId) || $subscriptionId === '') {
+                        continue;
+                    }
+
+                    $cancel = Cashier::api('POST', "subscriptions/{$subscriptionId}/cancel", [
+                        'effective_from' => 'immediately',
+                    ]);
+
+                    if (! $cancel->successful()) {
+                        throw new \RuntimeException("Cancelling {$subscriptionId} failed with HTTP {$cancel->status()}");
+                    }
+
+                    $cancelled[] = $subscriptionId;
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('Paddle subscription cancellation for account deletion failed', [
+                'user_id'   => $user->id,
+                'cancelled' => $cancelled,
+                'error'     => $e->getMessage(),
+            ]);
+
+            throw new \RuntimeException('Paddle subscription cancellation failed', 0, $e);
+        }
+
+        if ($cancelled !== []) {
+            Log::info('Cancelled Paddle subscriptions immediately for account deletion', [
+                'user_id'          => $user->id,
+                'subscription_ids' => $cancelled,
+            ]);
+        }
+
+        return $cancelled;
+    }
+
+    /**
      * Map Paddle subscription status string to internal tier string.
      */
     public function mapStatusToTier(string $status): string

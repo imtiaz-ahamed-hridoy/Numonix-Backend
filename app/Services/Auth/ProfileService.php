@@ -4,12 +4,14 @@ namespace App\Services\Auth;
 
 use App\Jobs\UserDataExportJob;
 use App\Models\User;
+use App\Services\PaddleService;
 use App\Traits\ApiResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use App\Helpers\UploadStorageHelper;
+use Laravel\Paddle\Cashier;
 
 /**
  * Service layer for user profile management.
@@ -21,6 +23,8 @@ use App\Helpers\UploadStorageHelper;
 class ProfileService
 {
     use ApiResponse;
+
+    public function __construct(private readonly PaddleService $paddleService) {}
 
     /**
      * Build the main profile payload for the authenticated user.
@@ -211,14 +215,28 @@ class ProfileService
     /**
      * Delete the authenticated user's account.
      *
-     * Removes avatar file, revokes API tokens, and deletes
-     * the user record within a database transaction.
+     * Cancels any live Paddle subscriptions immediately (aborting with a
+     * 502 and deleting nothing if Paddle fails), then removes the avatar
+     * file, revokes API tokens, removes Cashier customer/subscription rows,
+     * and deletes the user record within a database transaction.
      *
      * @param  User  $user  The authenticated user
      * @return \Illuminate\Http\JsonResponse
      */
     public function deleteAccount(User $user)
     {
+        // Cancel any live Paddle membership first, with immediate effect, so a
+        // deleted account can never keep being billed. If Paddle fails or
+        // can't be reached, nothing is deleted.
+        try {
+            $this->paddleService->cancelAllSubscriptionsImmediately($user);
+        } catch (\Throwable $e) {
+            return $this->error(
+                "We couldn't cancel your membership with our payment provider, so your account has not been deleted. Please try again in a few minutes. If this keeps happening, please contact support.",
+                502
+            );
+        }
+
         DB::beginTransaction();
 
         try {
@@ -229,6 +247,12 @@ class ProfileService
             if (method_exists($user, 'tokens')) {
                 $user->tokens()->delete();
             }
+
+            // remove Cashier's local billing records for this user
+            $subscriptionIds = $user->subscriptions()->pluck('id');
+            Cashier::$subscriptionItemModel::whereIn('subscription_id', $subscriptionIds)->delete();
+            $user->subscriptions()->delete();
+            $user->customer()->delete();
 
             $user->delete();
 
