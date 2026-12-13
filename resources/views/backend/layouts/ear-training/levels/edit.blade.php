@@ -118,9 +118,9 @@
                 <div class="col-md-3">
                     <label class="form-label">Chord Size (Notes)</label>
                     <select name="chord_size" class="form-select">
-                        <option value="3" {{ $level->chord_size === '3' ? 'selected' : '' }}>3 (Triad)</option>
-                        <option value="4" {{ $level->chord_size === '4' ? 'selected' : '' }}>4 (Tetrad)</option>
-                        <option value="5" {{ $level->chord_size === '5' ? 'selected' : '' }}>5 (Pentad)</option>
+                        <option value="3" {{ (int) $level->chord_size === 3 ? 'selected' : '' }}>3 (Triad)</option>
+                        <option value="4" {{ (int) $level->chord_size === 4 ? 'selected' : '' }}>4 (Tetrad)</option>
+                        <option value="5" {{ (int) $level->chord_size === 5 ? 'selected' : '' }}>5 (Pentad)</option>
                     </select>
                 </div>
                 <div class="col-md-3">
