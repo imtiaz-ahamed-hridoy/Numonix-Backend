@@ -205,7 +205,7 @@
                                                                         @forelse($images as $imgIndex => $img)
                                                                             @if(isset($img['src']))
                                                                             <div class="position-relative existing-image-block" style="width: 80px; height: 80px;">
-                                                                                <img src="{{ asset('storage/' . $img['src']) }}" class="img-thumbnail w-100 h-100" style="object-fit: cover;">
+                                                                                <img src="{{ \App\Models\Cms\UserGuideItem::imageUrl($img['src']) }}" class="img-thumbnail w-100 h-100" style="object-fit: cover;">
                                                                                 <input type="hidden" name="tabs[1][sections][{{$sIndex}}][items][{{$iIndex}}][existing_images][]" value="{{ $img['src'] }}">
                                                                                 <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 p-0 remove-existing-image" style="width: 20px; height: 20px; line-height: 1;"><i class="fe fe-x" style="font-size: 12px;"></i></button>
                                                                             </div>

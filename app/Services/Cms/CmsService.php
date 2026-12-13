@@ -8,6 +8,7 @@ use App\Models\Cms\Glossary;
 use App\Models\Cms\PrivacyPolicy;
 use App\Models\Cms\TermsConditions;
 use App\Models\Cms\UserGuide;
+use App\Models\Cms\UserGuideItem;
 
 /**
  * Service layer for CMS content retrieval.
@@ -33,7 +34,7 @@ class CmsService
                         if (is_array($item->images)) {
                             foreach ($item->images as $img) {
                                 $imagesFormatted[] = [
-                                    'src' => isset($img['src']) ? asset('storage/' . $img['src']) : null,
+                                    'src' => UserGuideItem::imageUrl($img['src'] ?? null),
                                 ];
                             }
                         }
