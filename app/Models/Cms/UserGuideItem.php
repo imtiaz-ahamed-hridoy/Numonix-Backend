@@ -22,6 +22,24 @@ class UserGuideItem extends Model
         'keys' => 'array',
     ];
 
+    /**
+     * Public URL for a stored image src. New uploads are saved as full URLs
+     * (returned as-is); older entries are relative paths on the public disk.
+     */
+    public static function imageUrl(?string $src): ?string
+    {
+        if (empty($src)) {
+            return null;
+        }
+        if (filter_var($src, FILTER_VALIDATE_URL)) {
+            return $src;                                 // already a full URL
+        }
+        $src = ltrim($src, '/');
+        if (str_starts_with($src, 'uploads/') || str_starts_with($src, 'storage/')) {
+            return asset($src);                          // already rooted
+        }
+        return asset('storage/' . $src);                 // old-style relative path
+    }
 
     public function section(): BelongsTo
     {
