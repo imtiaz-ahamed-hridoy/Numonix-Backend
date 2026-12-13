@@ -93,6 +93,9 @@ class EarTrainingService
                 // Generation Parameters
                 'exercise_count' => $level->exercise_count,
                 'exercise_type' => $level->exercise_type,
+                'question_type' => $level->question_type ?? 'which_flow',
+                'functions' => $level->functions,
+                'play_reference' => (bool) ($level->play_reference ?? true),
                 'function_patterns' => is_string($level->function_patterns) ? json_decode($level->function_patterns, true) : $level->function_patterns,
                 'tempo_bpm' => $level->tempo_bpm,
                 'midi_program' => $level->midi_program,

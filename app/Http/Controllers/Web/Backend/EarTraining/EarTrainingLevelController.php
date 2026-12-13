@@ -6,9 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\EarTrainingLevel;
 use App\Models\EarTrainingStage;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EarTrainingLevelController extends Controller
 {
+    /** Valid FNH function tokens (case-sensitive), for patterns and functions. */
+    private const FNH_TOKENS = [
+        'T', 'S', 'D', 'T#', 'S#', 'D#', 'd#', 'Db', 'd#T', 'd#S', 'd#D', 'd#T#', 'd#S#', 'd#D#',
+    ];
+
+    /** Question types the app can build. which_flow is today's behaviour. */
+    private const QUESTION_TYPES = ['which_flow', 'which_function'];
+
     public function index(EarTrainingStage $stage)
     {
         $levels = $stage->levels()->orderBy('level_number')->orderBy('id')->get();
@@ -139,6 +148,11 @@ class EarTrainingLevelController extends Controller
             $request->merge(['function_patterns' => empty($parsed) ? null : $parsed]);
         }
 
+        // Which Function levels need a Functions list instead of patterns. A
+        // request without question_type (the pre-B3 edit form) keeps the
+        // level's stored type and is validated as Which Flow.
+        $isWhichFunction = $request->input('question_type') === 'which_function';
+
         $validated = $request->validate([
             'level_number' => 'required|integer|min:1',
             'title' => 'nullable|string|max:255',
@@ -149,11 +163,18 @@ class EarTrainingLevelController extends Controller
             
             // Generation parameters
             'exercise_type' => 'required|in:identify_function,identify_progression',
+            'question_type' => ['nullable', Rule::in(self::QUESTION_TYPES)],
+            'functions' => array_filter([
+                Rule::requiredIf($isWhichFunction),
+                'nullable',
+                'array',
+                $isWhichFunction ? 'min:2' : null,
+            ]),
+            'functions.*' => ['required', 'string', 'distinct', Rule::in(self::FNH_TOKENS)],
+            'play_reference' => 'nullable|boolean',
             'function_patterns' => 'nullable|array|min:4',
             'function_patterns.*' => 'array',
-            'function_patterns.*.*' => ['nullable', 'string', \Illuminate\Validation\Rule::in([
-                'T', 'S', 'D', 'T#', 'S#', 'D#', 'd#', 'Db', 'd#T', 'd#S', 'd#D', 'd#T#', 'd#S#', 'd#D#'
-            ])],
+            'function_patterns.*.*' => ['nullable', 'string', Rule::in(self::FNH_TOKENS)],
             'tempo_bpm' => 'required|integer|min:30|max:300',
             'midi_program' => 'required|integer|min:0|max:127',
             'chord_voicing' => 'required|in:block,arpeggiated',
@@ -172,11 +193,24 @@ class EarTrainingLevelController extends Controller
             'completion_body' => 'nullable|string',
             'completion_footer' => 'nullable|string|max:255',
         ], [
-            'function_patterns.*.*.in' => 'Invalid function token. Tokens are case-sensitive. Valid set: T, S, D, T#, S#, D#, d#, Db, d#T, d#S, d#D, d#T#, d#S#, d#D#, null.'
+            'function_patterns.*.*.in' => 'Invalid function token. Tokens are case-sensitive. Valid set: T, S, D, T#, S#, D#, d#, Db, d#T, d#S, d#D, d#T#, d#S#, d#D#, null.',
+            'functions.required' => 'Which Function levels need a Functions list.',
+            'functions.min' => 'Which Function levels need at least 2 functions.',
+            'functions.*.in' => 'Invalid function token. Tokens are case-sensitive. Valid set: T, S, D, T#, S#, D#, d#, Db, d#T, d#S, d#D, d#T#, d#S#, d#D#.',
+            'functions.*.distinct' => 'Each function may only be listed once.',
         ]);
 
         $validated['is_active'] = (bool) $request->input('is_active');
         $validated['closes_on_following_one'] = $request->has('closes_on_following_one');
+
+        // Play Reference is a checkbox on Which Function levels: unticked sends
+        // nothing, so it saves as false. Other saves leave the stored value alone
+        // (the Which Flow form has no such checkbox, and must not switch it off).
+        if ($isWhichFunction) {
+            $validated['play_reference'] = $request->has('play_reference');
+        } else {
+            unset($validated['play_reference']);
+        }
         $validated['guest_access_override'] = $validated['guest_access_override'] ?? 'Use Level Rule';
 
         // Sync is_premium with guest_access_override for dynamic consistency
