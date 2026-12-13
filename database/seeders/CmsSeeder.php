@@ -44,8 +44,8 @@ class CmsSeeder extends Seeder
 
         $harmonic = UserGuide::create([
             'tab'        => 'harmonic_builder',
-            'heading'    => 'Composition Builder',
-            'intro_text' => 'When you unlock the Composition Builder -- a visual tool for constructing harmonic progressions using FNH.',
+            'heading'    => 'Harmonic Builder',
+            'intro_text' => 'The Harmonic Builder is a visual tool for building harmonic progressions with FNH.',
         ]);
 
         $harmonicSection = $harmonic->sections()->create([
