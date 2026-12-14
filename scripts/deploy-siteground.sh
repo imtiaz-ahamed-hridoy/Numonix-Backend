@@ -52,6 +52,16 @@ php artisan optimize:clear
 php artisan config:cache
 php artisan queue:restart
 
+# Strip non-runtime development/documentation/test files from live webroot and lock down metadata files
+rm -rf "$app_dir/phpunit.xml" "$app_dir/package.json" "$app_dir/package-lock.json" \
+       "$app_dir/vite.config.js" "$app_dir/Leemcwest.postman_collection.json" \
+       "$app_dir/DEPLOYMENT_README.md" "$app_dir/NUMONIX_CLIENT_GUIDE.md" \
+       "$app_dir/NUMONIX_COMPLETE_GUIDE.md" "$app_dir/FINAL_REPORT.md" \
+       "$app_dir/deploy" "$app_dir/deploy.sh" "$app_dir/scripts" "$app_dir/tests" \
+       "$app_dir/.github" "$app_dir/.editorconfig" "$app_dir/.gitattributes" \
+       "$app_dir/.gitignore" "$app_dir/storage/app/deployed-commit.txt"
+chmod 600 "$app_dir/composer.json" "$app_dir/composer.lock" "$app_dir/artisan"
+
 health_code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' https://api.numonix.app/up)"
 if [[ "$health_code" != "200" ]]; then
     echo "The API health endpoint returned HTTP $health_code." >&2
@@ -64,7 +74,9 @@ if [[ "$admin_code" != "302" ]]; then
     false
 fi
 
-printf '%s\n' "$release_sha" > "$app_dir/storage/app/deployed-commit.txt"
+mkdir -p "$app_dir/storage/app/private"
+printf '%s\n' "$release_sha" > "$app_dir/storage/app/private/deployed-commit.txt"
+chmod 600 "$app_dir/storage/app/private/deployed-commit.txt"
 php artisan --version
 echo "Deployed commit: $release_sha"
 echo "Health endpoint: HTTP $health_code"
