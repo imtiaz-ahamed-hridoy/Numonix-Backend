@@ -20,10 +20,9 @@ class UpdateReviewRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'user_id' => ['sometimes', 'nullable', 'integer'],
             'ratings' => ['required', 'integer', 'min:1', 'max:5'],
             'comment' => ['nullable', 'string', 'max:1000'],
-            'status' => ['sometimes', 'in:Active,Inactive'],
         ];
     }
 

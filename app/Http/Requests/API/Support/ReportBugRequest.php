@@ -23,7 +23,7 @@ class ReportBugRequest extends FormRequest
             'title' => ['required', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:3000'],
             'email' => ['nullable', 'email', 'max:255'],
-            'screenshot' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif'],
+            'screenshot' => ['nullable', 'image', 'mimes:png,jpg,jpeg,gif', 'max:5120'],
         ];
     }
 

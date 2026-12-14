@@ -2,22 +2,36 @@ RewriteOptions inherit
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
-# ── Static asset shortcut: serve directly if the file exists in public/ ──────
-# This handles:
-#   /uploads/avatar/xxx.png  → public/uploads/avatar/xxx.png  ✓
-#   /storage/...             → public/storage/...             (legacy symlink path)
-#   /favicon.ico, /robots.txt etc.
+# Block direct HTTP access to hidden files/directories (except ACME .well-known)
+RewriteCond %{REQUEST_URI} !^/\.well-known/ [NC]
+RewriteRule (^|/)\. - [F,L]
+
+# Block direct HTTP access to backend source, config, private storage, scripts, docs, and metadata
+RewriteRule ^(app|bootstrap|config|database|deploy|resources|routes|scripts|tests|vendor)(/|$) - [F,L,NC]
+RewriteRule ^storage/(logs|framework|app/private)(/|$) - [F,L,NC]
+RewriteRule ^storage/app/deployed-commit\.txt$ - [F,L,NC]
+RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|deploy\.sh)$ - [F,L,NC]
+RewriteRule \.(md|sql|gz|log|bak|sh|env)$ - [F,L,NC]
+RewriteRule ^Leemcwest\.postman_collection\.json$ - [F,L,NC]
+
+# Static asset shortcut: serve directly if the file exists in public/
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
 RewriteRule ^(.*)$ public/$1 [L,QSA]
 
-# ── Anything else goes to public/index.php (the Laravel front controller) ───
+# Anything else goes to public/index.php (the Laravel front controller)
 RewriteCond %{REQUEST_URI} !/public
 RewriteRule ^(.*)$ public/$1 [L,QSA]
 
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+
     # Cache static files for 30 days to improve performance
     <FilesMatch "\.(png|jpg|jpeg|gif|ico|svg|webp|mp3|mp4|woff2|woff|ttf|css|js)$">
         Header set Cache-Control "public, max-age=2592000"

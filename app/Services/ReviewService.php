@@ -81,25 +81,29 @@ class ReviewService
         $this->reviewRepository->update($review, [
             'ratings' => $validated['ratings'],
             'comment' => $validated['comment'] ?? $review->comment,
-            'status' => $validated['status'] ?? $review->status,
         ]);
 
         return $review->load('user:id,name');
     }
 
     /**
-     * Delete a review by ID.
+     * Delete a review by ID after verifying ownership.
      *
      * @return Review The model snapshot before deletion.
      *
      * @throws NotFoundHttpException
+     * @throws HttpException 403 on user mismatch
      */
-    public function deleteReview(int $id): Review
+    public function deleteReview(int $id, int $userId): Review
     {
         $review = $this->reviewRepository->findById($id);
 
         if (! $review) {
             throw new NotFoundHttpException('Review not found');
+        }
+
+        if ((int) $review->user_id !== $userId) {
+            throw new HttpException(403, 'User mismatch for this review');
         }
 
         $this->reviewRepository->delete($review);

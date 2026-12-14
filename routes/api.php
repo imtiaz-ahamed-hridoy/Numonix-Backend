@@ -1,33 +1,34 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\API\Auth\{LoginController, ProfileUpdateController, RegisterController};
+use App\Http\Controllers\API\Auth\LoginController;
+use App\Http\Controllers\API\Auth\ProfileUpdateController;
+use App\Http\Controllers\API\Auth\RegisterController;
+use App\Http\Controllers\API\Cms\AboutNumoniXApiController;
+use App\Http\Controllers\API\Cms\CompleteGlossaryApiController;
+use App\Http\Controllers\API\Cms\GlossaryApiController;
+use App\Http\Controllers\API\Cms\PrivacyPolicyApiController;
+use App\Http\Controllers\API\Cms\TermsConditionsApiController;
+use App\Http\Controllers\API\Cms\UserGuideApiController;
 use App\Http\Controllers\API\Cookie\CookieSettingsController;
+use App\Http\Controllers\API\DashboardView\DashboardOverviewController;
+use App\Http\Controllers\API\EarTraining\EarTrainingApiController;
 use App\Http\Controllers\API\Faq\FaqController;
-use App\Http\Controllers\API\Notification\NotificationSettingsController;
+use App\Http\Controllers\API\Founder\FounderController;
+use App\Http\Controllers\API\Guest\GuestDeviceController;
+use App\Http\Controllers\API\HomeController;
+use App\Http\Controllers\API\LearningController;
 use App\Http\Controllers\API\Notification\NotificationController;
+use App\Http\Controllers\API\Notification\NotificationSettingsController;
+use App\Http\Controllers\API\Preferences\PreferencesController;
+use App\Http\Controllers\API\PushNotification\FirebaseTokenController;
 use App\Http\Controllers\API\Quiz\QuizApiController;
 use App\Http\Controllers\API\Review\ReviewController;
+use App\Http\Controllers\API\Subscription\SubscriptionController;
 use App\Http\Controllers\API\Support\SupportController;
 use App\Http\Controllers\API\SystemSetting\SystemSettingController;
 use App\Http\Controllers\API\SystemSetting\UpdateAlertApiController;
-
-use App\Http\Controllers\API\LearningController;
-use App\Http\Controllers\API\PushNotification\FirebaseTokenController;
 use App\Http\Controllers\API\UserProgress\UserProgressController;
-use App\Http\Controllers\API\EarTraining\EarTrainingApiController;
-use App\Http\Controllers\API\Cms\UserGuideApiController;
-use App\Http\Controllers\API\Cms\TermsConditionsApiController;
-use App\Http\Controllers\API\Cms\PrivacyPolicyApiController;
-use App\Http\Controllers\API\Cms\GlossaryApiController;
-use App\Http\Controllers\API\Cms\CompleteGlossaryApiController;
-use App\Http\Controllers\API\Cms\AboutNumoniXApiController;
-
-use App\Http\Controllers\API\Subscription\SubscriptionController;
-use App\Http\Controllers\API\Preferences\PreferencesController;
-use App\Http\Controllers\API\Guest\GuestDeviceController;
-use App\Http\Controllers\API\HomeController;
-use App\Http\Controllers\API\DashboardView\DashboardOverviewController;
+use Illuminate\Support\Facades\Route;
 
 /* ==========================================================================
  * GUEST DEVICE ROUTES - For guest device identification (no auth required)
@@ -49,7 +50,7 @@ Route::get('/system-setting', [SystemSettingController::class, 'systemSetting'])
 
 // App Update Alerts - public endpoints consumed by the mobile app
 // Returns { "status": 200, "data": true|false, "message": "..." }
-Route::get('/app-update/soft',  [UpdateAlertApiController::class, 'softUpdate']);
+Route::get('/app-update/soft', [UpdateAlertApiController::class, 'softUpdate']);
 Route::get('/app-update/force', [UpdateAlertApiController::class, 'forceUpdate']);
 
 // Public FAQ endpoint
@@ -63,14 +64,16 @@ Route::get('/reviews', [ReviewController::class, 'index']);
 // and socialite_* DB columns have all been removed.
 
 // Founder single-use activation (rate-limited against token guessing)
-Route::get('/founder/activate/{token}', [\App\Http\Controllers\API\Founder\FounderController::class, 'activate'])
+Route::get('/founder/activate/{token}', [FounderController::class, 'activate'])
     ->middleware('throttle:10,1')
     ->name('founder.activate');
 
-// Support routes
-Route::post('/support/contact', [SupportController::class, 'contact']);
-Route::post('/support/bug-report', [SupportController::class, 'reportBug']);
-Route::post('/support/feature-suggestion', [SupportController::class, 'suggestFeature']);
+// Support routes (rate-limited against automated spam/upload abuse)
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/support/contact', [SupportController::class, 'contact']);
+    Route::post('/support/bug-report', [SupportController::class, 'reportBug']);
+    Route::post('/support/feature-suggestion', [SupportController::class, 'suggestFeature']);
+});
 
 // CMS Public API Routes
 Route::prefix('cms')->group(function () {
@@ -81,8 +84,6 @@ Route::prefix('cms')->group(function () {
     Route::get('/complete-glossary', [CompleteGlossaryApiController::class, 'index']);
     Route::get('/about-numonix', [AboutNumoniXApiController::class, 'index']);
 });
-
-
 
 /* --------------------------------------------------------------------------
  * GUEST-AWARE ROUTES - Require guest headers (or authentication)
@@ -144,8 +145,7 @@ Route::middleware(['track.guest.activity', 'validate.guest.headers'])->group(fun
     Route::get('/user/progress', UserProgressController::class);
 });
 
-
-///are it ok
+// /are it ok
 /* --------------------------------------------------------------------------
  * COOKIE SETTINGS - Guest or authenticated
  * --------------------------------------------------------------------------
@@ -155,7 +155,6 @@ Route::middleware('validate.guest.headers')->group(function () {
     Route::get('/cookie-settings-show', [CookieSettingsController::class, 'show']);
     Route::post('/cookie-settings-update', [CookieSettingsController::class, 'update']);
 });
-
 
 /* ==========================================================================
  * GUEST AUTH ROUTES - Only for unauthenticated users
@@ -218,9 +217,8 @@ Route::group(['middleware' => 'auth:sanctum'], function () {
     Route::match(['get', 'post'], '/subscription/checkout', [SubscriptionController::class, 'checkout']);
 
     // --- Founder Programme -----------------------------------------------
-    Route::get('/founder/status', [\App\Http\Controllers\API\Founder\FounderController::class, 'status']);
-    Route::post('/founder/review', [\App\Http\Controllers\API\Founder\FounderController::class, 'submitReview']);
-
+    Route::get('/founder/status', [FounderController::class, 'status']);
+    Route::post('/founder/review', [FounderController::class, 'submitReview']);
 
     // --- Preferences -----------------------------------------------------
     Route::get('/preferences', [PreferencesController::class, 'index']);

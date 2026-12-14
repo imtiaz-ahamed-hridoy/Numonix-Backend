@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Exception;
 use Ichtrojan\Otp\Otp;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -161,12 +162,13 @@ class PasswordService
             return $this->createErrorResponse('Token not found', 404);
         }
 
-        // Check if token has expired (15 minutes)
+        // Check if token has expired (15 minutes). Carbon 3 returns signed diffs
+        // unless absolute/comparison methods are used, so use addMinutes()->isPast().
         $tokenCreatedAt = Carbon::parse($tokenRecord->created_at);
-        $now = Carbon::now();
-        $tokenAgeInMinutes = $now->diffInMinutes($tokenCreatedAt);
 
-        if ($tokenAgeInMinutes > 15) {
+        if ($tokenCreatedAt->copy()->addMinutes(15)->isPast()) {
+            $this->userRepository->deleteResetPasswordTokenByEmail($email);
+
             return $this->createErrorResponse('Password reset token has expired', 400);
         }
 
@@ -192,7 +194,7 @@ class PasswordService
      */
     public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
-        $user = \Illuminate\Support\Facades\Auth::user();
+        $user = Auth::user();
 
         $this->userRepository->update($user, ['password' => $request->password]);
         $user->tokens()->delete();

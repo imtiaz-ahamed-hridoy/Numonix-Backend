@@ -24,7 +24,7 @@ class UpdateDetailsRequest extends FormRequest
             'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:50'],
             'dob' => ['sometimes', 'nullable', 'date'],
-            'avatar' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp'],
+            'avatar' => ['sometimes', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 
@@ -40,5 +40,4 @@ class UpdateDetailsRequest extends FormRequest
             'avatar.mimes' => 'The Avatar must be a file of type: jpg, jpeg, png, webp.',
         ];
     }
-
 }
