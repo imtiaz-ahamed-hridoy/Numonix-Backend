@@ -321,6 +321,254 @@ class EarTrainingQuestionTypeTest extends TestCase
         $this->assertTrue($level->play_reference);
     }
 
+    // -- Did it come home? (arc_close) ------------------------------------------
+
+    /** bar_length 4 by default, so every arc pattern has five boxes. */
+    private function arcPatterns(): array
+    {
+        return [
+            ['T', null, 'S', 'D', 'T'],
+            ['S', null, 'D', null, 'S'],
+        ];
+    }
+
+    private function arcFields(array $overrides = []): array
+    {
+        return $this->baseFields(array_merge([
+            'title' => 'Arc level',
+            'question_type' => 'arc_close',
+            'function_patterns' => $this->arcPatterns(),
+            'pattern_closes' => ['hard', ''],
+            'ask_close_detail' => '1',
+        ], $overrides));
+    }
+
+    #[Test]
+    public function existing_levels_default_to_no_close_detail()
+    {
+        $level = $this->stage->levels()->create([
+            'level_number' => 1,
+            'title' => 'Old level',
+            'function_patterns' => $this->patterns(),
+        ])->fresh();
+
+        $this->assertFalse($level->ask_close_detail);
+        $this->assertNull($level->pattern_closes);
+    }
+
+    #[Test]
+    public function arc_close_saves_with_two_patterns_and_their_closes()
+    {
+        $this->store($this->arcFields())
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.ear-training.levels.index', $this->stage));
+
+        $level = $this->levelTitled('Arc level');
+        $this->assertSame('arc_close', $level->question_type);
+        $this->assertSame('identify_function', $level->exercise_type);
+        $this->assertTrue($level->ask_close_detail);
+        $this->assertSame($this->arcPatterns(), $level->function_patterns);
+        $this->assertSame(['hard', null], $level->pattern_closes);
+    }
+
+    #[Test]
+    public function arc_close_needs_only_one_pattern()
+    {
+        $this->store($this->arcFields([
+            'function_patterns' => [['T', null, 'S', 'D', 'T']],
+            'pattern_closes' => ['suspended'],
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame(['suspended'], $this->levelTitled('Arc level')->pattern_closes);
+    }
+
+    #[Test]
+    public function arc_close_needs_a_pattern()
+    {
+        $fields = $this->arcFields();
+        unset($fields['function_patterns'], $fields['pattern_closes']);
+
+        $this->store($fields)->assertSessionHasErrors('function_patterns');
+        $this->assertSame(0, EarTrainingLevel::where('title', 'Arc level')->count());
+    }
+
+    #[Test]
+    public function arc_close_saves_the_ask_box_unticked_as_false()
+    {
+        $fields = $this->arcFields();
+        unset($fields['ask_close_detail']);
+
+        $this->store($fields)->assertSessionHasNoErrors();
+        $this->assertFalse($this->levelTitled('Arc level')->ask_close_detail);
+    }
+
+    #[Test]
+    public function arc_close_patterns_need_bar_length_plus_one_boxes()
+    {
+        // Four boxes with bar_length 4: the return box is missing.
+        $this->store($this->arcFields([
+            'function_patterns' => [['T', null, 'S', 'D']],
+            'pattern_closes' => [''],
+        ]))->assertSessionHasErrors('function_patterns.0');
+
+        // Six boxes is one too many.
+        $this->store($this->arcFields([
+            'function_patterns' => [['T', null, 'S', 'D', 'T', 'T']],
+            'pattern_closes' => [''],
+        ]))->assertSessionHasErrors('function_patterns.0');
+
+        $this->assertSame(0, EarTrainingLevel::where('title', 'Arc level')->count());
+    }
+
+    #[Test]
+    public function arc_close_follows_bar_length_when_it_is_not_four()
+    {
+        $this->store($this->arcFields([
+            'bar_length' => 3,
+            'function_patterns' => [['T', 'S', 'D', 'T']],
+            'pattern_closes' => [''],
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame([['T', 'S', 'D', 'T']], $this->levelTitled('Arc level')->function_patterns);
+    }
+
+    #[Test]
+    public function arc_close_return_box_cannot_be_empty()
+    {
+        $this->store($this->arcFields([
+            'function_patterns' => [['T', null, 'S', 'D', '']],
+            'pattern_closes' => [''],
+        ]))->assertSessionHasErrors('function_patterns.0');
+
+        $this->assertSame(0, EarTrainingLevel::where('title', 'Arc level')->count());
+    }
+
+    #[Test]
+    public function arc_close_rejects_an_unknown_close()
+    {
+        $this->store($this->arcFields(['pattern_closes' => ['hard', 'firm']]))
+            ->assertSessionHasErrors('pattern_closes.1');
+    }
+
+    #[Test]
+    public function arc_close_needs_one_close_for_each_pattern()
+    {
+        $this->store($this->arcFields(['pattern_closes' => ['hard']]))
+            ->assertSessionHasErrors('pattern_closes');
+
+        $this->store($this->arcFields(['pattern_closes' => ['hard', 'soft', 'soft']]))
+            ->assertSessionHasErrors('pattern_closes');
+
+        $this->assertSame(0, EarTrainingLevel::where('title', 'Arc level')->count());
+    }
+
+    #[Test]
+    public function arc_close_keeps_each_close_with_its_row_when_a_blank_row_is_dropped()
+    {
+        // The form posts a row for a pattern the admin left blank; it is
+        // dropped, and the Close choices of the rows after it move up with them.
+        $this->store($this->arcFields([
+            'function_patterns' => [
+                ['T', null, 'S', 'D', 'T'],
+                ['', '', '', '', ''],
+                ['S', null, 'D', null, 'S'],
+            ],
+            'pattern_closes' => ['soft', 'hard', 'suspended'],
+        ]))->assertSessionHasNoErrors();
+
+        $level = $this->levelTitled('Arc level');
+        $this->assertSame($this->arcPatterns(), $level->function_patterns);
+        $this->assertSame(['soft', 'suspended'], $level->pattern_closes);
+    }
+
+    #[Test]
+    public function arc_close_updates_and_can_clear_a_close()
+    {
+        $this->store($this->arcFields())->assertSessionHasNoErrors();
+        $level = $this->levelTitled('Arc level');
+
+        $this->update($level, $this->arcFields(['pattern_closes' => ['', 'soft']]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([null, 'soft'], $level->fresh()->pattern_closes);
+    }
+
+    #[Test]
+    public function other_question_types_save_close_detail_as_false_and_null()
+    {
+        $this->store($this->baseFields([
+            'title' => 'Flow with leftovers',
+            'question_type' => 'which_flow',
+            'function_patterns' => $this->patterns(),
+            'ask_close_detail' => '1',
+            'pattern_closes' => ['hard', 'soft', 'suspended', 'nonsense'],
+        ]))->assertSessionHasNoErrors();
+
+        $level = $this->levelTitled('Flow with leftovers');
+        $this->assertFalse($level->ask_close_detail);
+        $this->assertNull($level->pattern_closes);
+
+        $this->store($this->baseFields([
+            'title' => 'Function with leftovers',
+            'question_type' => 'which_function',
+            'functions' => ['T', 'S'],
+            'ask_close_detail' => '1',
+            'pattern_closes' => ['hard'],
+        ]))->assertSessionHasNoErrors();
+
+        $level = $this->levelTitled('Function with leftovers');
+        $this->assertFalse($level->ask_close_detail);
+        $this->assertNull($level->pattern_closes);
+    }
+
+    #[Test]
+    public function changing_an_arc_level_to_which_flow_clears_its_close_settings()
+    {
+        $this->store($this->arcFields())->assertSessionHasNoErrors();
+        $level = $this->levelTitled('Arc level');
+
+        $this->update($level, $this->baseFields([
+            'title' => 'Arc level',
+            'question_type' => 'which_flow',
+            'function_patterns' => $this->patterns(),
+        ]))->assertSessionHasNoErrors();
+
+        $level->refresh();
+        $this->assertSame('which_flow', $level->question_type);
+        $this->assertFalse($level->ask_close_detail);
+        $this->assertNull($level->pattern_closes);
+    }
+
+    #[Test]
+    public function which_flow_still_needs_four_patterns_with_arc_close_available()
+    {
+        $this->store($this->baseFields([
+            'function_patterns' => array_slice($this->patterns(), 0, 3),
+        ]))->assertSessionHasErrors('function_patterns');
+    }
+
+    #[Test]
+    public function the_levels_api_returns_the_arc_close_fields()
+    {
+        // Only active levels are listed.
+        $this->store($this->arcFields(['is_active' => '1']))->assertSessionHasNoErrors();
+        $this->stage->levels()->create([
+            'level_number' => 2,
+            'title' => 'Flow level',
+            'function_patterns' => $this->patterns(),
+        ]);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson("/api/ear-training/stages/{$this->stage->id}/levels")
+            ->assertOk()
+            ->assertJsonPath('data.0.question_type', 'arc_close')
+            ->assertJsonPath('data.0.ask_close_detail', true)
+            ->assertJsonPath('data.0.pattern_closes', ['hard', null])
+            ->assertJsonPath('data.1.question_type', 'which_flow')
+            ->assertJsonPath('data.1.ask_close_detail', false)
+            ->assertJsonPath('data.1.pattern_closes', null);
+    }
+
     // -- API ------------------------------------------------------------------
 
     #[Test]

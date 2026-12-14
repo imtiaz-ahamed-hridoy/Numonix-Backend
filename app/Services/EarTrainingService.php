@@ -96,6 +96,8 @@ class EarTrainingService
                 'question_type' => $level->question_type ?? 'which_flow',
                 'functions' => $level->functions,
                 'play_reference' => (bool) ($level->play_reference ?? true),
+                'ask_close_detail' => (bool) $level->ask_close_detail,
+                'pattern_closes' => $level->pattern_closes,
                 'function_patterns' => is_string($level->function_patterns) ? json_decode($level->function_patterns, true) : $level->function_patterns,
                 'tempo_bpm' => $level->tempo_bpm,
                 'midi_program' => $level->midi_program,

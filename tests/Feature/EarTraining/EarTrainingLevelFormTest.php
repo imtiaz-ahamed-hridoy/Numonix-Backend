@@ -394,4 +394,140 @@ class EarTrainingLevelFormTest extends TestCase
         $this->assertFalse($this->playReferenceTicked($html));
         $this->assertSame(0, EarTrainingLevel::where('title', 'Too few')->count());
     }
+
+    // -- Did it come home? -----------------------------------------------------
+
+    private function askCloseTicked(string $html): bool
+    {
+        $nodes = $this->xpath($html)->query('//input[@name="ask_close_detail"]');
+        $this->assertSame(1, $nodes->length);
+        return $nodes->item(0)->hasAttribute('checked');
+    }
+
+    private function arcLevel(): EarTrainingLevel
+    {
+        return $this->stage->levels()->create([
+            'level_number' => 5,
+            'title' => 'Arc level',
+            'exercise_type' => 'identify_function',
+            'question_type' => 'arc_close',
+            'ask_close_detail' => true,
+            'function_patterns' => [
+                ['T', null, 'S', 'D', 'T'],
+                ['S', null, 'D', null, 'S'],
+            ],
+            'pattern_closes' => ['soft', null],
+            'tempo_bpm' => 90,
+            'midi_program' => 0,
+            'chord_voicing' => 'block',
+            'chord_size' => '3',
+            'chord_purity' => 'pure',
+            'chord_regularity' => 'regular',
+            'answer_display' => 'leadership_only',
+            'bar_length' => 4,
+            'repetitions' => 1,
+            'exercise_count' => 10,
+        ]);
+    }
+
+    #[Test]
+    public function the_question_type_select_offers_did_it_come_home()
+    {
+        foreach ([$this->createPage(), $this->editPage($this->busyFlowLevel())] as $html) {
+            $this->assertStringContainsString('value="arc_close"', $html);
+            $this->assertStringContainsString('>Did it come home?</option>', $html);
+        }
+    }
+
+    #[Test]
+    public function the_create_form_has_the_ask_box_unticked_and_the_return_note()
+    {
+        $html = $this->createPage();
+
+        $this->assertFalse($this->askCloseTicked($html));
+        $this->assertStringContainsString('Ask how it closed', $html);
+        $this->assertStringContainsString('Arc patterns have one extra box at the end: the return on (1).', $html);
+        // The Patterns fieldset stays enabled for this type.
+        $this->assertSame(0, $this->xpath($html)->query('//fieldset[@id="patterns-fieldset"][@disabled]')->length);
+    }
+
+    #[Test]
+    public function the_edit_form_shows_an_arc_level_as_saved()
+    {
+        $level = $this->arcLevel();
+        $html = $this->editPage($level);
+
+        $this->assertSame('arc_close', $this->selectedQuestionType($html));
+        $this->assertTrue($this->askCloseTicked($html));
+        // The row script gets the saved closes alongside the patterns.
+        $this->assertStringContainsString('["soft",null]', $html);
+        $this->assertStringContainsString('pattern_closes[', $html);
+    }
+
+    #[Test]
+    public function an_arc_level_edited_with_the_form_keeps_all_its_settings()
+    {
+        $level = $this->arcLevel();
+        $before = $this->comparable($level);
+
+        // Rows are built by script: five boxes and a Close choice each.
+        $fields = $this->formFields($this->editPage($level));
+        $fields['function_patterns'] = $level->function_patterns;
+        $fields['pattern_closes'] = ['soft', ''];
+        $this->assertSame('arc_close', $fields['question_type']);
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.ear-training.levels.edit', $level))
+            ->post(route('admin.ear-training.levels.update', $level), $fields)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.ear-training.levels.index', $this->stage->id));
+
+        $this->assertSame($before, $this->comparable($level));
+    }
+
+    #[Test]
+    public function an_arc_level_saves_from_the_create_form()
+    {
+        $fields = $this->formFields($this->createPage());
+        $fields['title'] = 'Arc from form';
+        $fields['level_number'] = 2;
+        $fields['question_type'] = 'arc_close';
+        $fields['ask_close_detail'] = '1';
+        $fields['function_patterns'] = [['T', null, 'S', 'D', 'T']];
+        $fields['pattern_closes'] = ['suspended'];
+
+        $this->actingAs($this->admin)
+            ->from(route('admin.ear-training.levels.create', $this->stage))
+            ->post(route('admin.ear-training.levels.store', $this->stage), $fields)
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.ear-training.levels.index', $this->stage->id));
+
+        $level = EarTrainingLevel::where('title', 'Arc from form')->firstOrFail();
+        $this->assertSame('arc_close', $level->question_type);
+        $this->assertTrue($level->ask_close_detail);
+        $this->assertSame(['suspended'], $level->pattern_closes);
+    }
+
+    #[Test]
+    public function a_failed_arc_save_shows_the_error_and_keeps_the_choices()
+    {
+        $fields = $this->formFields($this->createPage());
+        $fields['title'] = 'Arc missing return';
+        $fields['level_number'] = 2;
+        $fields['question_type'] = 'arc_close';
+        $fields['ask_close_detail'] = '1';
+        $fields['function_patterns'] = [['T', null, 'S', 'D']]; // no return box
+        $fields['pattern_closes'] = ['hard'];
+
+        $html = $this->followingRedirects()
+            ->actingAs($this->admin)
+            ->from(route('admin.ear-training.levels.create', $this->stage))
+            ->post(route('admin.ear-training.levels.store', $this->stage), $fields)
+            ->getContent();
+
+        $this->assertSame('arc_close', $this->selectedQuestionType($html));
+        $this->assertTrue($this->askCloseTicked($html));
+        $this->assertStringContainsString('["hard"]', $html);
+        $this->assertSame(0, EarTrainingLevel::where('title', 'Arc missing return')->count());
+    }
 }

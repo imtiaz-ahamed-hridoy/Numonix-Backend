@@ -82,6 +82,7 @@
                     + Add Pattern
                 </button>
                 <small class="text-muted d-block mt-2">Enter the function token for each beat. Leave empty to hold the previous chord (rendered as <code>null</code>).</small>
+                <small class="text-muted d-block mt-1" data-arc-only>Arc patterns have one extra box at the end: the return on (1).</small>
             </fieldset>
 
             <h6 class="fw-bold mb-3">Musical Configuration</h6>
@@ -202,9 +203,10 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initial data from old input if validation fails
     const initialData = @json(old('function_patterns', []));
+    const initialCloses = @json(old('pattern_closes', []));
     let patternIndex = 0;
 
-    function renderRow(tokens) {
+    function renderRow(tokens, close) {
         let barLength = parseInt(barLengthInput.value) || 4;
         
         // If we have existing tokens, use that length or barLength (whichever is greater for safety)
@@ -231,6 +233,22 @@ document.addEventListener('DOMContentLoaded', function() {
             rowDiv.appendChild(input);
         }
 
+        // Did it come home?: how this pattern is meant to end (Any = blank).
+        const closeSelect = document.createElement('select');
+        closeSelect.name = `pattern_closes[${patternIndex}]`;
+        closeSelect.className = 'form-select me-2';
+        closeSelect.style.width = '130px';
+        closeSelect.title = 'Close';
+        closeSelect.setAttribute('data-arc-close', '1');
+        [['', 'Close: Any'], ['hard', 'Hard'], ['soft', 'Soft'], ['suspended', 'Suspended']].forEach(function (o) {
+            const opt = document.createElement('option');
+            opt.value = o[0];
+            opt.textContent = o[1];
+            if ((close || '') === o[0]) opt.selected = true;
+            closeSelect.appendChild(opt);
+        });
+        rowDiv.appendChild(closeSelect);
+
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'btn btn-danger btn-sm';
@@ -242,13 +260,14 @@ document.addEventListener('DOMContentLoaded', function() {
         rowDiv.appendChild(removeBtn);
         container.appendChild(rowDiv);
         patternIndex++;
+        if (window.syncArcRows) window.syncArcRows();
     }
 
     // Initialize with existing data
     if (Array.isArray(initialData) && initialData.length > 0) {
-        initialData.forEach(pattern => {
+        initialData.forEach((pattern, i) => {
             if (Array.isArray(pattern)) {
-                renderRow(pattern);
+                renderRow(pattern, Array.isArray(initialCloses) ? initialCloses[i] : null);
             }
         });
     } else {
