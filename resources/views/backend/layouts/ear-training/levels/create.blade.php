@@ -59,8 +59,9 @@
             <h5 class="card-title mb-0"><i class="fa fa-cog me-2"></i> Engine Generation Parameters</h5>
         </div>
         <div class="card-body bg-light">
+            @include('backend.layouts.ear-training.levels.partials.question-type')
             <div class="row mb-3">
-                <div class="col-md-6">
+                <div class="col-md-6" data-flow-only>
                     <label class="form-label">Exercise Type</label>
                     <select name="exercise_type" class="form-select">
                         <option value="identify_function" selected>Identify Function (FNH)</option>
@@ -72,7 +73,7 @@
                     <input type="number" name="exercise_count" class="form-control" value="10">
                 </div>
             </div>
-            <div class="mb-4">
+            <fieldset class="mb-4" id="patterns-fieldset" data-flow-only style="border:0;padding:0;margin-left:0;margin-right:0;min-width:0;">
                 <label class="form-label d-block">Function Patterns (Beat Grids)</label>
                 <div id="function-patterns-container">
                     <!-- Rows will be injected here by JS -->
@@ -81,7 +82,7 @@
                     + Add Pattern
                 </button>
                 <small class="text-muted d-block mt-2">Enter the function token for each beat. Leave empty to hold the previous chord (rendered as <code>null</code>).</small>
-            </div>
+            </fieldset>
 
             <h6 class="fw-bold mb-3">Musical Configuration</h6>
             <div class="row mb-3">
@@ -95,7 +96,7 @@
                     <input type="number" name="midi_program" class="form-control" value="0">
                     @error('midi_program') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-3" data-flow-only>
                     <label class="form-label">Bar Length (Beats)</label>
                     <input type="number" name="bar_length" class="form-control" value="4">
                     @error('bar_length') <span class="text-danger small">{{ $message }}</span> @enderror
@@ -142,14 +143,14 @@
             </div>
 
             <div class="row mb-4">
-                <div class="col-md-6">
+                <div class="col-md-6" data-flow-only>
                     <label class="form-label">Answer Display</label>
                     <select name="answer_display" class="form-select">
                         <option value="leadership_only" selected>Leadership Only</option>
                         <option value="with_influences">With Influences</option>
                     </select>
                 </div>
-                <div class="col-md-6 d-flex align-items-center">
+                <div class="col-md-6 d-flex align-items-center" data-flow-only>
                     <div class="form-check mt-3">
                         <input class="form-check-input" type="checkbox" name="closes_on_following_one" value="1">
                         <label class="form-check-label">Closes on following One</label>

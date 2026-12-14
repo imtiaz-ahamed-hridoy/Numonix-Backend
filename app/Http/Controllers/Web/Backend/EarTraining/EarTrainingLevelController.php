@@ -10,9 +10,13 @@ use Illuminate\Validation\Rule;
 
 class EarTrainingLevelController extends Controller
 {
-    /** Valid FNH function tokens (case-sensitive), for patterns and functions. */
+    /**
+     * Valid FNH function tokens (case-sensitive), for patterns and functions.
+     * The order is the ladder order the Functions tick boxes are shown (and so
+     * saved) in: simple tokens, then the d# compounds.
+     */
     private const FNH_TOKENS = [
-        'T', 'S', 'D', 'T#', 'S#', 'D#', 'd#', 'Db', 'd#T', 'd#S', 'd#D', 'd#T#', 'd#S#', 'd#D#',
+        'T', 'T#', 'S', 'S#', 'D', 'D#', 'Db', 'd#', 'd#T', 'd#T#', 'd#S', 'd#S#', 'd#D', 'd#D#',
     ];
 
     /** Question types the app can build. which_flow is today's behaviour. */
@@ -26,7 +30,8 @@ class EarTrainingLevelController extends Controller
 
     public function create(EarTrainingStage $stage)
     {
-        return view('backend.layouts.ear-training.levels.create', compact('stage'));
+        $functionTokens = self::FNH_TOKENS;
+        return view('backend.layouts.ear-training.levels.create', compact('stage', 'functionTokens'));
     }
 
     public function store(Request $request, EarTrainingStage $stage)
@@ -41,7 +46,8 @@ class EarTrainingLevelController extends Controller
     public function edit(EarTrainingLevel $level)
     {
         $stage = $level->stage;
-        return view('backend.layouts.ear-training.levels.edit', compact('stage', 'level'));
+        $functionTokens = self::FNH_TOKENS;
+        return view('backend.layouts.ear-training.levels.edit', compact('stage', 'level', 'functionTokens'));
     }
 
     public function update(Request $request, EarTrainingLevel $level)
@@ -148,8 +154,9 @@ class EarTrainingLevelController extends Controller
             $request->merge(['function_patterns' => empty($parsed) ? null : $parsed]);
         }
 
-        // Which Function levels need a Functions list instead of patterns. A
-        // request without question_type (the pre-B3 edit form) keeps the
+        // Which Function levels need a Functions list instead of patterns. The
+        // level forms always send question_type; a request without it (a form
+        // left open from before it existed, or another caller) keeps the
         // level's stored type and is validated as Which Flow.
         $isWhichFunction = $request->input('question_type') === 'which_function';
 
@@ -203,9 +210,10 @@ class EarTrainingLevelController extends Controller
         $validated['is_active'] = (bool) $request->input('is_active');
         $validated['closes_on_following_one'] = $request->has('closes_on_following_one');
 
-        // Play Reference is a checkbox on Which Function levels: unticked sends
-        // nothing, so it saves as false. Other saves leave the stored value alone
-        // (the Which Flow form has no such checkbox, and must not switch it off).
+        // Play Reference is a checkbox: unticked sends nothing, so on a Which
+        // Function save it becomes false. Which Flow saves leave the stored
+        // value alone: the box is hidden there, and a form left open from before
+        // it existed has no such field and must not switch it off.
         if ($isWhichFunction) {
             $validated['play_reference'] = $request->has('play_reference');
         } else {
