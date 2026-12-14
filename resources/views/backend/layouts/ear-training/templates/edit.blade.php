@@ -32,7 +32,9 @@
                                 <option value="contrast" {{ $template->type == 'contrast' ? 'selected' : '' }}>Contrast</option>
                                 <option value="hint" {{ $template->type == 'hint' ? 'selected' : '' }}>Hint</option>
                                 <option value="prompt" {{ $template->type == 'prompt' ? 'selected' : '' }}>Prompt</option>
+                                <option value="function" {{ $template->type == 'function' ? 'selected' : '' }}>Function</option>
                             </select>
+                            <small class="text-muted">Function: one per token. From Function is the token, Title is the answer button name, Body is the explanation. Title and Body are required.</small>
                         </div>
                         
                         <div class="row">

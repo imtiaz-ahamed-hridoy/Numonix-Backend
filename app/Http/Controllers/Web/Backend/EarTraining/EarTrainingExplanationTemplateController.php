@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web\Backend\EarTraining;
 use App\Http\Controllers\Controller;
 use App\Models\EarTrainingExplanationTemplate;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EarTrainingExplanationTemplateController extends Controller
 {
@@ -21,19 +22,7 @@ class EarTrainingExplanationTemplateController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'type' => 'required|in:transition,pattern,contrast,hint,prompt',
-            'from_function' => 'nullable|string',
-            'to_function' => 'nullable|string',
-            'phrase' => 'nullable|string',
-            'pattern' => 'nullable|string',
-            'title' => 'nullable|string',
-            'body' => 'nullable|string',
-            'hint_text' => 'nullable|string',
-            'display_value' => 'nullable|string',
-            'exercise_type' => 'nullable|string',
-            'prompt_text' => 'nullable|string',
-        ]);
+        $data = $this->validateTemplate($request);
 
         EarTrainingExplanationTemplate::create($data);
 
@@ -47,19 +36,7 @@ class EarTrainingExplanationTemplateController extends Controller
 
     public function update(Request $request, EarTrainingExplanationTemplate $template)
     {
-        $data = $request->validate([
-            'type' => 'required|in:transition,pattern,contrast,hint,prompt',
-            'from_function' => 'nullable|string',
-            'to_function' => 'nullable|string',
-            'phrase' => 'nullable|string',
-            'pattern' => 'nullable|string',
-            'title' => 'nullable|string',
-            'body' => 'nullable|string',
-            'hint_text' => 'nullable|string',
-            'display_value' => 'nullable|string',
-            'exercise_type' => 'nullable|string',
-            'prompt_text' => 'nullable|string',
-        ]);
+        $data = $this->validateTemplate($request, $template);
 
         $template->update($data);
 
@@ -70,5 +47,45 @@ class EarTrainingExplanationTemplateController extends Controller
     {
         $template->delete();
         return redirect()->route('admin.ear-training.templates.index')->with('t-success', 'Template deleted successfully.');
+    }
+
+    private function validateTemplate(Request $request, ?EarTrainingExplanationTemplate $template = null): array
+    {
+        $isFunction = $request->input('type') === 'function';
+
+        // Function templates name one answer button (title) and explain it
+        // (body) for Which Function questions: one row per function token.
+        $functionRules = $isFunction ? [
+            'from_function' => [
+                'required',
+                'string',
+                Rule::in(EarTrainingLevelController::FNH_TOKENS),
+                Rule::unique('ear_training_explanation_templates', 'from_function')
+                    ->where('type', 'function')
+                    ->ignore($template?->id),
+            ],
+            'title' => ['required', 'string'],
+            'body' => ['required', 'string'],
+        ] : [];
+
+        return $request->validate(array_merge([
+            'type' => 'required|in:transition,pattern,contrast,hint,prompt,function',
+            'from_function' => 'nullable|string',
+            'to_function' => 'nullable|string',
+            'phrase' => 'nullable|string',
+            'pattern' => 'nullable|string',
+            'title' => 'nullable|string',
+            'body' => 'nullable|string',
+            'hint_text' => 'nullable|string',
+            'display_value' => 'nullable|string',
+            'exercise_type' => 'nullable|string',
+            'prompt_text' => 'nullable|string',
+        ], $functionRules), [
+            'from_function.in' => 'Invalid function token. Tokens are case-sensitive: ' . implode(', ', EarTrainingLevelController::FNH_TOKENS) . '.',
+            'from_function.unique' => 'A Function template for this token already exists. Edit that one instead.',
+            'from_function.required' => 'Function templates need a From Function token.',
+            'title.required' => 'Function templates need a Title (the button name).',
+            'body.required' => 'Function templates need a Body (the explanation).',
+        ]);
     }
 }

@@ -15,7 +15,7 @@ class EarTrainingLevelController extends Controller
      * The order is the ladder order the Functions tick boxes are shown (and so
      * saved) in: simple tokens, then the d# compounds.
      */
-    private const FNH_TOKENS = [
+    public const FNH_TOKENS = [
         'T', 'T#', 'S', 'S#', 'D', 'D#', 'Db', 'd#', 'd#T', 'd#T#', 'd#S', 'd#S#', 'd#D', 'd#D#',
     ];
 
