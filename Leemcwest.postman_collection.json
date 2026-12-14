@@ -744,8 +744,21 @@
                             {
                                 "key": "Accept",
                                 "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
                             }
                         ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"password\": \"{{test_password}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
                         "url": {
                             "raw": "{{base_url}}/profile/delete-account",
                             "host": [
@@ -756,7 +769,7 @@
                                 "delete-account"
                             ]
                         },
-                        "description": "Permanently deletes the authenticated user account."
+                        "description": "Permanently deletes the authenticated user account after verifying the current password (throttled after 5 failed attempts) and immediately cancelling any active Paddle subscriptions before deleting local records."
                     }
                 }
             ]
@@ -2646,7 +2659,7 @@
                                 }
                             ]
                         },
-                        "description": ""
+                        "description": "Lists active Ear Training levels for the given stage, including question_type (which_flow, which_function, arc_close), functions, play_reference, ask_close_detail, pattern_closes, function_patterns, tempo_bpm, midi_program, and guest/premium access flags."
                     }
                 },
                 {
@@ -2862,7 +2875,7 @@
                                 "explanation-templates"
                             ]
                         },
-                        "description": ""
+                        "description": "Returns explanation templates (supports movement, state, and function types)."
                     }
                 }
             ]
