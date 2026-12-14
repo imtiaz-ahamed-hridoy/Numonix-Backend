@@ -7,7 +7,7 @@
 > - **Admin Dashboard:** `https://api.numonix.app/admin`
 > - **Paddle Webhook:** `POST https://api.numonix.app/paddle/webhook` (and cashier fallback)
 >
-> **Current deployment status (12 December 2026):** latest verified runtime code commit `72a19bde64046f5e6b42e856994dc3bdf036b849`, Laravel 13.46.0. Paddle remains in Sandbox (`PADDLE_SANDBOX=true`); this is not a live-billing sign-off. For current, directly verified Sandbox results and remaining acceptance items, see [`NUMONIX_CLIENT_GUIDE.md`](NUMONIX_CLIENT_GUIDE.md#current-verification-record-12-december-2026). Historical release notes below are not the current deployment status.
+> **Current deployment status (14 December 2026):** Deployed PR #5 (hardened account deletion, webhook identity matching, and neutral `/subscription/success` copy) and PR #9 (`which_function` + `arc_close` Ear Training admin forms & migrations) to `https://api.numonix.app` (Laravel 13.46.0). Full MySQL PHPUnit suite (**635 passed / 2,220 assertions**), Flutter tests (**391 passed**), PHPStan, Pint, `composer audit`, and live Sandbox signed webhook checks all passed. Paddle remains in Sandbox (`PADDLE_SANDBOX=true`) pending Live launch authorization; see [`NUMONIX_CLIENT_GUIDE.md`](NUMONIX_CLIENT_GUIDE.md#current-verification-record-14-december-2026) for full evidence.
 
 ---
 
