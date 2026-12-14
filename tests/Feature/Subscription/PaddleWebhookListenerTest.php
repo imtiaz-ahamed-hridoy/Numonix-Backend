@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Paddle\Events\WebhookReceived;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PaddleWebhookListenerTest extends TestCase
@@ -21,6 +22,62 @@ class PaddleWebhookListenerTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
+    }
+
+    public function test_late_webhook_for_deleted_user_does_not_match_a_new_account_by_email(): void
+    {
+        $reusedEmailUser = User::factory()->create([
+            'email' => 'reused-address@example.test',
+            'paddle_id' => 'ctm_new_account',
+            'subscription_tier' => 'tier_1',
+            'is_subscribed' => false,
+        ]);
+
+        app(PaddleWebhookListener::class)->handle(new WebhookReceived([
+            'event_type' => 'subscription.created',
+            'data' => [
+                'id' => 'sub_old_account',
+                'customer_id' => 'ctm_deleted_account',
+                'customer' => ['id' => 'ctm_deleted_account', 'email' => 'reused-address@example.test'],
+                'custom_data' => ['user_id' => 999999999],
+                'status' => 'active',
+            ],
+        ]));
+
+        $reusedEmailUser->refresh();
+        $this->assertFalse($reusedEmailUser->is_subscribed);
+        $this->assertSame('tier_1', $reusedEmailUser->subscription_tier);
+        $this->assertSame('ctm_new_account', $reusedEmailUser->paddle_id);
+        $this->assertNull($reusedEmailUser->paddle_subscription_id);
+    }
+
+    public function test_webhook_with_conflicting_customer_and_user_ids_is_ignored(): void
+    {
+        $customerOwner = User::factory()->create([
+            'paddle_id' => 'ctm_owner_a',
+            'subscription_tier' => 'tier_1',
+            'is_subscribed' => false,
+        ]);
+        $customDataOwner = User::factory()->create([
+            'paddle_id' => 'ctm_owner_b',
+            'subscription_tier' => 'tier_1',
+            'is_subscribed' => false,
+        ]);
+
+        app(PaddleWebhookListener::class)->handle(new WebhookReceived([
+            'event_type' => 'subscription.created',
+            'data' => [
+                'id' => 'sub_conflict',
+                'customer_id' => 'ctm_owner_a',
+                'custom_data' => ['user_id' => $customDataOwner->id],
+                'status' => 'active',
+            ],
+        ]));
+
+        $this->assertFalse($customerOwner->refresh()->is_subscribed);
+        $this->assertFalse($customDataOwner->refresh()->is_subscribed);
+        $this->assertNull($customerOwner->paddle_subscription_id);
+        $this->assertNull($customDataOwner->paddle_subscription_id);
     }
 
     public function test_subscription_created_updates_user_tier_and_status(): void
@@ -381,7 +438,7 @@ class PaddleWebhookListenerTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('nonRevokingRefundCases')]
+    #[DataProvider('nonRevokingRefundCases')]
     public function test_non_qualifying_refund_does_not_change_active_founder(string $status, string $type, string $reason): void
     {
         $user = $this->convertedFounder('ctm_refund_nonqualifying', 'sub_refund_nonqualifying');

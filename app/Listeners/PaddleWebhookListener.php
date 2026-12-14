@@ -75,29 +75,55 @@ class PaddleWebhookListener
     }
 
     /**
-     * Resolve local User from Paddle webhook payload using customer_id (paddle_id),
-     * custom_data.user_id, or customer email fallback.
+     * Resolve a local User only from Paddle's stable customer ID or our custom
+     * user ID. Email is deliberately not an identity fallback: a delayed event
+     * for a deleted account must not attach billing state to a later account
+     * created with the same email address.
      */
     protected function resolveUser(array $data): ?User
     {
-        $customerId = $data['customer_id'] ?? ($data['customer']['id'] ?? null);
-        $customData = $data['custom_data'] ?? [];
-        $userId = $customData['user_id'] ?? null;
-        $email = $data['customer']['email'] ?? ($data['billing_details']['email'] ?? null);
+        $customer = is_array($data['customer'] ?? null) ? $data['customer'] : [];
+        $customerId = $data['customer_id'] ?? ($customer['id'] ?? null);
+        $customData = is_array($data['custom_data'] ?? null) ? $data['custom_data'] : [];
+        $rawUserId = $customData['user_id'] ?? null;
+        $userId = (is_int($rawUserId) && $rawUserId > 0)
+            || (is_string($rawUserId) && ctype_digit($rawUserId) && (int) $rawUserId > 0)
+            ? (int) $rawUserId
+            : null;
 
-        $user = null;
-        if ($customerId) {
-            $user = User::where('paddle_id', $customerId)->first();
-        }
-        if (! $user && $userId) {
-            $user = User::find($userId);
-        }
-        if (! $user && is_string($email) && $email !== '') {
-            $user = User::where('email', $email)->first();
+        $customerUser = is_string($customerId) && $customerId !== ''
+            ? User::where('paddle_id', $customerId)->first()
+            : null;
+        $customDataUser = $userId !== null ? User::find($userId) : null;
+
+        if ($customerUser && $customDataUser && $customerUser->isNot($customDataUser)) {
+            Log::warning('Paddle webhook identity mismatch; event ignored', [
+                'customer_id' => $customerId,
+                'custom_data_user_id' => $userId,
+            ]);
+
+            return null;
         }
 
-        if ($user && $customerId && ! $user->paddle_id) {
-            $user->paddle_id = $customerId;
+        $user = $customerUser ?? $customDataUser;
+
+        if (! $user) {
+            return null;
+        }
+
+        if (is_string($customerId) && $customerId !== '') {
+            if ($user->paddle_id && $user->paddle_id !== $customerId) {
+                Log::warning('Paddle webhook customer does not match the user mapping; event ignored', [
+                    'customer_id' => $customerId,
+                    'user_id' => $user->id,
+                ]);
+
+                return null;
+            }
+
+            if (! $user->paddle_id) {
+                $user->paddle_id = $customerId;
+            }
         }
 
         return $user;

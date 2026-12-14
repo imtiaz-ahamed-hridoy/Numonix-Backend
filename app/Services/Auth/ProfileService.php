@@ -2,16 +2,18 @@
 
 namespace App\Services\Auth;
 
+use App\Helpers\UploadStorageHelper;
 use App\Jobs\UserDataExportJob;
 use App\Models\User;
 use App\Services\PaddleService;
 use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use App\Helpers\UploadStorageHelper;
+use Illuminate\Support\Facades\Log;
 use Laravel\Paddle\Cashier;
+use Throwable;
 
 /**
  * Service layer for user profile management.
@@ -143,7 +145,7 @@ class ProfileService
      * @param  User  $user  The authenticated user
      * @param  array  $data  Updated profile fields (excluding avatar)
      * @param  UploadedFile|null  $avatar  Optional new avatar file
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function updateProfile(User $user, array $data, ?UploadedFile $avatar = null)
     {
@@ -178,7 +180,7 @@ class ProfileService
                 'dob' => optional($user->dob)->format('Y-m-d'),
                 'avatar_url' => $user->avatar_url,
             ]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             DB::rollBack();
 
             return $this->error($e->getMessage(), 500);
@@ -194,7 +196,7 @@ class ProfileService
      * @param  User  $user  The authenticated user
      * @param  string  $oldPassword  Current password for verification
      * @param  string  $newPassword  New password to set
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function changePassword(User $user, string $oldPassword, string $newPassword)
     {
@@ -216,12 +218,12 @@ class ProfileService
      * Delete the authenticated user's account.
      *
      * Cancels any live Paddle subscriptions immediately (aborting with a
-     * 502 and deleting nothing if Paddle fails), then removes the avatar
-     * file, revokes API tokens, removes Cashier customer/subscription rows,
-     * and deletes the user record within a database transaction.
+     * 502 and deleting nothing if Paddle fails), then revokes API tokens,
+     * removes Cashier customer/subscription rows, and deletes the user record
+     * within a database transaction. The avatar is removed after commit.
      *
      * @param  User  $user  The authenticated user
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function deleteAccount(User $user)
     {
@@ -230,40 +232,51 @@ class ProfileService
         // can't be reached, nothing is deleted.
         try {
             $this->paddleService->cancelAllSubscriptionsImmediately($user);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return $this->error(
                 "We couldn't cancel your membership with our payment provider, so your account has not been deleted. Please try again in a few minutes. If this keeps happening, please contact support.",
                 502
             );
         }
 
-        DB::beginTransaction();
+        $avatar = $user->avatar;
 
         try {
-            // delete avatar file if exists
-            $this->deleteOldAvatar($user->avatar);
+            DB::transaction(function () use ($user): void {
+                // Revoke tokens before removing the billable user.
+                if (method_exists($user, 'tokens')) {
+                    $user->tokens()->delete();
+                }
 
-            // revoke tokens
-            if (method_exists($user, 'tokens')) {
-                $user->tokens()->delete();
-            }
+                // Remove Cashier's local billing records for this user.
+                $subscriptionIds = $user->subscriptions()->pluck('id');
+                Cashier::$subscriptionItemModel::whereIn('subscription_id', $subscriptionIds)->delete();
+                $user->subscriptions()->delete();
+                $user->customer()->delete();
 
-            // remove Cashier's local billing records for this user
-            $subscriptionIds = $user->subscriptions()->pluck('id');
-            Cashier::$subscriptionItemModel::whereIn('subscription_id', $subscriptionIds)->delete();
-            $user->subscriptions()->delete();
-            $user->customer()->delete();
+                $user->delete();
+            });
+        } catch (Throwable $e) {
+            Log::error('Account deletion database transaction failed', [
+                'user_id' => $user->id,
+                'exception' => $e::class,
+            ]);
 
-            $user->delete();
-
-            DB::commit();
-
-            return $this->ok('Account deleted successfully');
-        } catch (\Throwable $e) {
-            DB::rollBack();
-
-            return $this->error($e->getMessage(), 500);
+            return $this->error('Account could not be deleted. Please try again or contact support.', 500);
         }
+
+        try {
+            $this->deleteOldAvatar($avatar);
+        } catch (Throwable $e) {
+            // The account is already deleted; keep the API success result and
+            // record the orphaned-file cleanup issue for operational follow-up.
+            Log::warning('Deleted account avatar cleanup failed', [
+                'user_id' => $user->id,
+                'exception' => $e::class,
+            ]);
+        }
+
+        return $this->ok('Account deleted successfully');
     }
 
     /**
@@ -273,7 +286,7 @@ class ProfileService
      * and sends it via email.
      *
      * @param  User  $user  The authenticated user
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function requestDataDownload(User $user)
     {
@@ -303,7 +316,7 @@ class ProfileService
             $parsed = ltrim($parsed, '/');
 
             // Only attempt deletion if it looks like one of our own uploads
-            if (!str_starts_with($parsed, 'uploads/') && !str_starts_with($parsed, 'storage/')) {
+            if (! str_starts_with($parsed, 'uploads/') && ! str_starts_with($parsed, 'storage/')) {
                 return;
             }
 

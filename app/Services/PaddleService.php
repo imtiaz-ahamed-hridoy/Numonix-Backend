@@ -24,8 +24,8 @@ class PaddleService
     public static function resolvePriceId(User $user, ?string $requestedTier = null): string
     {
         $founderPrice = (string) config('cashier.founder_price_id', '');
-        $tier1Price   = (string) config('cashier.tier_2_price_id', ''); // Marketing Tier 1 (£34/mo, wire tier_2)
-        $tier2Price   = (string) config('cashier.tier_3_price_id', ''); // Marketing Tier 2 (£49/mo, wire tier_3)
+        $tier1Price = (string) config('cashier.tier_2_price_id', ''); // Marketing Tier 1 (£34/mo, wire tier_2)
+        $tier2Price = (string) config('cashier.tier_3_price_id', ''); // Marketing Tier 2 (£49/mo, wire tier_3)
 
         if (in_array($requestedTier, ['founder', null], true) && $user->isEligibleForFounderRate() && $founderPrice !== '') {
             return $founderPrice;
@@ -52,12 +52,14 @@ class PaddleService
     {
         if (! $user->isEligibleForFounderRate()) {
             Log::info("Blocked founder checkout link generation for ineligible user {$user->id}");
+
             return '';
         }
 
         $priceId = (string) config('cashier.founder_price_id', '');
         if ($priceId === '') {
             Log::warning('Paddle PADDLE_FOUNDER_PRICE_ID is not configured.');
+
             return '';
         }
 
@@ -85,6 +87,7 @@ class PaddleService
 
         if (empty($priceId)) {
             Log::warning("No Paddle price ID available for user {$user->id}.");
+
             return '';
         }
 
@@ -107,6 +110,7 @@ class PaddleService
             if ($user->exists) {
                 $user->save();
             }
+
             return (string) $user->paddle_id;
         }
 
@@ -117,14 +121,14 @@ class PaddleService
         try {
             $existing = Cashier::api('GET', 'customers', [
                 'status' => 'active,archived',
-                'email'  => $user->email,
+                'email' => $user->email,
             ])->json('data.0') ?? null;
 
             if ($existing && ! empty($existing['id'])) {
                 $customerId = (string) $existing['id'];
             } else {
                 $created = Cashier::api('POST', 'customers', [
-                    'name'  => $user->name ?: $user->firstName(),
+                    'name' => $user->name ?: $user->firstName(),
                     'email' => $user->email,
                 ])->json('data') ?? null;
 
@@ -148,7 +152,7 @@ class PaddleService
                 return $customerId;
             }
         } catch (\Throwable $e) {
-            Log::warning("Could not resolve Paddle customer for user {$user->id}: " . $e->getMessage());
+            Log::warning("Could not resolve Paddle customer for user {$user->id}: ".$e->getMessage());
         }
 
         return null;
@@ -162,6 +166,7 @@ class PaddleService
     {
         if (empty(config('cashier.api_key'))) {
             Log::warning('Paddle API key is not configured; cannot create checkout transaction.');
+
             return '';
         }
 
@@ -192,15 +197,17 @@ class PaddleService
                     'user_id' => $user->id,
                     'price_id' => $priceId,
                 ]);
+
                 return '';
             }
 
             return route('paddle.checkout.page', ['_ptxn' => $transactionId]);
         } catch (\Throwable $e) {
-            Log::error('Paddle transaction checkout creation failed: ' . $e->getMessage(), [
-                'user_id'  => $user->id,
+            Log::error('Paddle transaction checkout creation failed: '.$e->getMessage(), [
+                'user_id' => $user->id,
                 'price_id' => $priceId,
             ]);
+
             return '';
         }
     }
@@ -230,46 +237,131 @@ class PaddleService
             ->unique()
             ->values();
 
+        if ($customerIds->count() > 1) {
+            Log::warning('Conflicting Paddle customer IDs prevent safe account deletion', [
+                'user_id' => $user->id,
+            ]);
+
+            throw new \RuntimeException('Conflicting Paddle customer IDs prevent safe subscription cancellation.');
+        }
+
         if ($customerIds->isEmpty()) {
+            $hasLocalLiveSubscription = $user->subscriptions()
+                ->whereIn('status', ['active', 'trialing', 'past_due', 'paused'])
+                ->exists();
+
+            if ($user->is_subscribed || filled($user->paddle_subscription_id) || $hasLocalLiveSubscription) {
+                Log::warning('Paddle customer identity is missing for an account with subscription state', [
+                    'user_id' => $user->id,
+                ]);
+
+                throw new \RuntimeException('Cannot verify or cancel Paddle subscriptions without a customer ID.');
+            }
+
             return [];
         }
 
+        $subscriptionIds = [];
         $cancelled = [];
 
         try {
             foreach ($customerIds as $customerId) {
-                $response = Cashier::api('GET', 'subscriptions', [
-                    'customer_id' => $customerId,
-                    'status'      => 'active,trialing,past_due,paused',
-                    'per_page'    => 200,
+                $after = null;
+                $seenCursors = [];
+
+                do {
+                    $query = [
+                        'customer_id' => $customerId,
+                        'status' => 'active,trialing,past_due,paused',
+                        'per_page' => 200,
+                    ];
+
+                    if ($after !== null) {
+                        $query['after'] = $after;
+                    }
+
+                    $response = Cashier::api('GET', 'subscriptions', $query);
+
+                    if (! $response->successful()) {
+                        throw new \RuntimeException("Listing subscriptions failed with HTTP {$response->status()}");
+                    }
+
+                    $page = $response->json('data');
+                    $pagination = $response->json('meta.pagination');
+
+                    if (! is_array($page) || ! is_array($pagination) || ! is_bool($pagination['has_more'] ?? null)) {
+                        throw new \RuntimeException('Paddle returned an invalid subscription page.');
+                    }
+
+                    foreach ($page as $subscription) {
+                        $subscriptionId = $subscription['id'] ?? null;
+                        $listedCustomerId = $subscription['customer_id'] ?? null;
+
+                        if (! is_string($subscriptionId) || $subscriptionId === '') {
+                            throw new \RuntimeException('Paddle returned a subscription without a valid ID.');
+                        }
+
+                        if (! is_string($listedCustomerId) || $listedCustomerId !== $customerId) {
+                            throw new \RuntimeException('Paddle returned a subscription for a different customer.');
+                        }
+
+                        $subscriptionIds[$subscriptionId] = $subscriptionId;
+                    }
+
+                    if (! $pagination['has_more']) {
+                        break;
+                    }
+
+                    $nextUrl = $pagination['next'] ?? null;
+                    $nextScheme = is_string($nextUrl) ? parse_url($nextUrl, PHP_URL_SCHEME) : null;
+                    $nextHost = is_string($nextUrl) ? parse_url($nextUrl, PHP_URL_HOST) : null;
+                    $nextPath = is_string($nextUrl) ? parse_url($nextUrl, PHP_URL_PATH) : null;
+                    $queryString = is_string($nextUrl) ? parse_url($nextUrl, PHP_URL_QUERY) : null;
+                    $nextQuery = [];
+
+                    if (is_string($queryString)) {
+                        parse_str($queryString, $nextQuery);
+                    }
+
+                    $nextAfter = $nextQuery['after'] ?? null;
+                    $expectedHost = parse_url(Cashier::apiUrl(), PHP_URL_HOST);
+
+                    if ($nextScheme !== 'https' || $nextHost !== $expectedHost || $nextPath !== '/subscriptions'
+                        || ! is_string($nextAfter) || $nextAfter === '' || isset($seenCursors[$nextAfter])) {
+                        throw new \RuntimeException('Paddle returned an invalid or repeated subscription pagination cursor.');
+                    }
+
+                    $seenCursors[$nextAfter] = true;
+                    $after = $nextAfter;
+                } while (true);
+            }
+
+            // Read every page before changing subscription statuses so pagination
+            // walks a stable set of live records.
+            foreach (array_values($subscriptionIds) as $subscriptionId) {
+                $cancel = Cashier::api('POST', "subscriptions/{$subscriptionId}/cancel", [
+                    'effective_from' => 'immediately',
                 ]);
 
-                if (! $response->successful()) {
-                    throw new \RuntimeException("Listing subscriptions failed with HTTP {$response->status()}");
+                if (! $cancel->successful()) {
+                    throw new \RuntimeException("Cancelling {$subscriptionId} failed with HTTP {$cancel->status()}");
                 }
 
-                foreach ($response->json('data') ?? [] as $subscription) {
-                    $subscriptionId = $subscription['id'] ?? null;
-                    if (! is_string($subscriptionId) || $subscriptionId === '') {
-                        continue;
-                    }
+                $cancelledSubscription = $cancel->json('data');
 
-                    $cancel = Cashier::api('POST', "subscriptions/{$subscriptionId}/cancel", [
-                        'effective_from' => 'immediately',
-                    ]);
-
-                    if (! $cancel->successful()) {
-                        throw new \RuntimeException("Cancelling {$subscriptionId} failed with HTTP {$cancel->status()}");
-                    }
-
-                    $cancelled[] = $subscriptionId;
+                if (! is_array($cancelledSubscription)
+                    || ($cancelledSubscription['id'] ?? null) !== $subscriptionId
+                    || ($cancelledSubscription['status'] ?? null) !== 'canceled') {
+                    throw new \RuntimeException("Paddle did not confirm immediate cancellation of {$subscriptionId}");
                 }
+
+                $cancelled[] = $subscriptionId;
             }
         } catch (\Throwable $e) {
             Log::error('Paddle subscription cancellation for account deletion failed', [
-                'user_id'   => $user->id,
+                'user_id' => $user->id,
                 'cancelled' => $cancelled,
-                'error'     => $e->getMessage(),
+                'error' => $e->getMessage(),
             ]);
 
             throw new \RuntimeException('Paddle subscription cancellation failed', 0, $e);
@@ -277,7 +369,7 @@ class PaddleService
 
         if ($cancelled !== []) {
             Log::info('Cancelled Paddle subscriptions immediately for account deletion', [
-                'user_id'          => $user->id,
+                'user_id' => $user->id,
                 'subscription_ids' => $cancelled,
             ]);
         }

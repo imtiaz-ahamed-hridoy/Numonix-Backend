@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\Auth\ChangePasswordRequest;
+use App\Http\Requests\API\Auth\DeleteAccountRequest;
 use App\Http\Requests\API\Auth\UpdateDetailsRequest;
 use App\Services\Auth\ProfileService;
 use App\Traits\ApiResponse;
@@ -24,7 +25,7 @@ class ProfileUpdateController extends Controller
     /**
      * Get the authenticated user's profile data.
      */
-public function profile()
+    public function profile()
     {
         return $this->ok(
             'Profile loaded successfully.',
@@ -38,7 +39,7 @@ public function profile()
     /**
      * Get the manage account page data with personal info and membership details.
      */
-public function manageAccount()
+    public function manageAccount()
     {
         return $this->ok(
             'Manage account loaded',
@@ -52,7 +53,7 @@ public function manageAccount()
     /**
      * Update the authenticated user's profile details.
      */
-public function updateDetails(UpdateDetailsRequest $request)
+    public function updateDetails(UpdateDetailsRequest $request)
     {
         $user = Auth::user();
 
@@ -69,7 +70,7 @@ public function updateDetails(UpdateDetailsRequest $request)
     /**
      * Change the authenticated user's password.
      */
-public function changePassword(ChangePasswordRequest $request)
+    public function changePassword(ChangePasswordRequest $request)
     {
         $validated = $request->validated();
         $currentPassword = $validated['current_password'] ?? $validated['old_password'] ?? $request->input('old_password') ?? $request->input('current_password');
@@ -87,7 +88,7 @@ public function changePassword(ChangePasswordRequest $request)
     /**
      * Delete the authenticated user's account.
      */
-public function accountDelete()
+    public function accountDelete(DeleteAccountRequest $request)
     {
         return $this->service->deleteAccount(Auth::user());
     }
@@ -98,7 +99,7 @@ public function accountDelete()
     /**
      * Request a data export for the authenticated user.
      */
-public function downloadMyData()
+    public function downloadMyData()
     {
         return $this->service->requestDataDownload(Auth::user());
     }
