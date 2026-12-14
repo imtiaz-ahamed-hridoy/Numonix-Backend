@@ -22,6 +22,11 @@ class EarTrainingLevel extends Model
         
         // Generation parameters
         'exercise_type',
+        'question_type',
+        'functions',
+        'play_reference',
+        'ask_close_detail',
+        'pattern_closes',
         'function_patterns',
         'tempo_bpm',
         'midi_program',
@@ -46,6 +51,10 @@ class EarTrainingLevel extends Model
         'is_active' => 'boolean',
         'is_premium' => 'boolean',
         'function_patterns' => 'array',
+        'functions' => 'array',
+        'play_reference' => 'boolean',
+        'ask_close_detail' => 'boolean',
+        'pattern_closes' => 'array',
         'tempo_bpm' => 'integer',
         'midi_program' => 'integer',
         'chord_size' => 'integer',

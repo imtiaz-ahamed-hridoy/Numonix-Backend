@@ -43,7 +43,7 @@
                                         <td>{{ $index + 1 }}</td>
                                         <td><span class="badge bg-info">{{ ucfirst($template->type) }}</span></td>
                                         <td>{{ $template->title ?: 'N/A' }}</td>
-                                        <td>{{ $template->pattern ?: ($template->phrase ?: 'N/A') }}</td>
+                                        <td>{{ $template->pattern ?: ($template->phrase ?: ($template->type === 'function' ? ($template->from_function ?: 'N/A') : 'N/A')) }}</td>
                                         <td>{{ Str::limit($template->hint_text, 60) ?: 'N/A' }}</td>
                                         <td>{{ Str::limit($template->prompt_text, 60) ?: 'N/A' }}</td>
                                         <td>

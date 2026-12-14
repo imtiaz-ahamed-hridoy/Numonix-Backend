@@ -32,7 +32,9 @@
                                 <option value="contrast">Contrast</option>
                                 <option value="hint">Hint</option>
                                 <option value="prompt">Prompt</option>
+                                <option value="function">Function</option>
                             </select>
+                            <small class="text-muted">Function: one per token. From Function is the token, Title is the answer button name, Body is the explanation. Title and Body are required.</small>
                         </div>
                         
                         <div class="row">

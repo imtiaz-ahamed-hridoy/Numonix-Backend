@@ -59,8 +59,9 @@
             <h5 class="card-title mb-0"><i class="fa fa-cog me-2"></i> Engine Generation Parameters</h5>
         </div>
         <div class="card-body bg-light">
+            @include('backend.layouts.ear-training.levels.partials.question-type')
             <div class="row mb-3">
-                <div class="col-md-6">
+                <div class="col-md-6" data-flow-only>
                     <label class="form-label">Exercise Type</label>
                     <select name="exercise_type" class="form-select">
                         <option value="identify_function" selected>Identify Function (FNH)</option>
@@ -72,7 +73,7 @@
                     <input type="number" name="exercise_count" class="form-control" value="10">
                 </div>
             </div>
-            <div class="mb-4">
+            <fieldset class="mb-4" id="patterns-fieldset" data-flow-only style="border:0;padding:0;margin-left:0;margin-right:0;min-width:0;">
                 <label class="form-label d-block">Function Patterns (Beat Grids)</label>
                 <div id="function-patterns-container">
                     <!-- Rows will be injected here by JS -->
@@ -81,7 +82,8 @@
                     + Add Pattern
                 </button>
                 <small class="text-muted d-block mt-2">Enter the function token for each beat. Leave empty to hold the previous chord (rendered as <code>null</code>).</small>
-            </div>
+                <small class="text-muted d-block mt-1" data-arc-only>Arc patterns have one extra box at the end: the return on (1).</small>
+            </fieldset>
 
             <h6 class="fw-bold mb-3">Musical Configuration</h6>
             <div class="row mb-3">
@@ -95,7 +97,7 @@
                     <input type="number" name="midi_program" class="form-control" value="0">
                     @error('midi_program') <span class="text-danger small">{{ $message }}</span> @enderror
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-3" data-flow-only>
                     <label class="form-label">Bar Length (Beats)</label>
                     <input type="number" name="bar_length" class="form-control" value="4">
                     @error('bar_length') <span class="text-danger small">{{ $message }}</span> @enderror
@@ -142,14 +144,14 @@
             </div>
 
             <div class="row mb-4">
-                <div class="col-md-6">
+                <div class="col-md-6" data-flow-only>
                     <label class="form-label">Answer Display</label>
                     <select name="answer_display" class="form-select">
                         <option value="leadership_only" selected>Leadership Only</option>
                         <option value="with_influences">With Influences</option>
                     </select>
                 </div>
-                <div class="col-md-6 d-flex align-items-center">
+                <div class="col-md-6 d-flex align-items-center" data-flow-only>
                     <div class="form-check mt-3">
                         <input class="form-check-input" type="checkbox" name="closes_on_following_one" value="1">
                         <label class="form-check-label">Closes on following One</label>
@@ -201,9 +203,10 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Initial data from old input if validation fails
     const initialData = @json(old('function_patterns', []));
+    const initialCloses = @json(old('pattern_closes', []));
     let patternIndex = 0;
 
-    function renderRow(tokens) {
+    function renderRow(tokens, close) {
         let barLength = parseInt(barLengthInput.value) || 4;
         
         // If we have existing tokens, use that length or barLength (whichever is greater for safety)
@@ -230,6 +233,22 @@ document.addEventListener('DOMContentLoaded', function() {
             rowDiv.appendChild(input);
         }
 
+        // Did it come home?: how this pattern is meant to end (Any = blank).
+        const closeSelect = document.createElement('select');
+        closeSelect.name = `pattern_closes[${patternIndex}]`;
+        closeSelect.className = 'form-select me-2';
+        closeSelect.style.width = '130px';
+        closeSelect.title = 'Close';
+        closeSelect.setAttribute('data-arc-close', '1');
+        [['', 'Close: Any'], ['hard', 'Hard'], ['soft', 'Soft'], ['suspended', 'Suspended']].forEach(function (o) {
+            const opt = document.createElement('option');
+            opt.value = o[0];
+            opt.textContent = o[1];
+            if ((close || '') === o[0]) opt.selected = true;
+            closeSelect.appendChild(opt);
+        });
+        rowDiv.appendChild(closeSelect);
+
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'btn btn-danger btn-sm';
@@ -241,13 +260,14 @@ document.addEventListener('DOMContentLoaded', function() {
         rowDiv.appendChild(removeBtn);
         container.appendChild(rowDiv);
         patternIndex++;
+        if (window.syncArcRows) window.syncArcRows();
     }
 
     // Initialize with existing data
     if (Array.isArray(initialData) && initialData.length > 0) {
-        initialData.forEach(pattern => {
+        initialData.forEach((pattern, i) => {
             if (Array.isArray(pattern)) {
-                renderRow(pattern);
+                renderRow(pattern, Array.isArray(initialCloses) ? initialCloses[i] : null);
             }
         });
     } else {
