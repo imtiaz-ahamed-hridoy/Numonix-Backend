@@ -199,6 +199,19 @@ class EarTrainingQuestionTypeTest extends TestCase
     }
 
     #[Test]
+    public function which_function_accepts_d_sharp_and_lowercase_d_sharp_together()
+    {
+        // Tokens are case-sensitive: D# (sharp dominant) and d# (coreless) differ.
+        $this->store($this->baseFields([
+            'title' => 'Both sharps',
+            'question_type' => 'which_function',
+            'functions' => ['D#', 'd#'],
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertSame(['D#', 'd#'], $this->levelTitled('Both sharps')->functions);
+    }
+
+    #[Test]
     public function an_unknown_question_type_is_rejected()
     {
         $this->store($this->baseFields([

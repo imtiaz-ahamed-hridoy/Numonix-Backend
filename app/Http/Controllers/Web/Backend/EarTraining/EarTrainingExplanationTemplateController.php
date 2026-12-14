@@ -60,9 +60,17 @@ class EarTrainingExplanationTemplateController extends Controller
                 'required',
                 'string',
                 Rule::in(EarTrainingLevelController::FNH_TOKENS),
-                Rule::unique('ear_training_explanation_templates', 'from_function')
-                    ->where('type', 'function')
-                    ->ignore($template?->id),
+                // Compared exactly in PHP: the database collation is case
+                // insensitive, so it would treat D# and d# as the same token.
+                function (string $attribute, mixed $value, \Closure $fail) use ($template) {
+                    $taken = EarTrainingExplanationTemplate::where('type', 'function')
+                        ->when($template, fn ($q) => $q->where('id', '!=', $template->id))
+                        ->pluck('from_function')
+                        ->all();
+                    if (in_array($value, $taken, true)) {
+                        $fail('A Function template for this token already exists. Edit that one instead.');
+                    }
+                },
             ],
             'title' => ['required', 'string'],
             'body' => ['required', 'string'],
@@ -82,7 +90,6 @@ class EarTrainingExplanationTemplateController extends Controller
             'prompt_text' => 'nullable|string',
         ], $functionRules), [
             'from_function.in' => 'Invalid function token. Tokens are case-sensitive: ' . implode(', ', EarTrainingLevelController::FNH_TOKENS) . '.',
-            'from_function.unique' => 'A Function template for this token already exists. Edit that one instead.',
             'from_function.required' => 'Function templates need a From Function token.',
             'title.required' => 'Function templates need a Title (the button name).',
             'body.required' => 'Function templates need a Body (the explanation).',

@@ -130,6 +130,43 @@ class EarTrainingFunctionTemplateTest extends TestCase
     }
 
     #[Test]
+    public function d_sharp_and_lowercase_d_sharp_can_both_be_saved_but_not_twice()
+    {
+        // The database collation treats D# and d# as equal; the check must not.
+        $this->store($this->functionFields(['from_function' => 'D#', 'title' => 'Sharp dominant']))
+            ->assertSessionHasNoErrors();
+        $this->store($this->functionFields(['from_function' => 'd#', 'title' => 'Coreless sharp']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertEqualsCanonicalizing(
+            ['D#', 'd#'],
+            EarTrainingExplanationTemplate::where('type', 'function')->pluck('from_function')->all()
+        );
+
+        $this->store($this->functionFields(['from_function' => 'D#', 'title' => 'Again']))
+            ->assertSessionHasErrors('from_function');
+        $this->store($this->functionFields(['from_function' => 'd#', 'title' => 'Again']))
+            ->assertSessionHasErrors('from_function');
+
+        $this->assertSame(2, EarTrainingExplanationTemplate::where('type', 'function')->count());
+    }
+
+    #[Test]
+    public function editing_one_of_d_sharp_and_lowercase_d_sharp_does_not_clash_with_the_other()
+    {
+        $this->makeFunction('D#');
+        $lower = $this->makeFunction('d#');
+
+        $this->update($lower, $this->functionFields(['from_function' => 'd#', 'title' => 'Renamed']))
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Renamed', $lower->fresh()->title);
+
+        // But it still cannot be moved onto the other's exact token.
+        $this->update($lower, $this->functionFields(['from_function' => 'D#']))
+            ->assertSessionHasErrors('from_function');
+    }
+
+    #[Test]
     public function editing_a_function_template_does_not_clash_with_itself()
     {
         $row = $this->makeFunction('T');
